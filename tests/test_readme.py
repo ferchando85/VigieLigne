@@ -117,7 +117,8 @@ def test_quantification_justesse_et_latence_de_chaque_precision_viennent_du_banc
     assert "remesure les poids PyTorch" not in bloc(plein, "latence")
     assert f"INT8 retire {pourcent(1 - 25 / 30)} de la latence médiane de FP32" in tableau
     assert ("chaîne à 30,0 ms par image en FP32 et 25,0 ms en INT8, contre 48,0 ms pour les poids PyTorch sur le même "
-            "matériel; en INT8, modèles 2,5 fois plus petits et 2 sur 3 verdicts identiques") in bloc(plein, "en_bref")
+            "matériel (même exécution qu'ONNX Runtime); en INT8, modèles 2,5 fois plus petits et 2 sur 3 verdicts "
+            "identiques") in bloc(plein, "en_bref")
     # une quantification qui ne va pas plus vite est dite telle quelle
     lent = json.loads((tmp_path / "resultats" / "imitation" / "onnxruntime.json").read_text())
     lent["variantes"]["onnxruntime_int8"]["latence"]["chaine_sans_lecture"]["mediane"] = 31.0

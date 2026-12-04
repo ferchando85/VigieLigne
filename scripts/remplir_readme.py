@@ -226,7 +226,8 @@ def bloc_en_bref(m, _=None):
         lignes.append((
             f"Export ONNX Runtime et quantification INT8, sur {ort['materiel']}",
             f"chaîne à {ms[1]} ms par image en FP32 et {ms[2]} ms en INT8, contre {ms[0]} ms pour les poids PyTorch sur "
-            f"le même matériel; en INT8, modèles {nombre(_taille(fp32) / _taille(int8), 1)} fois plus petits et "
+            f"le même matériel (même exécution qu'ONNX Runtime); en INT8, modèles "
+            f"{nombre(_taille(fp32) / _taille(int8), 1)} fois plus petits et "
             f"{sur(a['verdicts_identiques'], a['passages'])} verdicts identiques à la référence"))
     else:
         lignes.append(("Export ONNX Runtime et quantification INT8, sur le processeur", "à mesurer"))

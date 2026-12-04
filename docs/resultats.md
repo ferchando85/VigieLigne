@@ -38,7 +38,7 @@ Toutes les mesures du projet, leurs limites et leur provenance. Aucun chiffre me
 | Latence médiane de la chaîne, PyTorch sur Apple M4 Pro (processeur) | 45,6 ms par image (budget temps réel : 22,2 ms) |
 | Inspection en direct, 3 caméras à 15 images/s, sur Apple M4 Pro (GPU Apple, MPS) | 2 422 images inspectées sur 2 422 livrées, latence médiane de bout en bout 45 ms, 25 sur 25 verdicts identiques au calcul hors ligne |
 | Validation croisée sur les 4 plis officiels | 13 sur 14 pièces conformes acceptées, chacune jugée par un modèle qui n'a jamais vu son connecteur; de 14 à 15 pièces défectueuses détectées sur 20 selon le pli |
-| Export ONNX Runtime et quantification INT8, sur Apple M4 Pro (processeur) | chaîne à 24,9 ms par image en FP32 et 26,7 ms en INT8, contre 42,8 ms pour les poids PyTorch sur le même matériel; en INT8, modèles 2,9 fois plus petits et 25 sur 25 verdicts identiques à la référence |
+| Export ONNX Runtime et quantification INT8, sur Apple M4 Pro (processeur) | chaîne à 24,9 ms par image en FP32 et 26,7 ms en INT8, contre 42,8 ms pour les poids PyTorch sur le même matériel (même exécution qu'ONNX Runtime); en INT8, modèles 2,9 fois plus petits et 25 sur 25 verdicts identiques à la référence |
 | Export TensorRT en FP32, FP16 et INT8, sur Tesla T4 | chaîne à 25,4 ms par image en FP32, 19,3 ms en FP16 et 18,8 ms en INT8, contre 32,0 ms pour les poids PyTorch sur le même GPU (même exécution que TensorRT); verdicts identiques à la référence : 25 sur 25 en FP32, 25 sur 25 en FP16 et 25 sur 25 en INT8 |
 <!-- fin:en_bref -->
 
