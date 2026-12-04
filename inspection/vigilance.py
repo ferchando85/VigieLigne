@@ -12,6 +12,7 @@ acceptées et part de bonnes pièces rejetées, sur une fenêtre mobile de pièc
 Ce module ne lit jamais la vérité terrain pour les mesures sans étiquette : mesurer_piece ne reçoit que les
 détections brutes, les temps et les statistiques d'image d'un passage.
 """
+import re
 from collections import Counter
 
 import numpy as np
@@ -39,6 +40,12 @@ LIBELLES_SIGNAL = {
     "latence_ms": "latence par image", SCORE_PIECE: "score de la pièce", PART_NOK: "part de pièces NOK",
     PART_NON_CONCLUANT: "part de pièces non concluantes", NOK_ACCEPTEES: "pièces défectueuses acceptées",
     OK_REJETEES: "bonnes pièces rejetées"}
+_NOMS_DE_SIGNAL = re.compile(r"\b(" + "|".join(sorted(LIBELLES_SIGNAL, key=len, reverse=True)) + r")\b")
+
+
+def lisible(texte):
+    """Un motif du journal avec les noms de signaux écrits en clair (« nettete » -> « netteté »)."""
+    return _NOMS_DE_SIGNAL.sub(lambda trouve: LIBELLES_SIGNAL[trouve.group(1)], texte)
 
 
 def mesurer_piece(vues, seuil, k=3, min_images=5, cameras_requises=3):

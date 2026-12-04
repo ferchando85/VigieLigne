@@ -23,11 +23,15 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from inspection.chemins import DECOUPAGE_PAR_DEFAUT, JEU_ETAPE2, MEDIAS, RACINE, RESULTATS  # noqa: E402
 from inspection.conveyorad import LIBELLES_CONDITION, LIBELLES_DEFAUT  # noqa: E402
+from inspection.cycle import DOSSIER_CYCLE, FICHIERS, LIBELLES_EVENEMENT  # noqa: E402
+from inspection.derive import ALARME, AVERTISSEMENT, NORMAL  # noqa: E402
 from inspection.passage import NOK, NON_CONCLUANT, OK  # noqa: E402
+from inspection.perturbations import LIBELLES_PERTURBATION  # noqa: E402
 from inspection.quantification import MOTEURS, REFERENCE  # noqa: E402
+from inspection.vigilance import LIBELLES_SIGNAL, lisible  # noqa: E402
 
 BLOC = re.compile(r"(<!-- debut:(\w+)(?: ([\w-]+))? -->)(.*?)(<!-- fin:\2 -->)", re.S)
-PAGES = ("README.md", "docs/fonctionnement.md", "docs/resultats.md", "docs/reproduire.md")
+PAGES = ("README.md", "docs/fonctionnement.md", "docs/resultats.md", "docs/cycle_mlops.md", "docs/reproduire.md")
 INSECABLE, FINE = " ", " "
 LIBELLES_CLASSE = {"fente_brisee": "fente de borne brisée", "vis_manquante": "vis manquante",
                    "marque_encre": "marque d'encre", "defaut": "défaut", "connecteur": "connecteur"}
@@ -1042,6 +1046,12 @@ def bloc_provenance(m, _=None):
         ("en_ligne_arret.json", "scripts/inspecter_en_direct.py --arret 2 --suffixe _arret", False),
         ("en_ligne_ecran.json", COMMANDE_ECRAN.removeprefix("python "), False),
         ("plis.json", "reproduire.py --plis", True),
+        (f"entrainement_{JEU_ETAPE2}_ecourte.json", f"scripts/entrainer.py --jeu {JEU_ETAPE2} --epoques 2 --suffixe _ecourte", False),
+        (f"{DOSSIER_CYCLE}/brut/publiee_val.json.gz, {DOSSIER_CYCLE}/brut/publiee_flux.json.gz",
+         "scripts/inferer_derive.py --version publiee", False),
+        (f"{DOSSIER_CYCLE}/brut/ecourtee_val.json.gz, {DOSSIER_CYCLE}/brut/ecourtee_flux.json.gz",
+         "scripts/inferer_derive.py --version ecourtee --variantes origine", False),
+        (", ".join(f"{DOSSIER_CYCLE}/{nom}" for nom in FICHIERS.values()), "scripts/cycle_mlops.py", False),
     ]
     lignes = []
     for nom, commande, commun in sources:
@@ -1049,7 +1059,8 @@ def bloc_provenance(m, _=None):
         dossier = m.resultats if commun else m.resultats / m.decoupage
         present = (dossier / premier).exists()
         r = m.lire(premier, commun) if present and premier.endswith(".json") else None
-        date = (r or {}).get("date") or ((r or {}).get("brut") or {}).get("date") or ("présent" if present else "à mesurer")
+        date = next((x["date"] for x in (r or {}, (r or {}).get("brut") or {}, (r or {}).get("meta") or {}) if x.get("date")),
+                    "présent" if present else "à mesurer")
         chemin = f"resultats/{nom}" if commun else f"resultats/{m.decoupage}/" + nom.replace(", ", f", resultats/{m.decoupage}/")
         lignes.append((f"`{chemin}`", f"`python {commande}`", date))
     texte = tableau(["Fichier de mesures", "Commande qui le produit", "Produit le"], lignes)
@@ -1094,6 +1105,651 @@ def bloc_limites(m, _=None):
     return "\n".join(lignes)
 
 
+# ------------------------------------------------------------------ cycle MLOps (démonstration de laboratoire)
+
+COMMANDE_CYCLE = "python reproduire.py --depuis cycle"
+LIBELLES_VERSION = {"publiee": "publiée", "ecourtee": "écourtée", "deregle": "déréglée"}
+LIBELLES_SORT = {"en_service": "en service à la fin (champion)", "gardee": "gardée comme version précédente",
+                 "refusee": "refusée par la porte de qualité", "ecartee": "écartée après le retour arrière",
+                 "enregistree": "enregistrée"}
+LIBELLES_NIVEAU = {NORMAL: "normal", AVERTISSEMENT: "avertissement", ALARME: "alarme"}
+# Les étapes de la démonstration : a) le champion travaille, b) la dérive arrive, c) la vigilance la voit et
+# prévient, d) une version moins bonne est promue à dessein puis retirée, e) les mesures reviennent.
+ETAPES_CYCLE = {"nominal": "**a** · le champion travaille normalement",
+                "derive_reelle": "**b** · dérive réelle : conditions non nominales de ConveyorAD",
+                "derive_synthetique": "**b** · dérive synthétique déclarée",
+                "retour_nominal": "retour aux conditions nominales",
+                "challenger_refuse": "un challenger sous-entraîné se présente à la porte",
+                "version_forcee": "**d** · une version déréglée est promue à dessein"}
+APRES_LE_RETOUR = "**e** · après le retour arrière"
+PHASES_CYCLE = {"nominal": "nominal", "derive_reelle": "dérive réelle", "derive_synthetique": "dérive synthétique",
+                "retour_nominal": "retour au nominal", "challenger_refuse": "challenger présenté",
+                "version_forcee": "version déréglée"}
+ACTIONS_EN_GRAS = ("alerte", "demande_reentrainement", "retour_arriere")
+AVANT_LA_FENETRE = ("promotion", "promotion_forcee", "refus", "attente", "reference")   # jugés avant la première pièce
+REGLAGES_CYCLE = [
+    ("porte", "tolerance_auroc", "Porte : AUROC par pièce toléré sous celui du champion", 2, ""),
+    ("porte", "tolerance_marge", "Porte : marge de séparation tolérée sous celle du champion", 2, ""),
+    ("porte", "hausse_latence_max", "Porte : hausse permise de la latence médiane par image", None, "%"),
+    ("porte", "budget_latence_p95_ms", "Porte : budget de latence, 95e centile par image", 1, " ms"),
+    ("porte.premier_champion", "marge_minimale", "Porte, premier champion : marge de séparation minimale", 2, ""),
+    ("porte.premier_champion", "auroc_minimal", "Porte, premier champion : AUROC par pièce minimal", 2, ""),
+    ("vigilance", "taille_fenetre", "Vigilance : pièces par fenêtre", None, ""),
+    ("vigilance", "pieces_reference", "Vigilance : pièces de la période de rodage (la référence)", None, ""),
+    ("vigilance", "classes_psi", "Vigilance : classes du PSI (déciles de la référence)", None, ""),
+    ("vigilance.niveaux", "psi_avertissement", "Niveau d'avertissement : PSI à partir de", 2, ""),
+    ("vigilance.niveaux", "psi_alarme", "Niveau d'alarme : PSI à partir de", 2, ""),
+    ("vigilance.niveaux", "p_avertissement", "Niveau d'avertissement : test de Kolmogorov-Smirnov ou de Fisher, p sous", 2, ""),
+    ("vigilance.niveaux", "p_alarme", "Niveau d'alarme : test de Kolmogorov-Smirnov ou de Fisher, p sous", 2, ""),
+    ("vigilance.etiquettes", "retard_pieces", "Étiquettes tardives : retard de la décision de l'inspecteur, en pièces", None, ""),
+    ("vigilance.etiquettes", "fenetre_mobile", "Étiquettes tardives : pièces étiquetées de la fenêtre mobile", None, ""),
+    ("vigilance.etiquettes", "minimum_pieces", "Étiquettes tardives : pièces étiquetées exigées pour conclure", None, ""),
+    ("decision", "fenetres_alarme", "Décision : fenêtres d'alarme de suite avant d'agir (N)", None, ""),
+    ("decision", "fenetres_calme", "Décision : fenêtres sans avertissement avant de lever l'alarme (hystérésis)", None, ""),
+    ("decision", "fenetres_gel", "Décision : fenêtres sans promotion automatique après un changement de version", None, ""),
+    ("decision", "fenetres_derive_persistante", "Décision : fenêtres de dérive forte avant la demande de réentraînement", None, ""),
+]
+
+
+def _version(numero, nom):
+    return f"{numero} « {LIBELLES_VERSION.get(nom, nom)} »"
+
+
+def _perturbation(nom):
+    return LIBELLES_PERTURBATION.get(nom, nom).split(" (")[0]
+
+
+def _signal(nom, mesure):
+    """Un signal et son écart à la référence : « luminosité 0,85 », « score de la pièce (écart KS 0,55) »."""
+    libelle = LIBELLES_SIGNAL.get(nom, nom)
+    if mesure["methode"] == "psi":
+        return f"{libelle} {nombre(mesure['valeur'], 2)}" if mesure["valeur"] is not None else f"{libelle} (plus aucune mesure)"
+    if mesure["methode"] == "ks":
+        return f"{libelle} (écart KS {nombre(mesure['valeur'], 2)})"
+    if mesure.get("total"):
+        return f"{libelle} ({sur(mesure['cas'], mesure['total'])})"
+    return f"{libelle} ({pourcent(mesure['valeur'])})"
+
+
+def _signaux_au_niveau(signaux, niveau):
+    """Les signaux d'une fenêtre qui sont à ce niveau, le plus éloigné de la référence d'abord."""
+    retenus = sorted(((nom, x) for nom, x in signaux.items() if x["niveau"] == niveau),
+                     key=lambda c: (c[1]["methode"] != "psi", -(c[1]["valeur"] or 0)))
+    return ", ".join(_signal(nom, x) for nom, x in retenus) or "aucun"
+
+
+def _plus_eloigne(signaux):
+    """Le signal par image (PSI) le plus éloigné de la référence."""
+    mesures = {nom: x for nom, x in signaux.items() if x["methode"] == "psi" and x["valeur"] is not None}
+    nom = max(mesures, key=lambda n: mesures[n]["valeur"])
+    return _signal(nom, mesures[nom])
+
+
+def _medias_cycle(m, s):
+    """L'index de docs/medias/cycle/, seulement s'il a été tracé à partir du scénario versionné."""
+    fichier = m.medias / DOSSIER_CYCLE / "index.json"
+    index = json.loads(fichier.read_text()) if fichier.exists() else None
+    return index if index and index.get("scenario_du") == s["meta"]["date"] else None
+
+
+def _image_deux_themes(clair, sombre, description, largeur=860):
+    source = f'  <source media="(prefers-color-scheme: dark)" srcset="{sombre}">\n' if sombre else ""
+    return f'<picture>\n{source}  <img alt="{description}" src="{clair}" width="{largeur}">\n</picture>'
+
+
+def _liens_cycle(m, video=True):
+    liens = []
+    fichier = m.chemin_media(DOSSIER_CYCLE, "scenario.mp4")
+    if video and fichier:
+        liens.append(f"**[▶ la même animation en vidéo, qu'on peut mettre en pause]({fichier})**")
+    fichier = m.chemin_media(DOSSIER_CYCLE, "tableau_de_bord.html")
+    if fichier:
+        liens.append(f"[tableau de bord HTML]({fichier}) (un seul fichier, sans appel réseau : à ouvrir dans un "
+                     "navigateur depuis une copie du dépôt, GitHub n'en montre que le code)")
+    return liens
+
+
+def _cycle_animation(m, s):
+    """Le GIF du scénario (README) : une image par fenêtre, version claire ou sombre selon le thème du lecteur."""
+    index = _medias_cycle(m, s)
+    clair = m.chemin_media(DOSSIER_CYCLE, "scenario.gif")
+    gif = next((x for x in (index or {}).get("medias", []) if x["fichier"] == "scenario.gif"), None)
+    if not gif or not clair:
+        return a_mesurer("python scripts/tracer_cycle.py", "l'animation du scénario")
+    description = "Le scénario du cycle MLOps, fenêtre par fenêtre"
+    image = _image_deux_themes(clair, m.chemin_media(DOSSIER_CYCLE, "scenario_sombre.gif"), description)
+    legende = (f"*{description}* ({s['flux']['fenetres']} fenêtres de {s['flux']['taille_fenetre']} pièces, "
+               f"{nombre(gif['duree_s'], 0)} s, en boucle). De haut en bas : les évènements, la version en service, la "
+               "dérive des images (PSI), la part de verdicts NOK, les pièces défectueuses acceptées et l'état du Gardien.")
+    fixe = m.chemin_media(DOSSIER_CYCLE, "scenario.png")
+    liens = _liens_cycle(m) + ([f"[image fixe]({fixe})"] if fixe else [])
+    return "\n\n".join([image, legende, " · ".join(liens)])
+
+
+def _cycle_figure(m, s):
+    """Le scénario en une image fixe (page de docs/), avec la vidéo et le tableau de bord."""
+    clair = m.chemin_media(DOSSIER_CYCLE, "scenario.png")
+    if not _medias_cycle(m, s) or not clair:
+        return a_mesurer("python scripts/tracer_cycle.py", "le graphique du scénario")
+    morceaux = [_image_deux_themes(clair, m.chemin_media(DOSSIER_CYCLE, "scenario_sombre.png"),
+                                   "Le scénario du cycle MLOps : évènements, version en service, dérive, verdicts, "
+                                   "pièces défectueuses acceptées et état du Gardien")]
+    video, affiche = m.chemin_media(DOSSIER_CYCLE, "scenario.mp4"), m.chemin_media(DOSSIER_CYCLE, "scenario.jpg")
+    if video and affiche:
+        morceaux.append(f"[![Le scénario, fenêtre par fenêtre (vidéo)]({affiche})]({video})")
+        morceaux.append(f"*Le même scénario en vidéo, une image par fenêtre, avec une pause à chaque évènement.* "
+                        f"[Fichier MP4]({video})")
+    liens = _liens_cycle(m, video=False)
+    if liens:
+        morceaux.append(liens[0][0].upper() + liens[0][1:] + ".")
+    return "\n\n".join(morceaux)
+
+
+def _cycle_flux(m, s):
+    f, r, et, meta, g = s["flux"], s["reference"], s["etiquettes"], s["meta"], s["reglages"]
+    numero0, v0 = next((int(n), v) for n, v in s["versions"].items() if v["nom"] == g["scenario"]["champion_initial"])
+    phrases = [
+        f"- **Le flux.** {nombre(f['pieces'])} pièces ({nombre(f['images'])} images des trois caméras), tirées avec remise "
+        f"parmi {f['passages_distincts']} enregistrements distincts (un passage de test de ConveyorAD, tel quel ou sous "
+        f"une perturbation déclarée), avec la graine {g['scenario']['graine']}. Les {f['pieces_de_rodage']} premières "
+        f"sont la période de rodage; les {nombre(f['pieces'] - f['pieces_de_rodage'])} suivantes forment "
+        f"{f['fenetres']} fenêtres de {f['taille_fenetre']} pièces.",
+        f"- **La référence, fixée une fois.** Pendant le rodage, la version {_version(numero0, v0['nom'])} rend "
+        f"{sur(r['verdicts'].get(NOK, 0), r['pieces'])} verdicts NOK."]
+    e = r.get("etiquettes")
+    if e:
+        phrases[-1] += (f" Quand les étiquettes de ces pièces sont arrivées : {sur(e['nok_acceptees'], e['nok'])} pièces "
+                        f"défectueuses acceptées, {sur(e['ok_rejetees'], e['ok'])} bonnes pièces rejetées.")
+    phrases.append(
+        f"- **L'inspecteur.** C'est la vérité terrain du jeu de données, livrée "
+        f"{g['vigilance']['etiquettes']['retard_pieces']} pièces après le verdict. À la fin du scénario, "
+        f"{nombre(et['etiquetees'])} pièces du flux sont étiquetées, {et['en_attente']} attendent encore, et l'inspecteur "
+        f"a contredit {nombre(et['corrections'])} verdicts : ce sont les exemples du prochain réentraînement.")
+    rejoue = meta.get("verdicts_rejoues")
+    if rejoue:
+        seuil = (f"le même seuil ({nombre(v0['fiche']['seuil'], 3)})" if rejoue["seuil_publie"] == rejoue["seuil_rejoue"]
+                 else f"un seuil de {nombre(rejoue['seuil_rejoue'], 3)} au lieu de {nombre(rejoue['seuil_publie'], 3)}")
+        phrases.append(
+            f"- **Contrôle du rejeu.** Sur les {rejoue['passages']} passages de test, le cycle rend "
+            f"{sur(rejoue['verdicts_identiques'], rejoue['passages'])} verdicts identiques à ceux de l'évaluation "
+            f"publiée, avec {seuil}.")
+    code = meta["code"]
+    phrases.append(f"- **L'exécution.** Scénario joué le {meta['date']}, orchestrateur : {meta['orchestrateur']}, "
+                   f"registre : {meta['registre']}, code au commit `{code['commit'][:7]}`"
+                   + (" (avec des modifications non enregistrées)" if code.get("modifie") else "") + ".")
+    return "\n".join(phrases)
+
+
+def _cycle_scenario(m, s):
+    fenetres = {f["numero"]: f for f in m.lire(f"{DOSSIER_CYCLE}/{FICHIERS['fenetres']}") or []}
+    retours = {e["fenetre"]: e for e in s["evenements"] if e["type"] == "retour_arriere"}
+    lignes, apres = [], False
+    for e in s["etapes"]:
+        debut, fin = e["fenetres"]
+        libelle = APRES_LE_RETOUR if apres else ETAPES_CYCLE.get(e["phase"], e["phase"])
+        if e["phase"] == "derive_synthetique":
+            libelle += " : " + ", ".join(_perturbation(v) for v in e["variantes"])
+        faits = [f"porte de qualité : version {_version(p['version'], p['nom'])} {p['suite']} (avant la fenêtre {p['fenetre']})"
+                 for p in s["porte"] if debut <= p["fenetre"] <= fin]
+        for a in e["actions"]:
+            texte = LIBELLES_EVENEMENT.get(a["action"], a["action"])
+            if a["action"] == "retour_arriere" and a["fenetre"] in retours:
+                texte += f" vers la version {retours[a['fenetre']]['vers']}"
+            faits.append((f"**{texte}**" if a["action"] in ACTIONS_EN_GRAS else texte) + f" (fenêtre {a['fenetre']})")
+        if not faits:
+            en_cours = fenetres and all(fenetres[n]["etat"] == ALARME for n in range(debut, fin + 1) if n in fenetres)
+            faits = ["aucune nouvelle action" + (" : l'alarme reste en cours" if en_cours else "")]
+        cellule = ("**c** · " if e["phase"].startswith("derive") and e["actions"] else "") + ", ".join(faits)
+        n, v = e["niveaux"], e["verite"]
+        lignes.append((libelle, f"{debut} à {fin}", _version(e["version"], e["nom_version"]),
+                       f"{n['normal']} / {n['avertissement']} / {n['alarme']}",
+                       sur(v["nok_acceptees"], v["nok"]), sur(v["ok_rejetees"], v["ok"]), cellule))
+        apres = any(a["action"] == "retour_arriere" for a in e["actions"])
+    return (tableau(["Étape de la démonstration", "Fenêtres", "Version en service",
+                     "Fenêtres normales / en avertissement / en alarme", "Pièces défectueuses acceptées",
+                     "Bonnes pièces rejetées", "Ce que le système a fait"], lignes)
+            + f"\n\nUne fenêtre = {s['flux']['taille_fenetre']} pièces; elle porte le niveau de son signal le plus grave. "
+              "Les deux colonnes de pièces mal jugées sont la vérité du rejeu : le système, lui, ne la connaît qu'avec "
+              "le retard des étiquettes.")
+
+
+def _cycle_lecture(m, s):
+    fenetres = m.lire(f"{DOSSIER_CYCLE}/{FICHIERS['fenetres']}") or []
+    etapes, evenements, g = s["etapes"], s["evenements"], s["reglages"]
+    attente, noms = g["decision"]["fenetres_alarme"], {int(n): v["nom"] for n, v in s["versions"].items()}
+    depart, puces = etapes[0]["verite"], []
+
+    derive = next((f for f in fenetres if f["constat"]["derive_forte"]), None)
+    if derive:
+        suite = [e for e in evenements if e["fenetre"] >= derive["numero"]]
+        alerte = next((e for e in suite if e["type"] == "alerte"), None)
+        demande = next((e for e in suite if e["type"] == "demande_reentrainement"), None)
+        hors = [x for x in derive["signaux"].values() if x["niveau"] == ALARME]
+        unite = (f" (PSI; alarme à partir de {nombre(g['vigilance']['niveaux']['psi_alarme'], 2)})"
+                 if all(x["methode"] == "psi" for x in hors) else "")
+        texte = (f"- **La dérive est vue dès sa première fenêtre, sans étiquette.** La fenêtre {derive['numero']} sort en "
+                 f"alarme : {_signaux_au_niveau(derive['signaux'], ALARME)}{unite}.")
+        if alerte:
+            texte += f" L'alerte est donnée à la fenêtre {alerte['fenetre']}, après {attente} fenêtres de suite"
+            texte += (f", et une demande de réentraînement est ouverte à la fenêtre {demande['fenetre']} : revenir à une "
+                      "version précédente ne corrigerait pas des images qui ont changé." if demande else ".")
+        etape = next((e for e in etapes if e["fenetres"][0] <= derive["numero"] <= e["fenetres"][1]), None)
+        if etape:
+            v = etape["verite"]
+            texte += (f" Pendant ces fenêtres, {sur(v['ok_rejetees'], v['ok'])} bonnes pièces sont rejetées, contre "
+                      f"{sur(depart['ok_rejetees'], depart['ok'])} avant la dérive.")
+        puces.append(texte)
+
+    retour = next((e for e in evenements if e["type"] == "retour_arriere"), None)
+    rang = next((i for i, e in enumerate(etapes) if retour and e["version"] == retour["de"]
+                 and e["fenetres"][1] == retour["fenetre"]), None)
+    if rang is not None:
+        mauvaise, v = etapes[rang], etapes[rang]["verite"]
+        puces.append(
+            f"- **La version dégradée est retirée sans intervention.** La version "
+            f"{_version(retour['de'], noms[retour['de']])} juge {mauvaise['pieces']} pièces (fenêtres "
+            f"{mauvaise['fenetres'][0]} à {mauvaise['fenetres'][1]}) et accepte {sur(v['nok_acceptees'], v['nok'])} pièces "
+            f"défectueuses. À la fin de la fenêtre {retour['fenetre']}, l'alias « champion » revient à la version "
+            f"{retour['vers']} : {lisible(retour['motif'])}. Le délai vient des étiquettes, livrées "
+            f"{g['vigilance']['etiquettes']['retard_pieces']} pièces après le verdict, puis des {attente} fenêtres "
+            "d'alarme exigées.")
+        if rang + 1 < len(etapes):
+            w = etapes[rang + 1]["verite"]
+            ecartee = s["versions"][str(retour["de"])]["etat"] == "ecartee"
+            puces.append(
+                f"- **Les mesures reviennent.** Après le retour arrière, la version {retour['vers']} accepte "
+                f"{sur(w['nok_acceptees'], w['nok'])} pièces défectueuses ({pourcent(w['nok_acceptees'] / w['nok'])}), "
+                f"contre {sur(depart['nok_acceptees'], depart['nok'])} "
+                f"({pourcent(depart['nok_acceptees'] / depart['nok'])}) avant toute dérive."
+                + (" La version retirée est écartée dans le registre : aucun aller-retour entre les deux versions n'est "
+                   "possible." if ecartee else ""))
+
+    texte = (f"- **Ce que la vigilance ne dit pas.** En conditions nominales, le champion accepte déjà "
+             f"{sur(depart['nok_acceptees'], depart['nok'])} pièces défectueuses")
+    publiee = m.lire("evaluation.json")
+    if publiee:
+        t = publiee["test"]
+        texte += (f", du même ordre que dans l'évaluation publiée ({sur(t['matrice_confusion'][NOK][OK], t['nok'])} sur "
+                  "le test)")
+    puces.append(texte + ". La vigilance ne mesure pas si le modèle est bon : elle mesure s'il change.")
+    return "\n".join(puces)
+
+
+def _cycle_delai(m, s):
+    """Ce que coûte le délai entre la promotion d'une mauvaise version et son retrait."""
+    fenetres = m.lire(f"{DOSSIER_CYCLE}/{FICHIERS['fenetres']}") or []
+    retour = next((e for e in s["evenements"] if e["type"] == "retour_arriere"), None)
+    servies = [f for f in fenetres if retour and f["version"] == retour["de"] and f["numero"] <= retour["fenetre"]]
+    if not servies:
+        return "Aucun retour arrière dans ce scénario."
+    etape = next(e for e in s["etapes"] if e["version"] == retour["de"] and e["fenetres"][1] == retour["fenetre"])
+    v, attente = etape["verite"], s["reglages"]["decision"]["fenetres_alarme"]
+    nom = s["versions"][str(retour["de"])]["nom"]
+    texte = f"La version {_version(retour['de'], nom)} entre en service à la fenêtre {servies[0]['numero']}."
+    sans = next((f for f in servies if f["signaux"]["part_nok"]["niveau"] == ALARME), None)
+    if sans:
+        p = sans["signaux"]["part_nok"]
+        texte += (f" Sans étiquette, la part de verdicts NOK sort en alarme dès la fenêtre {sans['numero']} "
+                  f"({sur(p['cas'], p['total'])} verdicts NOK, contre {pourcent(p['reference'])} pendant le rodage). Ce "
+                  "signal ne déclenche pourtant pas le retour arrière : une part de NOK qui baisse peut aussi vouloir "
+                  "dire que la production s'améliore, et seules les étiquettes tranchent.")
+    avec = next((f for f in servies if f["constat"]["etiquettes_en_alarme"]), None)
+    if avec:
+        e = avec["etiquetees"]
+        texte += (f" Les premières étiquettes de cette version arrivent à la fenêtre {avec['numero']} : "
+                  f"{sur(e['nok_acceptees'], e['nok'])} pièces défectueuses acceptées, en alarme. La condition tient "
+                  f"{attente} fenêtres de suite à la fenêtre {retour['fenetre']}, et le retour arrière suit.")
+    return (texte + f" Entre-temps, la mauvaise version a jugé {etape['pieces']} pièces et accepté "
+                    f"{sur(v['nok_acceptees'], v['nok'])} pièces défectueuses.")
+
+
+def _cycle_hysteresis(m, s):
+    """Les fenêtres où le Gardien garde l'alarme alors que les mesures sont repassées sous le niveau d'alarme."""
+    fenetres = m.lire(f"{DOSSIER_CYCLE}/{FICHIERS['fenetres']}") or []
+    calme, episodes, en_cours = s["reglages"]["decision"]["fenetres_calme"], [], []
+    for f in fenetres:
+        if f["etat"] == ALARME and f["constat"]["niveau"] != ALARME:
+            en_cours.append(f["numero"])
+        elif en_cours:
+            leve = any(a["action"] == "retour_au_calme" for a in f["actions"])
+            episodes.append((en_cours, f["numero"] if leve else None))
+            en_cours = []
+    if not episodes:
+        return "Dans ce scénario, le Gardien n'a jamais gardé l'alarme après le retour des mesures."
+    puces = []
+    for numeros, levee in episodes:
+        quoi = (f"Fenêtre {numeros[0]}" if len(numeros) == 1 else f"Fenêtres {numeros[0]} à {numeros[-1]}")
+        puces.append(f"- {quoi} : les mesures sont repassées sous le niveau d'alarme, mais le Gardien reste en alarme"
+                     + (f"; il la lève à la fenêtre {levee}, après {calme} fenêtres de suite sans aucun avertissement."
+                        if levee else "."))
+    gel = [f["numero"] for f in fenetres if f["compteurs"]["gel"] > 0]
+    if gel:
+        puces.append(f"- Fenêtres {gel[0]} à {gel[-1]} : un changement de version vient d'avoir lieu, et aucune promotion "
+                     "automatique n'est permise (gel).")
+    ecartees = [_version(int(n), v["nom"]) for n, v in s["versions"].items() if v["etat"] == "ecartee"]
+    if ecartees and s["alias"].get("precedent") is None:
+        puces.append(f"- La version {', '.join(ecartees)}, quittée par le retour arrière, est écartée : l'alias "
+                     "« precedent » est vide à la fin du scénario, et aucun aller-retour n'est possible.")
+    return "\n".join(puces)
+
+
+def _versions_mesurees(m, s):
+    """{nom: (numéro, mesures sur la validation, ce que deviennent les pièces de test ou None)} pour chaque version."""
+    sens = m.lire(f"{DOSSIER_CYCLE}/{FICHIERS['sensibilite']}") or {}
+    return {v["nom"]: (int(numero), v["fiche"]["validation"], (sens.get("versions") or {}).get(v["nom"]))
+            for numero, v in s["versions"].items()}
+
+
+def _cycle_versions(m, s):
+    lignes, mesurees = [], _versions_mesurees(m, s)
+    for numero, v in sorted(s["versions"].items(), key=lambda c: int(c[0])):
+        fiche, (_, val, vu) = v["fiche"], mesurees[v["nom"]]
+        e2 = fiche["entrainements"].get("etape2") or {}
+        nok_val = sum(cle.split("/")[1] == NOK for cle in val["passages"])
+        sans = "à mesurer"
+        if vu:
+            c = vu["nominal_sans_etiquette"]
+            sans = ", ".join(LIBELLES_SIGNAL.get(n, n) for n in c["en_alarme"]) or "rien"
+            sans += " (dérive forte)" if c["derive_forte"] else ""
+        lignes.append((
+            _version(int(numero), v["nom"]), fiche["description"],
+            f"{e2.get('epoques_faites', '—')} · {nombre(e2.get('validation_map50'), 3)} / {nombre(e2.get('test_map50'), 3)}",
+            f"{nombre(fiche['seuil'], 3)} ({'imposé' if val['seuil_impose'] else 'choisi sur la validation'})",
+            f"{nombre(val['marge'], 3)} · {sur(val['nok_acceptees'], nok_val)}",
+            f"{sur(vu['test']['nok_acceptees'], vu['test']['nok'])} · {sur(vu['test']['ok_rejetees'], vu['test']['ok'])}"
+            if vu else "à mesurer", sans, LIBELLES_SORT.get(v["etat"], v["etat"])))
+    return (tableau(["Version", "Ce que c'est", "Étape 2 : époques · mAP50 validation / test", "Seuil de décision",
+                     "Validation : marge · pièces défectueuses acceptées",
+                     "Test : pièces défectueuses acceptées · bonnes pièces rejetées",
+                     "En conditions nominales, signaux sans étiquette en alarme", "Sort dans le registre"], lignes)
+            + "\n\nLa colonne « Test » n'est jamais lue par la porte de qualité ni par la vigilance : elle sert ici à "
+              "juger, après coup, si chaque décision était la bonne.")
+
+
+def _cycle_challenger(m, s):
+    """Le challenger présenté à la porte était-il vraiment moins bon ? La réponse vient des pièces de test."""
+    mesurees, champion = _versions_mesurees(m, s), s["reglages"]["scenario"]["champion_initial"]
+    textes = []
+    for phase in s["reglages"]["scenario"]["phases"]:
+        candidat = phase.get("challenger")
+        if candidat not in mesurees or champion not in mesurees:
+            continue
+        (numero, val, vu), (_, val0, vu0) = mesurees[candidat], mesurees[champion]
+        if not vu or not vu0:
+            return a_mesurer(COMMANDE_CYCLE, "ce que deviennent les pièces de test avec chaque version")
+        a, b = vu["test"], vu0["test"]
+        pire_ = a["nok_acceptees"] > b["nok_acceptees"] or a["ok_rejetees"] > b["ok_rejetees"]
+        constat = "l'est bien" if pire_ else "ne l'est pas"
+        texte = (
+            f"**Le challenger {_version(numero, candidat)}, prévu comme « version moins bonne », {constat} par pièce.** "
+            f"Sur le test, il accepte {sur(a['nok_acceptees'], a['nok'])} pièces défectueuses et rejette "
+            f"{sur(a['ok_rejetees'], a['ok'])} bonnes pièces; le champion, {sur(b['nok_acceptees'], b['nok'])} et "
+            f"{sur(b['ok_rejetees'], b['ok'])}. Sa marge de séparation sur la validation est plus faible "
+            f"({nombre(val['marge'], 3)} contre {nombre(val0['marge'], 3)}) : c'est ce que la porte de qualité lui "
+            "reproche.")
+        sans = vu["nominal_sans_etiquette"]
+        if sans["derive_forte"] and not pire_:
+            texte += (" Promu quand même, il aurait changé les sorties du modèle assez pour compter comme une dérive "
+                      f"forte ({', '.join(LIBELLES_SIGNAL.get(n, n) for n in sans['en_alarme'])}) : de quoi donner "
+                      "l'alerte, pas de quoi revenir en arrière, puisque les étiquettes n'auraient montré aucune "
+                      "dégradation.")
+        textes.append(texte)
+    return "\n\n".join(textes) or "Aucun challenger n'est présenté à la porte de qualité dans ce scénario."
+
+
+def _cycle_porte(m, s):
+    def ecrire(controle, x):
+        """Un compte de pièces tel quel; une latence à 0,01 ms près; un score ou un AUROC à 0,001 près."""
+        return nombre(x, 2 if "latence" in controle["nom"] else 3)
+
+    morceaux = []
+    for p in s["porte"]:
+        contre = (f"contre la version {p['contre']}, sur les mêmes {len(p['candidat']['passages'])} passages de validation"
+                  if p["contre"] else "premier champion, jugé sur des minimums absolus")
+        quand = "pendant le rodage" if p["fenetre"] == 0 else f"avant la fenêtre {p['fenetre']}"
+        titre = f"**Version {_version(p['version'], p['nom'])}**, présentée {quand} ({contre}) : **{p['suite']}**."
+        lignes = [(c["nom"], ecrire(c, c["valeur"]), f"{c['sens']} {ecrire(c, c['limite'])}", c["regle"],
+                   "passe" if c["passe"] else "**échoue**") for c in p["controles"]]
+        morceaux.append(titre + "\n\n" + tableau(["Contrôle", "Valeur du candidat", "Limite", "Règle", "Résultat"],
+                                                 lignes, droite=(1,)))
+    return "\n\n".join(morceaux)
+
+
+def _cycle_journal(m, s):
+    lignes = []
+    for e in s["evenements"]:
+        if e["type"] in AVANT_LA_FENETRE:
+            quand = "rodage" if e["fenetre"] == 0 else f"avant la {e['fenetre']}"
+        else:
+            quand = f"fin de la {e['fenetre']}"
+        version = f"{e['de'] or '—'} → {e['vers']}" if "vers" in e else str(e.get("version", "—"))
+        libelle = LIBELLES_EVENEMENT.get(e["type"], e["type"])
+        lignes.append((e["date"], quand, f"**{libelle}**" if e["type"] in (*ACTIONS_EN_GRAS, "promotion_forcee") else libelle,
+                       version, lisible(e["motif"])))
+    return (tableau(["Date", "Fenêtre", "Évènement", "Version", "Motif noté"], lignes)
+            + f"\n\n{len(s['evenements'])} évènements. Chacun est aussi un « run » daté du registre MLflow du scénario, "
+              "avec les mesures de la fenêtre.")
+
+
+def _cycle_signaux(m, s):
+    sens = m.lire(f"{DOSSIER_CYCLE}/{FICHIERS['sensibilite']}")
+    if not sens:
+        return a_mesurer(COMMANDE_CYCLE, "ce que chaque signal voit de chaque dérive")
+
+    def ligne(libelle, r):
+        v = r["verite"]
+        return (libelle, r["pieces"], nombre(r["images"]), _signaux_au_niveau(r["signaux"], ALARME),
+                _signaux_au_niveau(r["signaux"], AVERTISSEMENT), "oui" if r["derive_forte"] else "non",
+                sur(v["nok_acceptees"], v["nok"]), sur(v["ok_rejetees"], v["ok"]))
+
+    lignes = [(f"Condition de ConveyorAD : {LIBELLES_CONDITION.get(nom, nom)}", r) for nom, r in sens["conditions"].items()]
+    lignes.sort(key=lambda c: c[1]["derive_forte"])                 # la condition nominale d'abord
+    lignes += [(f"Perturbation déclarée : {LIBELLES_PERTURBATION.get(nom, nom)}", r)
+               for nom, r in sens["perturbations"].items()]
+    nom = s["reglages"]["scenario"]["champion_initial"]
+    texte = (tableau(["Passages de test", "Pièces", "Images", "Signaux en alarme (écart à la référence)",
+                      "Signaux en avertissement", "Dérive forte", "Pièces défectueuses acceptées",
+                      "Bonnes pièces rejetées"], [ligne(*c) for c in lignes], droite=(1, 2))
+             + f"\n\nTous les passages de chaque ligne, jugés par la version « {LIBELLES_VERSION.get(nom, nom)} » et "
+               "comparés à la référence du rodage. Le nombre qui suit un signal est son PSI.")
+    nominal, perturbes = sens["conditions"].get("nominal"), sens["perturbations"]
+    hors_nominal = [r for c, r in sens["conditions"].items() if c != "nominal"]
+    if nominal and perturbes:
+        memes = sum(r["verite"] == nominal["verite"] for r in perturbes.values())
+        texte += (
+            f"\n\n**Une dérive des images n'est pas une dégradation du modèle.** La vigilance voit une dérive forte dans "
+            f"{sum(r['derive_forte'] for r in hors_nominal)} des {len(hors_nominal)} conditions non nominales et dans "
+            f"{sum(r['derive_forte'] for r in perturbes.values())} des {len(perturbes)} perturbations. Pourtant, sous "
+            f"{memes} des {len(perturbes)} perturbations, appliquées aux mêmes passages nominaux, les pièces mal jugées "
+            "sont exactement aussi nombreuses qu'en conditions nominales. C'est pourquoi une dérive seule ne déclenche "
+            "jamais de retour arrière.")
+    return texte
+
+
+def _cycle_fausses_alertes(m, s):
+    sens = m.lire(f"{DOSSIER_CYCLE}/{FICHIERS['sensibilite']}")
+    if not sens or not sens["fausses_alertes"]["fenetres_nominales_tirees"]:
+        return a_mesurer(COMMANDE_CYCLE, "le taux de fausses alertes")
+    fa = sens["fausses_alertes"]
+    tirees, forts = fa["fenetres_nominales_tirees"], set(fa["signaux_de_derive"])
+    lignes = [(LIBELLES_SIGNAL.get(nom, nom), "oui" if nom in forts else "non", c[AVERTISSEMENT], c[ALARME])
+              for nom, c in fa["par_signal"].items()]
+    return (tableau(["Signal", "Compte pour une « dérive forte »", "Fenêtres en avertissement", "Fenêtres en alarme"],
+                    lignes, droite=(2, 3))
+            + f"\n\nSur {tirees} fenêtres de {fa['taille_fenetre']} pièces tirées au hasard parmi les passages nominaux "
+              f"(sans aucune dérive) : {fa['au_moins_un_avertissement']} "
+              f"({pourcent(fa['au_moins_un_avertissement'] / tirees)}) ont au moins un signal hors de la référence, et "
+              f"{fa['derive_forte']} ({pourcent(fa['derive_forte'] / tirees)}) seraient comptées comme une dérive forte.")
+
+
+def _cycle_etiquettes(m, s):
+    sens = m.lire(f"{DOSSIER_CYCLE}/{FICHIERS['sensibilite']}")
+    if not sens:
+        return a_mesurer(COMMANDE_CYCLE, "la plus petite dégradation que les étiquettes peuvent montrer")
+    d, mobile = sens["plus_petite_degradation"], s["reglages"]["vigilance"]["etiquettes"]["fenetre_mobile"]
+
+    def seuils(c, quoi):
+        if c[AVERTISSEMENT] is None:
+            return f"aucun nombre de {quoi} ne donne même un avertissement"
+        texte = f"l'avertissement vient à partir de {sur(c[AVERTISSEMENT], c['pieces'])}"
+        return texte + (f", l'alarme à partir de {sur(c[ALARME], c['pieces'])}" if c[ALARME] is not None
+                        else ", et l'alarme est hors d'atteinte avec si peu de pièces")
+
+    a, b = d["nok_acceptees"], d["ok_rejetees"]
+    return (f"Avec {mobile} pièces étiquetées réparties comme pendant le rodage ({a['pieces']} défectueuses, "
+            f"{b['pieces']} bonnes) : pour les pièces défectueuses acceptées (référence : {sur(*a['reference'])}), "
+            f"{seuils(a, 'pièces acceptées')}; pour les bonnes pièces rejetées (référence : {sur(*b['reference'])}), "
+            f"{seuils(b, 'pièces rejetées')}.")
+
+
+def _cycle_reglages(m, s):
+    lignes = []
+    for section, cle, libelle, decimales, unite in REGLAGES_CYCLE:
+        valeur = s["reglages"]
+        for morceau in section.split("."):
+            valeur = valeur[morceau]
+        valeur = valeur[cle]
+        ecrit = pourcent(valeur) if unite == "%" else (nombre(valeur, decimales) if decimales is not None
+                                                      else nombre(valeur)) + unite
+        lignes.append((libelle, ecrit, f"`[{section}] {cle}`"))
+    for nom, p in s["reglages"]["perturbations"].items():
+        valeurs = ", ".join(f"{c} = {cadence(float(v))}" for c, v in p.items() if c != "cameras")
+        lignes.append((f"Perturbation « {_perturbation(nom)} »",
+                       f"{valeurs}; {', '.join(libelle_camera(c) for c in p['cameras'])}", f"`[perturbations.{nom}]`"))
+    return tableau(["Réglage", "Valeur du scénario", "Dans `configs/cycle_mlops.toml`"], lignes)
+
+
+def _cycle_fenetres(m, s):
+    fenetres = m.lire(f"{DOSSIER_CYCLE}/{FICHIERS['fenetres']}")
+    if not fenetres:
+        return a_mesurer(COMMANDE_CYCLE, "les mesures de chaque fenêtre")
+
+    def etiquetees(f, nom, total):
+        if not f["etiquetees"][total]:
+            return "—"
+        niveau = f["etiquettes"][nom]["niveau"]
+        return sur(f["etiquetees"][nom], f["etiquetees"][total]) + (f" ({niveau})" if niveau in (AVERTISSEMENT, ALARME) else "")
+
+    lignes, retiree = [], None                  # retiree : phase pendant laquelle un retour arrière a eu lieu
+    for f in fenetres:
+        phase = "après le retour arrière" if f["phase"] == retiree else PHASES_CYCLE.get(f["phase"], f["phase"])
+        if f["variante"] != "origine":
+            phase += f" : {_perturbation(f['variante'])}"
+        if any(a["action"] == "retour_arriere" for a in f["actions"]):
+            retiree = f["phase"]
+        lignes.append((f["numero"], phase, f["version"], sur(f["verdicts"].get(NOK, 0), sum(f["verdicts"].values())),
+                       _plus_eloigne(f["signaux"]), etiquetees(f, "nok_acceptees", "nok"), etiquetees(f, "ok_rejetees", "ok"),
+                       LIBELLES_NIVEAU.get(f["constat"]["niveau"], f["constat"]["niveau"]),
+                       LIBELLES_NIVEAU.get(f["etat"], f["etat"]),
+                       ", ".join(LIBELLES_EVENEMENT.get(a["action"], a["action"]) for a in f["actions"])))
+    return (tableau(["Fenêtre", "Ce que le flux contient", "Version", "Verdicts NOK",
+                     "Signal par image le plus éloigné de la référence (PSI)",
+                     "Étiquetées : pièces défectueuses acceptées", "Étiquetées : bonnes pièces rejetées",
+                     "Niveau de la fenêtre", "État du Gardien", "Action"], lignes, droite=(0,))
+            + "\n\nLes colonnes « Étiquetées » sont la fenêtre mobile de pièces dont l'étiquette est arrivée : c'est ce que le "
+              "système sait à ce moment-là, pas la vérité de la fenêtre.")
+
+
+def _cycle_demandes(m, s):
+    demandes = m.lire(f"{DOSSIER_CYCLE}/{FICHIERS['demandes']}")
+    if demandes is None:
+        return a_mesurer(COMMANDE_CYCLE, "les demandes de réentraînement")
+    if not demandes:
+        return "Aucune demande de réentraînement dans ce scénario."
+    puces = []
+    for d in demandes:
+        sources = ", ".join(f"{LIBELLES_CONDITION.get(nom, _perturbation(nom))} ({n})" for nom, n in d["sources"].items())
+        puces.append(
+            f"- **Demande {d['numero']}**, ouverte le {d['date']} à la fin de la fenêtre {d['fenetre']}, version "
+            f"{_version(d['version_en_service']['numero'], d['version_en_service']['nom'])} en service. Motif : "
+            f"{lisible(d['motif'])}. Signaux en alarme : "
+            f"{', '.join(LIBELLES_SIGNAL.get(n, n) for n in d['signaux_en_alarme'])}. L'épisode commence à la fenêtre "
+            f"{d['episode_depuis_la_fenetre']} : {d['pieces_de_l_episode']} pièces nouvelles ({sources}), dont "
+            f"{len(d['corrections'])} déjà corrigées par l'inspecteur et {d['etiquettes_en_attente']} en attente "
+            "d'étiquette.")
+    return "\n".join(puces)
+
+
+def _cycle_limites(m, s):
+    """Les limites du cycle qui dépendent des mesures : écrites à partir des mêmes fichiers que les tableaux."""
+    f, r, g = s["flux"], s["reference"], s["reglages"]
+    sens = m.lire(f"{DOSSIER_CYCLE}/{FICHIERS['sensibilite']}") or {}
+    rejoue, e = s["meta"].get("verdicts_rejoues"), r.get("etiquettes")
+    lignes = [f"- **Un petit flux, rejoué.** Les {nombre(f['pieces'])} pièces du scénario sont tirées avec remise parmi "
+              + (f"les {rejoue['passages']} passages de test de ConveyorAD" if rejoue else "les passages de test de ConveyorAD")
+              + " : la même pièce revient des dizaines de fois, et les fenêtres ne sont pas indépendantes comme le "
+                "seraient des pièces d'usine."]
+    if e:
+        lignes.append(
+            f"- **La part de pièces défectueuses est celle du jeu de données, pas celle d'une usine.** "
+            f"{sur(e['nok'], e['pieces'])} pièces du rodage sont défectueuses. Avec une part réaliste, bien plus faible, il "
+            "faudrait beaucoup plus de pièces étiquetées pour mesurer la même dégradation.")
+        lignes.append(
+            f"- **Le champion de départ laisse déjà passer des défauts.** Pendant le rodage, il accepte "
+            f"{sur(e['nok_acceptees'], e['nok'])} pièces défectueuses. La référence décrit donc un modèle imparfait, et la "
+            "vigilance ne signale qu'un écart par rapport à lui.")
+    passages = next((v["fiche"]["validation"]["passages"] for v in s["versions"].values()), [])
+    if passages:
+        nok_val = sum(cle.split("/")[1] == NOK for cle in passages)
+        lignes.append(
+            f"- **La porte de qualité juge sur très peu de pièces.** La validation compte "
+            f"{pluriel(len(passages), 'passage')} : {pluriel(nok_val, 'pièce défectueuse', 'pièces défectueuses')} et "
+            f"{pluriel(len(passages) - nok_val, 'bonne', 'bonnes')}. Les comptes de pièces mal "
+            "jugées n'y départagent presque rien : c'est la marge de séparation qui décide, et elle ne garantit pas de "
+            "meilleurs verdicts sur d'autres pièces.")
+    fa = sens.get("fausses_alertes")
+    if fa and fa["fenetres_nominales_tirees"]:
+        n = fa["fenetres_nominales_tirees"]
+        lignes.append(
+            f"- **Des seuils choisis avec peu de données.** La référence repose sur {r['pieces']} pièces, et les niveaux "
+            f"sont des conventions, pas des seuils réglés. Le niveau d'avertissement est bruyant : "
+            f"{sur(fa['au_moins_un_avertissement'], n)} fenêtres nominales tirées au hasard ont au moins un signal hors de "
+            f"la référence, et {sur(fa['derive_forte'], n)} seraient comptées comme une dérive forte.")
+    d = sens.get("plus_petite_degradation")
+    if d:
+        a = d["nok_acceptees"]
+        if a[ALARME] is not None:
+            lignes.append(
+                f"- **Les étiquettes ne montrent que les grosses dégradations.** Sur la fenêtre mobile de "
+                f"{g['vigilance']['etiquettes']['fenetre_mobile']} pièces, l'alarme ne vient qu'à partir de "
+                f"{sur(a[ALARME], a['pieces'])} pièces défectueuses acceptées, contre {sur(*a['reference'])} en "
+                "référence. Une version un peu moins bonne passerait sans alarme.")
+    retour = next((x for x in s["evenements"] if x["type"] == "retour_arriere"), None)
+    etape = next((x for x in s["etapes"] if retour and x["version"] == retour["de"]
+                  and x["fenetres"][1] == retour["fenetre"]), None)
+    if etape:
+        v = etape["verite"]
+        lignes.append(
+            f"- **Le retour arrière n'est pas immédiat.** La version dégradée a jugé {etape['pieces']} pièces et accepté "
+            f"{sur(v['nok_acceptees'], v['nok'])} pièces défectueuses avant d'être retirée : le délai des étiquettes, "
+            f"puis {g['decision']['fenetres_alarme']} fenêtres d'alarme de suite.")
+    classes = {nom: n for nom, n in r["classes"].items() if n < g["vigilance"]["classes_psi"]}
+    if classes:
+        lignes.append(
+            "- **Le PSI voit mal un signal presque constant.** "
+            + ", ".join(f"« {LIBELLES_SIGNAL.get(nom, nom)} » n'a que {n} classes au lieu de {g['vigilance']['classes_psi']}"
+                        for nom, n in classes.items())
+            + " : sa valeur de référence se répète trop pour être découpée en déciles.")
+    return "\n".join(lignes)
+
+
+SECTIONS_CYCLE = {"scenario": _cycle_scenario, "lecture": _cycle_lecture, "animation": _cycle_animation,
+                  "figure": _cycle_figure, "flux": _cycle_flux, "versions": _cycle_versions, "challenger": _cycle_challenger,
+                  "porte": _cycle_porte,
+                  "journal": _cycle_journal, "delai": _cycle_delai, "hysteresis": _cycle_hysteresis,
+                  "signaux": _cycle_signaux,
+                  "fausses_alertes": _cycle_fausses_alertes, "etiquettes": _cycle_etiquettes, "reglages": _cycle_reglages,
+                  "fenetres": _cycle_fenetres, "demandes": _cycle_demandes, "limites": _cycle_limites}
+
+
+def bloc_cycle(m, section=None):
+    """Le cycle MLOps : une section par tableau (« scenario » par défaut). Tout vient de resultats/<découpage>/cycle/."""
+    s = m.lire(f"{DOSSIER_CYCLE}/{FICHIERS['scenario']}")
+    if not s:
+        return a_mesurer(COMMANDE_CYCLE, "le scénario du cycle MLOps")
+    return SECTIONS_CYCLE[section or "scenario"](m, s)
+
+
 def _lire_index(self):
     fichier = self.medias / "index.json"
     return json.loads(fichier.read_text()) if fichier.exists() else None
@@ -1104,7 +1760,7 @@ Mesures.lire_index = _lire_index
 BLOCS = {"resume": bloc_resume, "en_bref": bloc_en_bref, "donnees": bloc_donnees, "entrainement": bloc_entrainement, "seuil": bloc_seuil,
          "verdicts": bloc_verdicts, "vues_images": bloc_vues_images, "suivi": bloc_suivi, "suiveurs": bloc_suiveurs,
          "ablations": bloc_ablations, "plis": bloc_plis, "latence": bloc_latence, "quantification": bloc_quantification,
-         "en_ligne": bloc_en_ligne,
+         "en_ligne": bloc_en_ligne, "cycle": bloc_cycle,
          "medias": bloc_medias, "provenance": bloc_provenance, "limites": bloc_limites}
 
 

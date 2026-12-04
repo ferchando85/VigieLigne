@@ -2,12 +2,14 @@
 
   python reproduire.py                      # tout : données, entraînements, inférence, mesures, médias, README
   python reproduire.py --depuis evaluer     # reprend à une étape (les précédentes sont déjà faites)
+  python reproduire.py --depuis cycle       # le cycle MLOps seul, puis les pages : ni GPU ni jeu de données
   python reproduire.py --jusqua convertir   # s'arrête après une étape
   python reproduire.py --plis               # en plus : les 4 plis officiels de ConveyorAD (validation croisée)
   python reproduire.py --ablations          # en plus : étape 2 à une classe et détecteur direct (2 entraînements)
   python reproduire.py --simuler            # affiche les commandes sans rien lancer
 
-Étapes, dans l'ordre : telecharger, convertir, entrainer, inferer, evaluer, latence, quantification, medias, readme.
+Étapes, dans l'ordre : telecharger, convertir, entrainer, inferer, evaluer, latence, quantification, medias, cycle,
+readme.
 Chaque étape lit ce que la précédente a écrit; si une commande échoue, tout s'arrête là. L'étape « evaluer »
 rejoue aussi le traitement en ligne à partir des détections enregistrées (sans GPU); l'étape « latence » mesure
 la chaîne image par image, puis en direct : trois caméras rejouées à leur cadence, avec et sans arrêt de la
@@ -16,7 +18,10 @@ processeur, puis mesure justesse et latence de chaque précision; avec un GPU NV
 TensorRT (FP32, FP16, INT8). Sans GPU NVIDIA, la partie TensorRT est sautée et les pages gardent les mesures
 TensorRT déjà présentes dans resultats/ (le notebook notebooks/vigieligne_kaggle_t4.ipynb les refait sur un T4
 gratuit). L'étape « medias » fabrique les vidéos ralenties et enregistre l'écran du poste d'inspection pendant une
-courte exécution en direct. L'étape « readme » remplit le README et les pages de docs/.
+courte exécution en direct. L'étape « cycle » rejoue le cycle MLOps de laboratoire (vigilance, porte de qualité,
+promotion, retour arrière) à partir des détections enregistrées, avec un flux Prefect et un registre MLflow locaux,
+puis trace le scénario et écrit le tableau de bord; l'étape « entrainer » y ajoute le challenger écourté et l'étape
+« inferer », les détections du flux de vigilance. L'étape « readme » remplit le README et les pages de docs/.
 """
 import argparse
 import shlex
@@ -29,10 +34,13 @@ RACINE = Path(__file__).resolve().parent
 sys.path.insert(0, str(RACINE))
 from inspection.chemins import DECOUPAGE_PAR_DEFAUT, JEU_ETAPE2, POIDS, SUFFIXE_UNE_CLASSE  # noqa: E402
 
-ETAPES = ["telecharger", "convertir", "entrainer", "inferer", "evaluer", "latence", "quantification", "medias", "readme"]
+ETAPES = ["telecharger", "convertir", "entrainer", "inferer", "evaluer", "latence", "quantification", "medias", "cycle",
+          "readme"]
 PLIS = [f"{DECOUPAGE_PAR_DEFAUT}_fold{i}" for i in range(4)]
 # Les plis servent à vérifier la stabilité, pas à battre un record : entraînements deux fois plus courts.
 EPOQUES_PLIS = {"etape1": 15, JEU_ETAPE2: 40}
+# Cycle MLOps : le challenger sous-entraîné du scénario (configs/cycle_mlops.toml, version « ecourtee »).
+CHALLENGER = {"epoques": 2, "suffixe": "_ecourte"}
 # Enregistrement de l'écran du poste d'inspection : 4 passages que les vidéos courtes ne montrent pas déjà, une pièce
 # défectueuse puis une conforme. Il se fait à l'étape « medias », après les vidéos courtes, et demande les poids.
 ECRAN = ("--limite 4 --ordre alterne --pause 1.5 --suffixe _ecran --hors-index docs/medias/index.json "
@@ -54,6 +62,8 @@ def commandes(etape, a):
         c.append(["scripts/conveyorad_vers_yolo.py", "--decoupages", base, *plis])
     elif etape == "entrainer":
         c += [["scripts/entrainer.py", "--jeu", jeu, "--decoupage", base] for jeu in ("etape1", JEU_ETAPE2)]
+        c.append(["scripts/entrainer.py", "--jeu", JEU_ETAPE2, "--decoupage", base, "--epoques", str(CHALLENGER["epoques"]),
+                  "--suffixe", CHALLENGER["suffixe"]])
         if a.ablations:
             c += [["scripts/entrainer.py", "--jeu", jeu, "--decoupage", base] for jeu in ("etape2", "direct")]
         for pli in plis:
@@ -66,6 +76,9 @@ def commandes(etape, a):
                       "--suffixe", SUFFIXE_UNE_CLASSE])
             c.append(["scripts/inferer_passages.py", "--decoupage", base, "--mode", "direct"])
         c += [["scripts/inferer_passages.py", "--decoupage", pli] for pli in plis]
+        # le flux de vigilance du cycle MLOps : la version publiée sous toutes les variantes, le challenger sans perturbation
+        c.append(["scripts/inferer_derive.py", "--version", "publiee", "--decoupage", base])
+        c.append(["scripts/inferer_derive.py", "--version", "ecourtee", "--decoupage", base, "--variantes", "origine"])
     elif etape == "evaluer":
         c.append(["scripts/evaluer_passages.py", "--decoupage", base])
         if a.ablations:
@@ -92,6 +105,9 @@ def commandes(etape, a):
         c.append(["scripts/generer_medias.py", "--decoupage", base])
         c.append(["scripts/inspecter_en_direct.py", "--decoupage", base, *ECRAN.split()])
         c.append(["scripts/tracer_graphiques.py", "--decoupage", base])
+    elif etape == "cycle":
+        c.append(["scripts/cycle_mlops.py", "--decoupage", base])
+        c.append(["scripts/tracer_cycle.py", "--decoupage", base])
     elif etape == "readme":
         c.append(["scripts/remplir_readme.py"])
     return c

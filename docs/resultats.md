@@ -1,6 +1,6 @@
 # VigieLigne : résultats détaillés
 
-[← README](../README.md) · [Fonctionnement](fonctionnement.md) · **Résultats** · [Reproduire](reproduire.md)
+[← README](../README.md) · [Fonctionnement](fonctionnement.md) · **Résultats** · [Cycle MLOps](cycle_mlops.md) · [Reproduire](reproduire.md)
 
 Toutes les mesures du projet, leurs limites et leur provenance. Aucun chiffre mesuré n'est écrit à la main dans cette page : les tableaux sont générés par `scripts/remplir_readme.py` à partir des fichiers de `resultats/`. Ce qui n'a pas été mesuré est écrit « à mesurer ».
 
@@ -420,9 +420,9 @@ Matériel : Tesla T4; TensorRT 10.16.1.11 (paquet `tensorrt-cu12`), PyTorch 2.11
 1. **Rejouer l'inspection en direct sur un GPU NVIDIA** avec les moteurs TensorRT : les trois flux, le tampon et le poste d'inspection, et pas seulement la latence image par image. Déplacer aussi le recadrage sur le GPU, puisque c'est aujourd'hui le processeur qui le fait.
 2. **Détecter les défauts jamais vus.** Ajouter une branche de détection d'anomalies entraînée sur les seules pièces conformes (ConveyorAD fournit des découpages « one class » pour ça), et fusionner son score avec celui du détecteur supervisé.
 3. **Caméras réelles.** Remplacer les fils qui rejouent le disque par une acquisition industrielle (caméras GigE Vision, déclenchement et horodatage matériels), et mesurer la latence capture comprise.
-4. **Fermer la boucle de données.** Réentraîner à partir de la file de révision corrigée par l'inspecteur, et ne déployer un nouveau modèle que s'il passe des tests de non-régression sur un jeu de référence figé.
+4. **Fermer la boucle de données.** Le [cycle MLOps](cycle_mlops.md) a maintenant la porte de qualité et la demande de réentraînement, mais aucun réentraînement n'y est lancé. Il reste à réentraîner pour de bon à partir de la file de révision corrigée par l'inspecteur, avec des pièces qui ne sont pas des passages de test.
 5. **Plusieurs pièces à la fois.** Éprouver le suiveur sur des scènes avec croisements et occlusions, et régler ByteTrack pour une comparaison à armes égales.
-6. **Suivi des modèles.** Versionner les poids et les mesures de chaque entraînement, et surveiller la dérive des scores en service.
+6. **Suivi des modèles en service.** Le registre, la vigilance et le retour arrière sont démontrés en laboratoire, sur un flux rejoué ([cycle MLOps](cycle_mlops.md)). Il reste à les brancher sur le journal de l'inspection en direct, avec de vraies étiquettes tardives, un échantillon d'audit des pièces acceptées et un déploiement progressif.
 
 ## Provenance des chiffres
 
@@ -447,6 +447,10 @@ Matériel : Tesla T4; TensorRT 10.16.1.11 (paquet `tensorrt-cu12`), PyTorch 2.11
 | `resultats/supervised_all/en_ligne_arret.json` | `python scripts/inspecter_en_direct.py --arret 2 --suffixe _arret` | 2026-12-04 04:31 |
 | `resultats/supervised_all/en_ligne_ecran.json` | `python scripts/inspecter_en_direct.py --limite 4 --ordre alterne --pause 1.5 --suffixe _ecran --hors-index docs/medias/index.json --enregistrer docs/medias/en_direct.mp4 --ralenti 2` | 2026-12-04 11:15 |
 | `resultats/plis.json` | `python reproduire.py --plis` | présent |
+| `resultats/supervised_all/entrainement_etape2_type_ecourte.json` | `python scripts/entrainer.py --jeu etape2_type --epoques 2 --suffixe _ecourte` | 2026-12-04 16:44 |
+| `resultats/supervised_all/cycle/brut/publiee_val.json.gz, resultats/supervised_all/cycle/brut/publiee_flux.json.gz` | `python scripts/inferer_derive.py --version publiee` | présent |
+| `resultats/supervised_all/cycle/brut/ecourtee_val.json.gz, resultats/supervised_all/cycle/brut/ecourtee_flux.json.gz` | `python scripts/inferer_derive.py --version ecourtee --variantes origine` | présent |
+| `resultats/supervised_all/cycle/scenario.json, resultats/supervised_all/cycle/fenetres.json, resultats/supervised_all/cycle/pieces.json.gz, resultats/supervised_all/cycle/sensibilite.json, resultats/supervised_all/cycle/demandes_reentrainement.json` | `python scripts/cycle_mlops.py` | 2026-12-04 18:05:14 |
 
 Inférence des mesures publiées : Apple M4 Pro (GPU Apple, MPS); Ultralytics 8.4.226, PyTorch 2.15.0, NumPy 2.5.5; images de 640 px (étape 1) et recadrages de 640 px (étape 2).
 <!-- fin:provenance -->

@@ -1,0 +1,594 @@
+<!doctype html>
+<!-- Gabarit du tableau de bord du cycle MLOps. scripts/tracer_cycle.py y met les données (à la place du repère
+     DONNEES) et écrit docs/medias/cycle/tableau_de_bord.html. Un seul fichier, aucun appel réseau : il s'ouvre
+     tel quel dans un navigateur. Aucun chiffre n'est écrit ici : tout vient des fichiers de mesures. -->
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VigieLigne · cycle MLOps de laboratoire</title>
+<style>
+  :root { color-scheme: light dark; --fond: #ffffff; --encre: #191919; --encre2: #666666; --grille: #e7e7e7;
+          --axe: #c2c2c2; --serie: #257de0; --serie2: #f47230; --retrait: #c2c2c2;
+          --bon: #0aac23; --attention: #fbb315; --critique: #dc3c3d; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fond); color: var(--encre);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+  main { max-width: 1180px; margin: 0 auto; padding: 28px 24px 56px; }
+  h1 { font-size: 24px; margin: 0 0 6px; }
+  h2 { font-size: 17px; margin: 40px 0 4px; }
+  p { margin: 6px 0; }
+  .discret { color: var(--encre2); }
+  .avis { border: 1px solid var(--axe); border-left: 4px solid var(--attention); border-radius: 6px;
+          padding: 10px 14px; margin: 16px 0 22px; }
+  .tuiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 12px; }
+  .tuile { border: 1px solid var(--grille); border-radius: 8px; padding: 12px 14px; }
+  .tuile .nom { color: var(--encre2); font-size: 13px; }
+  .tuile .valeur { font-size: 26px; font-weight: 650; line-height: 1.25; }
+  .tuile .valeur.texte { font-size: 18px; padding: 5px 0; }
+  .tuile .detail { color: var(--encre2); font-size: 13px; }
+  .filtres { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin: 26px 0 4px;
+             padding: 10px 14px; border: 1px solid var(--grille); border-radius: 8px; }
+  .filtres label { color: var(--encre2); font-size: 13px; }
+  select { font: inherit; color: var(--encre); background: var(--fond); border: 1px solid var(--axe);
+           border-radius: 6px; padding: 5px 8px; max-width: 100%; }
+  .planche { overflow-x: auto; }
+  .planche svg { display: block; min-width: 860px; width: 100%; }
+  .planche h3 { font-size: 14px; font-weight: 600; margin: 22px 0 0; }
+  .planche .sous { color: var(--encre2); font-size: 13px; margin: 0 0 2px; }
+  .legende { display: flex; flex-wrap: wrap; gap: 4px 18px; color: var(--encre2); font-size: 13px; margin: 4px 0 0; }
+  .legende span { display: inline-flex; align-items: center; gap: 6px; }
+  .legende svg { min-width: 0; width: 22px; height: 12px; display: inline-block; }
+  svg text { font: 12px system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; fill: var(--encre2); }
+  svg text.fort { fill: var(--encre); }
+  svg text.sur-accent { fill: #0b0b0b; }
+  .bulle { position: fixed; z-index: 10; pointer-events: none; max-width: 380px; background: var(--fond);
+           color: var(--encre); border: 1px solid var(--axe); border-radius: 8px; padding: 10px 12px;
+           box-shadow: 0 6px 24px rgba(0, 0, 0, .18); font-size: 13px; line-height: 1.45; display: none; }
+  .bulle b { display: block; margin-bottom: 2px; }
+  .bulle .ligne { display: flex; justify-content: space-between; gap: 14px; }
+  .bulle .ligne span:first-child { color: var(--encre2); }
+  .bulle .actions { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--grille); }
+  .defile { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; margin-top: 8px; }
+  th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--grille); vertical-align: top; }
+  th { color: var(--encre2); font-weight: 600; white-space: nowrap; }
+  td.nombre, th.nombre { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .etat { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .etat i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+  details { margin-top: 10px; }
+  summary { cursor: pointer; color: var(--encre2); }
+  footer { margin-top: 44px; color: var(--encre2); font-size: 13px; }
+  code { font: 12.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+</style>
+</head>
+<body>
+<main>
+  <h1>VigieLigne · cycle MLOps de laboratoire</h1>
+  <p class="discret" id="resume"></p>
+  <p class="avis">Démonstration de laboratoire : un flux rejoué à partir d'un jeu de données public, avec une dérive
+    simulée. Ce n'est pas une vigilance en production.</p>
+  <noscript><p class="avis">Ce tableau de bord a besoin de JavaScript pour dessiner les mesures incluses dans ce
+    fichier. Il ne fait aucun appel réseau.</p></noscript>
+
+  <div class="tuiles" id="tuiles"></div>
+
+  <div class="filtres">
+    <label for="signal">Signal sans étiquette à tracer</label>
+    <select id="signal"></select>
+    <span class="discret">Survolez une fenêtre : toutes les mesures de cette fenêtre s'affichent.</span>
+  </div>
+
+  <div class="planche" id="planches"></div>
+
+  <h2>Journal des évènements</h2>
+  <p class="discret">Chaque décision est notée dans le registre avec sa date, son motif et les mesures du moment.
+    Une promotion a lieu avant la première pièce de la fenêtre indiquée; les autres évènements, après sa dernière pièce.</p>
+  <div class="defile"><table id="journal"></table></div>
+
+  <h2>Porte de qualité</h2>
+  <p class="discret">Une version candidate est mesurée sur les mêmes passages de validation que le champion. Tous les
+    contrôles doivent passer.</p>
+  <div id="porte"></div>
+
+  <h2>Les fenêtres, en tableau</h2>
+  <p class="discret">Les mêmes mesures que les graphiques, une ligne par fenêtre.</p>
+  <div class="defile"><table id="fenetres"></table></div>
+
+  <h2>Réglages</h2>
+  <p class="discret">Les seuils viennent de <code>configs/cycle_mlops.toml</code>. Ils ont été fixés avant de lancer
+    le scénario.</p>
+  <div class="defile"><table id="reglages"></table></div>
+
+  <footer id="pied"></footer>
+</main>
+<div class="bulle" id="bulle" role="status"></div>
+
+<script>
+"use strict";
+const D = /*DONNEES*/null;
+const N = D.fenetres.length, L = D.libelles, NIVEAUX = D.reglages.vigilance.niveaux;
+const INSECABLE = " ";
+
+// ---------------------------------------------------------------- mise en forme
+function nombre(x, decimales = 2) {
+  if (x === null || x === undefined) return "—";
+  if (Number.isInteger(x)) return String(x).replace(/\B(?=(\d{3})+$)/g, "\u202f");      // espace fine entre les milliers
+  return x.toFixed(decimales).replace(".", ",");
+}
+function court(x, decimales = 3) {         // sans zéros inutiles : 66,7 et non 66,700
+  if (x === null || x === undefined) return "non mesurable";
+  return Number.isInteger(x) ? nombre(x) : nombre(x, decimales).replace(/0+$/, "").replace(/,$/, "");
+}
+function petit(x) {                       // une valeur p ou un PSI, quelle que soit sa taille
+  if (x === null || x === undefined) return "—";
+  if (x === 0) return "0";
+  if (x >= 0.001) return nombre(x, x >= 10 ? 1 : 3);
+  return "moins de 0,001";
+}
+function pourcent(cas, total) {
+  return total ? Math.round(100 * cas / total) + INSECABLE + "%" : "—";
+}
+function sur(cas, total) { return total ? `${cas} sur ${total} (${pourcent(cas, total)})` : "aucune pièce"; }
+function version(numero) {
+  return numero === null || numero === undefined ? "—" : `version ${numero} « ${D.versions[numero].nom} »`;
+}
+function signalEnClair(nom) { return L.signaux[nom] || nom; }
+function niveauEnClair(nom) { return L.niveaux[nom] || nom; }
+const METHODES = { psi: "indice de stabilité (PSI)", ks: "test de Kolmogorov-Smirnov", fisher: "test exact de Fisher" };
+
+// ---------------------------------------------------------------- petits outils
+function html(nom, attributs = {}, ...enfants) {
+  const e = document.createElement(nom);
+  for (const [cle, valeur] of Object.entries(attributs)) {
+    if (cle === "classe") e.className = valeur; else e.setAttribute(cle, valeur);
+  }
+  for (const enfant of enfants.flat()) e.append(enfant instanceof Node ? enfant : document.createTextNode(String(enfant)));
+  return e;
+}
+function svg(nom, attributs = {}, texte) {
+  const e = document.createElementNS("http://www.w3.org/2000/svg", nom);
+  for (const [cle, valeur] of Object.entries(attributs)) e.setAttribute(cle, valeur);
+  if (texte !== undefined) e.textContent = texte;
+  return e;
+}
+function pastilleEtat(niveau) {
+  const couleur = D.couleur_niveau[niveau];
+  return html("span", { classe: "etat" },
+    html("i", { style: `background:${couleur ? `var(--${couleur})` : "var(--retrait)"}` }), niveauEnClair(niveau));
+}
+function appliquerTheme() {
+  const sombre = window.matchMedia("(prefers-color-scheme: dark)").matches;
+  const t = D.themes[sombre ? "sombre" : "clair"], racine = document.documentElement.style;
+  const noms = { fond: "fond", encre: "encre", encre2: "encre2", grille: "grille", axe: "axe", retrait: "retrait" };
+  for (const [cle, variable] of Object.entries(noms)) racine.setProperty("--" + variable, t[cle]);
+  racine.setProperty("--serie", t.series[0]);
+  racine.setProperty("--serie2", t.series[1]);
+  for (const [cle, couleur] of Object.entries(D.etats)) racine.setProperty("--" + cle, couleur);
+}
+
+// ---------------------------------------------------------------- en-tête et tuiles
+function ecrireEnTete() {
+  const f = D.flux;
+  document.getElementById("resume").textContent =
+    `${f.fenetres} fenêtres de ${f.taille_fenetre} pièces, ${f.pieces} pièces rejouées dont ${f.pieces_de_rodage} de rodage ` +
+    `(${f.passages_distincts} passages distincts, ${nombre(f.images)} images). Scénario du ${D.meta.date}.`;
+  const types = D.evenements.reduce((c, e) => (c[e.type] = (c[e.type] || 0) + 1, c), {});
+  const refus = D.porte.filter(j => !j.accepte).length;
+  const tuiles = [
+    ["Champion à la fin", version(D.alias.champion), "version en service après la dernière fenêtre", true],
+    ["Retours arrière automatiques", types.retour_arriere || 0, "sans intervention humaine"],
+    ["Versions refusées par la porte", refus, `sur ${D.porte.length} versions présentées`],
+    ["Demandes de réentraînement", D.demandes, "ouvertes par la vigilance"],
+    ["Alertes", types.alerte || 0, `et ${types.avis || 0} avis`],
+    ["Corrections de l'inspecteur", D.etiquettes.corrections, `sur ${D.etiquettes.etiquetees} pièces étiquetées`]];
+  document.getElementById("tuiles").replaceChildren(...tuiles.map(([nom, valeur, detail, texte]) =>
+    html("div", { classe: "tuile" }, html("div", { classe: "nom" }, nom),
+      html("div", { classe: "valeur" + (texte ? " texte" : "") }, valeur), html("div", { classe: "detail" }, detail))));
+}
+
+// ---------------------------------------------------------------- les graphiques
+const MARGE = { gauche: 132, droite: 150, haut: 10, bas: 6 };
+const planches = [];                       // {curseur, x0, pas} de chaque graphique, pour le survol commun
+let largeur = 1000;
+
+function echelleX() {
+  const interieur = largeur - MARGE.gauche - MARGE.droite, pas = interieur / N;
+  // x : position d'une abscisse (le centre de la fenêtre n est à n); bord : bord gauche de la fenêtre n
+  return { pas, x: abscisse => MARGE.gauche + (abscisse - 0.5) * pas, bord: numero => MARGE.gauche + (numero - 1) * pas };
+}
+function nouvellePlanche(conteneur, titre, sous, hauteur) {
+  conteneur.append(html("h3", {}, titre));
+  if (sous) conteneur.append(html("p", { classe: "sous" }, sous));
+  const dessin = svg("svg", { viewBox: `0 0 ${largeur} ${hauteur}`, height: hauteur, role: "img", "aria-label": titre });
+  conteneur.append(dessin);
+  const ex = echelleX();
+  const curseur = svg("rect", { x: 0, y: 0, width: ex.pas, height: hauteur, fill: "var(--grille)", opacity: 0.6,
+                                visibility: "hidden" });
+  dessin.append(curseur);
+  planches.push({ dessin, curseur, hauteur });
+  return { dessin, ex, hauteur };
+}
+function finirPlanche(p) {                 // repères des évènements, puis zone de survol par-dessus tout
+  for (const [x] of D.marques) {
+    p.dessin.append(svg("line", { x1: p.ex.x(x), x2: p.ex.x(x), y1: 0, y2: p.hauteur,
+                                  stroke: "var(--encre2)", "stroke-width": 0.8, "stroke-dasharray": "2 3" }));
+  }
+  const zone = svg("rect", { x: MARGE.gauche, y: 0, width: largeur - MARGE.gauche - MARGE.droite, height: p.hauteur,
+                             fill: "transparent" });
+  zone.addEventListener("mousemove", evenement => {
+    const cadre = p.dessin.getBoundingClientRect(), echelle = largeur / cadre.width;
+    const numero = Math.min(N, Math.max(1, Math.floor(((evenement.clientX - cadre.left) * echelle - MARGE.gauche) / p.ex.pas) + 1));
+    survoler(numero, evenement);
+  });
+  zone.addEventListener("mouseleave", () => survoler(null));
+  p.dessin.append(zone);
+}
+function axeY(p, haut, bas, graduations, y, format) {
+  for (const valeur of graduations) {
+    p.dessin.append(svg("line", { x1: MARGE.gauche, x2: largeur - MARGE.droite, y1: y(valeur), y2: y(valeur),
+                                  stroke: "var(--grille)", "stroke-width": 1 }));
+    p.dessin.append(svg("text", { x: MARGE.gauche - 8, y: y(valeur) + 4, "text-anchor": "end" }, format(valeur)));
+  }
+  p.dessin.append(svg("line", { x1: MARGE.gauche, x2: largeur - MARGE.droite, y1: bas, y2: bas, stroke: "var(--axe)" }));
+}
+function axeX(p, bas) {
+  for (let numero = 1; numero <= N; numero++) {
+    p.dessin.append(svg("text", { x: p.ex.x(numero), y: bas + 16, "text-anchor": "middle" }, numero));
+  }
+}
+function repere(p, y, libelle, couleur, tirets) {
+  p.dessin.append(svg("line", { x1: MARGE.gauche, x2: largeur - MARGE.droite, y1: y, y2: y, stroke: couleur,
+                                "stroke-width": 1.5, "stroke-dasharray": tirets }));
+  p.dessin.append(svg("text", { x: largeur - MARGE.droite + 8, y: y + 4, class: "fort" }, libelle));
+}
+function marque(p, x, y, niveau) {         // la forme double la couleur : rond, triangle, carré
+  const couleur = { normal: "var(--serie)", avertissement: "var(--attention)", alarme: "var(--critique)" }[niveau] || "var(--serie)";
+  const commun = { fill: couleur, stroke: "var(--fond)", "stroke-width": 1.5 };
+  if (niveau === "alarme") return p.dessin.append(svg("rect", { x: x - 5, y: y - 5, width: 10, height: 10, ...commun }));
+  if (niveau === "avertissement") {
+    return p.dessin.append(svg("path", { d: `M${x},${y - 6.5} L${x + 6},${y + 4.5} L${x - 6},${y + 4.5} Z`, ...commun }));
+  }
+  p.dessin.append(svg("circle", { cx: x, cy: y, r: 4.5, ...commun }));
+}
+function ligne(p, points) {                // points : [[x, y, niveau]] ou null pour une coupure
+  let trace = "", leve = true;
+  for (const point of points) {
+    if (!point) { leve = true; continue; }
+    trace += `${leve ? "M" : "L"}${point[0].toFixed(1)},${point[1].toFixed(1)} `;
+    leve = false;
+  }
+  p.dessin.append(svg("path", { d: trace, fill: "none", stroke: "var(--serie)", "stroke-width": 2, "stroke-linejoin": "round" }));
+  for (const point of points) if (point) marque(p, point[0], point[1], point[2]);
+}
+function barres(p, valeurs, y, bas, couleur) {      // barres fines, bout arrondi côté donnée
+  const demi = Math.min(9, p.ex.pas * 0.23);
+  valeurs.forEach((valeur, rang) => {
+    if (valeur === null || valeur <= 0) return;
+    const x = p.ex.x(rang + 1), sommet = y(valeur), r = Math.min(3, (bas - sommet) / 2);
+    p.dessin.append(svg("path", { fill: couleur, d:
+      `M${x - demi},${bas} L${x - demi},${sommet + r} Q${x - demi},${sommet} ${x - demi + r},${sommet} ` +
+      `L${x + demi - r},${sommet} Q${x + demi},${sommet} ${x + demi},${sommet + r} L${x + demi},${bas} Z` }));
+  });
+}
+function legende(conteneur, elements) {
+  const formes = {
+    ligne: c => `<line x1="1" x2="21" y1="6" y2="6" stroke="${c}" stroke-width="2"/><circle cx="11" cy="6" r="3.5" fill="${c}"/>`,
+    barre: c => `<rect x="7" y="1" width="8" height="11" rx="2" fill="${c}"/>`,
+    tirets: c => `<line x1="1" x2="21" y1="6" y2="6" stroke="${c}" stroke-width="1.5" stroke-dasharray="5 3"/>`,
+    points: c => `<line x1="1" x2="21" y1="6" y2="6" stroke="${c}" stroke-width="1.5" stroke-dasharray="1 3"/>`,
+    triangle: c => `<path d="M11,0 L17,11 L5,11 Z" fill="${c}"/>`,
+    carre: c => `<rect x="6" y="1" width="10" height="10" fill="${c}"/>`,
+    bloc: c => `<rect x="1" y="1" width="20" height="10" fill="${c}"/>` };
+  const bloc = html("div", { classe: "legende" });
+  for (const [forme, couleur, libelle] of elements) {
+    const item = html("span");
+    item.innerHTML = `<svg viewBox="0 0 22 12" aria-hidden="true">${formes[forme](couleur)}</svg>`;
+    item.append(libelle);
+    bloc.append(item);
+  }
+  conteneur.append(bloc);
+}
+
+// le déroulement : évènements, phase, version en service, état du Gardien
+function poserLesMarques(p, haut) {
+  const rangs = [haut + 14, haut + 36], pied = haut + 52, ecart = 7, marge = 6;
+  const textes = D.marques.map(([x, libelle]) => {
+    const texte = svg("text", { class: "fort" }, libelle);
+    p.dessin.append(texte);
+    return { texte, pixel: p.ex.x(x), largeur: texte.getComputedTextLength() };
+  });
+  const options = [[0, 1], [0, -1], [1, 1], [1, -1]];           // [rang, côté]
+  const boite = (i, cote) => cote > 0 ? [textes[i].pixel + ecart, textes[i].pixel + ecart + textes[i].largeur]
+                                      : [textes[i].pixel - ecart - textes[i].largeur, textes[i].pixel - ecart];
+  let meilleur = null, moindre = Infinity;
+  const choix = new Array(textes.length).fill(0);
+  (function chercher(i, cout) {
+    if (cout >= moindre) return;
+    if (i === textes.length) { meilleur = choix.slice(); moindre = cout; return; }
+    for (let o = 0; o < options.length; o++) {
+      choix[i] = o;
+      const [rang, cote] = options[o], [x0, x1] = boite(i, cote);
+      if (x0 < MARGE.gauche - 2 || x1 > largeur - 6) continue;
+      let libre = true;
+      for (let j = 0; j < i && libre; j++) {
+        const [autre, autreCote] = options[choix[j]], [a0, a1] = boite(j, autreCote);
+        if (autre === rang && !(x1 + marge < a0 || x0 - marge > a1)) libre = false;
+        if (autre <= rang && x0 - marge < textes[j].pixel && textes[j].pixel < x1 + marge) libre = false;
+        if (rang <= autre && a0 - marge < textes[i].pixel && textes[i].pixel < a1 + marge) libre = false;
+      }
+      if (libre) chercher(i + 1, cout + o);
+    }
+  })(0, 0);
+  textes.forEach((t, i) => {
+    const [rang, cote] = options[meilleur ? meilleur[i] : 0];
+    t.texte.setAttribute("x", t.pixel + cote * ecart);
+    t.texte.setAttribute("y", rangs[rang] + 4);
+    t.texte.setAttribute("text-anchor", cote > 0 ? "start" : "end");
+    p.dessin.append(svg("line", { x1: t.pixel, x2: t.pixel, y1: rangs[rang] - 8, y2: pied, stroke: "var(--encre2)" }));
+    p.dessin.append(svg("path", { d: `M${t.pixel - 5},${pied} L${t.pixel + 5},${pied} L${t.pixel},${pied - 8} Z`, fill: "var(--encre)" }));
+  });
+  return pied;
+}
+function bande(p, y, hauteur, debut, fin, couleur, libelles, classe) {
+  const x0 = p.ex.bord(debut), x1 = p.ex.bord(fin + 1);
+  p.dessin.append(svg("rect", { x: x0 + 1, y, width: x1 - x0 - 2, height: hauteur, fill: couleur, rx: 2 }));
+  for (const libelle of libelles) {
+    const texte = svg("text", { x: (x0 + x1) / 2, y: y + hauteur / 2 + 4, "text-anchor": "middle", class: classe }, libelle);
+    p.dessin.append(texte);
+    if (texte.getComputedTextLength() <= x1 - x0 - 10) return;
+    texte.remove();
+  }
+}
+function dessinerDeroulement(conteneur) {
+  const p = nouvellePlanche(conteneur, "Déroulement du scénario",
+    "Évènements notés dans le registre, phase du flux, version en service et état du Gardien après chaque fenêtre.", 236);
+  const pied = poserLesMarques(p, 4);
+  const yPhase = pied + 10, yVersion = yPhase + 28, yEtat = yVersion + 36, pas = 24;
+  [["phase", yPhase + 15], ["en service", yVersion + 15]].forEach(([nom, y]) =>
+    p.dessin.append(svg("text", { x: MARGE.gauche - 8, y, "text-anchor": "end" }, nom)));
+  for (const e of D.etapes) bande(p, yPhase, 22, e.fenetres[0], e.fenetres[1], "var(--grille)", e.libelles, "fort");
+  let courant = null;
+  const services = [];
+  for (const e of D.etapes) {
+    if (courant && courant.version === e.version) courant.fin = e.fenetres[1];
+    else services.push(courant = { version: e.version, nom: e.nom_version, debut: e.fenetres[0], fin: e.fenetres[1] });
+  }
+  for (const s of services) {
+    const forcee = s.version !== D.version_initiale;
+    bande(p, yVersion, 22, s.debut, s.fin, forcee ? "var(--serie2)" : "var(--retrait)",
+          [`version ${s.version} « ${s.nom} »`, `v${s.version} « ${s.nom} »`, `v${s.version}`], forcee ? "sur-accent" : "fort");
+  }
+  const rangs = ["alarme", "avertissement", "normal"];
+  rangs.forEach((niveau, rang) =>
+    p.dessin.append(svg("text", { x: MARGE.gauche - 8, y: yEtat + rang * pas + 15, "text-anchor": "end" }, niveauEnClair(niveau))));
+  for (const f of D.fenetres) {
+    const rang = rangs.indexOf(f.etat);
+    p.dessin.append(svg("rect", { x: p.ex.bord(f.numero) + 1, y: yEtat + rang * pas + 2, width: p.ex.pas - 2, height: pas - 4,
+                                  fill: `var(--${D.couleur_niveau[f.etat]})`, rx: 2 }));
+  }
+  const bas = yEtat + 3 * pas + 4;
+  p.dessin.append(svg("line", { x1: MARGE.gauche, x2: largeur - MARGE.droite, y1: bas, y2: bas, stroke: "var(--axe)" }));
+  axeX(p, bas);
+  finirPlanche(p);
+  legende(conteneur, [["bloc", "var(--bon)", "normal"], ["bloc", "var(--attention)", "avertissement"],
+                      ["bloc", "var(--critique)", "alarme"], ["bloc", "var(--serie2)", "version promue de force"],
+                      ["tirets", "var(--encre2)", "évènement"]]);
+}
+
+// le signal choisi : PSI avec ses deux seuils, ou valeur p d'un test avec ses deux risques
+function mesureDuSignal(f, nom) {
+  if (nom === "__max__") return { valeur: f.psi_max, methode: "psi", niveau: null, signal: f.signal_fort };
+  const m = f.signaux[nom];
+  return { ...m, valeur: m.methode === "psi" ? m.valeur : m.p, signal: nom };
+}
+function niveauPsi(valeur) {
+  return valeur >= NIVEAUX.psi_alarme ? "alarme" : valeur >= NIVEAUX.psi_avertissement ? "avertissement" : "normal";
+}
+function dessinerSignal(conteneur, nom) {
+  const mesures = D.fenetres.map(f => mesureDuSignal(f, nom));
+  const psi = mesures[0].methode === "psi";
+  const titre = nom === "__max__" ? "Sans étiquette · dérive la plus forte de la fenêtre"
+                                  : `Sans étiquette · ${signalEnClair(nom)}`;
+  const sous = psi
+    ? "Indice de stabilité (PSI) par rapport à la référence, échelle logarithmique. Plus haut = plus loin de la référence."
+    : `Valeur p du ${METHODES[mesures[0].methode]} par rapport à la référence, échelle logarithmique inversée. ` +
+      "Plus haut = écart plus difficile à attribuer au hasard.";
+  const p = nouvellePlanche(conteneur, titre, sous, 232);
+  const haut = 14, bas = 198;
+  const plancher = psi ? 0.001 : 1e-9;
+  const valeurs = mesures.map(m => Math.max(plancher, m.valeur));
+  const journal = Math.log10;
+  let mini, maxi, graduations;
+  if (psi) {
+    mini = journal(0.001); maxi = journal(Math.max(10, ...valeurs) * 1.6);
+    graduations = [0.001, 0.01, 0.1, 1, 10].filter(g => journal(g) <= maxi);
+  } else {
+    maxi = journal(Math.min(1e-3, ...valeurs) / 3); mini = journal(1.6);    // inversée : les petites valeurs p en haut
+    graduations = [1, 0.1, 0.01, 0.001, 1e-5, 1e-7, 1e-9].filter(g => journal(g) >= maxi);
+  }
+  const y = valeur => bas - (journal(Math.max(plancher, valeur)) - mini) / (maxi - mini) * (bas - haut);
+  axeY(p, haut, bas, graduations, y, g => g >= 0.001 ? String(g).replace(".", ",") : "10⁻" + "⁰¹²³⁴⁵⁶⁷⁸⁹"[Math.round(-journal(g))]);
+  const [avertissement, alarme] = psi ? [NIVEAUX.psi_avertissement, NIVEAUX.psi_alarme] : [NIVEAUX.p_avertissement, NIVEAUX.p_alarme];
+  repere(p, y(alarme), `alarme ${nombre(alarme)}`, "var(--critique)", "6 4");
+  repere(p, y(avertissement), `avertissement ${nombre(avertissement)}`, "var(--attention)", "6 4");
+  ligne(p, mesures.map((m, rang) => [p.ex.x(rang + 1), y(m.valeur), m.niveau || niveauPsi(m.valeur)]));
+  axeX(p, bas);
+  finirPlanche(p);
+  legende(conteneur, [["ligne", "var(--serie)", "mesure de la fenêtre, niveau normal"],
+                      ["triangle", "var(--attention)", "niveau d'avertissement"], ["carre", "var(--critique)", "niveau d'alarme"],
+                      ["tirets", "var(--attention)", "seuil d'avertissement"], ["tirets", "var(--critique)", "seuil d'alarme"]]);
+}
+
+// part de verdicts NOK, puis mesures avec étiquettes tardives
+function dessinerPart(conteneur, titre, sous, mesureDesBarres, mesureDeLaLigne, reference, couleurDesBarres, cles) {
+  const p = nouvellePlanche(conteneur, titre, sous, 196);
+  const haut = 12, bas = 162, y = valeur => bas - valeur / 100 * (bas - haut);
+  axeY(p, haut, bas, [0, 50, 100], y, g => g + INSECABLE + "%");
+  barres(p, D.fenetres.map(f => { const [cas, total] = mesureDesBarres(f); return total ? 100 * cas / total : null; }), y, bas, couleurDesBarres);
+  if (reference !== null) repere(p, y(reference), `référence ${Math.round(reference)}${INSECABLE}%`, "var(--encre2)", "1 3");
+  if (mesureDeLaLigne) {
+    ligne(p, D.fenetres.map((f, rang) => {
+      const m = mesureDeLaLigne(f);
+      return m && m.total ? [p.ex.x(rang + 1), y(100 * m.cas / m.total), m.niveau] : null;
+    }));
+  }
+  axeX(p, bas);
+  finirPlanche(p);
+  legende(conteneur, cles);
+}
+function dessinerTout() {
+  const conteneur = document.getElementById("planches");
+  largeur = Math.max(860, conteneur.clientWidth);
+  planches.length = 0;
+  conteneur.replaceChildren();
+  dessinerDeroulement(conteneur);
+  dessinerSignal(conteneur, document.getElementById("signal").value);
+  const r = D.reference, taille = D.flux.taille_fenetre;
+  dessinerPart(conteneur, "Sans étiquette · verdicts NOK", `En % des ${taille} pièces de la fenêtre.`,
+    f => [f.verdicts.NOK, f.taille], null, 100 * r.verdicts.NOK / r.pieces, "var(--serie)",
+    [["barre", "var(--serie)", "verdicts NOK de la fenêtre"], ["points", "var(--encre2)", "référence (rodage)"]]);
+  const cles = [["ligne", "var(--serie)", "mesuré avec les étiquettes tardives (fenêtre mobile)"],
+                ["triangle", "var(--attention)", "avertissement"], ["carre", "var(--critique)", "alarme"],
+                ["barre", "var(--retrait)", "vérité du rejeu, par fenêtre (inconnue du système)"],
+                ["points", "var(--encre2)", "référence (rodage)"]];
+  dessinerPart(conteneur, "Avec étiquettes tardives · pièces défectueuses acceptées", "En % des pièces défectueuses.",
+    f => [f.verite.nok_acceptees, f.verite.nok], f => f.etiquettes[D.noms.nok_acceptees],
+    r.etiquettes.nok ? 100 * r.etiquettes.nok_acceptees / r.etiquettes.nok : null, "var(--retrait)", cles);
+  dessinerPart(conteneur, "Avec étiquettes tardives · bonnes pièces rejetées", "En % des bonnes pièces.",
+    f => [f.verite.ok_rejetees, f.verite.ok], f => f.etiquettes[D.noms.ok_rejetees],
+    r.etiquettes.ok ? 100 * r.etiquettes.ok_rejetees / r.etiquettes.ok : null, "var(--retrait)", cles);
+}
+
+// ---------------------------------------------------------------- survol commun
+function survoler(numero, evenement) {
+  const bulle = document.getElementById("bulle"), ex = echelleX();
+  for (const p of planches) {
+    p.curseur.setAttribute("visibility", numero ? "visible" : "hidden");
+    if (numero) p.curseur.setAttribute("x", ex.bord(numero));
+  }
+  if (!numero) { bulle.style.display = "none"; return; }
+  const f = D.fenetres[numero - 1], choisi = document.getElementById("signal").value;
+  const m = mesureDuSignal(f, choisi), e = f.etiquetees;
+  const lignes = [
+    ["Verdicts", `OK ${f.verdicts.OK} · NOK ${f.verdicts.NOK} · non concluant ${f.verdicts.NON_CONCLUANT}`],
+    ["Dérive la plus forte (PSI)", `${petit(f.psi_max)} · ${signalEnClair(f.signal_fort)}`]];
+  if (choisi !== "__max__") {
+    lignes.push([signalEnClair(choisi), m.methode === "psi" ? `PSI ${petit(m.valeur)}`
+      : m.methode === "fisher" ? `${m.cas} sur ${m.total}, p = ${petit(m.p)}` : `distance ${nombre(f.signaux[choisi].valeur)}, p = ${petit(m.p)}`]);
+  }
+  lignes.push(["Étiquetées · défectueuses acceptées", e.pieces ? sur(e.nok_acceptees, e.nok) : "pas encore d'étiquette"],
+              ["Étiquetées · bonnes rejetées", e.pieces ? sur(e.ok_rejetees, e.ok) : "pas encore d'étiquette"],
+              ["Vérité du rejeu · défectueuses acceptées", sur(f.verite.nok_acceptees, f.verite.nok)],
+              ["Niveau de la fenêtre", niveauEnClair(f.niveau)], ["État du Gardien", niveauEnClair(f.etat)]);
+  bulle.replaceChildren(html("b", {}, f.titre), html("div", { classe: "discret" }, f.condition),
+    ...lignes.map(([nom, valeur]) => html("div", { classe: "ligne" }, html("span", {}, nom), html("span", {}, valeur))),
+    html("div", { classe: "actions" }, f.texte.map(phrase => html("div", {}, phrase))));
+  bulle.style.display = "block";
+  const cadre = bulle.getBoundingClientRect();
+  const gauche = evenement.clientX + 18 + cadre.width > window.innerWidth ? evenement.clientX - 18 - cadre.width : evenement.clientX + 18;
+  bulle.style.left = Math.max(8, gauche) + "px";
+  bulle.style.top = Math.max(8, Math.min(evenement.clientY + 14, window.innerHeight - cadre.height - 8)) + "px";
+}
+
+// ---------------------------------------------------------------- tableaux
+function remplirTableau(id, entetes, lignes) {
+  const tete = html("tr", {}, entetes.map(e => html("th", e.startsWith("#") ? { classe: "nombre" } : {}, e.replace(/^#/, ""))));
+  const corps = lignes.map(ligne => html("tr", {}, ligne.map((cellule, rang) =>
+    html("td", entetes[rang].startsWith("#") ? { classe: "nombre" } : {}, cellule))));
+  document.getElementById(id).replaceChildren(html("thead", {}, tete), html("tbody", {}, corps));
+}
+function mesuresEnClair(e) {
+  const m = e.mesures, morceaux = [];
+  if (m.marge !== undefined) {
+    morceaux.push(`marge ${court(m.marge)}`, `AUROC ${court(m.auroc)}`, `défectueuses acceptées ${nombre(m.nok_acceptees)}`,
+                  `latence p95 ${nombre(m.latence_p95_ms, 1)} ms`);
+  } else if (m.pieces_etiquetees !== undefined) {
+    const psi = Object.entries(m).filter(([cle]) => cle.startsWith("psi_") && cle !== "psi_latence_ms").sort((a, b) => b[1] - a[1])[0];
+    if (psi) morceaux.push(`PSI le plus élevé ${petit(psi[1])} (${signalEnClair(psi[0].slice(4))})`);
+    morceaux.push(m.pieces_etiquetees ? `défectueuses acceptées ${m.nok_acceptees} sur ${m.nok_acceptees_sur} étiquetées` : "pas encore d'étiquette",
+                  `part de NOK ${Math.round(100 * m.fisher_part_nok)}${INSECABLE}%`);
+  } else if (m.pieces !== undefined) {
+    morceaux.push(`${m.pieces} pièces`, `défectueuses acceptées ${m.nok_acceptees} sur ${m.nok}`, `bonnes rejetées ${m.ok_rejetees} sur ${m.ok}`);
+  }
+  return morceaux.join(" · ");
+}
+function ecrireTableaux() {
+  remplirTableau("journal", ["Date", "#Fenêtre", "Évènement", "Version", "Motif", "Mesures notées"], D.evenements.map(e => [
+    e.date, e.fenetre === 0 ? "avant la 1" : e.fenetre, e.libelle,
+    e.vers !== null && e.vers !== undefined ? (e.de ? `${version(e.de)} → ${version(e.vers)}` : version(e.vers)) : version(e.version),
+    e.motif, mesuresEnClair(e)]));
+
+  document.getElementById("porte").replaceChildren(...D.porte.map(j => {
+    const bloc = html("details", j.accepte ? {} : { open: "" },
+      html("summary", {}, `${version(j.version)}, ${j.contre ? "comparée à la " + version(j.contre) : "premier champion"} : ${j.suite}`));
+    const table = html("table");
+    bloc.append(html("div", { classe: "defile" }, table));
+    table.append(html("thead", {}, html("tr", {}, ["Contrôle", "Valeur", "Limite", "Règle", "Résultat"].map((e, rang) =>
+      html("th", rang === 1 || rang === 2 ? { classe: "nombre" } : {}, e)))));
+    table.append(html("tbody", {}, j.controles.map(c => html("tr", {},
+      html("td", {}, c.nom), html("td", { classe: "nombre" }, court(c.valeur)),
+      html("td", { classe: "nombre" }, `${c.sens} ${court(c.limite)}`),
+      html("td", {}, c.regle), html("td", {}, html("span", { classe: "etat" },
+        html("i", { style: `background:var(--${c.passe ? "bon" : "critique"})` }), c.passe ? "passe" : "échoue"))))));
+    return bloc;
+  }));
+
+  remplirTableau("fenetres", ["#Fenêtre", "Pièces", "Phase", "En service", "#OK", "#NOK", "#Non concl.", "#PSI le plus élevé",
+                              "Signal", "Étiquetées : défectueuses acceptées", "Étiquetées : bonnes rejetées", "Niveau",
+                              "État du Gardien", "Évènements"],
+    D.fenetres.map(f => [f.numero, `${f.pieces[0]}${INSECABLE}à${INSECABLE}${f.pieces[1]}`,
+      (L.phases[f.phase] || f.phase) + (f.variante !== D.noms.origine ? ` : ${L.perturbations[f.variante] || f.variante}` : ""),
+      `v${f.version}${INSECABLE}«${INSECABLE}${f.nom_version}${INSECABLE}»`, f.verdicts.OK, f.verdicts.NOK, f.verdicts.NON_CONCLUANT, petit(f.psi_max),
+      signalEnClair(f.signal_fort), f.etiquetees.pieces ? sur(f.etiquetees.nok_acceptees, f.etiquetees.nok) : "—",
+      f.etiquetees.pieces ? sur(f.etiquetees.ok_rejetees, f.etiquetees.ok) : "—", pastilleEtat(f.niveau), pastilleEtat(f.etat),
+      f.actions.map(a => L.evenements[a.action] || a.action).join(", ") || "—"]));
+
+  const v = D.reglages.vigilance, d = D.reglages.decision, g = D.reglages.porte;
+  remplirTableau("reglages", ["Réglage", "#Valeur"], [
+    ["Pièces par fenêtre", v.taille_fenetre], ["Pièces de la période de rodage (référence)", v.pieces_reference],
+    ["PSI : avertissement, puis alarme", `${nombre(v.niveaux.psi_avertissement)} puis ${nombre(v.niveaux.psi_alarme)}`],
+    ["Tests de Kolmogorov-Smirnov et de Fisher : risque d'avertissement, puis d'alarme",
+     `${nombre(v.niveaux.p_avertissement)} puis ${nombre(v.niveaux.p_alarme)}`],
+    ["Retard des étiquettes, en pièces", v.etiquettes.retard_pieces],
+    ["Fenêtre mobile des pièces étiquetées (minimum pour mesurer)", `${v.etiquettes.fenetre_mobile} (${v.etiquettes.minimum_pieces})`],
+    ["Fenêtres d'alarme de suite avant d'agir", d.fenetres_alarme],
+    ["Fenêtres calmes avant de lever l'alarme", d.fenetres_calme],
+    ["Fenêtres sans promotion automatique après un changement de version", d.fenetres_gel],
+    ["Fenêtres de dérive forte avant une demande de réentraînement", d.fenetres_derive_persistante],
+    ["Porte : tolérance sur la marge de séparation", nombre(g.tolerance_marge)],
+    ["Porte : tolérance sur l'AUROC par pièce", nombre(g.tolerance_auroc)],
+    ["Porte : hausse permise de la latence médiane", Math.round(100 * g.hausse_latence_max) + INSECABLE + "%"],
+    ["Porte : budget de latence au 95e centile, par image", nombre(g.budget_latence_p95_ms, 1) + " ms"]]);
+}
+function ecrirePied() {
+  const code = D.meta.code || {};
+  document.getElementById("pied").replaceChildren(
+    html("p", {}, "Écrit par ", html("code", {}, "scripts/tracer_cycle.py"), " à partir de ",
+      html("code", {}, `resultats/${D.meta.decoupage}/cycle/scenario.json`), " et de ", html("code", {}, "fenetres.json"),
+      `. Orchestrateur : ${D.meta.orchestrateur}. Registre : ${D.meta.registre}.` +
+      (code.commit ? ` Code : commit ${String(code.commit).slice(0, 7)}${code.modifie ? " (avec des modifications non versionnées)" : ""}.` : "")),
+    html("p", {}, "Pour tout refaire : ", html("code", {}, "python reproduire.py --depuis cycle")));
+}
+
+// ---------------------------------------------------------------- mise en route
+function preparerLeChoix() {
+  const choix = document.getElementById("signal");
+  choix.append(html("option", { value: "__max__" }, "Dérive la plus forte de la fenêtre (PSI)"));
+  for (const nom of D.signaux) {
+    choix.append(html("option", { value: nom }, `${signalEnClair(nom)} · ${METHODES[D.fenetres[0].signaux[nom].methode]}`));
+  }
+  choix.addEventListener("change", dessinerTout);
+}
+appliquerTheme();
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", appliquerTheme);
+ecrireEnTete();
+preparerLeChoix();
+dessinerTout();
+ecrireTableaux();
+ecrirePied();
+let attente = null;
+window.addEventListener("resize", () => { clearTimeout(attente); attente = setTimeout(dessinerTout, 120); });
+</script>
+</body>
+</html>

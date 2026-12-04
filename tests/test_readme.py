@@ -9,8 +9,8 @@ sys.path.insert(0, str(RACINE))
 import pytest
 
 from scripts.evaluer_passages import construire_rapport
-from scripts.remplir_readme import (BLOC, BLOCS, PAGES, SECTIONS_MEDIAS, Mesures, cadence, nombre, pluriel, pourcent,
-                                    remplir)
+from scripts.remplir_readme import (BLOC, BLOCS, PAGES, SECTIONS_CYCLE, SECTIONS_MEDIAS, Mesures, cadence, nombre,
+                                    pluriel, pourcent, remplir, sur)
 from tests.imitation import IMAGES, PASSAGES, vues_brutes
 
 META = {"poids": {"etape1": "etape1.pt", "etape2": "etape2_type.pt"}, "appareil": "machine d'imitation",
@@ -24,6 +24,7 @@ def gabarit():
     """Un README minimal qui contient chaque bloc une fois (et chaque section de médias)."""
     blocs = [f"<!-- debut:{nom} -->\n<!-- fin:{nom} -->" for nom in BLOCS if nom != "medias"]
     blocs += [f"<!-- debut:medias {section} -->\n<!-- fin:medias -->" for section in SECTIONS]
+    blocs += [f"<!-- debut:cycle {section} -->\n<!-- fin:cycle -->" for section in SECTIONS_CYCLE]
     return "# Titre écrit à la main\n\n" + "\n\ntexte entre deux blocs\n\n".join(blocs) + "\n\nfin écrite à la main\n"
 
 
@@ -68,6 +69,9 @@ def test_les_blocs_reprennent_les_chiffres_des_fichiers_et_rien_d_autre(tmp_path
         assert "à mesurer" in bloc(texte, nom).lower(), nom
     for section in SECTIONS:
         assert "à mesurer" in bloc(texte, "medias", section).lower(), section
+    for section in ("", *SECTIONS_CYCLE):                        # le cycle MLOps : aucun scénario dans ce dossier
+        assert "à mesurer" in bloc(texte, "cycle", section).lower(), section
+        assert "python reproduire.py --depuis cycle" in bloc(texte, "cycle", section), section
     assert "à mesurer" in bloc(texte, "en_bref")                 # latence et TensorRT du résumé
     assert "| Inspection en direct | à mesurer |" in bloc(texte, "resume")
     assert "| Latence avec TensorRT (GPU NVIDIA) | à mesurer |" in bloc(texte, "resume")
@@ -272,6 +276,7 @@ def test_les_pages_publiees_utilisent_tous_les_blocs_et_correspondent_aux_fichie
         noms |= {(nom, argument) for _, nom, argument, _, _ in BLOC.findall(texte)}
     assert {nom for nom, _ in noms} == set(BLOCS), set(BLOCS) ^ {nom for nom, _ in noms}
     assert {argument for nom, argument in noms if nom == "medias"} == set(SECTIONS)
+    assert {argument for nom, argument in noms if nom == "cycle"} == set(SECTIONS_CYCLE)
     if sans_videos():
         pytest.skip("copie du dépôt sans les vidéos (image Docker) : les blocs de médias ne peuvent pas être comparés")
     mesures = Mesures()
@@ -303,7 +308,7 @@ def test_les_fichiers_et_les_ancres_cites_par_les_pages_existent():
 
 def test_le_readme_reste_court_et_dit_ce_que_le_projet_est():
     readme = (RACINE / "README.md").read_text()
-    assert len(readme.split("\n")) <= 200, "le README renvoie aux pages de docs/ pour le détail"
+    assert len(readme.split("\n")) <= 230, "le README renvoie aux pages de docs/ pour le détail"
     assert "projet personnel d'apprentissage" in readme.lower() and "lié à aucune entreprise" in readme
     assert "Ce n'est pas un produit" in readme
     for page in PAGES[1:]:

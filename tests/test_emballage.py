@@ -18,7 +18,8 @@ def test_la_commande_unique_enchaine_toutes_les_etapes_et_ses_scripts_existent()
     scripts = [c[0] for etape in reproduire.ETAPES for c in reproduire.commandes(etape, options)]
     for attendu in ("telecharger_conveyorad", "conveyorad_vers_yolo", "entrainer", "inferer_passages",
                     "evaluer_passages", "comparer_suiveurs", "ablations", "agreger_plis", "mesurer_latence",
-                    "mesurer_mouvement", "inspecter_en_direct", "banc_onnxruntime", "banc_tensorrt", "generer_medias", "tracer_graphiques", "remplir_readme"):
+                    "mesurer_mouvement", "inspecter_en_direct", "banc_onnxruntime", "banc_tensorrt", "generer_medias",
+                    "tracer_graphiques", "inferer_derive", "cycle_mlops", "tracer_cycle", "remplir_readme"):
         assert f"scripts/{attendu}.py" in scripts, attendu
     assert all((RACINE / s).is_file() for s in scripts), [s for s in scripts if not (RACINE / s).is_file()]
     # l'entraînement vient après la conversion, l'évaluation après l'inférence
@@ -31,6 +32,16 @@ def test_la_commande_unique_enchaine_toutes_les_etapes_et_ses_scripts_existent()
     evaluer = reproduire.commandes("evaluer", options)
     assert ["scripts/inspecter_en_direct.py", "--decoupage", reproduire.DECOUPAGE_PAR_DEFAUT, "--rejouer"] in evaluer
     assert all("--rejouer" in c for c in evaluer if c[0].endswith("inspecter_en_direct.py"))
+    # le cycle MLOps vient après l'inférence de son flux; « --depuis cycle » ne demande ni GPU ni jeu de données
+    assert scripts.index("scripts/inferer_derive.py") < scripts.index("scripts/cycle_mlops.py") \
+        < scripts.index("scripts/tracer_cycle.py") < scripts.index("scripts/remplir_readme.py")
+    apres = [c[0] for etape in reproduire.ETAPES[reproduire.ETAPES.index("cycle"):] for c in reproduire.commandes(etape, options)]
+    assert apres == ["scripts/cycle_mlops.py", "scripts/tracer_cycle.py", "scripts/remplir_readme.py"]
+    # le challenger du scénario est entraîné avec les poids que configs/cycle_mlops.toml attend
+    from inspection.cycle import charger_reglages
+    entrainements = [c for c in reproduire.commandes("entrainer", options) if "--suffixe" in c]
+    assert [c[c.index("--jeu") + 1] + c[c.index("--suffixe") + 1] for c in entrainements] \
+        == [charger_reglages()["versions"]["ecourtee"]["etape2"]]
 
 
 def test_la_calibration_int8_ne_lit_que_l_entrainement(tmp_path):

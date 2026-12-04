@@ -42,6 +42,12 @@ RODAGE = "rodage"
 SOURCES = ("nominal", "conditions", "perturbations")
 FICHIERS = {"scenario": "scenario.json", "fenetres": "fenetres.json", "pieces": "pieces.json.gz",
             "sensibilite": "sensibilite.json", "demandes": "demandes_reentrainement.json"}
+# les types d'évènements du journal, écrits en clair (graphiques, tableau de bord, pages)
+LIBELLES_EVENEMENT = {"promotion": "promotion", "attente": "promotion en attente", "reference": "référence fixée",
+                      "avis": "avis", "alerte": "alerte",
+                      "retour_au_calme": "retour au calme", "demande_reentrainement": "demande de réentraînement",
+                      "refus": "refus de la porte de qualité", "promotion_forcee": "promotion forcée",
+                      "retour_arriere": "retour arrière automatique"}
 
 
 def charger_reglages(fichier=REGLAGES):
@@ -259,7 +265,7 @@ class Cycle:
             self.registre.refuser(numero, " ; ".join(jugement["motifs"]), fenetre, mesures)
             jugement["suite"] = "refusée"
         if forcee and self.registre.version(CHAMPION) != numero:
-            self.registre.promouvoir(numero, f"promotion forcée à dessein pour la démonstration (porte : {jugement['suite']})",
+            self.registre.promouvoir(numero, f"version promue à dessein pour la démonstration (porte : {jugement['suite']})",
                                      forcee=True, fenetre=fenetre, mesures=mesures)
             jugement["suite"] += ", puis promue de force"
             self._changer_de_version(tenant)

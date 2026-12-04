@@ -7,7 +7,7 @@ Ce que la porte regarde, par pièce, sur la validation :
   - la marge de séparation : l'écart entre la pièce défectueuse la moins bien notée et la bonne pièce la mieux
     notée. Le seuil de chaque version est choisi sur cette même validation : aucune pièce défectueuse n'y est donc
     acceptée, par construction, et c'est la marge qui dit si le modèle sépare bien les deux familles.
-Les latences comparées doivent venir de la même exécution, sur la même machine. Les seuils sont dans
+Les latences comparées doivent venir de la même machine et des mêmes passages. Les seuils sont dans
 configs/cycle_mlops.toml; ce module ne lit ni le test ni le flux de production.
 """
 from .chaine import resumer_latences

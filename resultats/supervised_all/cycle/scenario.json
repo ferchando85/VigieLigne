@@ -1,8 +1,8 @@
 {
  "meta": {
-  "date": "2026-12-04 17:21:44",
+  "date": "2026-12-04 18:05:14",
   "code": {
-   "commit": "fe8eee8fe02b43cc3b1bda86b38395af546f08e8",
+   "commit": "6f29da8b0e8c8863a3518b882f43df8e9bffad7b",
    "modifie": true
   },
   "note": "cycle démontré en laboratoire sur un flux rejoué; les promotions ont lieu avant la première pièce de la fenêtre indiquée, les autres évènements après sa dernière pièce",
@@ -1088,7 +1088,7 @@
  "evenements": [
   {
    "type": "promotion",
-   "date": "2026-12-04 17:21:42",
+   "date": "2026-12-04 18:05:13",
    "fenetre": 0,
    "motif": "premier champion : minimums de la porte respectés",
    "de": null,
@@ -1106,7 +1106,7 @@
   },
   {
    "type": "reference",
-   "date": "2026-12-04 17:21:42",
+   "date": "2026-12-04 18:05:13",
    "fenetre": 0,
    "motif": "période de rodage : 60 pièces jugées par la version 1",
    "version": 1,
@@ -1122,7 +1122,7 @@
   },
   {
    "type": "avis",
-   "date": "2026-12-04 17:21:43",
+   "date": "2026-12-04 18:05:13",
    "fenetre": 1,
    "motif": "signaux hors de la référence : aire_boite, centre_x, confiance_defaut",
    "version": 1,
@@ -1148,7 +1148,7 @@
   },
   {
    "type": "retour_au_calme",
-   "date": "2026-12-04 17:21:43",
+   "date": "2026-12-04 18:05:14",
    "fenetre": 4,
    "motif": "aucun avertissement pendant 2 fenêtres de suite",
    "version": 1,
@@ -1174,7 +1174,7 @@
   },
   {
    "type": "avis",
-   "date": "2026-12-04 17:21:43",
+   "date": "2026-12-04 18:05:14",
    "fenetre": 5,
    "motif": "signaux hors de la référence : contraste, luminosite, nettete, aire_boite",
    "version": 1,
@@ -1200,7 +1200,7 @@
   },
   {
    "type": "alerte",
-   "date": "2026-12-04 17:21:43",
+   "date": "2026-12-04 18:05:14",
    "fenetre": 6,
    "motif": "alarme pendant 2 fenêtres de suite : contraste, luminosite",
    "version": 1,
@@ -1226,7 +1226,7 @@
   },
   {
    "type": "demande_reentrainement",
-   "date": "2026-12-04 17:21:43",
+   "date": "2026-12-04 18:05:14",
    "fenetre": 7,
    "motif": "dérive forte pendant 3 fenêtres de suite : revenir à une version précédente ne corrigerait pas les images",
    "demande": 1,
@@ -1253,7 +1253,7 @@
   },
   {
    "type": "retour_au_calme",
-   "date": "2026-12-04 17:21:43",
+   "date": "2026-12-04 18:05:14",
    "fenetre": 15,
    "motif": "aucun avertissement pendant 2 fenêtres de suite",
    "version": 1,
@@ -1279,7 +1279,7 @@
   },
   {
    "type": "refus",
-   "date": "2026-12-04 17:21:43",
+   "date": "2026-12-04 18:05:14",
    "fenetre": 16,
    "motif": "marge de séparation : 0,507, limite au moins 0,641 (celle du champion, moins la tolérance)",
    "version": 2,
@@ -1296,7 +1296,7 @@
   },
   {
    "type": "avis",
-   "date": "2026-12-04 17:21:43",
+   "date": "2026-12-04 18:05:14",
    "fenetre": 16,
    "motif": "signaux hors de la référence : centre_x, contraste",
    "version": 1,
@@ -1322,7 +1322,7 @@
   },
   {
    "type": "refus",
-   "date": "2026-12-04 17:21:43",
+   "date": "2026-12-04 18:05:14",
    "fenetre": 18,
    "motif": "pièces défectueuses acceptées : 2, limite au plus 0 (pas plus que le champion)",
    "version": 3,
@@ -1339,9 +1339,9 @@
   },
   {
    "type": "promotion_forcee",
-   "date": "2026-12-04 17:21:43",
+   "date": "2026-12-04 18:05:14",
    "fenetre": 18,
-   "motif": "promotion forcée à dessein pour la démonstration (porte : refusée)",
+   "motif": "version promue à dessein pour la démonstration (porte : refusée)",
    "de": 1,
    "vers": 3,
    "mesures": {
@@ -1357,7 +1357,7 @@
   },
   {
    "type": "alerte",
-   "date": "2026-12-04 17:21:43",
+   "date": "2026-12-04 18:05:14",
    "fenetre": 20,
    "motif": "alarme pendant 2 fenêtres de suite : nok_acceptees, part_nok",
    "version": 3,
@@ -1383,7 +1383,7 @@
   },
   {
    "type": "retour_arriere",
-   "date": "2026-12-04 17:21:43",
+   "date": "2026-12-04 18:05:14",
    "fenetre": 20,
    "motif": "dégradation mesurée avec étiquettes pendant 2 fenêtres de suite",
    "de": 3,
@@ -1410,7 +1410,7 @@
   },
   {
    "type": "retour_au_calme",
-   "date": "2026-12-04 17:21:44",
+   "date": "2026-12-04 18:05:14",
    "fenetre": 22,
    "motif": "aucun avertissement pendant 2 fenêtres de suite",
    "version": 1,
@@ -1436,7 +1436,7 @@
   },
   {
    "type": "avis",
-   "date": "2026-12-04 17:21:44",
+   "date": "2026-12-04 18:05:14",
    "fenetre": 24,
    "motif": "signaux hors de la référence : aire_boite, centre_x",
    "version": 1,

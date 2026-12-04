@@ -45,7 +45,9 @@ l'AGPL-3.0 du dépôt. Comme cette licence le demande, son texte et l'avis de dr
 
 ## Poids de modèles
 
-Aucun fichier de poids n'est versionné (`*.pt`, `*.onnx`, `*.engine` sont dans `.gitignore`).
+Aucun fichier de poids n'est versionné (`*.pt`, `*.onnx`, `*.engine` sont dans `.gitignore`). Le registre de
+modèles du cycle MLOps ne contient pas de poids non plus : il note leur nom et leur empreinte, dans le dossier de
+travail.
 
 - Les poids de départ `yolo26n.pt` (préentraînés sur COCO) sont téléchargés par Ultralytics au premier
   entraînement. Ils sont distribués par Ultralytics sous AGPL-3.0.
@@ -76,6 +78,9 @@ métadonnées de chaque paquet installé, à la version indiquée.
 | `onnxruntime==1.32.0` | MIT | inférence et quantification INT8 sur le processeur |
 | `onnxslim==0.1.99` | MIT | simplification du graphe ONNX à l'export |
 | `nbformat==5.11.1` | BSD-3-Clause | fabrication du notebook Kaggle |
+| `scipy==1.18.1` | BSD-3-Clause | tests de Kolmogorov-Smirnov et de Fisher de la vigilance |
+| `mlflow==3.18.0` | Apache-2.0 | registre de modèles local du cycle MLOps |
+| `prefect==3.9.6` | Apache-2.0 | orchestration du cycle MLOps |
 | `pytest==9.2.0` | MIT | tests |
 
 Points d'attention :
@@ -92,6 +97,11 @@ Points d'attention :
   `onnxruntime-gpu` (MIT), que l'export d'Ultralytics demande sur une machine à GPU, vient du même fichier.
 - **ONNX Runtime** installe avec lui `protobuf` (BSD-3-Clause), `flatbuffers` (Apache-2.0) et, par `onnx`,
   `ml-dtypes` (Apache-2.0) : toutes des licences permissives.
+- **MLflow et Prefect** tournent en local seulement : une base SQLite et un serveur temporaire sur `127.0.0.1`,
+  sans compte ni service distant, et leur télémesure est désactivée par le code. Ils installent avec eux de
+  nombreux paquets, presque tous sous licence permissive. Trois exceptions relevées dans les métadonnées :
+  `orjson` (MPL-2.0, avec Apache-2.0 ou MIT), `pathspec` (MPL-2.0) et `text-unidecode` (Artistic License ou
+  GPL). Ils sont installés comme dépendances, jamais copiés ni modifiés dans ce dépôt.
 
 Ces licences sont toutes compatibles avec une distribution du dépôt sous AGPL-3.0. Ce relevé n'est pas un avis
 juridique.
