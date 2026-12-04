@@ -44,10 +44,22 @@ def mesurer(modele, donnees, partition, taille, appareil):
             "precision": round(float(m.box.mp), 4), "rappel": round(float(m.box.mr), 4), "par_classe": par_classe}
 
 
-def noter_dans_le_registre(resume):
+def ouvrir_le_registre(nom):
+    """Le registre MLflow local, ou None s'il ne répond pas. Il dirige aussi vers lui ce qu'Ultralytics note de
+    lui-même pendant l'entraînement : rien ne s'écrit dans le dépôt."""
+    try:
+        registre = Registre()
+        registre.brancher_ultralytics(nom)
+        return registre
+    except Exception as erreur:                 # le registre est un confort : il ne doit pas empêcher d'entraîner
+        print(f"registre MLflow indisponible ({type(erreur).__name__} : {erreur})")
+        return None
+
+
+def noter_dans_le_registre(registre, resume, depuis):
     """Le fichier de mesures reste la source; si le registre ne répond pas, l'entraînement n'est pas perdu."""
     try:
-        run = Registre().noter_entrainement(resume)
+        run = (registre or Registre()).noter_entrainement(resume, depuis)
         print(f"entraînement noté dans le registre MLflow (run {run})")
     except Exception as erreur:                 # le registre est un confort : il ne doit pas faire échouer la mesure
         print(f"registre MLflow : entraînement non noté ({type(erreur).__name__} : {erreur})")
@@ -88,6 +100,7 @@ def main():
         print(json.dumps(resume, indent=1, ensure_ascii=False))
         return
     code = commit_actuel()                  # le commit au départ de l'entraînement, pas celui de la fin
+    registre = ouvrir_le_registre(nom)
     debut = time.time()
     modele = YOLO(a.modele)
     modele.train(data=donnees, imgsz=taille, epochs=epoques, batch=lot, device=appareil, seed=a.graine,
@@ -117,7 +130,7 @@ def main():
         shutil.copy2(courbe, sortie.parent / "courbes" / f"{nom}.csv")
     sortie.write_text(json.dumps(resume, indent=1, ensure_ascii=False))
     print(json.dumps(resume, indent=1, ensure_ascii=False))
-    noter_dans_le_registre(resume)
+    noter_dans_le_registre(registre, resume, debut)
 
 
 if __name__ == "__main__":

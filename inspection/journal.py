@@ -72,6 +72,73 @@ class Journal:
             self._base.close()
 
 
+SCHEMA_CYCLE = """
+CREATE TABLE IF NOT EXISTS cycle (
+    piece INTEGER PRIMARY KEY REFERENCES pieces(numero), fenetre INTEGER NOT NULL, phase TEXT NOT NULL,
+    version INTEGER NOT NULL, variante TEXT NOT NULL, passage TEXT NOT NULL, etiquetee_a INTEGER);
+"""
+
+
+class JournalCycle(Journal):
+    """Le journal des pièces, plus ce que le cycle MLOps doit retrouver : quelle version de la chaîne a jugé la
+    pièce, dans quelle fenêtre, et à quel moment la décision de l'inspecteur est arrivée (étiquette tardive)."""
+
+    def __init__(self, fichier):
+        super().__init__(fichier)
+        with self._verrou, self._base:
+            self._base.executescript(SCHEMA_CYCLE)
+
+    def noter_piece(self, numero, mesure, fenetre, phase, version, variante, passage):
+        """Une pièce jugée par la version en service; `mesure` vient de vigilance.mesurer_piece."""
+        self.noter({"numero": numero, "verdict": mesure["verdict"], "score": mesure["score"],
+                    "camera_decisive": mesure["camera_decisive"], "type_defaut": None, "duree_ms": None,
+                    "alerte_apres_ms": None, "delai_verdict_ms": None, "scores": mesure["scores"],
+                    "images_recues": mesure["images_recues"], "images_suivies": mesure["images_suivies"]})
+        with self._verrou, self._base:
+            self._base.execute("INSERT OR REPLACE INTO cycle (piece, fenetre, phase, version, variante, passage)"
+                               " VALUES (?,?,?,?,?,?)", (numero, fenetre, phase, version, variante, passage))
+
+    def etiqueter(self, numero, verdict_inspecteur, a_la_piece):
+        """L'étiquette tardive : la décision de l'inspecteur (« OK » ou « NOK ») confirme ou corrige le verdict.
+        `a_la_piece` : numéro de la pièce en cours quand la décision arrive. Renvoie « confirmé » ou « corrigé »."""
+        with self._verrou:
+            ligne = self._base.execute("SELECT verdict FROM pieces WHERE numero = ?", (numero,)).fetchone()
+        if ligne is None:
+            raise KeyError(f"pièce {numero} absente du journal")
+        note = "confirmé" if ligne["verdict"] == verdict_inspecteur else "corrigé"
+        self.corriger(numero, verdict_inspecteur, note)
+        with self._verrou, self._base:
+            self._base.execute("UPDATE cycle SET etiquetee_a = ? WHERE piece = ?", (a_la_piece, numero))
+        return note
+
+    def etiquetees(self, version, depuis=1, limite=30):
+        """Fenêtre mobile : les `limite` dernières pièces étiquetées que `version` a jugées depuis la pièce
+        `depuis` -> [(verdict du système, décision de l'inspecteur)], la plus récente d'abord."""
+        with self._verrou:
+            lignes = self._base.execute(
+                "SELECT p.verdict, p.verdict_inspecteur FROM pieces p JOIN cycle c ON c.piece = p.numero"
+                " WHERE c.version = ? AND p.numero >= ? AND p.verdict_inspecteur IS NOT NULL"
+                " ORDER BY p.numero DESC LIMIT ?", (version, depuis, limite)).fetchall()
+        return [(l["verdict"], l["verdict_inspecteur"]) for l in lignes]
+
+    def corrections(self, depuis=1):
+        """Les pièces où l'inspecteur a contredit le système (ou tranché une pièce non concluante) depuis la
+        pièce `depuis` : ce sont les exemples à ajouter au prochain réentraînement."""
+        with self._verrou:
+            lignes = self._base.execute(
+                "SELECT p.numero AS piece, c.fenetre, c.version, c.variante, c.passage, p.verdict, p.verdict_inspecteur"
+                " FROM pieces p JOIN cycle c ON c.piece = p.numero"
+                " WHERE p.numero >= ? AND p.verdict_inspecteur IS NOT NULL AND p.verdict != p.verdict_inspecteur"
+                " ORDER BY p.numero", (depuis,)).fetchall()
+        return [dict(l) for l in lignes]
+
+    def en_attente(self, depuis=1):
+        """Nombre de pièces jugées depuis la pièce `depuis` dont l'étiquette n'est pas encore arrivée."""
+        with self._verrou:
+            return self._base.execute("SELECT COUNT(*) FROM pieces WHERE numero >= ? AND verdict_inspecteur IS NULL",
+                                      (depuis,)).fetchone()[0]
+
+
 def enregistrer_a_revoir(dossier, piece, vues, analyses, echelle=1.25, taille=640, conf_min=0.25):
     """Pièce signalée (NOK ou non concluante) : pour chaque caméra, les images les plus suspectes sont
     enregistrées telles que l'étape 2 les a vues (recadrage carré), avec les défauts détectés en pré-annotation

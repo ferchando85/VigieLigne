@@ -219,9 +219,28 @@ class Registre(RegistreMemoire):
         self.client.set_terminated(run)
         return run
 
-    def noter_entrainement(self, resume):
+    def brancher_ultralytics(self, nom):
+        """Dès que MLflow est installé, Ultralytics y note chaque entraînement (ses réglages, les mesures de chaque
+        époque, les poids). Sans réglage, il écrirait une base et un dossier là où la commande est lancée : on le
+        dirige vers ce registre, dans l'expérience des entraînements. Une variable déjà définie n'est pas touchée."""
+        self._experience("entrainement")
+        os.environ.setdefault("MLFLOW_TRACKING_URI", self.adresse)
+        os.environ.setdefault("MLFLOW_EXPERIMENT_NAME", EXPERIENCES["entrainement"])
+        os.environ.setdefault("MLFLOW_RUN", nom)
+
+    def _run_ultralytics(self, nom, depuis):
+        """Le « run » qu'Ultralytics vient d'ouvrir pour cet entraînement, s'il y en a un."""
+        if depuis is None:
+            return None
+        runs = self.client.search_runs([self._experience("entrainement")], order_by=["attributes.start_time DESC"],
+                                       max_results=5)
+        return next((r for r in runs if r.info.run_name == nom and r.info.start_time >= depuis * 1000), None)
+
+    def noter_entrainement(self, resume, depuis=None):
         """Un entraînement (le résumé qu'écrit scripts/entrainer.py) : paramètres, mesures, empreinte des données
-        et commit. Renvoie l'identifiant du « run »."""
+        et commit. `depuis` (secondes) : début de l'entraînement; si Ultralytics a ouvert un « run » depuis, il est
+        complété au lieu d'en créer un second. Renvoie l'identifiant du « run »."""
+        nom = f"{resume['jeu']}{resume.get('suffixe', '')}"
         parametres = {c: resume[c] for c in ("jeu", "decoupage", "modele_de_depart", "taille", "epoques_demandees",
                                              "epoques_faites", "patience", "lot", "graine", "appareil", "parametres")
                       if resume.get(c) is not None}
@@ -231,8 +250,21 @@ class Registre(RegistreMemoire):
         etiquettes = {"empreinte_donnees": resume.get("empreinte_donnees") or empreinte_donnees(resume["decoupage"]),
                       "commit": (resume.get("code") or {}).get("commit"), "date": resume.get("date"),
                       **{f"version_{c}": v for c, v in (resume.get("versions") or {}).items()}}
-        return self._executer("entrainement", f"{resume['jeu']}{resume.get('suffixe', '')}", parametres, metriques,
-                              etiquettes, {"entrainement.json": resume})
+        ouvert = self._run_ultralytics(nom, depuis)
+        if ouvert is None:
+            return self._executer("entrainement", nom, parametres, metriques, etiquettes, {"entrainement.json": resume})
+        run = ouvert.info.run_id
+        for cle, valeur in parametres.items():
+            if cle not in ouvert.data.params:                   # un paramètre déjà noté ne se réécrit pas
+                self.client.log_param(run, cle, valeur)
+        for cle, valeur in metriques.items():
+            if isinstance(valeur, (int, float)) and not isinstance(valeur, bool):
+                self.client.log_metric(run, cle, float(valeur))
+        for cle, valeur in etiquettes.items():
+            if valeur is not None:
+                self.client.set_tag(run, cle, str(valeur))
+        self.client.log_dict(run, resume, "entrainement.json")
+        return run
 
     def _creer(self, nom, fiche, parametres, metriques, poids):
         from mlflow.exceptions import MlflowException
