@@ -80,7 +80,7 @@
    "score_piece": {
     "methode": "ks",
     "valeur": 0.2167,
-    "p": 0.5873061436065719,
+    "p": 0.587306,
     "mesures": 15,
     "niveau": "normal"
    },
@@ -258,7 +258,7 @@
    "score_piece": {
     "methode": "ks",
     "valeur": 0.1167,
-    "p": 0.9942487526503426,
+    "p": 0.994249,
     "mesures": 15,
     "niveau": "normal"
    },
@@ -268,7 +268,7 @@
     "total": 15,
     "valeur": 0.6667,
     "reference": 0.55,
-    "p": 0.5618009584568677,
+    "p": 0.561801,
     "sens": "hausse",
     "niveau": "normal"
    },
@@ -429,7 +429,7 @@
    "score_piece": {
     "methode": "ks",
     "valeur": 0.1833,
-    "p": 0.7817764798343938,
+    "p": 0.781776,
     "mesures": 15,
     "niveau": "normal"
    },
@@ -439,7 +439,7 @@
     "total": 15,
     "valeur": 0.6,
     "reference": 0.55,
-    "p": 0.7788474517239957,
+    "p": 0.778847,
     "sens": "hausse",
     "niveau": "normal"
    },
@@ -461,7 +461,7 @@
     "total": 27,
     "valeur": 0.3333,
     "reference": 0.3889,
-    "p": 0.8075701568786873,
+    "p": 0.80757,
     "sens": "baisse",
     "niveau": "normal"
    },
@@ -598,7 +598,7 @@
    "score_piece": {
     "methode": "ks",
     "valeur": 0.1,
-    "p": 0.9994184722852864,
+    "p": 0.999418,
     "mesures": 15,
     "niveau": "normal"
    },
@@ -630,7 +630,7 @@
     "total": 27,
     "valeur": 0.2963,
     "reference": 0.3889,
-    "p": 0.46863817056718027,
+    "p": 0.468638,
     "sens": "baisse",
     "niveau": "normal"
    },
@@ -772,7 +772,7 @@
    "score_piece": {
     "methode": "ks",
     "valeur": 0.2667,
-    "p": 0.3287150135306703,
+    "p": 0.328715,
     "mesures": 15,
     "niveau": "normal"
    },
@@ -782,7 +782,7 @@
     "total": 15,
     "valeur": 0.6,
     "reference": 0.55,
-    "p": 0.7788474517239957,
+    "p": 0.778847,
     "sens": "hausse",
     "niveau": "normal"
    },
@@ -952,7 +952,7 @@
    "score_piece": {
     "methode": "ks",
     "valeur": 0.2667,
-    "p": 0.3287150135306703,
+    "p": 0.328715,
     "mesures": 15,
     "niveau": "normal"
    },
@@ -962,7 +962,7 @@
     "total": 15,
     "valeur": 0.6,
     "reference": 0.55,
-    "p": 0.7788474517239957,
+    "p": 0.778847,
     "sens": "hausse",
     "niveau": "normal"
    },
@@ -994,7 +994,7 @@
     "total": 8,
     "valeur": 0.375,
     "reference": 0.0,
-    "p": 0.20879120879120877,
+    "p": 0.208791,
     "sens": "hausse",
     "niveau": "normal"
    }
@@ -1132,7 +1132,7 @@
    "score_piece": {
     "methode": "ks",
     "valeur": 0.2667,
-    "p": 0.3287150135306703,
+    "p": 0.328715,
     "mesures": 15,
     "niveau": "normal"
    },
@@ -1174,7 +1174,7 @@
     "total": 10,
     "valeur": 0.6,
     "reference": 0.0,
-    "p": 0.03384115884115885,
+    "p": 0.0338412,
     "sens": "hausse",
     "niveau": "avertissement"
    }
@@ -1313,7 +1313,7 @@
    "score_piece": {
     "methode": "ks",
     "valeur": 0.3167,
-    "p": 0.15899543170469468,
+    "p": 0.158995,
     "mesures": 15,
     "niveau": "normal"
    },
@@ -1345,7 +1345,7 @@
     "total": 21,
     "valeur": 0.4762,
     "reference": 0.3889,
-    "p": 0.6031741988536725,
+    "p": 0.603174,
     "sens": "hausse",
     "niveau": "normal"
    },
@@ -1355,7 +1355,7 @@
     "total": 9,
     "valeur": 0.6667,
     "reference": 0.0,
-    "p": 0.02777222777222778,
+    "p": 0.0277722,
     "sens": "hausse",
     "niveau": "avertissement"
    }
@@ -1489,7 +1489,7 @@
    "score_piece": {
     "methode": "ks",
     "valeur": 0.55,
-    "p": 0.0008199934175018968,
+    "p": 0.000819993,
     "mesures": 15,
     "niveau": "alarme"
    },
@@ -1499,7 +1499,7 @@
     "total": 15,
     "valeur": 0.3333,
     "reference": 0.55,
-    "p": 0.15825186920530276,
+    "p": 0.158252,
     "sens": "baisse",
     "niveau": "normal"
    },
@@ -1521,7 +1521,7 @@
     "total": 23,
     "valeur": 0.4348,
     "reference": 0.3889,
-    "p": 0.8012175011805815,
+    "p": 0.801218,
     "sens": "hausse",
     "niveau": "normal"
    },
@@ -1531,7 +1531,7 @@
     "total": 7,
     "valeur": 0.4286,
     "reference": 0.0,
-    "p": 0.1923076923076923,
+    "p": 0.192308,
     "sens": "hausse",
     "niveau": "normal"
    }
@@ -1666,7 +1666,7 @@
    "score_piece": {
     "methode": "ks",
     "valeur": 0.3167,
-    "p": 0.15899543170469468,
+    "p": 0.158995,
     "mesures": 15,
     "niveau": "normal"
    },
@@ -1846,7 +1846,7 @@
    "score_piece": {
     "methode": "ks",
     "valeur": 0.2,
-    "p": 0.6857340388987535,
+    "p": 0.685734,
     "mesures": 15,
     "niveau": "normal"
    },
@@ -1878,7 +1878,7 @@
     "total": 19,
     "valeur": 0.3158,
     "reference": 0.3889,
-    "p": 0.7829350691394875,
+    "p": 0.782935,
     "sens": "baisse",
     "niveau": "normal"
    },
@@ -2020,7 +2020,7 @@
    "score_piece": {
     "methode": "ks",
     "valeur": 0.1667,
-    "p": 0.8667105755408814,
+    "p": 0.866711,
     "mesures": 15,
     "niveau": "normal"
    },
@@ -2030,7 +2030,7 @@
     "total": 15,
     "valeur": 0.6,
     "reference": 0.55,
-    "p": 0.7788474517239957,
+    "p": 0.778847,
     "sens": "hausse",
     "niveau": "normal"
    },
@@ -2052,7 +2052,7 @@
     "total": 23,
     "valeur": 0.3043,
     "reference": 0.3889,
-    "p": 0.6069956969490086,
+    "p": 0.606996,
     "sens": "baisse",
     "niveau": "normal"
    },
@@ -2189,7 +2189,7 @@
    "score_piece": {
     "methode": "ks",
     "valeur": 0.3167,
-    "p": 0.15899543170469468,
+    "p": 0.158995,
     "mesures": 15,
     "niveau": "normal"
    },
@@ -2199,7 +2199,7 @@
     "total": 15,
     "valeur": 0.6667,
     "reference": 0.55,
-    "p": 0.5618009584568677,
+    "p": 0.561801,
     "sens": "hausse",
     "niveau": "normal"
    },
@@ -2221,7 +2221,7 @@
     "total": 26,
     "valeur": 0.3462,
     "reference": 0.3889,
-    "p": 0.8075701568786873,
+    "p": 0.80757,
     "sens": "baisse",
     "niveau": "normal"
    },
@@ -2361,7 +2361,7 @@
    "score_piece": {
     "methode": "ks",
     "valeur": 0.2167,
-    "p": 0.5873061436065719,
+    "p": 0.587306,
     "mesures": 15,
     "niveau": "normal"
    },
@@ -2371,7 +2371,7 @@
     "total": 15,
     "valeur": 0.6667,
     "reference": 0.55,
-    "p": 0.5618009584568677,
+    "p": 0.561801,
     "sens": "hausse",
     "niveau": "normal"
    },
@@ -2393,7 +2393,7 @@
     "total": 25,
     "valeur": 0.24,
     "reference": 0.3889,
-    "p": 0.2152990335455282,
+    "p": 0.215299,
     "sens": "baisse",
     "niveau": "normal"
    },
@@ -2530,7 +2530,7 @@
    "score_piece": {
     "methode": "ks",
     "valeur": 0.1,
-    "p": 0.9994184722852864,
+    "p": 0.999418,
     "mesures": 15,
     "niveau": "normal"
    },
@@ -2540,7 +2540,7 @@
     "total": 15,
     "valeur": 0.6,
     "reference": 0.55,
-    "p": 0.7788474517239957,
+    "p": 0.778847,
     "sens": "hausse",
     "niveau": "normal"
    },
@@ -2562,7 +2562,7 @@
     "total": 27,
     "valeur": 0.2593,
     "reference": 0.3889,
-    "p": 0.32400258796530956,
+    "p": 0.324003,
     "sens": "baisse",
     "niveau": "normal"
    },
@@ -2704,7 +2704,7 @@
    "score_piece": {
     "methode": "ks",
     "valeur": 0.2333,
-    "p": 0.4931866220720814,
+    "p": 0.493187,
     "mesures": 15,
     "niveau": "normal"
    },
@@ -2714,7 +2714,7 @@
     "total": 15,
     "valeur": 0.4,
     "reference": 0.55,
-    "p": 0.389573772663364,
+    "p": 0.389574,
     "sens": "baisse",
     "niveau": "normal"
    },
@@ -2736,7 +2736,7 @@
     "total": 29,
     "valeur": 0.3448,
     "reference": 0.3889,
-    "p": 0.8130883559555415,
+    "p": 0.813088,
     "sens": "baisse",
     "niveau": "normal"
    },
@@ -2881,7 +2881,7 @@
    "score_piece": {
     "methode": "ks",
     "valeur": 0.25,
-    "p": 0.40613044214126887,
+    "p": 0.40613,
     "mesures": 15,
     "niveau": "normal"
    },
@@ -2891,7 +2891,7 @@
     "total": 15,
     "valeur": 0.6,
     "reference": 0.55,
-    "p": 0.7788474517239957,
+    "p": 0.778847,
     "sens": "hausse",
     "niveau": "normal"
    },
@@ -2913,7 +2913,7 @@
     "total": 26,
     "valeur": 0.4231,
     "reference": 0.3889,
-    "p": 0.8107791909972117,
+    "p": 0.810779,
     "sens": "hausse",
     "niveau": "normal"
    },
@@ -3052,7 +3052,7 @@
    "score_piece": {
     "methode": "ks",
     "valeur": 0.25,
-    "p": 0.40613044214126887,
+    "p": 0.40613,
     "mesures": 15,
     "niveau": "normal"
    },
@@ -3062,7 +3062,7 @@
     "total": 15,
     "valeur": 0.0,
     "reference": 0.55,
-    "p": 5.881527463303051e-05,
+    "p": 5.88153e-05,
     "sens": "baisse",
     "niveau": "alarme"
    },
@@ -3225,7 +3225,7 @@
    "score_piece": {
     "methode": "ks",
     "valeur": 0.15,
-    "p": 0.9322330156603749,
+    "p": 0.932233,
     "mesures": 15,
     "niveau": "normal"
    },
@@ -3235,7 +3235,7 @@
     "total": 15,
     "valeur": 0.0,
     "reference": 0.55,
-    "p": 5.881527463303051e-05,
+    "p": 5.88153e-05,
     "sens": "baisse",
     "niveau": "alarme"
    },
@@ -3257,7 +3257,7 @@
     "total": 14,
     "valeur": 1.0,
     "reference": 0.3889,
-    "p": 2.546993097947218e-05,
+    "p": 2.54699e-05,
     "sens": "hausse",
     "niveau": "alarme"
    },
@@ -3397,7 +3397,7 @@
    "score_piece": {
     "methode": "ks",
     "valeur": 0.1667,
-    "p": 0.8667105755408814,
+    "p": 0.866711,
     "mesures": 15,
     "niveau": "normal"
    },
@@ -3407,7 +3407,7 @@
     "total": 15,
     "valeur": 0.0,
     "reference": 0.55,
-    "p": 5.881527463303051e-05,
+    "p": 5.88153e-05,
     "sens": "baisse",
     "niveau": "alarme"
    },
@@ -3429,7 +3429,7 @@
     "total": 26,
     "valeur": 1.0,
     "reference": 0.3889,
-    "p": 1.8334705356850322e-08,
+    "p": 1.83347e-08,
     "sens": "hausse",
     "niveau": "alarme"
    },
@@ -3578,7 +3578,7 @@
    "score_piece": {
     "methode": "ks",
     "valeur": 0.1,
-    "p": 0.9994184722852864,
+    "p": 0.999418,
     "mesures": 15,
     "niveau": "normal"
    },
@@ -3588,7 +3588,7 @@
     "total": 15,
     "valeur": 0.4667,
     "reference": 0.55,
-    "p": 0.5785189484094011,
+    "p": 0.578519,
     "sens": "baisse",
     "niveau": "normal"
    },
@@ -3747,7 +3747,7 @@
    "score_piece": {
     "methode": "ks",
     "valeur": 0.1667,
-    "p": 0.8667105755408814,
+    "p": 0.866711,
     "mesures": 15,
     "niveau": "normal"
    },
@@ -3757,7 +3757,7 @@
     "total": 15,
     "valeur": 0.6,
     "reference": 0.55,
-    "p": 0.7788474517239957,
+    "p": 0.778847,
     "sens": "hausse",
     "niveau": "normal"
    },
@@ -3779,7 +3779,7 @@
     "total": 13,
     "valeur": 0.4615,
     "reference": 0.3889,
-    "p": 0.75529823835332,
+    "p": 0.755298,
     "sens": "hausse",
     "niveau": "normal"
    },
@@ -3921,7 +3921,7 @@
    "score_piece": {
     "methode": "ks",
     "valeur": 0.1167,
-    "p": 0.9942487526503426,
+    "p": 0.994249,
     "mesures": 15,
     "niveau": "normal"
    },
@@ -3931,7 +3931,7 @@
     "total": 15,
     "valeur": 0.6667,
     "reference": 0.55,
-    "p": 0.5618009584568677,
+    "p": 0.561801,
     "sens": "hausse",
     "niveau": "normal"
    },
@@ -4090,7 +4090,7 @@
    "score_piece": {
     "methode": "ks",
     "valeur": 0.15,
-    "p": 0.9322330156603749,
+    "p": 0.932233,
     "mesures": 15,
     "niveau": "normal"
    },
@@ -4122,7 +4122,7 @@
     "total": 26,
     "valeur": 0.2692,
     "reference": 0.3889,
-    "p": 0.3282215171016911,
+    "p": 0.328222,
     "sens": "baisse",
     "niveau": "normal"
    },
@@ -4267,7 +4267,7 @@
    "score_piece": {
     "methode": "ks",
     "valeur": 0.1667,
-    "p": 0.8667105755408814,
+    "p": 0.866711,
     "mesures": 15,
     "niveau": "normal"
    },
@@ -4277,7 +4277,7 @@
     "total": 15,
     "valeur": 0.6,
     "reference": 0.55,
-    "p": 0.7788474517239957,
+    "p": 0.778847,
     "sens": "hausse",
     "niveau": "normal"
    },
@@ -4299,7 +4299,7 @@
     "total": 25,
     "valeur": 0.28,
     "reference": 0.3889,
-    "p": 0.4504273033301805,
+    "p": 0.450427,
     "sens": "baisse",
     "niveau": "normal"
    },

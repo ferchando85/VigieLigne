@@ -57,6 +57,12 @@ def niveau_p(p, niveaux):
     return AVERTISSEMENT if p < niveaux["p_avertissement"] else NORMAL
 
 
+def arrondir_p(p):
+    """Six chiffres significatifs : assez pour lire le test, et le fichier de mesures ne dépend plus du dernier
+    chiffre que deux machines calculent différemment. Le niveau, lui, est jugé sur la valeur non arrondie."""
+    return float(f"{p:.6g}")
+
+
 def comparer_distribution(effectifs_reference, bornes, fenetre, niveaux):
     """PSI entre la référence (déjà répartie en classes) et les valeurs d'une fenêtre."""
     if len(fenetre) == 0:                  # plus aucune mesure de ce signal : c'est en soi un changement net
@@ -72,7 +78,7 @@ def comparer_echantillon(reference, fenetre, niveaux):
         return {"methode": "ks", "valeur": None, "p": None, "mesures": 0, "niveau": ALARME}
     from scipy.stats import ks_2samp
     test = ks_2samp(reference, fenetre)
-    return {"methode": "ks", "valeur": round(float(test.statistic), 4), "p": float(test.pvalue), "mesures": len(fenetre),
+    return {"methode": "ks", "valeur": round(float(test.statistic), 4), "p": arrondir_p(test.pvalue), "mesures": len(fenetre),
             "niveau": niveau_p(test.pvalue, niveaux)}
 
 
@@ -90,4 +96,4 @@ def comparer_proportion(cas_reference, total_reference, cas_fenetre, total_fenet
     ecart = cas_fenetre / total_fenetre - cas_reference / total_reference
     observe = HAUSSE if ecart > 0 else BAISSE if ecart < 0 else STABLE
     niveau = niveau_p(p, niveaux) if sens in (None, observe) else NORMAL
-    return {**sortie, "p": p, "sens": observe, "niveau": niveau}
+    return {**sortie, "p": arrondir_p(p), "sens": observe, "niveau": niveau}

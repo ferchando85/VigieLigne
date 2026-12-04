@@ -53,7 +53,7 @@
     "score_piece": {
      "methode": "ks",
      "valeur": 0.65,
-     "p": 0.10782906499458587,
+     "p": 0.107829,
      "niveau": "normal"
     },
     "part_nok": {
@@ -133,13 +133,13 @@
     "score_piece": {
      "methode": "ks",
      "valeur": 0.7,
-     "p": 0.20095187731359065,
+     "p": 0.200952,
      "niveau": "normal"
     },
     "part_nok": {
      "methode": "fisher",
      "valeur": 1.0,
-     "p": 0.5002644103648863,
+     "p": 0.500264,
      "niveau": "normal"
     },
     "part_non_concluant": {
@@ -213,13 +213,13 @@
     "score_piece": {
      "methode": "ks",
      "valeur": 0.6667,
-     "p": 0.09120898491601821,
+     "p": 0.091209,
      "niveau": "normal"
     },
     "part_nok": {
      "methode": "fisher",
      "valeur": 0.0,
-     "p": 0.10223867442270403,
+     "p": 0.102239,
      "niveau": "normal"
     },
     "part_non_concluant": {
@@ -293,13 +293,13 @@
     "score_piece": {
      "methode": "ks",
      "valeur": 0.05,
-     "p": 0.9999999999999997,
+     "p": 1.0,
      "niveau": "normal"
     },
     "part_nok": {
      "methode": "fisher",
      "valeur": 0.6,
-     "p": 0.7788474517239957,
+     "p": 0.778847,
      "niveau": "normal"
     },
     "part_non_concluant": {
@@ -373,13 +373,13 @@
     "score_piece": {
      "methode": "ks",
      "valeur": 0.45,
-     "p": 0.7202538339502906,
+     "p": 0.720254,
      "niveau": "normal"
     },
     "part_nok": {
      "methode": "fisher",
      "valeur": 1.0,
-     "p": 0.5002644103648863,
+     "p": 0.500264,
      "niveau": "normal"
     },
     "part_non_concluant": {
@@ -455,13 +455,13 @@
     "score_piece": {
      "methode": "ks",
      "valeur": 0.25,
-     "p": 0.40613044214126887,
+     "p": 0.40613,
      "niveau": "normal"
     },
     "part_nok": {
      "methode": "fisher",
      "valeur": 0.6,
-     "p": 0.7788474517239957,
+     "p": 0.778847,
      "niveau": "normal"
     },
     "part_non_concluant": {
@@ -535,13 +535,13 @@
     "score_piece": {
      "methode": "ks",
      "valeur": 0.55,
-     "p": 0.0008199934175018968,
+     "p": 0.000819993,
      "niveau": "alarme"
     },
     "part_nok": {
      "methode": "fisher",
      "valeur": 0.6,
-     "p": 0.7788474517239957,
+     "p": 0.778847,
      "niveau": "normal"
     },
     "part_non_concluant": {
@@ -615,13 +615,13 @@
     "score_piece": {
      "methode": "ks",
      "valeur": 0.3167,
-     "p": 0.15899543170469468,
+     "p": 0.158995,
      "niveau": "normal"
     },
     "part_nok": {
      "methode": "fisher",
      "valeur": 0.6667,
-     "p": 0.5618009584568677,
+     "p": 0.561801,
      "niveau": "normal"
     },
     "part_non_concluant": {
@@ -695,13 +695,13 @@
     "score_piece": {
      "methode": "ks",
      "valeur": 0.2,
-     "p": 0.6857340388987535,
+     "p": 0.685734,
      "niveau": "normal"
     },
     "part_nok": {
      "methode": "fisher",
      "valeur": 0.6,
-     "p": 0.7788474517239957,
+     "p": 0.778847,
      "niveau": "normal"
     },
     "part_non_concluant": {

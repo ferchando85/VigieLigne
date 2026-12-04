@@ -67,7 +67,7 @@ Le scénario suit cinq temps, repérés par une lettre dans les tableaux et sur 
 - **La référence, fixée une fois.** Pendant le rodage, la version 1 « publiée » rend 33 sur 60 verdicts NOK. Quand les étiquettes de ces pièces sont arrivées : 21 sur 54 pièces défectueuses acceptées, 0 sur 6 bonnes pièces rejetées.
 - **L'inspecteur.** C'est la vérité terrain du jeu de données, livrée 15 pièces après le verdict. À la fin du scénario, 360 pièces du flux sont étiquetées, 15 attendent encore, et l'inspecteur a contredit 137 verdicts : ce sont les exemples du prochain réentraînement.
 - **Contrôle du rejeu.** Sur les 25 passages de test, le cycle rend 25 sur 25 verdicts identiques à ceux de l'évaluation publiée, avec le même seuil (0,428).
-- **L'exécution.** Scénario joué le 2026-12-04 18:05:14, orchestrateur : Prefect, registre : MLflow (SQLite, local), code au commit `6f29da8` (avec des modifications non enregistrées).
+- **L'exécution.** Scénario joué le 2026-12-04 18:10:12, orchestrateur : Prefect, registre : MLflow (SQLite, local), code au commit `ac5cb90` (avec des modifications non enregistrées).
 <!-- fin:cycle -->
 
 <!-- debut:cycle figure -->
@@ -321,7 +321,7 @@ La première protection reste la porte de qualité : elle avait refusé cette ve
 Une demande s'ouvre dans deux cas : la dérive forte persiste, ou la condition de retour arrière est remplie alors qu'aucune version précédente n'existe. Elle n'entraîne rien elle-même : elle dit ce qui a dérivé, depuis quand, quelles pièces sont nouvelles et quelles corrections de l'inspecteur sont déjà disponibles. Elle est écrite dans `resultats/<découpage>/cycle/demandes_reentrainement.json`.
 
 <!-- debut:cycle demandes -->
-- **Demande 1**, ouverte le 2026-12-04 18:05:14 à la fin de la fenêtre 7, version 1 « publiée » en service. Motif : dérive forte pendant 3 fenêtres de suite : revenir à une version précédente ne corrigerait pas les images. Signaux en alarme : contraste, luminosité, netteté. L'épisode commence à la fenêtre 5 : 45 pièces nouvelles (volet fermé (peu de lumière) (11), volet à moitié fermé (3), convoyeur 1,55 fois plus rapide (16), objets parasites sur le convoyeur (15)), dont 14 déjà corrigées par l'inspecteur et 15 en attente d'étiquette.
+- **Demande 1**, ouverte le 2026-12-04 18:10:12 à la fin de la fenêtre 7, version 1 « publiée » en service. Motif : dérive forte pendant 3 fenêtres de suite : revenir à une version précédente ne corrigerait pas les images. Signaux en alarme : contraste, luminosité, netteté. L'épisode commence à la fenêtre 5 : 45 pièces nouvelles (volet fermé (peu de lumière) (11), volet à moitié fermé (3), convoyeur 1,55 fois plus rapide (16), objets parasites sur le convoyeur (15)), dont 14 déjà corrigées par l'inspecteur et 15 en attente d'étiquette.
 <!-- fin:cycle -->
 
 Aucun réentraînement n'est lancé ici, et c'est voulu : les pièces du flux sont des passages de test de ConveyorAD, et s'en servir pour entraîner fausserait toutes les mesures publiées. Le chemin, lui, existe et a servi : le challenger du scénario a été entraîné par `scripts/entrainer.py`, noté dans le registre, puis présenté à la porte de qualité par la même fonction qu'une version réentraînée emprunterait. Une version réentraînée ne contourne donc jamais la porte.
@@ -419,22 +419,22 @@ Le journal des évènements, tel que le registre l'a noté :
 <!-- debut:cycle journal -->
 | Date | Fenêtre | Évènement | Version | Motif noté |
 | --- | --- | --- | --- | --- |
-| 2026-12-04 18:05:13 | rodage | promotion | — → 1 | premier champion : minimums de la porte respectés |
-| 2026-12-04 18:05:13 | rodage | référence fixée | 1 | période de rodage : 60 pièces jugées par la version 1 |
-| 2026-12-04 18:05:13 | fin de la 1 | avis | 1 | signaux hors de la référence : taille de la boîte, position horizontale de la boîte, confiance du défaut (étape 2) |
-| 2026-12-04 18:05:14 | fin de la 4 | retour au calme | 1 | aucun avertissement pendant 2 fenêtres de suite |
-| 2026-12-04 18:05:14 | fin de la 5 | avis | 1 | signaux hors de la référence : contraste, luminosité, netteté, taille de la boîte |
-| 2026-12-04 18:05:14 | fin de la 6 | **alerte** | 1 | alarme pendant 2 fenêtres de suite : contraste, luminosité |
-| 2026-12-04 18:05:14 | fin de la 7 | **demande de réentraînement** | 1 | dérive forte pendant 3 fenêtres de suite : revenir à une version précédente ne corrigerait pas les images |
-| 2026-12-04 18:05:14 | fin de la 15 | retour au calme | 1 | aucun avertissement pendant 2 fenêtres de suite |
-| 2026-12-04 18:05:14 | avant la 16 | refus de la porte de qualité | 2 | marge de séparation : 0,507, limite au moins 0,641 (celle du champion, moins la tolérance) |
-| 2026-12-04 18:05:14 | fin de la 16 | avis | 1 | signaux hors de la référence : position horizontale de la boîte, contraste |
-| 2026-12-04 18:05:14 | avant la 18 | refus de la porte de qualité | 3 | pièces défectueuses acceptées : 2, limite au plus 0 (pas plus que le champion) |
-| 2026-12-04 18:05:14 | avant la 18 | **promotion forcée** | 1 → 3 | version promue à dessein pour la démonstration (porte : refusée) |
-| 2026-12-04 18:05:14 | fin de la 20 | **alerte** | 3 | alarme pendant 2 fenêtres de suite : pièces défectueuses acceptées, part de pièces NOK |
-| 2026-12-04 18:05:14 | fin de la 20 | **retour arrière automatique** | 3 → 1 | dégradation mesurée avec étiquettes pendant 2 fenêtres de suite |
-| 2026-12-04 18:05:14 | fin de la 22 | retour au calme | 1 | aucun avertissement pendant 2 fenêtres de suite |
-| 2026-12-04 18:05:14 | fin de la 24 | avis | 1 | signaux hors de la référence : taille de la boîte, position horizontale de la boîte |
+| 2026-12-04 18:10:10 | rodage | promotion | — → 1 | premier champion : minimums de la porte respectés |
+| 2026-12-04 18:10:11 | rodage | référence fixée | 1 | période de rodage : 60 pièces jugées par la version 1 |
+| 2026-12-04 18:10:11 | fin de la 1 | avis | 1 | signaux hors de la référence : taille de la boîte, position horizontale de la boîte, confiance du défaut (étape 2) |
+| 2026-12-04 18:10:11 | fin de la 4 | retour au calme | 1 | aucun avertissement pendant 2 fenêtres de suite |
+| 2026-12-04 18:10:11 | fin de la 5 | avis | 1 | signaux hors de la référence : contraste, luminosité, netteté, taille de la boîte |
+| 2026-12-04 18:10:12 | fin de la 6 | **alerte** | 1 | alarme pendant 2 fenêtres de suite : contraste, luminosité |
+| 2026-12-04 18:10:12 | fin de la 7 | **demande de réentraînement** | 1 | dérive forte pendant 3 fenêtres de suite : revenir à une version précédente ne corrigerait pas les images |
+| 2026-12-04 18:10:12 | fin de la 15 | retour au calme | 1 | aucun avertissement pendant 2 fenêtres de suite |
+| 2026-12-04 18:10:12 | avant la 16 | refus de la porte de qualité | 2 | marge de séparation : 0,507, limite au moins 0,641 (celle du champion, moins la tolérance) |
+| 2026-12-04 18:10:12 | fin de la 16 | avis | 1 | signaux hors de la référence : position horizontale de la boîte, contraste |
+| 2026-12-04 18:10:12 | avant la 18 | refus de la porte de qualité | 3 | pièces défectueuses acceptées : 2, limite au plus 0 (pas plus que le champion) |
+| 2026-12-04 18:10:12 | avant la 18 | **promotion forcée** | 1 → 3 | version promue à dessein pour la démonstration (porte : refusée) |
+| 2026-12-04 18:10:12 | fin de la 20 | **alerte** | 3 | alarme pendant 2 fenêtres de suite : pièces défectueuses acceptées, part de pièces NOK |
+| 2026-12-04 18:10:12 | fin de la 20 | **retour arrière automatique** | 3 → 1 | dégradation mesurée avec étiquettes pendant 2 fenêtres de suite |
+| 2026-12-04 18:10:12 | fin de la 22 | retour au calme | 1 | aucun avertissement pendant 2 fenêtres de suite |
+| 2026-12-04 18:10:12 | fin de la 24 | avis | 1 | signaux hors de la référence : taille de la boîte, position horizontale de la boîte |
 
 16 évènements. Chacun est aussi un « run » daté du registre MLflow du scénario, avec les mesures de la fenêtre.
 <!-- fin:cycle -->
