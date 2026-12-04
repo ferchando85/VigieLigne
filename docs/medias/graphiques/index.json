@@ -1,0 +1,87 @@
+{
+ "decoupage": "supervised_all",
+ "graphiques": [
+  {
+   "fichier": "verdicts.png",
+   "theme": "clair",
+   "source": "evaluation.json"
+  },
+  {
+   "fichier": "scores.png",
+   "theme": "clair",
+   "source": "evaluation.json"
+  },
+  {
+   "fichier": "seuil.png",
+   "theme": "clair",
+   "source": "evaluation.json"
+  },
+  {
+   "fichier": "cameras.png",
+   "theme": "clair",
+   "source": "ablations.json"
+  },
+  {
+   "fichier": "suiveurs.png",
+   "theme": "clair",
+   "source": "suiveurs.json"
+  },
+  {
+   "fichier": "latence.png",
+   "theme": "clair",
+   "source": [
+    "latence_cpu.json",
+    "latence_cuda.json",
+    "latence_mps.json",
+    "onnxruntime.json",
+    "tensorrt.json"
+   ]
+  },
+  {
+   "fichier": "entrainement.png",
+   "theme": "clair",
+   "source": "courbes/*.csv"
+  },
+  {
+   "fichier": "verdicts_sombre.png",
+   "theme": "sombre",
+   "source": "evaluation.json"
+  },
+  {
+   "fichier": "scores_sombre.png",
+   "theme": "sombre",
+   "source": "evaluation.json"
+  },
+  {
+   "fichier": "seuil_sombre.png",
+   "theme": "sombre",
+   "source": "evaluation.json"
+  },
+  {
+   "fichier": "cameras_sombre.png",
+   "theme": "sombre",
+   "source": "ablations.json"
+  },
+  {
+   "fichier": "suiveurs_sombre.png",
+   "theme": "sombre",
+   "source": "suiveurs.json"
+  },
+  {
+   "fichier": "latence_sombre.png",
+   "theme": "sombre",
+   "source": [
+    "latence_cpu.json",
+    "latence_cuda.json",
+    "latence_mps.json",
+    "onnxruntime.json",
+    "tensorrt.json"
+   ]
+  },
+  {
+   "fichier": "entrainement_sombre.png",
+   "theme": "sombre",
+   "source": "courbes/*.csv"
+  }
+ ]
+}

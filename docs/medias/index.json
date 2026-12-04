@@ -1,0 +1,407 @@
+{
+ "source": {
+  "decoupage": "supervised_all",
+  "suffixe": "",
+  "poids": {
+   "etape1": "etape1.pt",
+   "etape2": "etape2_type.pt"
+  },
+  "seuil": 0.4275
+ },
+ "medias": [
+  {
+   "fichier": "conditions_difficiles.mp4",
+   "titre": "Conditions difficiles",
+   "images_par_seconde": 5,
+   "ralenti": 3.0,
+   "images": 255,
+   "duree_s": 51.0,
+   "crf": 20,
+   "affiche": "conditions_difficiles.jpg",
+   "passages": [
+    {
+     "cle": "connector/NOK/closed_shutter/2/exp_20250812_154632",
+     "verite": "NOK",
+     "verdict": "NOK",
+     "score": 0.8193,
+     "condition": "closed_shutter",
+     "types_defaut": [
+      "missing_screw"
+     ]
+    },
+    {
+     "cle": "connector/NOK/half_closed_shutter/3/exp_20250812_154735",
+     "verite": "NOK",
+     "verdict": "NOK",
+     "score": 0.7683,
+     "condition": "half_closed_shutter",
+     "types_defaut": [
+      "broken_terminal_slot"
+     ]
+    },
+    {
+     "cle": "connector/OK/inc_speed/-/exp_20250812_155644",
+     "verite": "OK",
+     "verdict": "OK",
+     "score": 0.0063,
+     "condition": "inc_speed",
+     "types_defaut": []
+    },
+    {
+     "cle": "connector/NOK/with_background_objects/3/exp_20250812_154044",
+     "verite": "NOK",
+     "verdict": "NOK",
+     "score": 0.7632,
+     "condition": "with_background_objects",
+     "types_defaut": [
+      "broken_terminal_slot"
+     ]
+    }
+   ]
+  },
+  {
+   "fichier": "demonstration.mp4",
+   "titre": "Démonstration : trois caméras, un verdict par pièce",
+   "images_par_seconde": 5,
+   "ralenti": 3.0,
+   "images": 125,
+   "duree_s": 25.0,
+   "crf": 20,
+   "affiche": "demonstration.jpg",
+   "passages": [
+    {
+     "cle": "connector/NOK/nominal/2/exp_20250812_153602",
+     "verite": "NOK",
+     "verdict": "NOK",
+     "score": 0.8146,
+     "condition": "nominal",
+     "types_defaut": [
+      "missing_screw"
+     ]
+    },
+    {
+     "cle": "connector/OK/nominal/-/exp_20250812_152333",
+     "verite": "OK",
+     "verdict": "OK",
+     "score": 0.0236,
+     "condition": "nominal",
+     "types_defaut": []
+    }
+   ]
+  },
+  {
+   "fichier": "echecs.mp4",
+   "titre": "Échecs réels",
+   "images_par_seconde": 5,
+   "ralenti": 3.0,
+   "images": 118,
+   "duree_s": 23.6,
+   "crf": 20,
+   "affiche": "echecs.jpg",
+   "passages": [
+    {
+     "cle": "connector/OK/with_background_objects/-/exp_20250812_152527",
+     "verite": "OK",
+     "verdict": "NOK",
+     "score": 0.5897,
+     "condition": "with_background_objects",
+     "types_defaut": []
+    },
+    {
+     "cle": "connector/NOK/inc_speed/8/exp_20250812_155511",
+     "verite": "NOK",
+     "verdict": "OK",
+     "score": 0.0727,
+     "condition": "inc_speed",
+     "types_defaut": [
+      "ink_mark"
+     ]
+    }
+   ]
+  },
+  {
+   "fichier": "test_complet.mp4",
+   "titre": "Tous les passages de test, trois caméras, verdict par pièce",
+   "images_par_seconde": 15,
+   "ralenti": 1.0,
+   "images": 1376,
+   "duree_s": 91.7,
+   "crf": 29,
+   "complet": true,
+   "passages": [
+    {
+     "cle": "connector/NOK/closed_shutter/2/exp_20250812_154632",
+     "verite": "NOK",
+     "verdict": "NOK",
+     "score": 0.8193,
+     "condition": "closed_shutter",
+     "types_defaut": [
+      "missing_screw"
+     ]
+    },
+    {
+     "cle": "connector/OK/closed_shutter/-/exp_20250812_154348",
+     "verite": "OK",
+     "verdict": "OK",
+     "score": 0.1671,
+     "condition": "closed_shutter",
+     "types_defaut": []
+    },
+    {
+     "cle": "connector/NOK/half_closed_shutter/3/exp_20250812_154735",
+     "verite": "NOK",
+     "verdict": "NOK",
+     "score": 0.7683,
+     "condition": "half_closed_shutter",
+     "types_defaut": [
+      "broken_terminal_slot"
+     ]
+    },
+    {
+     "cle": "connector/NOK/inc_speed/8/exp_20250812_155511",
+     "verite": "NOK",
+     "verdict": "OK",
+     "score": 0.0727,
+     "condition": "inc_speed",
+     "types_defaut": [
+      "ink_mark"
+     ]
+    },
+    {
+     "cle": "connector/OK/inc_speed/-/exp_20250812_155644",
+     "verite": "OK",
+     "verdict": "OK",
+     "score": 0.0063,
+     "condition": "inc_speed",
+     "types_defaut": []
+    },
+    {
+     "cle": "connector/NOK/nominal/2/exp_20250812_153602",
+     "verite": "NOK",
+     "verdict": "NOK",
+     "score": 0.8146,
+     "condition": "nominal",
+     "types_defaut": [
+      "missing_screw"
+     ]
+    },
+    {
+     "cle": "connector/OK/nominal/-/exp_20250812_152333",
+     "verite": "OK",
+     "verdict": "OK",
+     "score": 0.0236,
+     "condition": "nominal",
+     "types_defaut": []
+    },
+    {
+     "cle": "connector/NOK/with_background_objects/3/exp_20250812_154044",
+     "verite": "NOK",
+     "verdict": "NOK",
+     "score": 0.7632,
+     "condition": "with_background_objects",
+     "types_defaut": [
+      "broken_terminal_slot"
+     ]
+    },
+    {
+     "cle": "connector/OK/with_background_objects/-/exp_20250812_152527",
+     "verite": "OK",
+     "verdict": "NOK",
+     "score": 0.5897,
+     "condition": "with_background_objects",
+     "types_defaut": []
+    },
+    {
+     "cle": "connector/NOK/closed_shutter/2/exp_20250812_154652",
+     "verite": "NOK",
+     "verdict": "NOK",
+     "score": 0.8256,
+     "condition": "closed_shutter",
+     "types_defaut": [
+      "missing_screw"
+     ]
+    },
+    {
+     "cle": "connector/NOK/half_closed_shutter/3/exp_20250812_154756",
+     "verite": "NOK",
+     "verdict": "NOK",
+     "score": 0.7559,
+     "condition": "half_closed_shutter",
+     "types_defaut": [
+      "broken_terminal_slot"
+     ]
+    },
+    {
+     "cle": "connector/NOK/inc_speed/8/exp_20250812_155542",
+     "verite": "NOK",
+     "verdict": "OK",
+     "score": 0.0187,
+     "condition": "inc_speed",
+     "types_defaut": [
+      "ink_mark"
+     ]
+    },
+    {
+     "cle": "connector/NOK/nominal/2/exp_20250812_153620",
+     "verite": "NOK",
+     "verdict": "NOK",
+     "score": 0.8185,
+     "condition": "nominal",
+     "types_defaut": [
+      "missing_screw"
+     ]
+    },
+    {
+     "cle": "connector/OK/nominal/-/exp_20250812_152353",
+     "verite": "OK",
+     "verdict": "OK",
+     "score": 0.0196,
+     "condition": "nominal",
+     "types_defaut": []
+    },
+    {
+     "cle": "connector/NOK/nominal/2/exp_20250812_153636",
+     "verite": "NOK",
+     "verdict": "NOK",
+     "score": 0.7995,
+     "condition": "nominal",
+     "types_defaut": [
+      "missing_screw"
+     ]
+    },
+    {
+     "cle": "connector/NOK/nominal/2/exp_20250812_153653",
+     "verite": "NOK",
+     "verdict": "NOK",
+     "score": 0.8248,
+     "condition": "nominal",
+     "types_defaut": [
+      "missing_screw"
+     ]
+    },
+    {
+     "cle": "connector/NOK/nominal/3/exp_20250812_153807",
+     "verite": "NOK",
+     "verdict": "NOK",
+     "score": 0.7416,
+     "condition": "nominal",
+     "types_defaut": [
+      "broken_terminal_slot"
+     ]
+    },
+    {
+     "cle": "connector/NOK/nominal/3/exp_20250812_153916",
+     "verite": "NOK",
+     "verdict": "NOK",
+     "score": 0.7665,
+     "condition": "nominal",
+     "types_defaut": [
+      "broken_terminal_slot"
+     ]
+    },
+    {
+     "cle": "connector/NOK/nominal/3/exp_20250812_153945",
+     "verite": "NOK",
+     "verdict": "NOK",
+     "score": 0.73,
+     "condition": "nominal",
+     "types_defaut": [
+      "broken_terminal_slot"
+     ]
+    },
+    {
+     "cle": "connector/NOK/nominal/3/exp_20250812_154000",
+     "verite": "NOK",
+     "verdict": "NOK",
+     "score": 0.7539,
+     "condition": "nominal",
+     "types_defaut": [
+      "broken_terminal_slot"
+     ]
+    },
+    {
+     "cle": "connector/NOK/nominal/3/exp_20250812_154016",
+     "verite": "NOK",
+     "verdict": "NOK",
+     "score": 0.7132,
+     "condition": "nominal",
+     "types_defaut": [
+      "broken_terminal_slot"
+     ]
+    },
+    {
+     "cle": "connector/NOK/nominal/7/exp_20250812_155025",
+     "verite": "NOK",
+     "verdict": "OK",
+     "score": 0.0309,
+     "condition": "nominal",
+     "types_defaut": [
+      "ink_mark"
+     ]
+    },
+    {
+     "cle": "connector/NOK/nominal/7/exp_20250812_155209",
+     "verite": "NOK",
+     "verdict": "OK",
+     "score": 0.059,
+     "condition": "nominal",
+     "types_defaut": [
+      "ink_mark"
+     ]
+    },
+    {
+     "cle": "connector/NOK/nominal/8/exp_20250812_155244",
+     "verite": "NOK",
+     "verdict": "OK",
+     "score": 0.0577,
+     "condition": "nominal",
+     "types_defaut": [
+      "ink_mark"
+     ]
+    },
+    {
+     "cle": "connector/NOK/nominal/8/exp_20250812_155326",
+     "verite": "NOK",
+     "verdict": "OK",
+     "score": 0.0729,
+     "condition": "nominal",
+     "types_defaut": [
+      "ink_mark"
+     ]
+    }
+   ]
+  },
+  {
+   "fichier": "types_de_defaut.mp4",
+   "titre": "Les autres types de défaut, en gros plan",
+   "images_par_seconde": 5,
+   "ralenti": 3.0,
+   "images": 104,
+   "duree_s": 20.8,
+   "crf": 20,
+   "affiche": "types_de_defaut.jpg",
+   "passages": [
+    {
+     "cle": "connector/NOK/nominal/3/exp_20250812_153807",
+     "verite": "NOK",
+     "verdict": "NOK",
+     "score": 0.7416,
+     "condition": "nominal",
+     "types_defaut": [
+      "broken_terminal_slot"
+     ]
+    },
+    {
+     "cle": "connector/NOK/nominal/7/exp_20250812_155025",
+     "verite": "NOK",
+     "verdict": "OK",
+     "score": 0.0309,
+     "condition": "nominal",
+     "types_defaut": [
+      "ink_mark"
+     ]
+    }
+   ]
+  }
+ ]
+}

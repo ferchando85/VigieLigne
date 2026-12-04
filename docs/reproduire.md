@@ -1,0 +1,101 @@
+# VigieLigne : reproduire les mesures
+
+[← README](../README.md) · [Fonctionnement](fonctionnement.md) · [Résultats](resultats.md) · **Reproduire**
+
+1. [Installation](#installation)
+2. [Une seule commande](#une-seule-commande)
+3. [Avec Docker](#avec-docker)
+4. [TensorRT sur un GPU T4 gratuit](#tensorrt-sur-un-gpu-t4-gratuit)
+5. [Variables d'environnement](#variables-denvironnement)
+6. [Afficher les vidéos avec un lecteur dans GitHub](#afficher-les-vidéos-avec-un-lecteur-dans-github)
+7. [Organisation du dépôt](#organisation-du-dépôt)
+
+## Installation
+
+Prérequis : Python 3.12, environ 8 Go de disque pour le jeu de données et ses conversions. Un GPU accélère l'entraînement (NVIDIA ou Apple); les mesures TensorRT exigent un GPU NVIDIA.
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python -m pytest -q tests
+```
+
+## Une seule commande
+
+`reproduire.py` refait tout, des données jusqu'aux tableaux du README et des pages de `docs/` :
+
+```bash
+python reproduire.py
+```
+
+| Commande | Ce qu'elle fait |
+| --- | --- |
+| `python reproduire.py` | Télécharge, convertit, entraîne les deux étapes, infère, évalue, mesure la latence image par image puis en direct, mesure la quantification, fabrique les vidéos, puis remplit le README et les pages de `docs/` |
+| `python reproduire.py --plis` | Ajoute les 4 plis officiels (8 entraînements courts de plus) |
+| `python reproduire.py --ablations` | Ajoute les 2 variantes qui demandent un entraînement (étape 2 à une classe, détecteur direct) |
+| `python reproduire.py --depuis evaluer --jusqua evaluer` | Recalcule les mesures par pièce et rejoue le traitement en ligne à partir des détections brutes versionnées, sans GPU ni jeu de données |
+| `python reproduire.py --depuis medias` | Refait les vidéos, les graphiques, le README et les pages de `docs/` (il faut le jeu de données et les poids : l'écran du poste d'inspection est enregistré pendant une exécution en direct) |
+| `python reproduire.py --simuler` | Affiche les commandes sans rien lancer |
+| `python scripts/inspecter_en_direct.py --afficher` | Lance l'inspection en direct sur les passages de test et ouvre le poste d'inspection sur `http://127.0.0.1:8765` (il faut le jeu de données et les poids) |
+| `python scripts/inspecter_en_direct.py --rejouer` | Rejoue le traitement en ligne sans modèle, à partir des détections brutes versionnées |
+| `python scripts/banc_onnxruntime.py` | Exporte les deux étapes en ONNX (FP32, FP16, INT8), puis mesure justesse et latence de chaque précision sur le processeur (machine au repos, jeu de données et poids requis) |
+| `python scripts/remplir_readme.py --verifier` | Vérifie que le README et les pages de `docs/` correspondent aux fichiers de mesures |
+
+## Avec Docker
+
+Sans rien installer : l'image lance les tests pendant sa construction, puis recalcule les mesures par pièce à partir des détections brutes versionnées.
+
+```bash
+docker build -t vigieligne .
+docker run --rm vigieligne
+```
+
+## TensorRT sur un GPU T4 gratuit
+
+Le notebook `notebooks/vigieligne_kaggle_t4.ipynb` récupère le dépôt, réutilise les poids fournis ou entraîne, exporte en FP32, FP16 et INT8, mesure la latence et la justesse de chaque précision, puis écrit `resultats/supervised_all/tensorrt.json`. C'est ainsi que les mesures TensorRT de ce dépôt ont été produites. Pour lui fournir les poids déjà entraînés, `python scripts/preparer_poids.py --sortie poids_a_partager` en écrit une copie sans chemin personnel : Ultralytics note dans chaque fichier `.pt` le chemin absolu des données d'entraînement.
+
+## Variables d'environnement
+
+Deux variables facultatives : `VIGIELIGNE_TRAVAIL` déplace ce qui est lourd (jeu de données, conversions, entraînements, poids) vers un autre disque; `VIGIELIGNE_RESULTATS` écrit les mesures ailleurs que dans `resultats/`, pour un essai qu'on ne veut pas mêler aux mesures publiées.
+
+## Afficher les vidéos avec un lecteur dans GitHub
+
+GitHub n'affiche un lecteur (pause, barre de défilement) dans une page que pour une vidéo téléversée par son éditeur web. Une vidéo versionnée dans le dépôt, elle, s'ouvre sur sa propre page. Par défaut, chaque vidéo est donc représentée par son affiche, qui mène au fichier MP4. Pour obtenir le lecteur dans la page :
+
+1. Sur GitHub, ouvrir l'éditeur d'un fichier Markdown et y glisser le fichier MP4 : GitHub le téléverse et insère son adresse (`https://github.com/user-attachments/assets/…`). Il n'est pas nécessaire d'enregistrer cette modification.
+2. Noter l'adresse dans `docs/medias/televersements.json`, sous le nom du fichier : `{"demonstration.mp4": "https://github.com/user-attachments/assets/…"}`.
+3. Relancer `python scripts/remplir_readme.py` : la page contient alors l'adresse seule sur sa ligne, et GitHub y affiche le lecteur.
+
+Les vidéos courtes sont encodées sous la taille maximale que GitHub accepte pour un compte gratuit.
+
+## Organisation du dépôt
+
+```
+reproduire.py                 la commande unique
+inspection/                   la bibliothèque
+  conveyorad.py                 lecture du jeu de données et des découpages
+  recadrage.py                  gros plan carré autour de la pièce
+  chaine.py                     étape 1 → recadrage → étape 2, puis analyse d'une vue
+  suiveur.py                    suiveur IoU maison (et sa variante avec prédiction du mouvement)
+  suiveurs_externes.py          ByteTrack, pour la comparaison
+  passage.py                    score d'une vue, fusion des caméras, verdict, choix du seuil
+  evaluation.py, metriques.py   mesures par pièce, par vue, par image, suivi
+  en_ligne.py                   traitement en direct : tampon borné, arrêt de ligne, verdict à la sortie de la pièce
+  quantification.py             banc de quantification (FP32, FP16, INT8) commun à ONNX Runtime et à TensorRT
+  journal.py                    journal SQLite des pièces et file de révision
+  affichage.py                  poste d'inspection local (flux annoté, corrections)
+  dessin.py, montage.py         rendu des vidéos et de l'écran du poste
+scripts/                      une étape de la chaîne de mesure par script
+configs/decoupages_conveyorad/  découpages officiels de ConveyorAD (Apache-2.0)
+resultats/                    fichiers de mesures (JSON) : la source de chaque chiffre publié
+docs/                         pages détaillées : fonctionnement, résultats, reproduire
+docs/medias/                  vidéos, affiches et graphiques générés
+notebooks/                    notebook Kaggle T4 pour TensorRT
+tests/                        tests automatisés, sans données ni GPU
+crochets/pre-commit           recherche de secrets avant chaque commit
+crochets/commit-msg           même recherche dans le message du commit
+.github/workflows/tests.yml    à chaque poussée : tests, pages fidèles aux mesures, recherche de secrets
+```
+
+Tout le code, les commentaires et les noms de variables sont en français. Pour activer les crochets de recherche de secrets après un clonage : `git config core.hooksPath crochets`.
