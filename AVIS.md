@@ -1,0 +1,104 @@
+# Avis : licences, données et sources
+
+Ce fichier dit ce qui appartient à qui dans ce dépôt, sous quelle licence, et ce qui n'y est volontairement pas.
+
+## Licence du dépôt
+
+Le code de VigieLigne est publié sous **GNU Affero General Public License v3.0** (fichier [`LICENSE`](LICENSE)).
+Ce choix est imposé par Ultralytics (YOLO26), elle-même sous AGPL-3.0 : un programme qui l'importe doit être
+distribué sous une licence compatible. Auteur du code : Fernando Suárez Arce.
+
+## Jeu de données : ConveyorAD
+
+- Source : <https://huggingface.co/datasets/ALeclerc/ConveyorAD>
+- Auteur : Alexandre Leclerc
+- Licence des données : [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/deed.fr)
+- Révision utilisée pour toutes les mesures : `e2e676dbf5274df035050683fc39f9241fe220d2`
+
+**Le jeu de données n'est pas redistribué dans ce dépôt.** `scripts/telecharger_conveyorad.py` le télécharge depuis sa
+source, à la révision figée ci-dessus.
+
+Les images qu'on voit dans les vidéos, leurs affiches et les figures de `docs/medias/` sont des **extraits de ConveyorAD
+modifiés** : réduits, recadrés, assemblés en mosaïque, et annotés par VigieLigne (cadres, étiquettes, scores,
+verdicts). Ils sont diffusés selon les conditions de la CC BY 4.0, avec la présente attribution. Les annotations
+ajoutées sont le résultat de ce dépôt et n'engagent pas l'auteur du jeu de données.
+
+Citation demandée par l'auteur :
+
+```bibtex
+@misc{conveyorad2026,
+  title  = {ConveyorAD: Multi-View Video Anomaly Detection on a Moving Conveyor Belt},
+  author = {Leclerc, Alexandre},
+  year   = {2026},
+  url    = {https://github.com/AlexLeclerc102/ConveyorAD}
+}
+```
+
+## Découpages de ConveyorAD
+
+Les fichiers de `configs/decoupages_conveyorad/` viennent du dépôt de code de ConveyorAD
+(<https://github.com/AlexLeclerc102/ConveyorAD>), publié sous licence **Apache-2.0**. Ils sont copiés sans
+modification de leur contenu; seul le dossier a été renommé. Ils restent sous Apache-2.0, licence compatible avec
+l'AGPL-3.0 du dépôt. Comme cette licence le demande, son texte et l'avis de droit d'auteur de ConveyorAD
+(« Copyright 2025-2026 Alexandre Leclerc ») accompagnent les fichiers : `configs/decoupages_conveyorad/LICENSE` et
+`configs/decoupages_conveyorad/NOTICE`.
+
+## Poids de modèles
+
+Aucun fichier de poids n'est versionné (`*.pt`, `*.onnx`, `*.engine` sont dans `.gitignore`).
+
+- Les poids de départ `yolo26n.pt` (préentraînés sur COCO) sont téléchargés par Ultralytics au premier
+  entraînement. Ils sont distribués par Ultralytics sous AGPL-3.0.
+- Les poids entraînés par ce dépôt se régénèrent avec `python reproduire.py`. Ce sont des dérivés des poids
+  ci-dessus et des données ConveyorAD : AGPL-3.0, avec attribution CC BY 4.0 pour les données.
+
+## Dépendances
+
+Versions figées dans [`requirements.txt`](requirements.txt). Les licences ci-dessous sont celles que déclarent les
+métadonnées de chaque paquet installé, à la version indiquée.
+
+| Paquet et version | Licence déclarée | Rôle ici |
+|---|---|---|
+| `ultralytics==8.4.226` | AGPL-3.0 | YOLO26 : entraînement, inférence, export, suiveur ByteTrack |
+| `torch==2.15.0` | BSD-3-Clause, avec des composants Apache-2.0, BSD-2-Clause, BSL-1.0, ISC, MIT et Zlib | calcul |
+| `torchvision==0.29.2` | BSD (texte BSD-3-Clause) | opérations d'images |
+| `numpy==2.5.5` | BSD-3-Clause (avec composants 0BSD, MIT, Zlib, CC0-1.0) | calcul |
+| `opencv-python==5.1.0.95` | Apache-2.0 | lecture et redimensionnement d'images |
+| `albumentations==2.0.8` | MIT | augmentations utilisées par Ultralytics |
+| `albucore==0.0.24` | MIT | dépendance d'albumentations |
+| `lap==0.5.14` | BSD-2-Clause | association des pistes de ByteTrack |
+| `huggingface_hub==2.5.0` | Apache-2.0 | téléchargement de ConveyorAD |
+| `matplotlib==3.11.2` | licence matplotlib (de type PSF) | graphiques |
+| `pillow==13.0.0` | MIT-CMU | dessin des annotations, affiches des vidéos |
+| `imageio==2.38.2` | BSD-2-Clause | écriture des vidéos |
+| `imageio-ffmpeg==0.8.2` | BSD-2-Clause | enveloppe de ffmpeg |
+| `onnx==1.23.2` | Apache-2.0 | export des modèles pour le banc de quantification |
+| `onnxruntime==1.32.0` | MIT | inférence et quantification INT8 sur le processeur |
+| `onnxslim==0.1.99` | MIT | simplification du graphe ONNX à l'export |
+| `nbformat==5.11.1` | BSD-3-Clause | fabrication du notebook Kaggle |
+| `pytest==9.2.0` | MIT | tests |
+
+Points d'attention :
+
+- **albumentations est figée à 2.0.8**, dernière version sous licence MIT. Le projet qui lui succède
+  (AlbumentationsX) est sous double licence AGPL / commerciale : ne pas monter de version sans relire la licence.
+- **ffmpeg.** `imageio-ffmpeg` télécharge un exécutable ffmpeg déjà compilé, distribué sous sa propre licence
+  (GPL). VigieLigne l'appelle comme programme externe pour encoder les vidéos; il n'est ni copié ni
+  modifié dans ce dépôt.
+- **Police des annotations.** Les textes des vidéos sont rendus avec DejaVu Sans, livrée avec
+  matplotlib sous sa licence libre (dérivée de Bitstream Vera). Aucun fichier de police n'est copié ici.
+- **TensorRT** (GPU NVIDIA seulement, [`requirements-gpu.txt`](requirements-gpu.txt)) : `tensorrt-cu12` est sous
+  licence propriétaire NVIDIA. Il est installé sur la machine qui fait la mesure, jamais redistribué ici.
+  `onnxruntime-gpu` (MIT), que l'export d'Ultralytics demande sur une machine à GPU, vient du même fichier.
+- **ONNX Runtime** installe avec lui `protobuf` (BSD-3-Clause), `flatbuffers` (Apache-2.0) et, par `onnx`,
+  `ml-dtypes` (Apache-2.0) : toutes des licences permissives.
+
+Ces licences sont toutes compatibles avec une distribution du dépôt sous AGPL-3.0. Ce relevé n'est pas un avis
+juridique.
+
+## Nature du projet
+
+VigieLigne est un projet personnel d'apprentissage, réalisé pour mettre en pratique une formation en ligne sur le
+MLOps et le déploiement de modèles d'apprentissage automatique. Il n'est lié à aucune entreprise, n'utilise que
+des données publiques et des outils à code ouvert, et n'est pas un produit : rien ici ne décrit ni n'évalue un
+système industriel en service.

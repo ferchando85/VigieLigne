@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Données et poids : jamais dans le dépôt (voir docs/fonctionnement.md, « Données »)
+conveyorad_data/
+donnees/
+executions/
+poids/
+runs/
+*.pt
+*.engine
+*.onnx
+*.cache
+
+# Secrets et documents personnels
+.env
+.env.*
+PLAN.md
+*.pem
+*.key
+
+# Système
+.DS_Store

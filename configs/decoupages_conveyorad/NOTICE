@@ -1,0 +1,19 @@
+Découpages de ConveyorAD
+Copyright 2025-2026 Alexandre Leclerc
+
+Les fichiers JSON de ce dossier viennent du dossier splits/ du dépôt de code de ConveyorAD
+(https://github.com/AlexLeclerc102/ConveyorAD), distribué sous la licence Apache, version 2.0, dont le texte est
+dans le fichier LICENSE de ce dossier. Leur contenu est copié sans aucune modification; seul le dossier a changé
+de nom.
+
+Partie du fichier NOTICE d'origine qui concerne ces fichiers, reproduite telle quelle :
+
+    ConveyorAD
+    Copyright 2025-2026 Alexandre Leclerc
+
+    This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+    The ConveyorAD dataset (images, masks, annotations), distributed separately, is
+    licensed under Creative Commons Attribution 4.0 International (CC-BY-4.0).
+
+Le reste du fichier NOTICE d'origine crédite les méthodes de référence du dépôt de ConveyorAD (Dinomaly,
+EfficientAD, SuperSimpleNet, PatchCore). Aucun de leurs fichiers n'est repris dans VigieLigne.

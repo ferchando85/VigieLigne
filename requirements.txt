@@ -1,0 +1,21 @@
+# Versions figées : celles qui ont produit les mesures du README (Python 3.12).
+# Licences vérifiées dans les métadonnées de chaque paquet; détail dans AVIS.md.
+ultralytics==8.4.226          # AGPL-3.0 : c'est elle qui impose la licence AGPL-3.0 de ce dépôt
+torch==2.15.0                 # BSD-3-Clause (composants Apache-2.0, MIT et autres licences permissives)
+torchvision==0.29.2           # BSD-3-Clause
+numpy==2.5.5                  # BSD-3-Clause
+opencv-python==5.1.0.95       # Apache-2.0
+albumentations==2.0.8         # MIT : dernière version sous MIT, ne pas monter (AlbumentationsX est AGPL/commerciale)
+albucore==0.0.24              # MIT
+lap==0.5.14                   # BSD-2-Clause : association des pistes de ByteTrack
+huggingface_hub==2.5.0        # Apache-2.0 : téléchargement de ConveyorAD
+matplotlib==3.11.2            # licence matplotlib (type PSF) : graphiques et police DejaVu des vidéos
+pillow==13.0.0                # MIT-CMU
+imageio==2.38.2               # BSD-2-Clause
+imageio-ffmpeg==0.8.2         # BSD-2-Clause : fournit le binaire ffmpeg pour les vidéos
+onnx==1.23.2                  # Apache-2.0 : export des modèles pour le banc de quantification
+onnxruntime==1.32.0           # MIT : inférence et quantification INT8 sur le processeur
+onnxslim==0.1.99              # MIT : simplification du graphe ONNX à l'export
+nbformat==5.11.1              # BSD-3-Clause : fabrication du notebook Kaggle
+pytest==9.2.0                 # MIT
+# TensorRT (GPU NVIDIA seulement) : installé par scripts/banc_tensorrt.py au besoin; voir requirements-gpu.txt

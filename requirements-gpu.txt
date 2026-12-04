@@ -1,0 +1,7 @@
+# GPU NVIDIA seulement (Kaggle T4, Colab, serveur d'usine) : export et inférence TensorRT.
+# Versions figées : celles qui ont tourné sur un GPU T4 de Kaggle (Python 3.13, PyTorch compilé pour CUDA 13).
+# Le paquet tensorrt-cu12 apporte ses propres bibliothèques CUDA 12 : sur ce T4, il a tourné à côté du CUDA 13
+# de PyTorch. Les versions réellement chargées sont écrites dans resultats/<découpage>/tensorrt.json par
+# scripts/banc_tensorrt.py. onnx et onnxslim, dont l'export a besoin, sont déjà figés dans requirements.txt.
+tensorrt-cu12==10.16.1.11     # licence NVIDIA (propriétaire, redistribution encadrée) : installé, jamais copié ici
+onnxruntime-gpu==1.32.0       # MIT : demandé par l'export d'Ultralytics sur une machine à GPU (graphe ONNX simplifié)
