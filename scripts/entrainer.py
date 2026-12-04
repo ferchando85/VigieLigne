@@ -8,7 +8,9 @@ sur la validation ET sur le test (pièces physiques jamais vues à l'entraîneme
 
 Écrit les poids dans poids/<découpage>/<jeu>.pt, les mesures dans resultats/<découpage>/entrainement_<jeu>.json
 et la courbe d'apprentissage (une ligne par époque) dans resultats/<découpage>/courbes/<jeu>.csv.
-La graine est fixée (seed=0, deterministic=True); le matériel et les versions sont notés avec chaque mesure.
+La graine est fixée (seed=0, deterministic=True); le matériel et les versions sont notés avec chaque mesure,
+ainsi que l'empreinte des données et le commit du code. L'entraînement est aussi noté dans le registre MLflow local
+(inspection/registre.py) : paramètres, mesures, empreinte des données et commit.
 """
 import argparse
 import json
@@ -20,6 +22,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from inspection.chemins import (DECOUPAGE_PAR_DEFAUT, DONNEES_YOLO, EXECUTIONS, POIDS, RESULTATS,  # noqa: E402
                                 appareil_auto, nom_appareil, versions)
+from inspection.registre import Registre, commit_actuel, empreinte_donnees  # noqa: E402
 
 # Étape 1 à 640 px : le connecteur y fait encore environ 60 x 140 px, c'est une cible facile, et l'inférence coûte
 # 4 fois moins qu'à 1280 px. Le recadrage de l'étape 2 est toujours pris dans l'image d'origine (2456 x 1842).
@@ -39,6 +42,15 @@ def mesurer(modele, donnees, partition, taille, appareil):
                   for i, c in enumerate(m.box.ap_class_index)}
     return {"map50": round(float(m.box.map50), 4), "map50_95": round(float(m.box.map), 4),
             "precision": round(float(m.box.mp), 4), "rappel": round(float(m.box.mr), 4), "par_classe": par_classe}
+
+
+def noter_dans_le_registre(resume):
+    """Le fichier de mesures reste la source; si le registre ne répond pas, l'entraînement n'est pas perdu."""
+    try:
+        run = Registre().noter_entrainement(resume)
+        print(f"entraînement noté dans le registre MLflow (run {run})")
+    except Exception as erreur:                 # le registre est un confort : il ne doit pas faire échouer la mesure
+        print(f"registre MLflow : entraînement non noté ({type(erreur).__name__} : {erreur})")
 
 
 def main():
@@ -75,6 +87,7 @@ def main():
         sortie.write_text(json.dumps(resume, indent=1, ensure_ascii=False))
         print(json.dumps(resume, indent=1, ensure_ascii=False))
         return
+    code = commit_actuel()                  # le commit au départ de l'entraînement, pas celui de la fin
     debut = time.time()
     modele = YOLO(a.modele)
     modele.train(data=donnees, imgsz=taille, epochs=epoques, batch=lot, device=appareil, seed=a.graine,
@@ -89,12 +102,13 @@ def main():
     modele = YOLO(str(cible))
     courbe = (Path(modele.ckpt.get("train_args", {}).get("save_dir", meilleur.parents[1])) / "results.csv")
     epoques_faites = max(0, len(courbe.read_text().strip().splitlines()) - 1) if courbe.exists() else None
-    resume = {"jeu": a.jeu, "decoupage": a.decoupage, "modele_de_depart": a.modele, "taille": taille,
+    resume = {"jeu": a.jeu, "suffixe": a.suffixe, "decoupage": a.decoupage, "modele_de_depart": a.modele, "taille": taille,
               "epoques_demandees": epoques, "epoques_faites": epoques_faites, "patience": patience, "lot": lot, "graine": a.graine,
               "appareil": nom_appareil(appareil), "duree_min": round(duree / 60, 1), "versions": versions(),
               "parametres": int(sum(p.numel() for p in modele.model.parameters())),
               "validation": mesurer(modele, donnees, "val", taille, appareil),
               "test": mesurer(modele, donnees, "test", taille, appareil),
+              "empreinte_donnees": empreinte_donnees(a.decoupage), "code": code,
               "date": time.strftime("%Y-%m-%d %H:%M")}
     sortie = RESULTATS / a.decoupage / f"entrainement_{nom}.json"
     sortie.parent.mkdir(parents=True, exist_ok=True)
@@ -103,6 +117,7 @@ def main():
         shutil.copy2(courbe, sortie.parent / "courbes" / f"{nom}.csv")
     sortie.write_text(json.dumps(resume, indent=1, ensure_ascii=False))
     print(json.dumps(resume, indent=1, ensure_ascii=False))
+    noter_dans_le_registre(resume)
 
 
 if __name__ == "__main__":

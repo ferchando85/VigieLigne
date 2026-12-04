@@ -1,0 +1,113 @@
+# Cycle MLOps de VigieLigne : réglages et seuils (lu par inspection/cycle.py et scripts/cycle_mlops.py).
+#
+# Règle : ce fichier est écrit et versionné AVANT de lancer le scénario, sans regarder les passages de test. Ses
+# valeurs sont des conventions (PSI de 0,10 et de 0,25; risques de 5 % et de 1 %) ou des choix a priori, expliqués
+# un par un dans docs/cycle_mlops.md. Aucune n'a été ajustée après coup pour faire réussir la démonstration.
+
+[registre]
+modele = "vigieligne-chaine"          # nom du modèle dans le registre MLflow : une version = étape 1 + étape 2 + seuil
+
+# ---------------------------------------------------------------- porte de qualité
+# Un challenger ne devient champion que si TOUS les contrôles passent, sur les mêmes passages de validation que
+# le champion et avec des latences mesurées dans la même exécution. Sinon il est refusé, et le motif est noté.
+[porte]
+tolerance_auroc = 0.0                 # AUROC par pièce : au moins celui du champion
+tolerance_marge = 0.05                # marge de séparation (pièce défectueuse la moins bien notée moins bonne pièce
+#                                       la mieux notée) : au plus 0,05 point de score sous celle du champion
+hausse_latence_max = 0.10             # latence médiane par image : au plus 10 % au-dessus de celle du champion
+budget_latence_p95_ms = 66.7          # 95e centile par image : une période de caméra à 15 images/s
+
+[porte.premier_champion]              # il n'y a pas encore de champion : minimums absolus
+marge_minimale = 0.20
+auroc_minimal = 1.0
+
+# ---------------------------------------------------------------- vigilance
+[vigilance]
+taille_fenetre = 15                   # pièces par fenêtre (une fenêtre = environ 1 450 images des trois caméras)
+pieces_reference = 60                 # pièces de la période de rodage : la référence, fixée une fois pour toutes
+classes_psi = 10                      # classes de l'indice de stabilité (PSI), bornées par les déciles de la référence
+
+[vigilance.niveaux]
+psi_avertissement = 0.10              # convention usuelle du PSI : 0,10 = à surveiller, 0,25 = changement net
+psi_alarme = 0.25
+p_avertissement = 0.05                # tests de Kolmogorov-Smirnov et de Fisher : risque de 5 %, puis de 1 %
+p_alarme = 0.01
+
+[vigilance.etiquettes]                # étiquettes tardives : la décision de l'inspecteur arrive après coup
+retard_pieces = 15                    # elle arrive une fenêtre plus tard
+fenetre_mobile = 30                   # mesures réelles sur les 30 dernières pièces étiquetées du champion en service
+minimum_pieces = 15                   # en dessous, pas de mesure : trop peu de pièces pour conclure
+
+# ---------------------------------------------------------------- décision
+[decision]
+fenetres_alarme = 2                   # N : fenêtres d'alarme de suite avant d'agir
+fenetres_calme = 2                    # fenêtres sans aucun avertissement avant de lever l'alarme (hystérésis)
+fenetres_gel = 3                      # après un changement de version : aucun autre changement automatique
+fenetres_derive_persistante = 3       # dérive forte pendant autant de fenêtres : demande de réentraînement
+
+# ---------------------------------------------------------------- perturbations synthétiques déclarées
+# Elles ne servent que si les conditions non nominales de ConveyorAD ne suffisent pas. Elles sont appliquées à
+# l'image native, avant la chaîne. La caméra décalée ne touche qu'une caméra : c'est le cas d'un support heurté.
+[perturbations.eclairage]             # surexposition : un projecteur ajouté ou un volet ouvert en grand
+gain = 1.8
+cameras = ["camera_0", "camera_1", "camera_2"]
+
+[perturbations.flou]                  # mise au point déréglée : flou gaussien, écart type en pixels natifs
+sigma = 6.0
+cameras = ["camera_0", "camera_1", "camera_2"]
+
+[perturbations.bruit]                 # capteur poussé en gain : bruit gaussien, écart type en niveaux de gris
+sigma = 25.0
+cameras = ["camera_0", "camera_1", "camera_2"]
+
+[perturbations.camera_decalee]        # support heurté : le champ glisse de 20 % en largeur et en hauteur
+decalage_x = 0.20
+decalage_y = 0.20
+cameras = ["camera_0"]
+
+# ---------------------------------------------------------------- versions du scénario
+[versions.publiee]                    # la chaîne publiée : celle de toutes les mesures du dépôt
+etape1 = "etape1"
+etape2 = "etape2_type"
+description = "Chaîne publiée : étape 1 (30 époques) et étape 2 typée (80 époques)"
+
+[versions.ecourtee]                   # challenger volontairement dégradé : même étape 1, étape 2 entraînée 2 époques
+etape1 = "etape1"
+etape2 = "etape2_type_ecourte"
+description = "Challenger volontairement dégradé : étape 2 entraînée 2 époques au lieu de 80"
+
+# ---------------------------------------------------------------- scénario de démonstration
+# Flux de laboratoire : chaque pièce est un passage de test de ConveyorAD, tiré avec remise par une graine fixe.
+# « nominal » : passages en condition nominale. « conditions » : les conditions non nominales du jeu de données
+# (volet fermé, volet à moitié fermé, convoyeur plus rapide, objets parasites). « perturbations » : passages
+# nominaux perturbés, une perturbation par fenêtre, dans l'ordre de la liste.
+[scenario]
+graine = 0
+champion_initial = "publiee"
+
+[[scenario.phases]]
+nom = "nominal"
+fenetres = 4
+source = "nominal"
+
+[[scenario.phases]]
+nom = "derive_reelle"
+fenetres = 3
+source = "conditions"
+
+[[scenario.phases]]
+nom = "derive_synthetique"
+fenetres = 4
+source = "perturbations"
+perturbations = ["eclairage", "flou", "bruit", "camera_decalee"]
+
+[[scenario.phases]]
+nom = "retour_nominal"
+fenetres = 4
+source = "nominal"
+
+[[scenario.phases]]
+nom = "challenger_force"
+fenetres = 8
+source = "nominal"
+promotion_forcee = "ecourtee"         # promu à dessein au début de la phase, quoi que dise la porte de qualité

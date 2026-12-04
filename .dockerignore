@@ -7,6 +7,8 @@ donnees
 executions
 poids
 runs
+registre
+orchestration
 *.pt
 *.engine
 *.onnx

@@ -17,5 +17,8 @@ onnx==1.23.2                  # Apache-2.0 : export des modèles pour le banc de
 onnxruntime==1.32.0           # MIT : inférence et quantification INT8 sur le processeur
 onnxslim==0.1.99              # MIT : simplification du graphe ONNX à l'export
 nbformat==5.11.1              # BSD-3-Clause : fabrication du notebook Kaggle
+scipy==1.18.1                 # BSD-3-Clause : tests de Kolmogorov-Smirnov et de Fisher de la vigilance
+mlflow==3.18.0                # Apache-2.0 : registre de modèles local (base SQLite, aucun serveur)
+prefect==3.9.6                # Apache-2.0 : orchestration du cycle MLOps (serveur local temporaire)
 pytest==9.2.0                 # MIT
 # TensorRT (GPU NVIDIA seulement) : installé par scripts/banc_tensorrt.py au besoin; voir requirements-gpu.txt
