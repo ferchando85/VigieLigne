@@ -1,0 +1,624 @@
+{
+ "plis": {
+  "supervised_all_fold0": {
+   "seuil": 0.4951,
+   "validation": {
+    "nok": 2,
+    "ok": 2
+   },
+   "nok": 20,
+   "nok_detectees": 14,
+   "nok_acceptees": 6,
+   "nok_non_concluantes": 0,
+   "ok": 4,
+   "ok_acceptees": 4,
+   "ok_rejetees": 0,
+   "ok_non_concluantes": 0,
+   "auroc": 0.912,
+   "par_type_de_defaut": {
+    "broken_terminal_slot": {
+     "nok": 8,
+     "nok_detectees": 8,
+     "nok_acceptees": 0,
+     "nok_non_concluantes": 0,
+     "ok": 0,
+     "ok_acceptees": 0,
+     "ok_rejetees": 0,
+     "ok_non_concluantes": 0
+    },
+    "ink_mark": {
+     "nok": 6,
+     "nok_detectees": 0,
+     "nok_acceptees": 6,
+     "nok_non_concluantes": 0,
+     "ok": 0,
+     "ok_acceptees": 0,
+     "ok_rejetees": 0,
+     "ok_non_concluantes": 0
+    },
+    "missing_screw": {
+     "nok": 6,
+     "nok_detectees": 6,
+     "nok_acceptees": 0,
+     "nok_non_concluantes": 0,
+     "ok": 0,
+     "ok_acceptees": 0,
+     "ok_rejetees": 0,
+     "ok_non_concluantes": 0
+    }
+   },
+   "suivi": {
+    "vues": 72,
+    "pieces_trouvees": 72,
+    "id_en_trop": 0,
+    "fausses_pistes": 0
+   }
+  },
+  "supervised_all_fold1": {
+   "seuil": 0.4162,
+   "validation": {
+    "nok": 2,
+    "ok": 2
+   },
+   "nok": 20,
+   "nok_detectees": 14,
+   "nok_acceptees": 6,
+   "nok_non_concluantes": 0,
+   "ok": 4,
+   "ok_acceptees": 3,
+   "ok_rejetees": 1,
+   "ok_non_concluantes": 0,
+   "auroc": 0.887,
+   "par_type_de_defaut": {
+    "broken_terminal_slot": {
+     "nok": 8,
+     "nok_detectees": 8,
+     "nok_acceptees": 0,
+     "nok_non_concluantes": 0,
+     "ok": 0,
+     "ok_acceptees": 0,
+     "ok_rejetees": 0,
+     "ok_non_concluantes": 0
+    },
+    "ink_mark": {
+     "nok": 6,
+     "nok_detectees": 0,
+     "nok_acceptees": 6,
+     "nok_non_concluantes": 0,
+     "ok": 0,
+     "ok_acceptees": 0,
+     "ok_rejetees": 0,
+     "ok_non_concluantes": 0
+    },
+    "missing_screw": {
+     "nok": 6,
+     "nok_detectees": 6,
+     "nok_acceptees": 0,
+     "nok_non_concluantes": 0,
+     "ok": 0,
+     "ok_acceptees": 0,
+     "ok_rejetees": 0,
+     "ok_non_concluantes": 0
+    }
+   },
+   "suivi": {
+    "vues": 72,
+    "pieces_trouvees": 72,
+    "id_en_trop": 0,
+    "fausses_pistes": 0
+   }
+  },
+  "supervised_all_fold2": {
+   "seuil": 0.4132,
+   "validation": {
+    "nok": 2,
+    "ok": 2
+   },
+   "nok": 20,
+   "nok_detectees": 15,
+   "nok_acceptees": 5,
+   "nok_non_concluantes": 0,
+   "ok": 4,
+   "ok_acceptees": 4,
+   "ok_rejetees": 0,
+   "ok_non_concluantes": 0,
+   "auroc": 0.9,
+   "par_type_de_defaut": {
+    "broken_terminal_slot": {
+     "nok": 8,
+     "nok_detectees": 8,
+     "nok_acceptees": 0,
+     "nok_non_concluantes": 0,
+     "ok": 0,
+     "ok_acceptees": 0,
+     "ok_rejetees": 0,
+     "ok_non_concluantes": 0
+    },
+    "ink_mark": {
+     "nok": 6,
+     "nok_detectees": 1,
+     "nok_acceptees": 5,
+     "nok_non_concluantes": 0,
+     "ok": 0,
+     "ok_acceptees": 0,
+     "ok_rejetees": 0,
+     "ok_non_concluantes": 0
+    },
+    "missing_screw": {
+     "nok": 6,
+     "nok_detectees": 6,
+     "nok_acceptees": 0,
+     "nok_non_concluantes": 0,
+     "ok": 0,
+     "ok_acceptees": 0,
+     "ok_rejetees": 0,
+     "ok_non_concluantes": 0
+    }
+   },
+   "suivi": {
+    "vues": 72,
+    "pieces_trouvees": 72,
+    "id_en_trop": 0,
+    "fausses_pistes": 1
+   }
+  },
+  "supervised_all_fold3": {
+   "seuil": 0.448,
+   "validation": {
+    "nok": 2,
+    "ok": 2
+   },
+   "nok": 20,
+   "nok_detectees": 14,
+   "nok_acceptees": 6,
+   "nok_non_concluantes": 0,
+   "ok": 2,
+   "ok_acceptees": 2,
+   "ok_rejetees": 0,
+   "ok_non_concluantes": 0,
+   "auroc": 1.0,
+   "par_type_de_defaut": {
+    "broken_terminal_slot": {
+     "nok": 8,
+     "nok_detectees": 8,
+     "nok_acceptees": 0,
+     "nok_non_concluantes": 0,
+     "ok": 0,
+     "ok_acceptees": 0,
+     "ok_rejetees": 0,
+     "ok_non_concluantes": 0
+    },
+    "ink_mark": {
+     "nok": 6,
+     "nok_detectees": 0,
+     "nok_acceptees": 6,
+     "nok_non_concluantes": 0,
+     "ok": 0,
+     "ok_acceptees": 0,
+     "ok_rejetees": 0,
+     "ok_non_concluantes": 0
+    },
+    "missing_screw": {
+     "nok": 6,
+     "nok_detectees": 6,
+     "nok_acceptees": 0,
+     "nok_non_concluantes": 0,
+     "ok": 0,
+     "ok_acceptees": 0,
+     "ok_rejetees": 0,
+     "ok_non_concluantes": 0
+    }
+   },
+   "suivi": {
+    "vues": 66,
+    "pieces_trouvees": 66,
+    "id_en_trop": 0,
+    "fausses_pistes": 0
+   }
+  }
+ },
+ "pieces_conformes": {
+  "note": "chaque passage conforme est jugé une seule fois, par un modèle qui n'a jamais vu son connecteur",
+  "passages": 14,
+  "acceptees": 13,
+  "rejetees": 1,
+  "non_concluantes": 0,
+  "taux_de_rejet": 0.0714,
+  "taux_de_rejet_ic95": [
+   0.013,
+   0.315
+  ],
+  "detail": [
+   {
+    "pli": "supervised_all_fold0",
+    "cle": "connector/OK/closed_shutter/-/exp_20250812_154203",
+    "verdict": "OK",
+    "score": 0.0447,
+    "condition": "closed_shutter"
+   },
+   {
+    "pli": "supervised_all_fold0",
+    "cle": "connector/OK/closed_shutter/-/exp_20250812_154348",
+    "verdict": "OK",
+    "score": 0.0632,
+    "condition": "closed_shutter"
+   },
+   {
+    "pli": "supervised_all_fold0",
+    "cle": "connector/OK/nominal/-/exp_20250812_151743",
+    "verdict": "OK",
+    "score": 0.0649,
+    "condition": "nominal"
+   },
+   {
+    "pli": "supervised_all_fold0",
+    "cle": "connector/OK/nominal/-/exp_20250812_151817",
+    "verdict": "OK",
+    "score": 0.1311,
+    "condition": "nominal"
+   },
+   {
+    "pli": "supervised_all_fold1",
+    "cle": "connector/OK/inc_speed/-/exp_20250812_155644",
+    "verdict": "OK",
+    "score": 0.04,
+    "condition": "inc_speed"
+   },
+   {
+    "pli": "supervised_all_fold1",
+    "cle": "connector/OK/nominal/-/exp_20250812_151834",
+    "verdict": "OK",
+    "score": 0.0249,
+    "condition": "nominal"
+   },
+   {
+    "pli": "supervised_all_fold1",
+    "cle": "connector/OK/nominal/-/exp_20250812_151850",
+    "verdict": "OK",
+    "score": 0.143,
+    "condition": "nominal"
+   },
+   {
+    "pli": "supervised_all_fold1",
+    "cle": "connector/OK/with_background_objects/-/exp_20250812_152527",
+    "verdict": "NOK",
+    "score": 0.7155,
+    "condition": "with_background_objects"
+   },
+   {
+    "pli": "supervised_all_fold2",
+    "cle": "connector/OK/nominal/-/exp_20250812_152044",
+    "verdict": "OK",
+    "score": 0.1004,
+    "condition": "nominal"
+   },
+   {
+    "pli": "supervised_all_fold2",
+    "cle": "connector/OK/nominal/-/exp_20250812_152200",
+    "verdict": "OK",
+    "score": 0.2623,
+    "condition": "nominal"
+   },
+   {
+    "pli": "supervised_all_fold2",
+    "cle": "connector/OK/nominal/-/exp_20250812_152353",
+    "verdict": "OK",
+    "score": 0.0137,
+    "condition": "nominal"
+   },
+   {
+    "pli": "supervised_all_fold2",
+    "cle": "connector/OK/with_background_objects/-/exp_20250812_152432",
+    "verdict": "OK",
+    "score": 0.0241,
+    "condition": "with_background_objects"
+   },
+   {
+    "pli": "supervised_all_fold3",
+    "cle": "connector/OK/nominal/-/exp_20250812_152310",
+    "verdict": "OK",
+    "score": 0.0113,
+    "condition": "nominal"
+   },
+   {
+    "pli": "supervised_all_fold3",
+    "cle": "connector/OK/nominal/-/exp_20250812_152333",
+    "verdict": "OK",
+    "score": 0.0258,
+    "condition": "nominal"
+   }
+  ]
+ },
+ "pieces_defectueuses": {
+  "note": "les mêmes passages défectueux sont jugés par les 4 modèles (entraînements indépendants)",
+  "passages": 20,
+  "detectees_par_pli": [
+   14,
+   14,
+   15,
+   14
+  ],
+  "detectees_min": 14,
+  "detectees_max": 15,
+  "detectees_moyenne": 14.25,
+  "detectees_par_les_4_modeles": 14,
+  "detectees_par_aucun_modele": 5,
+  "par_type_de_defaut": {
+   "missing_screw": {
+    "passages": 6,
+    "detectes_par_les_4": 6,
+    "detectes_par_aucun": 0,
+    "detections_par_pli": [
+     6,
+     6,
+     6,
+     6
+    ]
+   },
+   "broken_terminal_slot": {
+    "passages": 8,
+    "detectes_par_les_4": 8,
+    "detectes_par_aucun": 0,
+    "detections_par_pli": [
+     8,
+     8,
+     8,
+     8
+    ]
+   },
+   "ink_mark": {
+    "passages": 6,
+    "detectes_par_les_4": 0,
+    "detectes_par_aucun": 5,
+    "detections_par_pli": [
+     0,
+     0,
+     1,
+     0
+    ]
+   }
+  },
+  "detail": {
+   "connector/NOK/closed_shutter/2/exp_20250812_154632": {
+    "types_defaut": [
+     "missing_screw"
+    ],
+    "condition": "closed_shutter",
+    "verdicts": {
+     "supervised_all_fold0": "NOK",
+     "supervised_all_fold1": "NOK",
+     "supervised_all_fold2": "NOK",
+     "supervised_all_fold3": "NOK"
+    }
+   },
+   "connector/NOK/closed_shutter/2/exp_20250812_154652": {
+    "types_defaut": [
+     "missing_screw"
+    ],
+    "condition": "closed_shutter",
+    "verdicts": {
+     "supervised_all_fold0": "NOK",
+     "supervised_all_fold1": "NOK",
+     "supervised_all_fold2": "NOK",
+     "supervised_all_fold3": "NOK"
+    }
+   },
+   "connector/NOK/half_closed_shutter/3/exp_20250812_154735": {
+    "types_defaut": [
+     "broken_terminal_slot"
+    ],
+    "condition": "half_closed_shutter",
+    "verdicts": {
+     "supervised_all_fold0": "NOK",
+     "supervised_all_fold1": "NOK",
+     "supervised_all_fold2": "NOK",
+     "supervised_all_fold3": "NOK"
+    }
+   },
+   "connector/NOK/half_closed_shutter/3/exp_20250812_154756": {
+    "types_defaut": [
+     "broken_terminal_slot"
+    ],
+    "condition": "half_closed_shutter",
+    "verdicts": {
+     "supervised_all_fold0": "NOK",
+     "supervised_all_fold1": "NOK",
+     "supervised_all_fold2": "NOK",
+     "supervised_all_fold3": "NOK"
+    }
+   },
+   "connector/NOK/inc_speed/8/exp_20250812_155511": {
+    "types_defaut": [
+     "ink_mark"
+    ],
+    "condition": "inc_speed",
+    "verdicts": {
+     "supervised_all_fold0": "OK",
+     "supervised_all_fold1": "OK",
+     "supervised_all_fold2": "OK",
+     "supervised_all_fold3": "OK"
+    }
+   },
+   "connector/NOK/inc_speed/8/exp_20250812_155542": {
+    "types_defaut": [
+     "ink_mark"
+    ],
+    "condition": "inc_speed",
+    "verdicts": {
+     "supervised_all_fold0": "OK",
+     "supervised_all_fold1": "OK",
+     "supervised_all_fold2": "OK",
+     "supervised_all_fold3": "OK"
+    }
+   },
+   "connector/NOK/nominal/2/exp_20250812_153602": {
+    "types_defaut": [
+     "missing_screw"
+    ],
+    "condition": "nominal",
+    "verdicts": {
+     "supervised_all_fold0": "NOK",
+     "supervised_all_fold1": "NOK",
+     "supervised_all_fold2": "NOK",
+     "supervised_all_fold3": "NOK"
+    }
+   },
+   "connector/NOK/nominal/2/exp_20250812_153620": {
+    "types_defaut": [
+     "missing_screw"
+    ],
+    "condition": "nominal",
+    "verdicts": {
+     "supervised_all_fold0": "NOK",
+     "supervised_all_fold1": "NOK",
+     "supervised_all_fold2": "NOK",
+     "supervised_all_fold3": "NOK"
+    }
+   },
+   "connector/NOK/nominal/2/exp_20250812_153636": {
+    "types_defaut": [
+     "missing_screw"
+    ],
+    "condition": "nominal",
+    "verdicts": {
+     "supervised_all_fold0": "NOK",
+     "supervised_all_fold1": "NOK",
+     "supervised_all_fold2": "NOK",
+     "supervised_all_fold3": "NOK"
+    }
+   },
+   "connector/NOK/nominal/2/exp_20250812_153653": {
+    "types_defaut": [
+     "missing_screw"
+    ],
+    "condition": "nominal",
+    "verdicts": {
+     "supervised_all_fold0": "NOK",
+     "supervised_all_fold1": "NOK",
+     "supervised_all_fold2": "NOK",
+     "supervised_all_fold3": "NOK"
+    }
+   },
+   "connector/NOK/nominal/3/exp_20250812_153807": {
+    "types_defaut": [
+     "broken_terminal_slot"
+    ],
+    "condition": "nominal",
+    "verdicts": {
+     "supervised_all_fold0": "NOK",
+     "supervised_all_fold1": "NOK",
+     "supervised_all_fold2": "NOK",
+     "supervised_all_fold3": "NOK"
+    }
+   },
+   "connector/NOK/nominal/3/exp_20250812_153916": {
+    "types_defaut": [
+     "broken_terminal_slot"
+    ],
+    "condition": "nominal",
+    "verdicts": {
+     "supervised_all_fold0": "NOK",
+     "supervised_all_fold1": "NOK",
+     "supervised_all_fold2": "NOK",
+     "supervised_all_fold3": "NOK"
+    }
+   },
+   "connector/NOK/nominal/3/exp_20250812_153945": {
+    "types_defaut": [
+     "broken_terminal_slot"
+    ],
+    "condition": "nominal",
+    "verdicts": {
+     "supervised_all_fold0": "NOK",
+     "supervised_all_fold1": "NOK",
+     "supervised_all_fold2": "NOK",
+     "supervised_all_fold3": "NOK"
+    }
+   },
+   "connector/NOK/nominal/3/exp_20250812_154000": {
+    "types_defaut": [
+     "broken_terminal_slot"
+    ],
+    "condition": "nominal",
+    "verdicts": {
+     "supervised_all_fold0": "NOK",
+     "supervised_all_fold1": "NOK",
+     "supervised_all_fold2": "NOK",
+     "supervised_all_fold3": "NOK"
+    }
+   },
+   "connector/NOK/nominal/3/exp_20250812_154016": {
+    "types_defaut": [
+     "broken_terminal_slot"
+    ],
+    "condition": "nominal",
+    "verdicts": {
+     "supervised_all_fold0": "NOK",
+     "supervised_all_fold1": "NOK",
+     "supervised_all_fold2": "NOK",
+     "supervised_all_fold3": "NOK"
+    }
+   },
+   "connector/NOK/nominal/7/exp_20250812_155025": {
+    "types_defaut": [
+     "ink_mark"
+    ],
+    "condition": "nominal",
+    "verdicts": {
+     "supervised_all_fold0": "OK",
+     "supervised_all_fold1": "OK",
+     "supervised_all_fold2": "OK",
+     "supervised_all_fold3": "OK"
+    }
+   },
+   "connector/NOK/nominal/7/exp_20250812_155209": {
+    "types_defaut": [
+     "ink_mark"
+    ],
+    "condition": "nominal",
+    "verdicts": {
+     "supervised_all_fold0": "OK",
+     "supervised_all_fold1": "OK",
+     "supervised_all_fold2": "NOK",
+     "supervised_all_fold3": "OK"
+    }
+   },
+   "connector/NOK/nominal/8/exp_20250812_155244": {
+    "types_defaut": [
+     "ink_mark"
+    ],
+    "condition": "nominal",
+    "verdicts": {
+     "supervised_all_fold0": "OK",
+     "supervised_all_fold1": "OK",
+     "supervised_all_fold2": "OK",
+     "supervised_all_fold3": "OK"
+    }
+   },
+   "connector/NOK/nominal/8/exp_20250812_155326": {
+    "types_defaut": [
+     "ink_mark"
+    ],
+    "condition": "nominal",
+    "verdicts": {
+     "supervised_all_fold0": "OK",
+     "supervised_all_fold1": "OK",
+     "supervised_all_fold2": "OK",
+     "supervised_all_fold3": "OK"
+    }
+   },
+   "connector/NOK/with_background_objects/3/exp_20250812_154044": {
+    "types_defaut": [
+     "broken_terminal_slot"
+    ],
+    "condition": "with_background_objects",
+    "verdicts": {
+     "supervised_all_fold0": "NOK",
+     "supervised_all_fold1": "NOK",
+     "supervised_all_fold2": "NOK",
+     "supervised_all_fold3": "NOK"
+    }
+   }
+  }
+ }
+}

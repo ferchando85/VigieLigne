@@ -1,0 +1,45 @@
+{
+ "jeu": "etape1",
+ "decoupage": "supervised_all",
+ "modele_de_depart": "yolo26n.pt",
+ "taille": 640,
+ "epoques_demandees": 30,
+ "epoques_faites": 30,
+ "patience": 10,
+ "lot": 16,
+ "graine": 0,
+ "appareil": "Apple M4 Pro (GPU Apple, MPS)",
+ "duree_min": 34.2,
+ "versions": {
+  "ultralytics": "8.4.226",
+  "torch": "2.15.0",
+  "numpy": "2.5.5"
+ },
+ "parametres": 2533886,
+ "validation": {
+  "map50": 0.9901,
+  "map50_95": 0.9827,
+  "precision": 1.0,
+  "rappel": 0.9951,
+  "par_classe": {
+   "connecteur": {
+    "ap50": 0.9901,
+    "ap50_95": 0.9827
+   }
+  }
+ },
+ "test": {
+  "map50": 0.9901,
+  "map50_95": 0.9807,
+  "precision": 0.9954,
+  "rappel": 0.9968,
+  "par_classe": {
+   "connecteur": {
+    "ap50": 0.9901,
+    "ap50_95": 0.9807
+   }
+  }
+ },
+ "date": "2026-12-04 02:54",
+ "mesures_refaites_le": "2026-12-04 03:14"
+}

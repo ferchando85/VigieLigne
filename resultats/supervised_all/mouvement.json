@@ -1,0 +1,56 @@
+{
+ "decoupage": "supervised_all",
+ "partitions": [
+  "train",
+  "val"
+ ],
+ "vues": 63,
+ "mesure": "changement moyen (niveaux de gris, 0 à 255) du bloc le plus changé de la vignette",
+ "vignette": [
+  96,
+  72
+ ],
+ "bloc": 12,
+ "par_ecart_d_images": {
+  "1": {
+   "paires": 2144,
+   "minimum": 13.8,
+   "centile_1": 15.7,
+   "mediane": 27.8
+  },
+  "2": {
+   "paires": 2081,
+   "minimum": 21.1,
+   "centile_1": 24.0,
+   "mediane": 36.5
+  },
+  "3": {
+   "paires": 2018,
+   "minimum": 26.9,
+   "centile_1": 28.7,
+   "mediane": 43.3
+  },
+  "4": {
+   "paires": 1955,
+   "minimum": 25.0,
+   "centile_1": 27.7,
+   "mediane": 49.1
+  },
+  "5": {
+   "paires": 1892,
+   "minimum": 21.1,
+   "centile_1": 24.9,
+   "mediane": 52.9
+  },
+  "6": {
+   "paires": 1829,
+   "minimum": 18.5,
+   "centile_1": 24.0,
+   "mediane": 57.2
+  }
+ },
+ "plus_petit_changement_en_marche": 13.8,
+ "seuil_du_detecteur": 3.0,
+ "marge": 4.6,
+ "date": "2026-12-04 04:11"
+}

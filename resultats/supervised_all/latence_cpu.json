@@ -1,0 +1,51 @@
+{
+ "decoupage": "supervised_all",
+ "appareil": "Apple M4 Pro (processeur)",
+ "moteur": "PyTorch",
+ "poids": {
+  "etape1": "etape1.pt",
+  "etape2": "etape2_type.pt"
+ },
+ "tailles": {
+  "etape1": 640,
+  "etape2": 640
+ },
+ "lot": 1,
+ "echauffement": 20,
+ "latence_ms": {
+  "images": 300,
+  "etape1": {
+   "moyenne": 20.42,
+   "mediane": 20.14,
+   "p95": 22.31
+  },
+  "recadrage": {
+   "moyenne": 3.58,
+   "mediane": 3.23,
+   "p95": 8.69
+  },
+  "etape2": {
+   "moyenne": 22.26,
+   "mediane": 21.7,
+   "p95": 24.07
+  },
+  "chaine_sans_lecture": {
+   "moyenne": 46.26,
+   "mediane": 45.65,
+   "p95": 51.75
+  }
+ },
+ "images_par_seconde": 21.9,
+ "budget_ms_par_image": 22.2,
+ "tient_le_budget": {
+  "mediane": false,
+  "p95": false
+ },
+ "cameras_a_15_images_s_tenues": 1,
+ "versions": {
+  "ultralytics": "8.4.226",
+  "torch": "2.15.0",
+  "numpy": "2.5.5"
+ },
+ "date": "2026-12-04 04:03"
+}

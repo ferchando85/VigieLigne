@@ -1,0 +1,132 @@
+{
+ "decoupage": "supervised_all_fold2",
+ "source": "ConveyorAD (CC BY 4.0)",
+ "tailles": {
+  "etape1": 1280,
+  "etape2": 640,
+  "echelle_recadrage": 1.25
+ },
+ "connecteurs_ok": {
+  "connector/OK/nominal/-/exp_20250812_151743": "ok1",
+  "connector/OK/nominal/-/exp_20250812_151817": "ok1",
+  "connector/OK/nominal/-/exp_20250812_151834": "ok2",
+  "connector/OK/nominal/-/exp_20250812_151850": "ok2",
+  "connector/OK/nominal/-/exp_20250812_152044": "ok3",
+  "connector/OK/nominal/-/exp_20250812_152200": "ok3",
+  "connector/OK/nominal/-/exp_20250812_152310": "ok4",
+  "connector/OK/nominal/-/exp_20250812_152333": "ok4",
+  "connector/OK/nominal/-/exp_20250812_152353": "ok5",
+  "connector/OK/with_background_objects/-/exp_20250812_152432": "ok5",
+  "connector/OK/closed_shutter/-/exp_20250812_154203": "ok6",
+  "connector/OK/closed_shutter/-/exp_20250812_154348": "ok6",
+  "connector/OK/with_background_objects/-/exp_20250812_152527": "ok7",
+  "connector/OK/inc_speed/-/exp_20250812_155644": "ok7"
+ },
+ "partitions": {
+  "train": {
+   "passages": 17,
+   "ok": 7,
+   "nok": 10,
+   "vues": 51,
+   "images": 1801,
+   "images_avec_defaut": 887,
+   "pieces_defectueuses": {
+    "4": 5,
+    "1": 3,
+    "5": 2
+   },
+   "types_de_defaut": {
+    "broken_terminal_slot": 5,
+    "missing_screw": 5
+   },
+   "conditions": {
+    "closed_shutter": {
+     "ok": 2,
+     "nok": 2
+    },
+    "nominal": {
+     "ok": 4,
+     "nok": 8
+    },
+    "with_background_objects": {
+     "ok": 1,
+     "nok": 0
+    }
+   }
+  },
+  "val": {
+   "passages": 4,
+   "ok": 2,
+   "nok": 2,
+   "vues": 12,
+   "images": 415,
+   "images_avec_defaut": 176,
+   "pieces_defectueuses": {
+    "1": 1,
+    "4": 1
+   },
+   "types_de_defaut": {
+    "missing_screw": 1,
+    "broken_terminal_slot": 1
+   },
+   "conditions": {
+    "nominal": {
+     "ok": 2,
+     "nok": 2
+    }
+   }
+  },
+  "test": {
+   "passages": 24,
+   "ok": 4,
+   "nok": 20,
+   "vues": 72,
+   "images": 2347,
+   "images_avec_defaut": 1378,
+   "pieces_defectueuses": {
+    "2": 6,
+    "3": 8,
+    "7+8": 6
+   },
+   "types_de_defaut": {
+    "missing_screw": 6,
+    "broken_terminal_slot": 8,
+    "ink_mark": 6
+   },
+   "conditions": {
+    "closed_shutter": {
+     "ok": 0,
+     "nok": 2
+    },
+    "half_closed_shutter": {
+     "ok": 0,
+     "nok": 2
+    },
+    "inc_speed": {
+     "ok": 0,
+     "nok": 2
+    },
+    "nominal": {
+     "ok": 3,
+     "nok": 13
+    },
+    "with_background_objects": {
+     "ok": 1,
+     "nok": 1
+    }
+   }
+  }
+ },
+ "pieces_defectueuses_communes": {
+  "train_val": [
+   "1",
+   "4"
+  ],
+  "train_test": [],
+  "val_test": []
+ },
+ "types_de_defaut_absents_de_l_entrainement": [
+  "ink_mark"
+ ],
+ "note": "passages.json (dossier de travail) garde l'inventaire par vue; ce fichier n'en est que le résumé"
+}

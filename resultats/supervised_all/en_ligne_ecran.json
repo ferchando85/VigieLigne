@@ -1,0 +1,224 @@
+{
+ "decoupage": "supervised_all",
+ "partition": "test",
+ "mode": "direct",
+ "appareil": "Apple M4 Pro (GPU Apple, MPS)",
+ "moteur": "PyTorch",
+ "poids": {
+  "etape1": "etape1.pt",
+  "etape2": "etape2_type.pt"
+ },
+ "seuil": 0.4275,
+ "reglages": {
+  "cameras": 3,
+  "cadence": 15.0,
+  "lot_max": 3,
+  "tampon": 6,
+  "regroupement_ms": 10.0,
+  "fin_piece_s": 0.5,
+  "pause_s": 1.5,
+  "arret_s": 0.0,
+  "detecteur_arret": true,
+  "affichage": true,
+  "ordre": "alterne"
+ },
+ "duree_s": 15.1,
+ "images": {
+  "livrees": 399,
+  "ecartees_tampon_plein": 0,
+  "livrees_en_retard": 0,
+  "recues": 399,
+  "traitees": 399,
+  "immobiles": 0,
+  "hors_ordre": 0,
+  "convoyeur_vide": 0
+ },
+ "latence_ms": {
+  "mediane": 42.4,
+  "p95": 50.3,
+  "max": 54.7,
+  "mesures": 399
+ },
+ "lots": {
+  "nombre": 152,
+  "taille_moyenne": 2.62,
+  "inference_ms": {
+   "mediane": 37.6,
+   "p95": 43.4,
+   "max": 49.0,
+   "mesures": 152
+  }
+ },
+ "budget_ms_par_image": 22.2,
+ "alerte_apres_ms": {
+  "mediane": 438.8,
+  "p95": 571.1,
+  "max": 571.1,
+  "mesures": 2
+ },
+ "duree_piece_ms": {
+  "mediane": 2467.4,
+  "p95": 2664.3,
+  "max": 2664.3,
+  "mesures": 4
+ },
+ "delai_verdict_ms": {
+  "mediane": 515.5,
+  "p95": 563.3,
+  "max": 563.3,
+  "mesures": 4
+ },
+ "passages_rejoues": 4,
+ "pieces_rendues": 4,
+ "une_piece_par_passage": true,
+ "matrice_confusion": {
+  "OK": {
+   "OK": 2,
+   "NOK": 0,
+   "NON_CONCLUANT": 0
+  },
+  "NOK": {
+   "OK": 0,
+   "NOK": 2,
+   "NON_CONCLUANT": 0
+  }
+ },
+ "accord_hors_ligne": {
+  "pieces_comparees": 4,
+  "memes_verdicts": 4,
+  "differences": []
+ },
+ "pieces": [
+  {
+   "numero": 1,
+   "verdict": "NOK",
+   "score": 0.8185,
+   "scores": {
+    "camera_0": 0.777,
+    "camera_1": 0.8185,
+    "camera_2": 0.0416
+   },
+   "camera_decisive": "camera_1",
+   "classe": 1,
+   "type_defaut": "vis_manquante",
+   "images_recues": {
+    "camera_0": 29,
+    "camera_1": 35,
+    "camera_2": 28
+   },
+   "images_suivies": {
+    "camera_0": 29,
+    "camera_1": 34,
+    "camera_2": 27
+   },
+   "duree_ms": 2267.9,
+   "alerte_apres_ms": 306.5,
+   "delai_verdict_ms": 523.2,
+   "sources": [
+    "connector/NOK/nominal/2/exp_20250812_153620"
+   ]
+  },
+  {
+   "numero": 2,
+   "verdict": "OK",
+   "score": 0.0196,
+   "scores": {
+    "camera_0": 0.0196,
+    "camera_1": 0.0035,
+    "camera_2": 0.0044
+   },
+   "camera_decisive": "camera_0",
+   "classe": null,
+   "type_defaut": null,
+   "images_recues": {
+    "camera_0": 33,
+    "camera_1": 39,
+    "camera_2": 31
+   },
+   "images_suivies": {
+    "camera_0": 32,
+    "camera_1": 39,
+    "camera_2": 31
+   },
+   "duree_ms": 2535.3,
+   "alerte_apres_ms": null,
+   "delai_verdict_ms": 502.3,
+   "sources": [
+    "connector/OK/nominal/-/exp_20250812_152353"
+   ]
+  },
+  {
+   "numero": 3,
+   "verdict": "NOK",
+   "score": 0.7665,
+   "scores": {
+    "camera_0": 0.7665,
+    "camera_1": 0.7535,
+    "camera_2": 0.7381
+   },
+   "camera_decisive": "camera_0",
+   "classe": 0,
+   "type_defaut": "fente_brisee",
+   "images_recues": {
+    "camera_0": 30,
+    "camera_1": 37,
+    "camera_2": 29
+   },
+   "images_suivies": {
+    "camera_0": 29,
+    "camera_1": 37,
+    "camera_2": 28
+   },
+   "duree_ms": 2399.4,
+   "alerte_apres_ms": 571.1,
+   "delai_verdict_ms": 507.8,
+   "sources": [
+    "connector/NOK/nominal/3/exp_20250812_153916"
+   ]
+  },
+  {
+   "numero": 4,
+   "verdict": "OK",
+   "score": 0.1671,
+   "scores": {
+    "camera_0": 0.1671,
+    "camera_1": 0.005,
+    "camera_2": 0.0259
+   },
+   "camera_decisive": "camera_0",
+   "classe": null,
+   "type_defaut": null,
+   "images_recues": {
+    "camera_0": 34,
+    "camera_1": 41,
+    "camera_2": 33
+   },
+   "images_suivies": {
+    "camera_0": 33,
+    "camera_1": 41,
+    "camera_2": 33
+   },
+   "duree_ms": 2664.3,
+   "alerte_apres_ms": null,
+   "delai_verdict_ms": 563.3,
+   "sources": [
+    "connector/OK/closed_shutter/-/exp_20250812_154348"
+   ]
+  }
+ ],
+ "versions": {
+  "ultralytics": "8.4.226",
+  "torch": "2.15.0",
+  "numpy": "2.5.5"
+ },
+ "date": "2026-12-04 11:15",
+ "enregistrement": {
+  "fichier": "en_direct.mp4",
+  "affiche": "en_direct.jpg",
+  "images_captees_par_seconde": 8,
+  "images_par_seconde": 4.0,
+  "ralenti": 2.0,
+  "duree_captee_s": 15.8,
+  "duree_s": 31.5
+ }
+}
