@@ -450,7 +450,7 @@ Matériel : Tesla T4; TensorRT 10.16.1.11 (paquet `tensorrt-cu12`), PyTorch 2.11
 | `resultats/supervised_all/entrainement_etape2_type_ecourte.json` | `python scripts/entrainer.py --jeu etape2_type --epoques 2 --suffixe _ecourte` | 2026-12-04 16:44 |
 | `resultats/supervised_all/cycle/brut/publiee_val.json.gz, resultats/supervised_all/cycle/brut/publiee_flux.json.gz` | `python scripts/inferer_derive.py --version publiee` | présent |
 | `resultats/supervised_all/cycle/brut/ecourtee_val.json.gz, resultats/supervised_all/cycle/brut/ecourtee_flux.json.gz` | `python scripts/inferer_derive.py --version ecourtee --variantes origine` | présent |
-| `resultats/supervised_all/cycle/scenario.json, resultats/supervised_all/cycle/fenetres.json, resultats/supervised_all/cycle/pieces.json.gz, resultats/supervised_all/cycle/sensibilite.json, resultats/supervised_all/cycle/demandes_reentrainement.json` | `python scripts/cycle_mlops.py` | 2026-12-04 18:10:12 |
+| `resultats/supervised_all/cycle/scenario.json, resultats/supervised_all/cycle/fenetres.json, resultats/supervised_all/cycle/pieces.json.gz, resultats/supervised_all/cycle/sensibilite.json, resultats/supervised_all/cycle/demandes_reentrainement.json` | `python scripts/cycle_mlops.py` | 2026-12-04 18:10:55 |
 
 Inférence des mesures publiées : Apple M4 Pro (GPU Apple, MPS); Ultralytics 8.4.226, PyTorch 2.15.0, NumPy 2.5.5; images de 640 px (étape 1) et recadrages de 640 px (étape 2).
 <!-- fin:provenance -->

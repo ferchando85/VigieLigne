@@ -1,0 +1,41 @@
+{
+ "decoupage": "supervised_all",
+ "source": [
+  "cycle/scenario.json",
+  "cycle/fenetres.json"
+ ],
+ "scenario_du": "2026-12-04 18:10:55",
+ "medias": [
+  {
+   "fichier": "scenario.png",
+   "theme": "clair"
+  },
+  {
+   "fichier": "scenario_sombre.png",
+   "theme": "sombre"
+  },
+  {
+   "fichier": "scenario.gif",
+   "theme": "clair",
+   "images": 26,
+   "duree_s": 46.5
+  },
+  {
+   "fichier": "scenario.mp4",
+   "affiche": "scenario.jpg",
+   "theme": "clair",
+   "images": 233,
+   "images_par_seconde": 5,
+   "duree_s": 46.6
+  },
+  {
+   "fichier": "scenario_sombre.gif",
+   "theme": "sombre",
+   "images": 26,
+   "duree_s": 46.5
+  },
+  {
+   "fichier": "tableau_de_bord.html"
+  }
+ ]
+}

@@ -139,7 +139,14 @@ flowchart LR
 Un flux Prefect enchaîne ces étapes. `python reproduire.py --depuis cycle` rejoue le scénario ci-dessous sans GPU ni jeu de données, à partir de détections versionnées. Les seuils sont dans `configs/cycle_mlops.toml`, écrits avant de lancer le scénario. La dérive vient d'abord des conditions non nominales que ConveyorAD contient, puis de perturbations synthétiques déclarées (éclairage, flou, bruit, caméra décalée).
 
 <!-- debut:cycle animation -->
-*À mesurer : l'animation du scénario.* Commande qui produit le fichier manquant : `python scripts/tracer_cycle.py`
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/medias/cycle/scenario_sombre.gif">
+  <img alt="Le scénario du cycle MLOps, fenêtre par fenêtre" src="docs/medias/cycle/scenario.gif" width="860">
+</picture>
+
+*Le scénario du cycle MLOps, fenêtre par fenêtre* (25 fenêtres de 15 pièces, 46 s, en boucle). De haut en bas : les évènements, la version en service, la dérive des images (PSI), la part de verdicts NOK, les pièces défectueuses acceptées et l'état du Gardien.
+
+**[▶ la même animation en vidéo, qu'on peut mettre en pause](docs/medias/cycle/scenario.mp4)** · [tableau de bord HTML](docs/medias/cycle/tableau_de_bord.html) (un seul fichier, sans appel réseau : à ouvrir dans un navigateur depuis une copie du dépôt, GitHub n'en montre que le code) · [image fixe](docs/medias/cycle/scenario.png)
 <!-- fin:cycle -->
 
 <!-- debut:cycle scenario -->
