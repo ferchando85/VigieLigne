@@ -1,0 +1,4358 @@
+[
+ {
+  "numero": 1,
+  "phase": "nominal",
+  "source": "nominal",
+  "variante": "origine",
+  "version": 1,
+  "nom_version": "publiee",
+  "premiere_piece": 61,
+  "derniere_piece": 75,
+  "verdicts": {
+   "OK": 7,
+   "NOK": 8,
+   "NON_CONCLUANT": 0
+  },
+  "signaux": {
+   "luminosite": {
+    "methode": "psi",
+    "valeur": 0.0516,
+    "mesures": 1475,
+    "niveau": "normal",
+    "mediane": 67.35
+   },
+   "contraste": {
+    "methode": "psi",
+    "valeur": 0.0695,
+    "mesures": 1475,
+    "niveau": "normal",
+    "mediane": 55.75
+   },
+   "nettete": {
+    "methode": "psi",
+    "valeur": 0.0063,
+    "mesures": 1475,
+    "niveau": "normal",
+    "mediane": 225.9
+   },
+   "aire_boite": {
+    "methode": "psi",
+    "valeur": 0.1269,
+    "mesures": 1453,
+    "niveau": "avertissement",
+    "mediane": 0.0363
+   },
+   "centre_x": {
+    "methode": "psi",
+    "valeur": 0.1119,
+    "mesures": 1453,
+    "niveau": "avertissement",
+    "mediane": 0.5101
+   },
+   "centre_y": {
+    "methode": "psi",
+    "valeur": 0.0195,
+    "mesures": 1453,
+    "niveau": "normal",
+    "mediane": 0.6435
+   },
+   "confiance_piece": {
+    "methode": "psi",
+    "valeur": 0.0122,
+    "mesures": 1475,
+    "niveau": "normal",
+    "mediane": 0.9718
+   },
+   "confiance_defaut": {
+    "methode": "psi",
+    "valeur": 0.1023,
+    "mesures": 1453,
+    "niveau": "avertissement",
+    "mediane": 0.0
+   },
+   "latence_ms": {
+    "methode": "psi",
+    "valeur": 0.0058,
+    "mesures": 1475,
+    "niveau": "normal",
+    "mediane": 20.67
+   },
+   "score_piece": {
+    "methode": "ks",
+    "valeur": 0.2167,
+    "p": 0.5873061436065719,
+    "mesures": 15,
+    "niveau": "normal"
+   },
+   "part_nok": {
+    "methode": "fisher",
+    "cas": 8,
+    "total": 15,
+    "valeur": 0.5333,
+    "reference": 0.55,
+    "p": 1.0,
+    "sens": "baisse",
+    "niveau": "normal"
+   },
+   "part_non_concluant": {
+    "methode": "fisher",
+    "cas": 0,
+    "total": 15,
+    "valeur": 0.0,
+    "reference": 0.0,
+    "p": 1.0,
+    "sens": "stable",
+    "niveau": "normal"
+   }
+  },
+  "etiquettes": {
+   "nok_acceptees": {
+    "methode": "fisher",
+    "cas": 0,
+    "total": 0,
+    "valeur": null,
+    "reference": 0.3889,
+    "p": null,
+    "sens": null,
+    "niveau": "inconnu"
+   },
+   "ok_rejetees": {
+    "methode": "fisher",
+    "cas": 0,
+    "total": 0,
+    "valeur": null,
+    "reference": 0.0,
+    "p": null,
+    "sens": null,
+    "niveau": "inconnu"
+   }
+  },
+  "etiquetees": {
+   "pieces": 0,
+   "nok": 0,
+   "nok_acceptees": 0,
+   "nok_non_concluantes": 0,
+   "ok": 0,
+   "ok_rejetees": 0,
+   "ok_non_concluantes": 0
+  },
+  "verite": {
+   "pieces": 15,
+   "nok": 14,
+   "nok_acceptees": 6,
+   "nok_non_concluantes": 0,
+   "ok": 1,
+   "ok_rejetees": 0,
+   "ok_non_concluantes": 0
+  },
+  "constat": {
+   "derive_forte": false,
+   "saut_non_concluant": false,
+   "etiquettes_en_alarme": false,
+   "avertissement": true,
+   "en_alarme": [],
+   "en_avertissement": [
+    "aire_boite",
+    "centre_x",
+    "confiance_defaut"
+   ],
+   "niveau": "avertissement"
+  },
+  "actions": [
+   {
+    "action": "avis",
+    "motif": "signaux hors de la référence : aire_boite, centre_x, confiance_defaut"
+   }
+  ],
+  "etat": "avertissement",
+  "compteurs": {
+   "alarmes": 0,
+   "derives": 0,
+   "calmes": 0,
+   "gel": 0
+  },
+  "alias": {
+   "champion": 1,
+   "challenger": null,
+   "precedent": null
+  }
+ },
+ {
+  "numero": 2,
+  "phase": "nominal",
+  "source": "nominal",
+  "variante": "origine",
+  "version": 1,
+  "nom_version": "publiee",
+  "premiere_piece": 76,
+  "derniere_piece": 90,
+  "verdicts": {
+   "OK": 5,
+   "NOK": 10,
+   "NON_CONCLUANT": 0
+  },
+  "signaux": {
+   "luminosite": {
+    "methode": "psi",
+    "valeur": 0.0487,
+    "mesures": 1458,
+    "niveau": "normal",
+    "mediane": 67.18
+   },
+   "contraste": {
+    "methode": "psi",
+    "valeur": 0.0589,
+    "mesures": 1458,
+    "niveau": "normal",
+    "mediane": 55.73
+   },
+   "nettete": {
+    "methode": "psi",
+    "valeur": 0.0121,
+    "mesures": 1458,
+    "niveau": "normal",
+    "mediane": 223.59
+   },
+   "aire_boite": {
+    "methode": "psi",
+    "valeur": 0.0682,
+    "mesures": 1433,
+    "niveau": "normal",
+    "mediane": 0.0365
+   },
+   "centre_x": {
+    "methode": "psi",
+    "valeur": 0.1034,
+    "mesures": 1433,
+    "niveau": "avertissement",
+    "mediane": 0.5054
+   },
+   "centre_y": {
+    "methode": "psi",
+    "valeur": 0.0106,
+    "mesures": 1433,
+    "niveau": "normal",
+    "mediane": 0.6457
+   },
+   "confiance_piece": {
+    "methode": "psi",
+    "valeur": 0.0077,
+    "mesures": 1458,
+    "niveau": "normal",
+    "mediane": 0.9718
+   },
+   "confiance_defaut": {
+    "methode": "psi",
+    "valeur": 0.0965,
+    "mesures": 1433,
+    "niveau": "normal",
+    "mediane": 0.0166
+   },
+   "latence_ms": {
+    "methode": "psi",
+    "valeur": 0.0126,
+    "mesures": 1458,
+    "niveau": "normal",
+    "mediane": 20.775
+   },
+   "score_piece": {
+    "methode": "ks",
+    "valeur": 0.1167,
+    "p": 0.9942487526503426,
+    "mesures": 15,
+    "niveau": "normal"
+   },
+   "part_nok": {
+    "methode": "fisher",
+    "cas": 10,
+    "total": 15,
+    "valeur": 0.6667,
+    "reference": 0.55,
+    "p": 0.5618009584568677,
+    "sens": "hausse",
+    "niveau": "normal"
+   },
+   "part_non_concluant": {
+    "methode": "fisher",
+    "cas": 0,
+    "total": 15,
+    "valeur": 0.0,
+    "reference": 0.0,
+    "p": 1.0,
+    "sens": "stable",
+    "niveau": "normal"
+   }
+  },
+  "etiquettes": {
+   "nok_acceptees": {
+    "methode": "fisher",
+    "cas": 6,
+    "total": 14,
+    "valeur": 0.4286,
+    "reference": 0.3889,
+    "p": 1.0,
+    "sens": "hausse",
+    "niveau": "normal"
+   },
+   "ok_rejetees": {
+    "methode": "fisher",
+    "cas": 0,
+    "total": 1,
+    "valeur": 0.0,
+    "reference": 0.0,
+    "p": 1.0,
+    "sens": "stable",
+    "niveau": "normal"
+   }
+  },
+  "etiquetees": {
+   "pieces": 15,
+   "nok": 14,
+   "nok_acceptees": 6,
+   "nok_non_concluantes": 0,
+   "ok": 1,
+   "ok_rejetees": 0,
+   "ok_non_concluantes": 0
+  },
+  "verite": {
+   "pieces": 15,
+   "nok": 13,
+   "nok_acceptees": 3,
+   "nok_non_concluantes": 0,
+   "ok": 2,
+   "ok_rejetees": 0,
+   "ok_non_concluantes": 0
+  },
+  "constat": {
+   "derive_forte": false,
+   "saut_non_concluant": false,
+   "etiquettes_en_alarme": false,
+   "avertissement": true,
+   "en_alarme": [],
+   "en_avertissement": [
+    "centre_x"
+   ],
+   "niveau": "avertissement"
+  },
+  "actions": [],
+  "etat": "avertissement",
+  "compteurs": {
+   "alarmes": 0,
+   "derives": 0,
+   "calmes": 0,
+   "gel": 0
+  },
+  "alias": {
+   "champion": 1,
+   "challenger": null,
+   "precedent": null
+  }
+ },
+ {
+  "numero": 3,
+  "phase": "nominal",
+  "source": "nominal",
+  "variante": "origine",
+  "version": 1,
+  "nom_version": "publiee",
+  "premiere_piece": 91,
+  "derniere_piece": 105,
+  "verdicts": {
+   "OK": 6,
+   "NOK": 9,
+   "NON_CONCLUANT": 0
+  },
+  "signaux": {
+   "luminosite": {
+    "methode": "psi",
+    "valeur": 0.0346,
+    "mesures": 1462,
+    "niveau": "normal",
+    "mediane": 67.545
+   },
+   "contraste": {
+    "methode": "psi",
+    "valeur": 0.0766,
+    "mesures": 1462,
+    "niveau": "normal",
+    "mediane": 55.78
+   },
+   "nettete": {
+    "methode": "psi",
+    "valeur": 0.0116,
+    "mesures": 1462,
+    "niveau": "normal",
+    "mediane": 224.07
+   },
+   "aire_boite": {
+    "methode": "psi",
+    "valeur": 0.0264,
+    "mesures": 1433,
+    "niveau": "normal",
+    "mediane": 0.0347
+   },
+   "centre_x": {
+    "methode": "psi",
+    "valeur": 0.0253,
+    "mesures": 1433,
+    "niveau": "normal",
+    "mediane": 0.4998
+   },
+   "centre_y": {
+    "methode": "psi",
+    "valeur": 0.0123,
+    "mesures": 1433,
+    "niveau": "normal",
+    "mediane": 0.6558
+   },
+   "confiance_piece": {
+    "methode": "psi",
+    "valeur": 0.0094,
+    "mesures": 1462,
+    "niveau": "normal",
+    "mediane": 0.9721
+   },
+   "confiance_defaut": {
+    "methode": "psi",
+    "valeur": 0.0253,
+    "mesures": 1433,
+    "niveau": "normal",
+    "mediane": 0.0
+   },
+   "latence_ms": {
+    "methode": "psi",
+    "valeur": 0.012,
+    "mesures": 1462,
+    "niveau": "normal",
+    "mediane": 20.805
+   },
+   "score_piece": {
+    "methode": "ks",
+    "valeur": 0.1833,
+    "p": 0.7817764798343938,
+    "mesures": 15,
+    "niveau": "normal"
+   },
+   "part_nok": {
+    "methode": "fisher",
+    "cas": 9,
+    "total": 15,
+    "valeur": 0.6,
+    "reference": 0.55,
+    "p": 0.7788474517239957,
+    "sens": "hausse",
+    "niveau": "normal"
+   },
+   "part_non_concluant": {
+    "methode": "fisher",
+    "cas": 0,
+    "total": 15,
+    "valeur": 0.0,
+    "reference": 0.0,
+    "p": 1.0,
+    "sens": "stable",
+    "niveau": "normal"
+   }
+  },
+  "etiquettes": {
+   "nok_acceptees": {
+    "methode": "fisher",
+    "cas": 9,
+    "total": 27,
+    "valeur": 0.3333,
+    "reference": 0.3889,
+    "p": 0.8075701568786873,
+    "sens": "baisse",
+    "niveau": "normal"
+   },
+   "ok_rejetees": {
+    "methode": "fisher",
+    "cas": 0,
+    "total": 3,
+    "valeur": 0.0,
+    "reference": 0.0,
+    "p": 1.0,
+    "sens": "stable",
+    "niveau": "normal"
+   }
+  },
+  "etiquetees": {
+   "pieces": 30,
+   "nok": 27,
+   "nok_acceptees": 9,
+   "nok_non_concluantes": 0,
+   "ok": 3,
+   "ok_rejetees": 0,
+   "ok_non_concluantes": 0
+  },
+  "verite": {
+   "pieces": 15,
+   "nok": 14,
+   "nok_acceptees": 5,
+   "nok_non_concluantes": 0,
+   "ok": 1,
+   "ok_rejetees": 0,
+   "ok_non_concluantes": 0
+  },
+  "constat": {
+   "derive_forte": false,
+   "saut_non_concluant": false,
+   "etiquettes_en_alarme": false,
+   "avertissement": false,
+   "en_alarme": [],
+   "en_avertissement": [],
+   "niveau": "normal"
+  },
+  "actions": [],
+  "etat": "avertissement",
+  "compteurs": {
+   "alarmes": 0,
+   "derives": 0,
+   "calmes": 1,
+   "gel": 0
+  },
+  "alias": {
+   "champion": 1,
+   "challenger": null,
+   "precedent": null
+  }
+ },
+ {
+  "numero": 4,
+  "phase": "nominal",
+  "source": "nominal",
+  "variante": "origine",
+  "version": 1,
+  "nom_version": "publiee",
+  "premiere_piece": 106,
+  "derniere_piece": 120,
+  "verdicts": {
+   "OK": 7,
+   "NOK": 8,
+   "NON_CONCLUANT": 0
+  },
+  "signaux": {
+   "luminosite": {
+    "methode": "psi",
+    "valeur": 0.0074,
+    "mesures": 1477,
+    "niveau": "normal",
+    "mediane": 67.29
+   },
+   "contraste": {
+    "methode": "psi",
+    "valeur": 0.0071,
+    "mesures": 1477,
+    "niveau": "normal",
+    "mediane": 55.68
+   },
+   "nettete": {
+    "methode": "psi",
+    "valeur": 0.001,
+    "mesures": 1477,
+    "niveau": "normal",
+    "mediane": 222.65
+   },
+   "aire_boite": {
+    "methode": "psi",
+    "valeur": 0.0338,
+    "mesures": 1451,
+    "niveau": "normal",
+    "mediane": 0.0363
+   },
+   "centre_x": {
+    "methode": "psi",
+    "valeur": 0.0456,
+    "mesures": 1451,
+    "niveau": "normal",
+    "mediane": 0.5001
+   },
+   "centre_y": {
+    "methode": "psi",
+    "valeur": 0.0043,
+    "mesures": 1451,
+    "niveau": "normal",
+    "mediane": 0.6542
+   },
+   "confiance_piece": {
+    "methode": "psi",
+    "valeur": 0.0108,
+    "mesures": 1477,
+    "niveau": "normal",
+    "mediane": 0.9719
+   },
+   "confiance_defaut": {
+    "methode": "psi",
+    "valeur": 0.0211,
+    "mesures": 1451,
+    "niveau": "normal",
+    "mediane": 0.0
+   },
+   "latence_ms": {
+    "methode": "psi",
+    "valeur": 0.0071,
+    "mesures": 1477,
+    "niveau": "normal",
+    "mediane": 20.75
+   },
+   "score_piece": {
+    "methode": "ks",
+    "valeur": 0.1,
+    "p": 0.9994184722852864,
+    "mesures": 15,
+    "niveau": "normal"
+   },
+   "part_nok": {
+    "methode": "fisher",
+    "cas": 8,
+    "total": 15,
+    "valeur": 0.5333,
+    "reference": 0.55,
+    "p": 1.0,
+    "sens": "baisse",
+    "niveau": "normal"
+   },
+   "part_non_concluant": {
+    "methode": "fisher",
+    "cas": 0,
+    "total": 15,
+    "valeur": 0.0,
+    "reference": 0.0,
+    "p": 1.0,
+    "sens": "stable",
+    "niveau": "normal"
+   }
+  },
+  "etiquettes": {
+   "nok_acceptees": {
+    "methode": "fisher",
+    "cas": 8,
+    "total": 27,
+    "valeur": 0.2963,
+    "reference": 0.3889,
+    "p": 0.46863817056718027,
+    "sens": "baisse",
+    "niveau": "normal"
+   },
+   "ok_rejetees": {
+    "methode": "fisher",
+    "cas": 0,
+    "total": 3,
+    "valeur": 0.0,
+    "reference": 0.0,
+    "p": 1.0,
+    "sens": "stable",
+    "niveau": "normal"
+   }
+  },
+  "etiquetees": {
+   "pieces": 30,
+   "nok": 27,
+   "nok_acceptees": 8,
+   "nok_non_concluantes": 0,
+   "ok": 3,
+   "ok_rejetees": 0,
+   "ok_non_concluantes": 0
+  },
+  "verite": {
+   "pieces": 15,
+   "nok": 13,
+   "nok_acceptees": 5,
+   "nok_non_concluantes": 0,
+   "ok": 2,
+   "ok_rejetees": 0,
+   "ok_non_concluantes": 0
+  },
+  "constat": {
+   "derive_forte": false,
+   "saut_non_concluant": false,
+   "etiquettes_en_alarme": false,
+   "avertissement": false,
+   "en_alarme": [],
+   "en_avertissement": [],
+   "niveau": "normal"
+  },
+  "actions": [
+   {
+    "action": "retour_au_calme",
+    "motif": "aucun avertissement pendant 2 fenêtres de suite"
+   }
+  ],
+  "etat": "normal",
+  "compteurs": {
+   "alarmes": 0,
+   "derives": 0,
+   "calmes": 2,
+   "gel": 0
+  },
+  "alias": {
+   "champion": 1,
+   "challenger": null,
+   "precedent": null
+  }
+ },
+ {
+  "numero": 5,
+  "phase": "derive_reelle",
+  "source": "conditions",
+  "variante": "origine",
+  "version": 1,
+  "nom_version": "publiee",
+  "premiere_piece": 121,
+  "derniere_piece": 135,
+  "verdicts": {
+   "OK": 6,
+   "NOK": 9,
+   "NON_CONCLUANT": 0
+  },
+  "signaux": {
+   "luminosite": {
+    "methode": "psi",
+    "valeur": 0.8547,
+    "mesures": 1413,
+    "niveau": "alarme",
+    "mediane": 63.1
+   },
+   "contraste": {
+    "methode": "psi",
+    "valeur": 0.7493,
+    "mesures": 1413,
+    "niveau": "alarme",
+    "mediane": 54.9
+   },
+   "nettete": {
+    "methode": "psi",
+    "valeur": 0.2606,
+    "mesures": 1413,
+    "niveau": "alarme",
+    "mediane": 234.87
+   },
+   "aire_boite": {
+    "methode": "psi",
+    "valeur": 0.1102,
+    "mesures": 1351,
+    "niveau": "avertissement",
+    "mediane": 0.0341
+   },
+   "centre_x": {
+    "methode": "psi",
+    "valeur": 0.098,
+    "mesures": 1351,
+    "niveau": "normal",
+    "mediane": 0.4984
+   },
+   "centre_y": {
+    "methode": "psi",
+    "valeur": 0.0039,
+    "mesures": 1351,
+    "niveau": "normal",
+    "mediane": 0.6547
+   },
+   "confiance_piece": {
+    "methode": "psi",
+    "valeur": 0.0115,
+    "mesures": 1413,
+    "niveau": "normal",
+    "mediane": 0.9719
+   },
+   "confiance_defaut": {
+    "methode": "psi",
+    "valeur": 0.0162,
+    "mesures": 1351,
+    "niveau": "normal",
+    "mediane": 0.0
+   },
+   "latence_ms": {
+    "methode": "psi",
+    "valeur": 0.018,
+    "mesures": 1413,
+    "niveau": "normal",
+    "mediane": 20.33
+   },
+   "score_piece": {
+    "methode": "ks",
+    "valeur": 0.2667,
+    "p": 0.3287150135306703,
+    "mesures": 15,
+    "niveau": "normal"
+   },
+   "part_nok": {
+    "methode": "fisher",
+    "cas": 9,
+    "total": 15,
+    "valeur": 0.6,
+    "reference": 0.55,
+    "p": 0.7788474517239957,
+    "sens": "hausse",
+    "niveau": "normal"
+   },
+   "part_non_concluant": {
+    "methode": "fisher",
+    "cas": 0,
+    "total": 15,
+    "valeur": 0.0,
+    "reference": 0.0,
+    "p": 1.0,
+    "sens": "stable",
+    "niveau": "normal"
+   }
+  },
+  "etiquettes": {
+   "nok_acceptees": {
+    "methode": "fisher",
+    "cas": 10,
+    "total": 27,
+    "valeur": 0.3704,
+    "reference": 0.3889,
+    "p": 1.0,
+    "sens": "baisse",
+    "niveau": "normal"
+   },
+   "ok_rejetees": {
+    "methode": "fisher",
+    "cas": 0,
+    "total": 3,
+    "valeur": 0.0,
+    "reference": 0.0,
+    "p": 1.0,
+    "sens": "stable",
+    "niveau": "normal"
+   }
+  },
+  "etiquetees": {
+   "pieces": 30,
+   "nok": 27,
+   "nok_acceptees": 10,
+   "nok_non_concluantes": 0,
+   "ok": 3,
+   "ok_rejetees": 0,
+   "ok_non_concluantes": 0
+  },
+  "verite": {
+   "pieces": 15,
+   "nok": 9,
+   "nok_acceptees": 3,
+   "nok_non_concluantes": 0,
+   "ok": 6,
+   "ok_rejetees": 3,
+   "ok_non_concluantes": 0
+  },
+  "constat": {
+   "derive_forte": true,
+   "saut_non_concluant": false,
+   "etiquettes_en_alarme": false,
+   "avertissement": true,
+   "en_alarme": [
+    "contraste",
+    "luminosite",
+    "nettete"
+   ],
+   "en_avertissement": [
+    "aire_boite"
+   ],
+   "niveau": "alarme"
+  },
+  "actions": [
+   {
+    "action": "avis",
+    "motif": "signaux hors de la référence : contraste, luminosite, nettete, aire_boite"
+   }
+  ],
+  "etat": "avertissement",
+  "compteurs": {
+   "alarmes": 0,
+   "derives": 1,
+   "calmes": 0,
+   "gel": 0
+  },
+  "alias": {
+   "champion": 1,
+   "challenger": null,
+   "precedent": null
+  }
+ },
+ {
+  "numero": 6,
+  "phase": "derive_reelle",
+  "source": "conditions",
+  "variante": "origine",
+  "version": 1,
+  "nom_version": "publiee",
+  "premiere_piece": 136,
+  "derniere_piece": 150,
+  "verdicts": {
+   "OK": 6,
+   "NOK": 9,
+   "NON_CONCLUANT": 0
+  },
+  "signaux": {
+   "luminosite": {
+    "methode": "psi",
+    "valeur": 0.8534,
+    "mesures": 1414,
+    "niveau": "alarme",
+    "mediane": 63.14
+   },
+   "contraste": {
+    "methode": "psi",
+    "valeur": 0.7361,
+    "mesures": 1414,
+    "niveau": "alarme",
+    "mediane": 54.9
+   },
+   "nettete": {
+    "methode": "psi",
+    "valeur": 0.2327,
+    "mesures": 1414,
+    "niveau": "avertissement",
+    "mediane": 235.0
+   },
+   "aire_boite": {
+    "methode": "psi",
+    "valeur": 0.1184,
+    "mesures": 1349,
+    "niveau": "avertissement",
+    "mediane": 0.0355
+   },
+   "centre_x": {
+    "methode": "psi",
+    "valeur": 0.0837,
+    "mesures": 1349,
+    "niveau": "normal",
+    "mediane": 0.4975
+   },
+   "centre_y": {
+    "methode": "psi",
+    "valeur": 0.0072,
+    "mesures": 1349,
+    "niveau": "normal",
+    "mediane": 0.6585
+   },
+   "confiance_piece": {
+    "methode": "psi",
+    "valeur": 0.0109,
+    "mesures": 1414,
+    "niveau": "normal",
+    "mediane": 0.9718
+   },
+   "confiance_defaut": {
+    "methode": "psi",
+    "valeur": 0.0192,
+    "mesures": 1349,
+    "niveau": "normal",
+    "mediane": 0.0
+   },
+   "latence_ms": {
+    "methode": "psi",
+    "valeur": 0.0222,
+    "mesures": 1414,
+    "niveau": "normal",
+    "mediane": 20.43
+   },
+   "score_piece": {
+    "methode": "ks",
+    "valeur": 0.2667,
+    "p": 0.3287150135306703,
+    "mesures": 15,
+    "niveau": "normal"
+   },
+   "part_nok": {
+    "methode": "fisher",
+    "cas": 9,
+    "total": 15,
+    "valeur": 0.6,
+    "reference": 0.55,
+    "p": 0.7788474517239957,
+    "sens": "hausse",
+    "niveau": "normal"
+   },
+   "part_non_concluant": {
+    "methode": "fisher",
+    "cas": 0,
+    "total": 15,
+    "valeur": 0.0,
+    "reference": 0.0,
+    "p": 1.0,
+    "sens": "stable",
+    "niveau": "normal"
+   }
+  },
+  "etiquettes": {
+   "nok_acceptees": {
+    "methode": "fisher",
+    "cas": 8,
+    "total": 22,
+    "valeur": 0.3636,
+    "reference": 0.3889,
+    "p": 1.0,
+    "sens": "baisse",
+    "niveau": "normal"
+   },
+   "ok_rejetees": {
+    "methode": "fisher",
+    "cas": 3,
+    "total": 8,
+    "valeur": 0.375,
+    "reference": 0.0,
+    "p": 0.20879120879120877,
+    "sens": "hausse",
+    "niveau": "normal"
+   }
+  },
+  "etiquetees": {
+   "pieces": 30,
+   "nok": 22,
+   "nok_acceptees": 8,
+   "nok_non_concluantes": 0,
+   "ok": 8,
+   "ok_rejetees": 3,
+   "ok_non_concluantes": 0
+  },
+  "verite": {
+   "pieces": 15,
+   "nok": 11,
+   "nok_acceptees": 5,
+   "nok_non_concluantes": 0,
+   "ok": 4,
+   "ok_rejetees": 3,
+   "ok_non_concluantes": 0
+  },
+  "constat": {
+   "derive_forte": true,
+   "saut_non_concluant": false,
+   "etiquettes_en_alarme": false,
+   "avertissement": true,
+   "en_alarme": [
+    "contraste",
+    "luminosite"
+   ],
+   "en_avertissement": [
+    "aire_boite",
+    "nettete"
+   ],
+   "niveau": "alarme"
+  },
+  "actions": [
+   {
+    "action": "alerte",
+    "motif": "alarme pendant 2 fenêtres de suite : contraste, luminosite"
+   }
+  ],
+  "etat": "alarme",
+  "compteurs": {
+   "alarmes": 0,
+   "derives": 2,
+   "calmes": 0,
+   "gel": 0
+  },
+  "alias": {
+   "champion": 1,
+   "challenger": null,
+   "precedent": null
+  }
+ },
+ {
+  "numero": 7,
+  "phase": "derive_reelle",
+  "source": "conditions",
+  "variante": "origine",
+  "version": 1,
+  "nom_version": "publiee",
+  "premiere_piece": 151,
+  "derniere_piece": 165,
+  "verdicts": {
+   "OK": 7,
+   "NOK": 8,
+   "NON_CONCLUANT": 0
+  },
+  "signaux": {
+   "luminosite": {
+    "methode": "psi",
+    "valeur": 0.6393,
+    "mesures": 1377,
+    "niveau": "alarme",
+    "mediane": 64.07
+   },
+   "contraste": {
+    "methode": "psi",
+    "valeur": 0.5786,
+    "mesures": 1377,
+    "niveau": "alarme",
+    "mediane": 55.13
+   },
+   "nettete": {
+    "methode": "psi",
+    "valeur": 0.2619,
+    "mesures": 1377,
+    "niveau": "alarme",
+    "mediane": 236.62
+   },
+   "aire_boite": {
+    "methode": "psi",
+    "valeur": 0.1108,
+    "mesures": 1311,
+    "niveau": "avertissement",
+    "mediane": 0.0355
+   },
+   "centre_x": {
+    "methode": "psi",
+    "valeur": 0.0535,
+    "mesures": 1311,
+    "niveau": "normal",
+    "mediane": 0.4987
+   },
+   "centre_y": {
+    "methode": "psi",
+    "valeur": 0.0039,
+    "mesures": 1311,
+    "niveau": "normal",
+    "mediane": 0.6547
+   },
+   "confiance_piece": {
+    "methode": "psi",
+    "valeur": 0.0123,
+    "mesures": 1377,
+    "niveau": "normal",
+    "mediane": 0.9718
+   },
+   "confiance_defaut": {
+    "methode": "psi",
+    "valeur": 0.013,
+    "mesures": 1311,
+    "niveau": "normal",
+    "mediane": 0.0
+   },
+   "latence_ms": {
+    "methode": "psi",
+    "valeur": 0.0238,
+    "mesures": 1377,
+    "niveau": "normal",
+    "mediane": 20.58
+   },
+   "score_piece": {
+    "methode": "ks",
+    "valeur": 0.2667,
+    "p": 0.3287150135306703,
+    "mesures": 15,
+    "niveau": "normal"
+   },
+   "part_nok": {
+    "methode": "fisher",
+    "cas": 8,
+    "total": 15,
+    "valeur": 0.5333,
+    "reference": 0.55,
+    "p": 1.0,
+    "sens": "baisse",
+    "niveau": "normal"
+   },
+   "part_non_concluant": {
+    "methode": "fisher",
+    "cas": 0,
+    "total": 15,
+    "valeur": 0.0,
+    "reference": 0.0,
+    "p": 1.0,
+    "sens": "stable",
+    "niveau": "normal"
+   }
+  },
+  "etiquettes": {
+   "nok_acceptees": {
+    "methode": "fisher",
+    "cas": 8,
+    "total": 20,
+    "valeur": 0.4,
+    "reference": 0.3889,
+    "p": 1.0,
+    "sens": "hausse",
+    "niveau": "normal"
+   },
+   "ok_rejetees": {
+    "methode": "fisher",
+    "cas": 6,
+    "total": 10,
+    "valeur": 0.6,
+    "reference": 0.0,
+    "p": 0.03384115884115885,
+    "sens": "hausse",
+    "niveau": "avertissement"
+   }
+  },
+  "etiquetees": {
+   "pieces": 30,
+   "nok": 20,
+   "nok_acceptees": 8,
+   "nok_non_concluantes": 0,
+   "ok": 10,
+   "ok_rejetees": 6,
+   "ok_non_concluantes": 0
+  },
+  "verite": {
+   "pieces": 15,
+   "nok": 10,
+   "nok_acceptees": 5,
+   "nok_non_concluantes": 0,
+   "ok": 5,
+   "ok_rejetees": 3,
+   "ok_non_concluantes": 0
+  },
+  "constat": {
+   "derive_forte": true,
+   "saut_non_concluant": false,
+   "etiquettes_en_alarme": false,
+   "avertissement": true,
+   "en_alarme": [
+    "contraste",
+    "luminosite",
+    "nettete"
+   ],
+   "en_avertissement": [
+    "aire_boite",
+    "ok_rejetees"
+   ],
+   "niveau": "alarme"
+  },
+  "actions": [
+   {
+    "action": "demande_reentrainement",
+    "motif": "dérive forte pendant 3 fenêtres de suite : revenir à une version précédente ne corrigerait pas les images"
+   }
+  ],
+  "etat": "alarme",
+  "compteurs": {
+   "alarmes": 0,
+   "derives": 3,
+   "calmes": 0,
+   "gel": 0
+  },
+  "alias": {
+   "champion": 1,
+   "challenger": null,
+   "precedent": null
+  }
+ },
+ {
+  "numero": 8,
+  "phase": "derive_synthetique",
+  "source": "perturbations",
+  "variante": "eclairage",
+  "version": 1,
+  "nom_version": "publiee",
+  "premiere_piece": 166,
+  "derniere_piece": 180,
+  "verdicts": {
+   "OK": 7,
+   "NOK": 8,
+   "NON_CONCLUANT": 0
+  },
+  "signaux": {
+   "luminosite": {
+    "methode": "psi",
+    "valeur": 7.1567,
+    "mesures": 1460,
+    "niveau": "alarme",
+    "mediane": 109.2
+   },
+   "contraste": {
+    "methode": "psi",
+    "valeur": 7.1627,
+    "mesures": 1460,
+    "niveau": "alarme",
+    "mediane": 91.615
+   },
+   "nettete": {
+    "methode": "psi",
+    "valeur": 2.7127,
+    "mesures": 1460,
+    "niveau": "alarme",
+    "mediane": 484.665
+   },
+   "aire_boite": {
+    "methode": "psi",
+    "valeur": 0.0852,
+    "mesures": 1435,
+    "niveau": "normal",
+    "mediane": 0.0355
+   },
+   "centre_x": {
+    "methode": "psi",
+    "valeur": 0.0624,
+    "mesures": 1435,
+    "niveau": "normal",
+    "mediane": 0.4998
+   },
+   "centre_y": {
+    "methode": "psi",
+    "valeur": 0.0173,
+    "mesures": 1435,
+    "niveau": "normal",
+    "mediane": 0.656
+   },
+   "confiance_piece": {
+    "methode": "psi",
+    "valeur": 0.1033,
+    "mesures": 1460,
+    "niveau": "avertissement",
+    "mediane": 0.9708
+   },
+   "confiance_defaut": {
+    "methode": "psi",
+    "valeur": 0.0802,
+    "mesures": 1435,
+    "niveau": "normal",
+    "mediane": 0.0
+   },
+   "latence_ms": {
+    "methode": "psi",
+    "valeur": 0.0061,
+    "mesures": 1460,
+    "niveau": "normal",
+    "mediane": 20.68
+   },
+   "score_piece": {
+    "methode": "ks",
+    "valeur": 0.3167,
+    "p": 0.15899543170469468,
+    "mesures": 15,
+    "niveau": "normal"
+   },
+   "part_nok": {
+    "methode": "fisher",
+    "cas": 8,
+    "total": 15,
+    "valeur": 0.5333,
+    "reference": 0.55,
+    "p": 1.0,
+    "sens": "baisse",
+    "niveau": "normal"
+   },
+   "part_non_concluant": {
+    "methode": "fisher",
+    "cas": 0,
+    "total": 15,
+    "valeur": 0.0,
+    "reference": 0.0,
+    "p": 1.0,
+    "sens": "stable",
+    "niveau": "normal"
+   }
+  },
+  "etiquettes": {
+   "nok_acceptees": {
+    "methode": "fisher",
+    "cas": 10,
+    "total": 21,
+    "valeur": 0.4762,
+    "reference": 0.3889,
+    "p": 0.6031741988536725,
+    "sens": "hausse",
+    "niveau": "normal"
+   },
+   "ok_rejetees": {
+    "methode": "fisher",
+    "cas": 6,
+    "total": 9,
+    "valeur": 0.6667,
+    "reference": 0.0,
+    "p": 0.02777222777222778,
+    "sens": "hausse",
+    "niveau": "avertissement"
+   }
+  },
+  "etiquetees": {
+   "pieces": 30,
+   "nok": 21,
+   "nok_acceptees": 10,
+   "nok_non_concluantes": 0,
+   "ok": 9,
+   "ok_rejetees": 6,
+   "ok_non_concluantes": 0
+  },
+  "verite": {
+   "pieces": 15,
+   "nok": 13,
+   "nok_acceptees": 5,
+   "nok_non_concluantes": 0,
+   "ok": 2,
+   "ok_rejetees": 0,
+   "ok_non_concluantes": 0
+  },
+  "constat": {
+   "derive_forte": true,
+   "saut_non_concluant": false,
+   "etiquettes_en_alarme": false,
+   "avertissement": true,
+   "en_alarme": [
+    "contraste",
+    "luminosite",
+    "nettete"
+   ],
+   "en_avertissement": [
+    "confiance_piece",
+    "ok_rejetees"
+   ],
+   "niveau": "alarme"
+  },
+  "actions": [],
+  "etat": "alarme",
+  "compteurs": {
+   "alarmes": 0,
+   "derives": 4,
+   "calmes": 0,
+   "gel": 0
+  },
+  "alias": {
+   "champion": 1,
+   "challenger": null,
+   "precedent": null
+  }
+ },
+ {
+  "numero": 9,
+  "phase": "derive_synthetique",
+  "source": "perturbations",
+  "variante": "flou",
+  "version": 1,
+  "nom_version": "publiee",
+  "premiere_piece": 181,
+  "derniere_piece": 195,
+  "verdicts": {
+   "OK": 10,
+   "NOK": 5,
+   "NON_CONCLUANT": 0
+  },
+  "signaux": {
+   "luminosite": {
+    "methode": "psi",
+    "valeur": 0.0315,
+    "mesures": 1489,
+    "niveau": "normal",
+    "mediane": 67.08
+   },
+   "contraste": {
+    "methode": "psi",
+    "valeur": 0.3588,
+    "mesures": 1489,
+    "niveau": "alarme",
+    "mediane": 55.04
+   },
+   "nettete": {
+    "methode": "psi",
+    "valeur": 7.1627,
+    "mesures": 1489,
+    "niveau": "alarme",
+    "mediane": 5.34
+   },
+   "aire_boite": {
+    "methode": "psi",
+    "valeur": 0.0709,
+    "mesures": 1466,
+    "niveau": "normal",
+    "mediane": 0.0357
+   },
+   "centre_x": {
+    "methode": "psi",
+    "valeur": 0.0923,
+    "mesures": 1466,
+    "niveau": "normal",
+    "mediane": 0.5143
+   },
+   "centre_y": {
+    "methode": "psi",
+    "valeur": 0.0306,
+    "mesures": 1466,
+    "niveau": "normal",
+    "mediane": 0.6306
+   },
+   "confiance_piece": {
+    "methode": "psi",
+    "valeur": 0.124,
+    "mesures": 1489,
+    "niveau": "avertissement",
+    "mediane": 0.9707
+   },
+   "confiance_defaut": {
+    "methode": "psi",
+    "valeur": 1.1067,
+    "mesures": 1466,
+    "niveau": "alarme",
+    "mediane": 0.0
+   },
+   "latence_ms": {
+    "methode": "psi",
+    "valeur": 1.2904,
+    "mesures": 1489,
+    "niveau": "alarme",
+    "mediane": 24.1
+   },
+   "score_piece": {
+    "methode": "ks",
+    "valeur": 0.55,
+    "p": 0.0008199934175018968,
+    "mesures": 15,
+    "niveau": "alarme"
+   },
+   "part_nok": {
+    "methode": "fisher",
+    "cas": 5,
+    "total": 15,
+    "valeur": 0.3333,
+    "reference": 0.55,
+    "p": 0.15825186920530276,
+    "sens": "baisse",
+    "niveau": "normal"
+   },
+   "part_non_concluant": {
+    "methode": "fisher",
+    "cas": 0,
+    "total": 15,
+    "valeur": 0.0,
+    "reference": 0.0,
+    "p": 1.0,
+    "sens": "stable",
+    "niveau": "normal"
+   }
+  },
+  "etiquettes": {
+   "nok_acceptees": {
+    "methode": "fisher",
+    "cas": 10,
+    "total": 23,
+    "valeur": 0.4348,
+    "reference": 0.3889,
+    "p": 0.8012175011805815,
+    "sens": "hausse",
+    "niveau": "normal"
+   },
+   "ok_rejetees": {
+    "methode": "fisher",
+    "cas": 3,
+    "total": 7,
+    "valeur": 0.4286,
+    "reference": 0.0,
+    "p": 0.1923076923076923,
+    "sens": "hausse",
+    "niveau": "normal"
+   }
+  },
+  "etiquetees": {
+   "pieces": 30,
+   "nok": 23,
+   "nok_acceptees": 10,
+   "nok_non_concluantes": 0,
+   "ok": 7,
+   "ok_rejetees": 3,
+   "ok_non_concluantes": 0
+  },
+  "verite": {
+   "pieces": 15,
+   "nok": 9,
+   "nok_acceptees": 4,
+   "nok_non_concluantes": 0,
+   "ok": 6,
+   "ok_rejetees": 0,
+   "ok_non_concluantes": 0
+  },
+  "constat": {
+   "derive_forte": true,
+   "saut_non_concluant": false,
+   "etiquettes_en_alarme": false,
+   "avertissement": true,
+   "en_alarme": [
+    "confiance_defaut",
+    "contraste",
+    "latence_ms",
+    "nettete",
+    "score_piece"
+   ],
+   "en_avertissement": [
+    "confiance_piece"
+   ],
+   "niveau": "alarme"
+  },
+  "actions": [],
+  "etat": "alarme",
+  "compteurs": {
+   "alarmes": 0,
+   "derives": 5,
+   "calmes": 0,
+   "gel": 0
+  },
+  "alias": {
+   "champion": 1,
+   "challenger": null,
+   "precedent": null
+  }
+ },
+ {
+  "numero": 10,
+  "phase": "derive_synthetique",
+  "source": "perturbations",
+  "variante": "bruit",
+  "version": 1,
+  "nom_version": "publiee",
+  "premiere_piece": 196,
+  "derniere_piece": 210,
+  "verdicts": {
+   "OK": 7,
+   "NOK": 8,
+   "NON_CONCLUANT": 0
+  },
+  "signaux": {
+   "luminosite": {
+    "methode": "psi",
+    "valeur": 1.049,
+    "mesures": 1470,
+    "niveau": "alarme",
+    "mediane": 69.04
+   },
+   "contraste": {
+    "methode": "psi",
+    "valeur": 0.1205,
+    "mesures": 1470,
+    "niveau": "avertissement",
+    "mediane": 55.825
+   },
+   "nettete": {
+    "methode": "psi",
+    "valeur": 7.1659,
+    "mesures": 1470,
+    "niveau": "alarme",
+    "mediane": 4737.76
+   },
+   "aire_boite": {
+    "methode": "psi",
+    "valeur": 0.4911,
+    "mesures": 1018,
+    "niveau": "alarme",
+    "mediane": 0.0338
+   },
+   "centre_x": {
+    "methode": "psi",
+    "valeur": 0.262,
+    "mesures": 1018,
+    "niveau": "alarme",
+    "mediane": 0.5
+   },
+   "centre_y": {
+    "methode": "psi",
+    "valeur": 0.2321,
+    "mesures": 1018,
+    "niveau": "avertissement",
+    "mediane": 0.6499
+   },
+   "confiance_piece": {
+    "methode": "psi",
+    "valeur": 5.3644,
+    "mesures": 1470,
+    "niveau": "alarme",
+    "mediane": 0.6744
+   },
+   "confiance_defaut": {
+    "methode": "psi",
+    "valeur": 0.6219,
+    "mesures": 1018,
+    "niveau": "alarme",
+    "mediane": 0.0119
+   },
+   "latence_ms": {
+    "methode": "psi",
+    "valeur": 1.0189,
+    "mesures": 1470,
+    "niveau": "alarme",
+    "mediane": 24.49
+   },
+   "score_piece": {
+    "methode": "ks",
+    "valeur": 0.3167,
+    "p": 0.15899543170469468,
+    "mesures": 15,
+    "niveau": "normal"
+   },
+   "part_nok": {
+    "methode": "fisher",
+    "cas": 8,
+    "total": 15,
+    "valeur": 0.5333,
+    "reference": 0.55,
+    "p": 1.0,
+    "sens": "baisse",
+    "niveau": "normal"
+   },
+   "part_non_concluant": {
+    "methode": "fisher",
+    "cas": 0,
+    "total": 15,
+    "valeur": 0.0,
+    "reference": 0.0,
+    "p": 1.0,
+    "sens": "stable",
+    "niveau": "normal"
+   }
+  },
+  "etiquettes": {
+   "nok_acceptees": {
+    "methode": "fisher",
+    "cas": 9,
+    "total": 22,
+    "valeur": 0.4091,
+    "reference": 0.3889,
+    "p": 1.0,
+    "sens": "hausse",
+    "niveau": "normal"
+   },
+   "ok_rejetees": {
+    "methode": "fisher",
+    "cas": 0,
+    "total": 8,
+    "valeur": 0.0,
+    "reference": 0.0,
+    "p": 1.0,
+    "sens": "stable",
+    "niveau": "normal"
+   }
+  },
+  "etiquetees": {
+   "pieces": 30,
+   "nok": 22,
+   "nok_acceptees": 9,
+   "nok_non_concluantes": 0,
+   "ok": 8,
+   "ok_rejetees": 0,
+   "ok_non_concluantes": 0
+  },
+  "verite": {
+   "pieces": 15,
+   "nok": 10,
+   "nok_acceptees": 2,
+   "nok_non_concluantes": 0,
+   "ok": 5,
+   "ok_rejetees": 0,
+   "ok_non_concluantes": 0
+  },
+  "constat": {
+   "derive_forte": true,
+   "saut_non_concluant": false,
+   "etiquettes_en_alarme": false,
+   "avertissement": true,
+   "en_alarme": [
+    "aire_boite",
+    "centre_x",
+    "confiance_defaut",
+    "confiance_piece",
+    "latence_ms",
+    "luminosite",
+    "nettete"
+   ],
+   "en_avertissement": [
+    "centre_y",
+    "contraste"
+   ],
+   "niveau": "alarme"
+  },
+  "actions": [],
+  "etat": "alarme",
+  "compteurs": {
+   "alarmes": 0,
+   "derives": 6,
+   "calmes": 0,
+   "gel": 0
+  },
+  "alias": {
+   "champion": 1,
+   "challenger": null,
+   "precedent": null
+  }
+ },
+ {
+  "numero": 11,
+  "phase": "derive_synthetique",
+  "source": "perturbations",
+  "variante": "camera_decalee",
+  "version": 1,
+  "nom_version": "publiee",
+  "premiere_piece": 211,
+  "derniere_piece": 225,
+  "verdicts": {
+   "OK": 7,
+   "NOK": 8,
+   "NON_CONCLUANT": 0
+  },
+  "signaux": {
+   "luminosite": {
+    "methode": "psi",
+    "valeur": 0.8737,
+    "mesures": 1494,
+    "niveau": "alarme",
+    "mediane": 66.98
+   },
+   "contraste": {
+    "methode": "psi",
+    "valeur": 0.3721,
+    "mesures": 1494,
+    "niveau": "alarme",
+    "mediane": 57.675
+   },
+   "nettete": {
+    "methode": "psi",
+    "valeur": 0.8477,
+    "mesures": 1494,
+    "niveau": "alarme",
+    "mediane": 185.015
+   },
+   "aire_boite": {
+    "methode": "psi",
+    "valeur": 0.0362,
+    "mesures": 1392,
+    "niveau": "normal",
+    "mediane": 0.0358
+   },
+   "centre_x": {
+    "methode": "psi",
+    "valeur": 0.7044,
+    "mesures": 1392,
+    "niveau": "alarme",
+    "mediane": 0.5035
+   },
+   "centre_y": {
+    "methode": "psi",
+    "valeur": 0.0788,
+    "mesures": 1392,
+    "niveau": "normal",
+    "mediane": 0.6653
+   },
+   "confiance_piece": {
+    "methode": "psi",
+    "valeur": 0.0364,
+    "mesures": 1494,
+    "niveau": "normal",
+    "mediane": 0.9715
+   },
+   "confiance_defaut": {
+    "methode": "psi",
+    "valeur": 0.0135,
+    "mesures": 1392,
+    "niveau": "normal",
+    "mediane": 0.0
+   },
+   "latence_ms": {
+    "methode": "psi",
+    "valeur": 0.0134,
+    "mesures": 1494,
+    "niveau": "normal",
+    "mediane": 20.34
+   },
+   "score_piece": {
+    "methode": "ks",
+    "valeur": 0.2,
+    "p": 0.6857340388987535,
+    "mesures": 15,
+    "niveau": "normal"
+   },
+   "part_nok": {
+    "methode": "fisher",
+    "cas": 8,
+    "total": 15,
+    "valeur": 0.5333,
+    "reference": 0.55,
+    "p": 1.0,
+    "sens": "baisse",
+    "niveau": "normal"
+   },
+   "part_non_concluant": {
+    "methode": "fisher",
+    "cas": 0,
+    "total": 15,
+    "valeur": 0.0,
+    "reference": 0.0,
+    "p": 1.0,
+    "sens": "stable",
+    "niveau": "normal"
+   }
+  },
+  "etiquettes": {
+   "nok_acceptees": {
+    "methode": "fisher",
+    "cas": 6,
+    "total": 19,
+    "valeur": 0.3158,
+    "reference": 0.3889,
+    "p": 0.7829350691394875,
+    "sens": "baisse",
+    "niveau": "normal"
+   },
+   "ok_rejetees": {
+    "methode": "fisher",
+    "cas": 0,
+    "total": 11,
+    "valeur": 0.0,
+    "reference": 0.0,
+    "p": 1.0,
+    "sens": "stable",
+    "niveau": "normal"
+   }
+  },
+  "etiquetees": {
+   "pieces": 30,
+   "nok": 19,
+   "nok_acceptees": 6,
+   "nok_non_concluantes": 0,
+   "ok": 11,
+   "ok_rejetees": 0,
+   "ok_non_concluantes": 0
+  },
+  "verite": {
+   "pieces": 15,
+   "nok": 13,
+   "nok_acceptees": 5,
+   "nok_non_concluantes": 0,
+   "ok": 2,
+   "ok_rejetees": 0,
+   "ok_non_concluantes": 0
+  },
+  "constat": {
+   "derive_forte": true,
+   "saut_non_concluant": false,
+   "etiquettes_en_alarme": false,
+   "avertissement": true,
+   "en_alarme": [
+    "centre_x",
+    "contraste",
+    "luminosite",
+    "nettete"
+   ],
+   "en_avertissement": [],
+   "niveau": "alarme"
+  },
+  "actions": [],
+  "etat": "alarme",
+  "compteurs": {
+   "alarmes": 0,
+   "derives": 7,
+   "calmes": 0,
+   "gel": 0
+  },
+  "alias": {
+   "champion": 1,
+   "challenger": null,
+   "precedent": null
+  }
+ },
+ {
+  "numero": 12,
+  "phase": "retour_nominal",
+  "source": "nominal",
+  "variante": "origine",
+  "version": 1,
+  "nom_version": "publiee",
+  "premiere_piece": 226,
+  "derniere_piece": 240,
+  "verdicts": {
+   "OK": 6,
+   "NOK": 9,
+   "NON_CONCLUANT": 0
+  },
+  "signaux": {
+   "luminosite": {
+    "methode": "psi",
+    "valeur": 0.0044,
+    "mesures": 1456,
+    "niveau": "normal",
+    "mediane": 67.105
+   },
+   "contraste": {
+    "methode": "psi",
+    "valeur": 0.002,
+    "mesures": 1456,
+    "niveau": "normal",
+    "mediane": 55.665
+   },
+   "nettete": {
+    "methode": "psi",
+    "valeur": 0.0031,
+    "mesures": 1456,
+    "niveau": "normal",
+    "mediane": 223.625
+   },
+   "aire_boite": {
+    "methode": "psi",
+    "valeur": 0.0336,
+    "mesures": 1427,
+    "niveau": "normal",
+    "mediane": 0.0356
+   },
+   "centre_x": {
+    "methode": "psi",
+    "valeur": 0.0343,
+    "mesures": 1427,
+    "niveau": "normal",
+    "mediane": 0.4993
+   },
+   "centre_y": {
+    "methode": "psi",
+    "valeur": 0.0161,
+    "mesures": 1427,
+    "niveau": "normal",
+    "mediane": 0.6559
+   },
+   "confiance_piece": {
+    "methode": "psi",
+    "valeur": 0.0089,
+    "mesures": 1456,
+    "niveau": "normal",
+    "mediane": 0.9719
+   },
+   "confiance_defaut": {
+    "methode": "psi",
+    "valeur": 0.0081,
+    "mesures": 1427,
+    "niveau": "normal",
+    "mediane": 0.0
+   },
+   "latence_ms": {
+    "methode": "psi",
+    "valeur": 0.0053,
+    "mesures": 1456,
+    "niveau": "normal",
+    "mediane": 20.7
+   },
+   "score_piece": {
+    "methode": "ks",
+    "valeur": 0.1667,
+    "p": 0.8667105755408814,
+    "mesures": 15,
+    "niveau": "normal"
+   },
+   "part_nok": {
+    "methode": "fisher",
+    "cas": 9,
+    "total": 15,
+    "valeur": 0.6,
+    "reference": 0.55,
+    "p": 0.7788474517239957,
+    "sens": "hausse",
+    "niveau": "normal"
+   },
+   "part_non_concluant": {
+    "methode": "fisher",
+    "cas": 0,
+    "total": 15,
+    "valeur": 0.0,
+    "reference": 0.0,
+    "p": 1.0,
+    "sens": "stable",
+    "niveau": "normal"
+   }
+  },
+  "etiquettes": {
+   "nok_acceptees": {
+    "methode": "fisher",
+    "cas": 7,
+    "total": 23,
+    "valeur": 0.3043,
+    "reference": 0.3889,
+    "p": 0.6069956969490086,
+    "sens": "baisse",
+    "niveau": "normal"
+   },
+   "ok_rejetees": {
+    "methode": "fisher",
+    "cas": 0,
+    "total": 7,
+    "valeur": 0.0,
+    "reference": 0.0,
+    "p": 1.0,
+    "sens": "stable",
+    "niveau": "normal"
+   }
+  },
+  "etiquetees": {
+   "pieces": 30,
+   "nok": 23,
+   "nok_acceptees": 7,
+   "nok_non_concluantes": 0,
+   "ok": 7,
+   "ok_rejetees": 0,
+   "ok_non_concluantes": 0
+  },
+  "verite": {
+   "pieces": 15,
+   "nok": 13,
+   "nok_acceptees": 4,
+   "nok_non_concluantes": 0,
+   "ok": 2,
+   "ok_rejetees": 0,
+   "ok_non_concluantes": 0
+  },
+  "constat": {
+   "derive_forte": false,
+   "saut_non_concluant": false,
+   "etiquettes_en_alarme": false,
+   "avertissement": false,
+   "en_alarme": [],
+   "en_avertissement": [],
+   "niveau": "normal"
+  },
+  "actions": [],
+  "etat": "alarme",
+  "compteurs": {
+   "alarmes": 0,
+   "derives": 0,
+   "calmes": 1,
+   "gel": 0
+  },
+  "alias": {
+   "champion": 1,
+   "challenger": null,
+   "precedent": null
+  }
+ },
+ {
+  "numero": 13,
+  "phase": "retour_nominal",
+  "source": "nominal",
+  "variante": "origine",
+  "version": 1,
+  "nom_version": "publiee",
+  "premiere_piece": 241,
+  "derniere_piece": 255,
+  "verdicts": {
+   "OK": 5,
+   "NOK": 10,
+   "NON_CONCLUANT": 0
+  },
+  "signaux": {
+   "luminosite": {
+    "methode": "psi",
+    "valeur": 0.0601,
+    "mesures": 1461,
+    "niveau": "normal",
+    "mediane": 67.33
+   },
+   "contraste": {
+    "methode": "psi",
+    "valeur": 0.125,
+    "mesures": 1461,
+    "niveau": "avertissement",
+    "mediane": 55.69
+   },
+   "nettete": {
+    "methode": "psi",
+    "valeur": 0.0344,
+    "mesures": 1461,
+    "niveau": "normal",
+    "mediane": 220.67
+   },
+   "aire_boite": {
+    "methode": "psi",
+    "valeur": 0.1266,
+    "mesures": 1438,
+    "niveau": "avertissement",
+    "mediane": 0.0363
+   },
+   "centre_x": {
+    "methode": "psi",
+    "valeur": 0.0526,
+    "mesures": 1438,
+    "niveau": "normal",
+    "mediane": 0.4988
+   },
+   "centre_y": {
+    "methode": "psi",
+    "valeur": 0.0115,
+    "mesures": 1438,
+    "niveau": "normal",
+    "mediane": 0.655
+   },
+   "confiance_piece": {
+    "methode": "psi",
+    "valeur": 0.0228,
+    "mesures": 1461,
+    "niveau": "normal",
+    "mediane": 0.9719
+   },
+   "confiance_defaut": {
+    "methode": "psi",
+    "valeur": 0.0291,
+    "mesures": 1438,
+    "niveau": "normal",
+    "mediane": 0.0
+   },
+   "latence_ms": {
+    "methode": "psi",
+    "valeur": 0.029,
+    "mesures": 1461,
+    "niveau": "normal",
+    "mediane": 21.03
+   },
+   "score_piece": {
+    "methode": "ks",
+    "valeur": 0.3167,
+    "p": 0.15899543170469468,
+    "mesures": 15,
+    "niveau": "normal"
+   },
+   "part_nok": {
+    "methode": "fisher",
+    "cas": 10,
+    "total": 15,
+    "valeur": 0.6667,
+    "reference": 0.55,
+    "p": 0.5618009584568677,
+    "sens": "hausse",
+    "niveau": "normal"
+   },
+   "part_non_concluant": {
+    "methode": "fisher",
+    "cas": 0,
+    "total": 15,
+    "valeur": 0.0,
+    "reference": 0.0,
+    "p": 1.0,
+    "sens": "stable",
+    "niveau": "normal"
+   }
+  },
+  "etiquettes": {
+   "nok_acceptees": {
+    "methode": "fisher",
+    "cas": 9,
+    "total": 26,
+    "valeur": 0.3462,
+    "reference": 0.3889,
+    "p": 0.8075701568786873,
+    "sens": "baisse",
+    "niveau": "normal"
+   },
+   "ok_rejetees": {
+    "methode": "fisher",
+    "cas": 0,
+    "total": 4,
+    "valeur": 0.0,
+    "reference": 0.0,
+    "p": 1.0,
+    "sens": "stable",
+    "niveau": "normal"
+   }
+  },
+  "etiquetees": {
+   "pieces": 30,
+   "nok": 26,
+   "nok_acceptees": 9,
+   "nok_non_concluantes": 0,
+   "ok": 4,
+   "ok_rejetees": 0,
+   "ok_non_concluantes": 0
+  },
+  "verite": {
+   "pieces": 15,
+   "nok": 12,
+   "nok_acceptees": 2,
+   "nok_non_concluantes": 0,
+   "ok": 3,
+   "ok_rejetees": 0,
+   "ok_non_concluantes": 0
+  },
+  "constat": {
+   "derive_forte": false,
+   "saut_non_concluant": false,
+   "etiquettes_en_alarme": false,
+   "avertissement": true,
+   "en_alarme": [],
+   "en_avertissement": [
+    "aire_boite",
+    "contraste"
+   ],
+   "niveau": "avertissement"
+  },
+  "actions": [],
+  "etat": "alarme",
+  "compteurs": {
+   "alarmes": 0,
+   "derives": 0,
+   "calmes": 0,
+   "gel": 0
+  },
+  "alias": {
+   "champion": 1,
+   "challenger": null,
+   "precedent": null
+  }
+ },
+ {
+  "numero": 14,
+  "phase": "retour_nominal",
+  "source": "nominal",
+  "variante": "origine",
+  "version": 1,
+  "nom_version": "publiee",
+  "premiere_piece": 256,
+  "derniere_piece": 270,
+  "verdicts": {
+   "OK": 5,
+   "NOK": 10,
+   "NON_CONCLUANT": 0
+  },
+  "signaux": {
+   "luminosite": {
+    "methode": "psi",
+    "valeur": 0.04,
+    "mesures": 1455,
+    "niveau": "normal",
+    "mediane": 67.61
+   },
+   "contraste": {
+    "methode": "psi",
+    "valeur": 0.0547,
+    "mesures": 1455,
+    "niveau": "normal",
+    "mediane": 55.85
+   },
+   "nettete": {
+    "methode": "psi",
+    "valeur": 0.007,
+    "mesures": 1455,
+    "niveau": "normal",
+    "mediane": 221.71
+   },
+   "aire_boite": {
+    "methode": "psi",
+    "valeur": 0.0288,
+    "mesures": 1417,
+    "niveau": "normal",
+    "mediane": 0.0366
+   },
+   "centre_x": {
+    "methode": "psi",
+    "valeur": 0.0584,
+    "mesures": 1417,
+    "niveau": "normal",
+    "mediane": 0.4988
+   },
+   "centre_y": {
+    "methode": "psi",
+    "valeur": 0.0153,
+    "mesures": 1417,
+    "niveau": "normal",
+    "mediane": 0.6598
+   },
+   "confiance_piece": {
+    "methode": "psi",
+    "valeur": 0.0257,
+    "mesures": 1455,
+    "niveau": "normal",
+    "mediane": 0.9724
+   },
+   "confiance_defaut": {
+    "methode": "psi",
+    "valeur": 0.0544,
+    "mesures": 1417,
+    "niveau": "normal",
+    "mediane": 0.0
+   },
+   "latence_ms": {
+    "methode": "psi",
+    "valeur": 0.0152,
+    "mesures": 1455,
+    "niveau": "normal",
+    "mediane": 20.79
+   },
+   "score_piece": {
+    "methode": "ks",
+    "valeur": 0.2167,
+    "p": 0.5873061436065719,
+    "mesures": 15,
+    "niveau": "normal"
+   },
+   "part_nok": {
+    "methode": "fisher",
+    "cas": 10,
+    "total": 15,
+    "valeur": 0.6667,
+    "reference": 0.55,
+    "p": 0.5618009584568677,
+    "sens": "hausse",
+    "niveau": "normal"
+   },
+   "part_non_concluant": {
+    "methode": "fisher",
+    "cas": 0,
+    "total": 15,
+    "valeur": 0.0,
+    "reference": 0.0,
+    "p": 1.0,
+    "sens": "stable",
+    "niveau": "normal"
+   }
+  },
+  "etiquettes": {
+   "nok_acceptees": {
+    "methode": "fisher",
+    "cas": 6,
+    "total": 25,
+    "valeur": 0.24,
+    "reference": 0.3889,
+    "p": 0.2152990335455282,
+    "sens": "baisse",
+    "niveau": "normal"
+   },
+   "ok_rejetees": {
+    "methode": "fisher",
+    "cas": 0,
+    "total": 5,
+    "valeur": 0.0,
+    "reference": 0.0,
+    "p": 1.0,
+    "sens": "stable",
+    "niveau": "normal"
+   }
+  },
+  "etiquetees": {
+   "pieces": 30,
+   "nok": 25,
+   "nok_acceptees": 6,
+   "nok_non_concluantes": 0,
+   "ok": 5,
+   "ok_rejetees": 0,
+   "ok_non_concluantes": 0
+  },
+  "verite": {
+   "pieces": 15,
+   "nok": 15,
+   "nok_acceptees": 5,
+   "nok_non_concluantes": 0,
+   "ok": 0,
+   "ok_rejetees": 0,
+   "ok_non_concluantes": 0
+  },
+  "constat": {
+   "derive_forte": false,
+   "saut_non_concluant": false,
+   "etiquettes_en_alarme": false,
+   "avertissement": false,
+   "en_alarme": [],
+   "en_avertissement": [],
+   "niveau": "normal"
+  },
+  "actions": [],
+  "etat": "alarme",
+  "compteurs": {
+   "alarmes": 0,
+   "derives": 0,
+   "calmes": 1,
+   "gel": 0
+  },
+  "alias": {
+   "champion": 1,
+   "challenger": null,
+   "precedent": null
+  }
+ },
+ {
+  "numero": 15,
+  "phase": "retour_nominal",
+  "source": "nominal",
+  "variante": "origine",
+  "version": 1,
+  "nom_version": "publiee",
+  "premiere_piece": 271,
+  "derniere_piece": 285,
+  "verdicts": {
+   "OK": 6,
+   "NOK": 9,
+   "NON_CONCLUANT": 0
+  },
+  "signaux": {
+   "luminosite": {
+    "methode": "psi",
+    "valeur": 0.0032,
+    "mesures": 1493,
+    "niveau": "normal",
+    "mediane": 67.23
+   },
+   "contraste": {
+    "methode": "psi",
+    "valeur": 0.0042,
+    "mesures": 1493,
+    "niveau": "normal",
+    "mediane": 55.71
+   },
+   "nettete": {
+    "methode": "psi",
+    "valeur": 0.0037,
+    "mesures": 1493,
+    "niveau": "normal",
+    "mediane": 222.13
+   },
+   "aire_boite": {
+    "methode": "psi",
+    "valeur": 0.0198,
+    "mesures": 1458,
+    "niveau": "normal",
+    "mediane": 0.0365
+   },
+   "centre_x": {
+    "methode": "psi",
+    "valeur": 0.0151,
+    "mesures": 1458,
+    "niveau": "normal",
+    "mediane": 0.5001
+   },
+   "centre_y": {
+    "methode": "psi",
+    "valeur": 0.0033,
+    "mesures": 1458,
+    "niveau": "normal",
+    "mediane": 0.6527
+   },
+   "confiance_piece": {
+    "methode": "psi",
+    "valeur": 0.0021,
+    "mesures": 1493,
+    "niveau": "normal",
+    "mediane": 0.9721
+   },
+   "confiance_defaut": {
+    "methode": "psi",
+    "valeur": 0.0183,
+    "mesures": 1458,
+    "niveau": "normal",
+    "mediane": 0.0
+   },
+   "latence_ms": {
+    "methode": "psi",
+    "valeur": 0.005,
+    "mesures": 1493,
+    "niveau": "normal",
+    "mediane": 20.62
+   },
+   "score_piece": {
+    "methode": "ks",
+    "valeur": 0.1,
+    "p": 0.9994184722852864,
+    "mesures": 15,
+    "niveau": "normal"
+   },
+   "part_nok": {
+    "methode": "fisher",
+    "cas": 9,
+    "total": 15,
+    "valeur": 0.6,
+    "reference": 0.55,
+    "p": 0.7788474517239957,
+    "sens": "hausse",
+    "niveau": "normal"
+   },
+   "part_non_concluant": {
+    "methode": "fisher",
+    "cas": 0,
+    "total": 15,
+    "valeur": 0.0,
+    "reference": 0.0,
+    "p": 1.0,
+    "sens": "stable",
+    "niveau": "normal"
+   }
+  },
+  "etiquettes": {
+   "nok_acceptees": {
+    "methode": "fisher",
+    "cas": 7,
+    "total": 27,
+    "valeur": 0.2593,
+    "reference": 0.3889,
+    "p": 0.32400258796530956,
+    "sens": "baisse",
+    "niveau": "normal"
+   },
+   "ok_rejetees": {
+    "methode": "fisher",
+    "cas": 0,
+    "total": 3,
+    "valeur": 0.0,
+    "reference": 0.0,
+    "p": 1.0,
+    "sens": "stable",
+    "niveau": "normal"
+   }
+  },
+  "etiquetees": {
+   "pieces": 30,
+   "nok": 27,
+   "nok_acceptees": 7,
+   "nok_non_concluantes": 0,
+   "ok": 3,
+   "ok_rejetees": 0,
+   "ok_non_concluantes": 0
+  },
+  "verite": {
+   "pieces": 15,
+   "nok": 14,
+   "nok_acceptees": 5,
+   "nok_non_concluantes": 0,
+   "ok": 1,
+   "ok_rejetees": 0,
+   "ok_non_concluantes": 0
+  },
+  "constat": {
+   "derive_forte": false,
+   "saut_non_concluant": false,
+   "etiquettes_en_alarme": false,
+   "avertissement": false,
+   "en_alarme": [],
+   "en_avertissement": [],
+   "niveau": "normal"
+  },
+  "actions": [
+   {
+    "action": "retour_au_calme",
+    "motif": "aucun avertissement pendant 2 fenêtres de suite"
+   }
+  ],
+  "etat": "normal",
+  "compteurs": {
+   "alarmes": 0,
+   "derives": 0,
+   "calmes": 2,
+   "gel": 0
+  },
+  "alias": {
+   "champion": 1,
+   "challenger": null,
+   "precedent": null
+  }
+ },
+ {
+  "numero": 16,
+  "phase": "challenger_refuse",
+  "source": "nominal",
+  "variante": "origine",
+  "version": 1,
+  "nom_version": "publiee",
+  "premiere_piece": 286,
+  "derniere_piece": 300,
+  "verdicts": {
+   "OK": 9,
+   "NOK": 6,
+   "NON_CONCLUANT": 0
+  },
+  "signaux": {
+   "luminosite": {
+    "methode": "psi",
+    "valeur": 0.0652,
+    "mesures": 1505,
+    "niveau": "normal",
+    "mediane": 68.11
+   },
+   "contraste": {
+    "methode": "psi",
+    "valeur": 0.1061,
+    "mesures": 1505,
+    "niveau": "avertissement",
+    "mediane": 55.66
+   },
+   "nettete": {
+    "methode": "psi",
+    "valeur": 0.0259,
+    "mesures": 1505,
+    "niveau": "normal",
+    "mediane": 223.66
+   },
+   "aire_boite": {
+    "methode": "psi",
+    "valeur": 0.0117,
+    "mesures": 1471,
+    "niveau": "normal",
+    "mediane": 0.0363
+   },
+   "centre_x": {
+    "methode": "psi",
+    "valeur": 0.1225,
+    "mesures": 1471,
+    "niveau": "avertissement",
+    "mediane": 0.5005
+   },
+   "centre_y": {
+    "methode": "psi",
+    "valeur": 0.0122,
+    "mesures": 1471,
+    "niveau": "normal",
+    "mediane": 0.6391
+   },
+   "confiance_piece": {
+    "methode": "psi",
+    "valeur": 0.0055,
+    "mesures": 1505,
+    "niveau": "normal",
+    "mediane": 0.9721
+   },
+   "confiance_defaut": {
+    "methode": "psi",
+    "valeur": 0.0571,
+    "mesures": 1471,
+    "niveau": "normal",
+    "mediane": 0.0
+   },
+   "latence_ms": {
+    "methode": "psi",
+    "valeur": 0.0097,
+    "mesures": 1505,
+    "niveau": "normal",
+    "mediane": 20.71
+   },
+   "score_piece": {
+    "methode": "ks",
+    "valeur": 0.2333,
+    "p": 0.4931866220720814,
+    "mesures": 15,
+    "niveau": "normal"
+   },
+   "part_nok": {
+    "methode": "fisher",
+    "cas": 6,
+    "total": 15,
+    "valeur": 0.4,
+    "reference": 0.55,
+    "p": 0.389573772663364,
+    "sens": "baisse",
+    "niveau": "normal"
+   },
+   "part_non_concluant": {
+    "methode": "fisher",
+    "cas": 0,
+    "total": 15,
+    "valeur": 0.0,
+    "reference": 0.0,
+    "p": 1.0,
+    "sens": "stable",
+    "niveau": "normal"
+   }
+  },
+  "etiquettes": {
+   "nok_acceptees": {
+    "methode": "fisher",
+    "cas": 10,
+    "total": 29,
+    "valeur": 0.3448,
+    "reference": 0.3889,
+    "p": 0.8130883559555415,
+    "sens": "baisse",
+    "niveau": "normal"
+   },
+   "ok_rejetees": {
+    "methode": "fisher",
+    "cas": 0,
+    "total": 1,
+    "valeur": 0.0,
+    "reference": 0.0,
+    "p": 1.0,
+    "sens": "stable",
+    "niveau": "normal"
+   }
+  },
+  "etiquetees": {
+   "pieces": 30,
+   "nok": 29,
+   "nok_acceptees": 10,
+   "nok_non_concluantes": 0,
+   "ok": 1,
+   "ok_rejetees": 0,
+   "ok_non_concluantes": 0
+  },
+  "verite": {
+   "pieces": 15,
+   "nok": 12,
+   "nok_acceptees": 6,
+   "nok_non_concluantes": 0,
+   "ok": 3,
+   "ok_rejetees": 0,
+   "ok_non_concluantes": 0
+  },
+  "constat": {
+   "derive_forte": false,
+   "saut_non_concluant": false,
+   "etiquettes_en_alarme": false,
+   "avertissement": true,
+   "en_alarme": [],
+   "en_avertissement": [
+    "centre_x",
+    "contraste"
+   ],
+   "niveau": "avertissement"
+  },
+  "actions": [
+   {
+    "action": "avis",
+    "motif": "signaux hors de la référence : centre_x, contraste"
+   }
+  ],
+  "etat": "avertissement",
+  "compteurs": {
+   "alarmes": 0,
+   "derives": 0,
+   "calmes": 0,
+   "gel": 0
+  },
+  "alias": {
+   "champion": 1,
+   "challenger": null,
+   "precedent": null
+  }
+ },
+ {
+  "numero": 17,
+  "phase": "challenger_refuse",
+  "source": "nominal",
+  "variante": "origine",
+  "version": 1,
+  "nom_version": "publiee",
+  "premiere_piece": 301,
+  "derniere_piece": 315,
+  "verdicts": {
+   "OK": 6,
+   "NOK": 9,
+   "NON_CONCLUANT": 0
+  },
+  "signaux": {
+   "luminosite": {
+    "methode": "psi",
+    "valeur": 0.0169,
+    "mesures": 1467,
+    "niveau": "normal",
+    "mediane": 67.04
+   },
+   "contraste": {
+    "methode": "psi",
+    "valeur": 0.0152,
+    "mesures": 1467,
+    "niveau": "normal",
+    "mediane": 55.63
+   },
+   "nettete": {
+    "methode": "psi",
+    "valeur": 0.0046,
+    "mesures": 1467,
+    "niveau": "normal",
+    "mediane": 222.6
+   },
+   "aire_boite": {
+    "methode": "psi",
+    "valeur": 0.0284,
+    "mesures": 1436,
+    "niveau": "normal",
+    "mediane": 0.0348
+   },
+   "centre_x": {
+    "methode": "psi",
+    "valeur": 0.1042,
+    "mesures": 1436,
+    "niveau": "avertissement",
+    "mediane": 0.5045
+   },
+   "centre_y": {
+    "methode": "psi",
+    "valeur": 0.0083,
+    "mesures": 1436,
+    "niveau": "normal",
+    "mediane": 0.6487
+   },
+   "confiance_piece": {
+    "methode": "psi",
+    "valeur": 0.0101,
+    "mesures": 1467,
+    "niveau": "normal",
+    "mediane": 0.9719
+   },
+   "confiance_defaut": {
+    "methode": "psi",
+    "valeur": 0.0292,
+    "mesures": 1436,
+    "niveau": "normal",
+    "mediane": 0.0
+   },
+   "latence_ms": {
+    "methode": "psi",
+    "valeur": 0.0034,
+    "mesures": 1467,
+    "niveau": "normal",
+    "mediane": 20.56
+   },
+   "score_piece": {
+    "methode": "ks",
+    "valeur": 0.25,
+    "p": 0.40613044214126887,
+    "mesures": 15,
+    "niveau": "normal"
+   },
+   "part_nok": {
+    "methode": "fisher",
+    "cas": 9,
+    "total": 15,
+    "valeur": 0.6,
+    "reference": 0.55,
+    "p": 0.7788474517239957,
+    "sens": "hausse",
+    "niveau": "normal"
+   },
+   "part_non_concluant": {
+    "methode": "fisher",
+    "cas": 0,
+    "total": 15,
+    "valeur": 0.0,
+    "reference": 0.0,
+    "p": 1.0,
+    "sens": "stable",
+    "niveau": "normal"
+   }
+  },
+  "etiquettes": {
+   "nok_acceptees": {
+    "methode": "fisher",
+    "cas": 11,
+    "total": 26,
+    "valeur": 0.4231,
+    "reference": 0.3889,
+    "p": 0.8107791909972117,
+    "sens": "hausse",
+    "niveau": "normal"
+   },
+   "ok_rejetees": {
+    "methode": "fisher",
+    "cas": 0,
+    "total": 4,
+    "valeur": 0.0,
+    "reference": 0.0,
+    "p": 1.0,
+    "sens": "stable",
+    "niveau": "normal"
+   }
+  },
+  "etiquetees": {
+   "pieces": 30,
+   "nok": 26,
+   "nok_acceptees": 11,
+   "nok_non_concluantes": 0,
+   "ok": 4,
+   "ok_rejetees": 0,
+   "ok_non_concluantes": 0
+  },
+  "verite": {
+   "pieces": 15,
+   "nok": 13,
+   "nok_acceptees": 4,
+   "nok_non_concluantes": 0,
+   "ok": 2,
+   "ok_rejetees": 0,
+   "ok_non_concluantes": 0
+  },
+  "constat": {
+   "derive_forte": false,
+   "saut_non_concluant": false,
+   "etiquettes_en_alarme": false,
+   "avertissement": true,
+   "en_alarme": [],
+   "en_avertissement": [
+    "centre_x"
+   ],
+   "niveau": "avertissement"
+  },
+  "actions": [],
+  "etat": "avertissement",
+  "compteurs": {
+   "alarmes": 0,
+   "derives": 0,
+   "calmes": 0,
+   "gel": 0
+  },
+  "alias": {
+   "champion": 1,
+   "challenger": null,
+   "precedent": null
+  }
+ },
+ {
+  "numero": 18,
+  "phase": "version_forcee",
+  "source": "nominal",
+  "variante": "origine",
+  "version": 3,
+  "nom_version": "deregle",
+  "premiere_piece": 316,
+  "derniere_piece": 330,
+  "verdicts": {
+   "OK": 15,
+   "NOK": 0,
+   "NON_CONCLUANT": 0
+  },
+  "signaux": {
+   "luminosite": {
+    "methode": "psi",
+    "valeur": 0.0354,
+    "mesures": 1454,
+    "niveau": "normal",
+    "mediane": 67.275
+   },
+   "contraste": {
+    "methode": "psi",
+    "valeur": 0.04,
+    "mesures": 1454,
+    "niveau": "normal",
+    "mediane": 55.66
+   },
+   "nettete": {
+    "methode": "psi",
+    "valeur": 0.0072,
+    "mesures": 1454,
+    "niveau": "normal",
+    "mediane": 221.64
+   },
+   "aire_boite": {
+    "methode": "psi",
+    "valeur": 0.0313,
+    "mesures": 1423,
+    "niveau": "normal",
+    "mediane": 0.0348
+   },
+   "centre_x": {
+    "methode": "psi",
+    "valeur": 0.0518,
+    "mesures": 1423,
+    "niveau": "normal",
+    "mediane": 0.4998
+   },
+   "centre_y": {
+    "methode": "psi",
+    "valeur": 0.0081,
+    "mesures": 1423,
+    "niveau": "normal",
+    "mediane": 0.6529
+   },
+   "confiance_piece": {
+    "methode": "psi",
+    "valeur": 0.0048,
+    "mesures": 1454,
+    "niveau": "normal",
+    "mediane": 0.9719
+   },
+   "confiance_defaut": {
+    "methode": "psi",
+    "valeur": 0.132,
+    "mesures": 1423,
+    "niveau": "avertissement",
+    "mediane": 0.1672
+   },
+   "latence_ms": {
+    "methode": "psi",
+    "valeur": 0.0033,
+    "mesures": 1454,
+    "niveau": "normal",
+    "mediane": 20.73
+   },
+   "score_piece": {
+    "methode": "ks",
+    "valeur": 0.25,
+    "p": 0.40613044214126887,
+    "mesures": 15,
+    "niveau": "normal"
+   },
+   "part_nok": {
+    "methode": "fisher",
+    "cas": 0,
+    "total": 15,
+    "valeur": 0.0,
+    "reference": 0.55,
+    "p": 5.881527463303051e-05,
+    "sens": "baisse",
+    "niveau": "alarme"
+   },
+   "part_non_concluant": {
+    "methode": "fisher",
+    "cas": 0,
+    "total": 15,
+    "valeur": 0.0,
+    "reference": 0.0,
+    "p": 1.0,
+    "sens": "stable",
+    "niveau": "normal"
+   }
+  },
+  "etiquettes": {
+   "nok_acceptees": {
+    "methode": "fisher",
+    "cas": 0,
+    "total": 0,
+    "valeur": null,
+    "reference": 0.3889,
+    "p": null,
+    "sens": null,
+    "niveau": "inconnu"
+   },
+   "ok_rejetees": {
+    "methode": "fisher",
+    "cas": 0,
+    "total": 0,
+    "valeur": null,
+    "reference": 0.0,
+    "p": null,
+    "sens": null,
+    "niveau": "inconnu"
+   }
+  },
+  "etiquetees": {
+   "pieces": 0,
+   "nok": 0,
+   "nok_acceptees": 0,
+   "nok_non_concluantes": 0,
+   "ok": 0,
+   "ok_rejetees": 0,
+   "ok_non_concluantes": 0
+  },
+  "verite": {
+   "pieces": 15,
+   "nok": 14,
+   "nok_acceptees": 14,
+   "nok_non_concluantes": 0,
+   "ok": 1,
+   "ok_rejetees": 0,
+   "ok_non_concluantes": 0
+  },
+  "constat": {
+   "derive_forte": false,
+   "saut_non_concluant": false,
+   "etiquettes_en_alarme": false,
+   "avertissement": true,
+   "en_alarme": [
+    "part_nok"
+   ],
+   "en_avertissement": [
+    "confiance_defaut"
+   ],
+   "niveau": "alarme"
+  },
+  "actions": [],
+  "etat": "avertissement",
+  "compteurs": {
+   "alarmes": 0,
+   "derives": 0,
+   "calmes": 0,
+   "gel": 2
+  },
+  "alias": {
+   "champion": 3,
+   "challenger": null,
+   "precedent": 1
+  }
+ },
+ {
+  "numero": 19,
+  "phase": "version_forcee",
+  "source": "nominal",
+  "variante": "origine",
+  "version": 3,
+  "nom_version": "deregle",
+  "premiere_piece": 331,
+  "derniere_piece": 345,
+  "verdicts": {
+   "OK": 15,
+   "NOK": 0,
+   "NON_CONCLUANT": 0
+  },
+  "signaux": {
+   "luminosite": {
+    "methode": "psi",
+    "valeur": 0.0121,
+    "mesures": 1482,
+    "niveau": "normal",
+    "mediane": 67.18
+   },
+   "contraste": {
+    "methode": "psi",
+    "valeur": 0.0279,
+    "mesures": 1482,
+    "niveau": "normal",
+    "mediane": 55.68
+   },
+   "nettete": {
+    "methode": "psi",
+    "valeur": 0.0153,
+    "mesures": 1482,
+    "niveau": "normal",
+    "mediane": 224.58
+   },
+   "aire_boite": {
+    "methode": "psi",
+    "valeur": 0.0041,
+    "mesures": 1449,
+    "niveau": "normal",
+    "mediane": 0.0363
+   },
+   "centre_x": {
+    "methode": "psi",
+    "valeur": 0.0327,
+    "mesures": 1449,
+    "niveau": "normal",
+    "mediane": 0.5021
+   },
+   "centre_y": {
+    "methode": "psi",
+    "valeur": 0.0039,
+    "mesures": 1449,
+    "niveau": "normal",
+    "mediane": 0.6475
+   },
+   "confiance_piece": {
+    "methode": "psi",
+    "valeur": 0.0025,
+    "mesures": 1482,
+    "niveau": "normal",
+    "mediane": 0.972
+   },
+   "confiance_defaut": {
+    "methode": "psi",
+    "valeur": 0.0337,
+    "mesures": 1449,
+    "niveau": "normal",
+    "mediane": 0.0
+   },
+   "latence_ms": {
+    "methode": "psi",
+    "valeur": 0.0037,
+    "mesures": 1482,
+    "niveau": "normal",
+    "mediane": 20.65
+   },
+   "score_piece": {
+    "methode": "ks",
+    "valeur": 0.15,
+    "p": 0.9322330156603749,
+    "mesures": 15,
+    "niveau": "normal"
+   },
+   "part_nok": {
+    "methode": "fisher",
+    "cas": 0,
+    "total": 15,
+    "valeur": 0.0,
+    "reference": 0.55,
+    "p": 5.881527463303051e-05,
+    "sens": "baisse",
+    "niveau": "alarme"
+   },
+   "part_non_concluant": {
+    "methode": "fisher",
+    "cas": 0,
+    "total": 15,
+    "valeur": 0.0,
+    "reference": 0.0,
+    "p": 1.0,
+    "sens": "stable",
+    "niveau": "normal"
+   }
+  },
+  "etiquettes": {
+   "nok_acceptees": {
+    "methode": "fisher",
+    "cas": 14,
+    "total": 14,
+    "valeur": 1.0,
+    "reference": 0.3889,
+    "p": 2.546993097947218e-05,
+    "sens": "hausse",
+    "niveau": "alarme"
+   },
+   "ok_rejetees": {
+    "methode": "fisher",
+    "cas": 0,
+    "total": 1,
+    "valeur": 0.0,
+    "reference": 0.0,
+    "p": 1.0,
+    "sens": "stable",
+    "niveau": "normal"
+   }
+  },
+  "etiquetees": {
+   "pieces": 15,
+   "nok": 14,
+   "nok_acceptees": 14,
+   "nok_non_concluantes": 0,
+   "ok": 1,
+   "ok_rejetees": 0,
+   "ok_non_concluantes": 0
+  },
+  "verite": {
+   "pieces": 15,
+   "nok": 12,
+   "nok_acceptees": 12,
+   "nok_non_concluantes": 0,
+   "ok": 3,
+   "ok_rejetees": 0,
+   "ok_non_concluantes": 0
+  },
+  "constat": {
+   "derive_forte": false,
+   "saut_non_concluant": false,
+   "etiquettes_en_alarme": true,
+   "avertissement": true,
+   "en_alarme": [
+    "nok_acceptees",
+    "part_nok"
+   ],
+   "en_avertissement": [],
+   "niveau": "alarme"
+  },
+  "actions": [],
+  "etat": "avertissement",
+  "compteurs": {
+   "alarmes": 1,
+   "derives": 1,
+   "calmes": 0,
+   "gel": 1
+  },
+  "alias": {
+   "champion": 3,
+   "challenger": null,
+   "precedent": 1
+  }
+ },
+ {
+  "numero": 20,
+  "phase": "version_forcee",
+  "source": "nominal",
+  "variante": "origine",
+  "version": 3,
+  "nom_version": "deregle",
+  "premiere_piece": 346,
+  "derniere_piece": 360,
+  "verdicts": {
+   "OK": 15,
+   "NOK": 0,
+   "NON_CONCLUANT": 0
+  },
+  "signaux": {
+   "luminosite": {
+    "methode": "psi",
+    "valeur": 0.0342,
+    "mesures": 1451,
+    "niveau": "normal",
+    "mediane": 67.26
+   },
+   "contraste": {
+    "methode": "psi",
+    "valeur": 0.0737,
+    "mesures": 1451,
+    "niveau": "normal",
+    "mediane": 55.64
+   },
+   "nettete": {
+    "methode": "psi",
+    "valeur": 0.0341,
+    "mesures": 1451,
+    "niveau": "normal",
+    "mediane": 224.29
+   },
+   "aire_boite": {
+    "methode": "psi",
+    "valeur": 0.0093,
+    "mesures": 1426,
+    "niveau": "normal",
+    "mediane": 0.0361
+   },
+   "centre_x": {
+    "methode": "psi",
+    "valeur": 0.0822,
+    "mesures": 1426,
+    "niveau": "normal",
+    "mediane": 0.5038
+   },
+   "centre_y": {
+    "methode": "psi",
+    "valeur": 0.0075,
+    "mesures": 1426,
+    "niveau": "normal",
+    "mediane": 0.6428
+   },
+   "confiance_piece": {
+    "methode": "psi",
+    "valeur": 0.0143,
+    "mesures": 1451,
+    "niveau": "normal",
+    "mediane": 0.9721
+   },
+   "confiance_defaut": {
+    "methode": "psi",
+    "valeur": 0.0523,
+    "mesures": 1426,
+    "niveau": "normal",
+    "mediane": 0.0
+   },
+   "latence_ms": {
+    "methode": "psi",
+    "valeur": 0.0176,
+    "mesures": 1451,
+    "niveau": "normal",
+    "mediane": 20.81
+   },
+   "score_piece": {
+    "methode": "ks",
+    "valeur": 0.1667,
+    "p": 0.8667105755408814,
+    "mesures": 15,
+    "niveau": "normal"
+   },
+   "part_nok": {
+    "methode": "fisher",
+    "cas": 0,
+    "total": 15,
+    "valeur": 0.0,
+    "reference": 0.55,
+    "p": 5.881527463303051e-05,
+    "sens": "baisse",
+    "niveau": "alarme"
+   },
+   "part_non_concluant": {
+    "methode": "fisher",
+    "cas": 0,
+    "total": 15,
+    "valeur": 0.0,
+    "reference": 0.0,
+    "p": 1.0,
+    "sens": "stable",
+    "niveau": "normal"
+   }
+  },
+  "etiquettes": {
+   "nok_acceptees": {
+    "methode": "fisher",
+    "cas": 26,
+    "total": 26,
+    "valeur": 1.0,
+    "reference": 0.3889,
+    "p": 1.8334705356850322e-08,
+    "sens": "hausse",
+    "niveau": "alarme"
+   },
+   "ok_rejetees": {
+    "methode": "fisher",
+    "cas": 0,
+    "total": 4,
+    "valeur": 0.0,
+    "reference": 0.0,
+    "p": 1.0,
+    "sens": "stable",
+    "niveau": "normal"
+   }
+  },
+  "etiquetees": {
+   "pieces": 30,
+   "nok": 26,
+   "nok_acceptees": 26,
+   "nok_non_concluantes": 0,
+   "ok": 4,
+   "ok_rejetees": 0,
+   "ok_non_concluantes": 0
+  },
+  "verite": {
+   "pieces": 15,
+   "nok": 11,
+   "nok_acceptees": 11,
+   "nok_non_concluantes": 0,
+   "ok": 4,
+   "ok_rejetees": 0,
+   "ok_non_concluantes": 0
+  },
+  "constat": {
+   "derive_forte": false,
+   "saut_non_concluant": false,
+   "etiquettes_en_alarme": true,
+   "avertissement": true,
+   "en_alarme": [
+    "nok_acceptees",
+    "part_nok"
+   ],
+   "en_avertissement": [],
+   "niveau": "alarme"
+  },
+  "actions": [
+   {
+    "action": "alerte",
+    "motif": "alarme pendant 2 fenêtres de suite : nok_acceptees, part_nok"
+   },
+   {
+    "action": "retour_arriere",
+    "motif": "dégradation mesurée avec étiquettes pendant 2 fenêtres de suite"
+   }
+  ],
+  "etat": "alarme",
+  "compteurs": {
+   "alarmes": 0,
+   "derives": 0,
+   "calmes": 0,
+   "gel": 3
+  },
+  "alias": {
+   "champion": 1,
+   "challenger": null,
+   "precedent": null
+  }
+ },
+ {
+  "numero": 21,
+  "phase": "version_forcee",
+  "source": "nominal",
+  "variante": "origine",
+  "version": 1,
+  "nom_version": "publiee",
+  "premiere_piece": 361,
+  "derniere_piece": 375,
+  "verdicts": {
+   "OK": 8,
+   "NOK": 7,
+   "NON_CONCLUANT": 0
+  },
+  "signaux": {
+   "luminosite": {
+    "methode": "psi",
+    "valeur": 0.006,
+    "mesures": 1489,
+    "niveau": "normal",
+    "mediane": 67.17
+   },
+   "contraste": {
+    "methode": "psi",
+    "valeur": 0.0155,
+    "mesures": 1489,
+    "niveau": "normal",
+    "mediane": 55.68
+   },
+   "nettete": {
+    "methode": "psi",
+    "valeur": 0.0012,
+    "mesures": 1489,
+    "niveau": "normal",
+    "mediane": 224.11
+   },
+   "aire_boite": {
+    "methode": "psi",
+    "valeur": 0.0502,
+    "mesures": 1465,
+    "niveau": "normal",
+    "mediane": 0.0363
+   },
+   "centre_x": {
+    "methode": "psi",
+    "valeur": 0.0457,
+    "mesures": 1465,
+    "niveau": "normal",
+    "mediane": 0.5102
+   },
+   "centre_y": {
+    "methode": "psi",
+    "valeur": 0.0147,
+    "mesures": 1465,
+    "niveau": "normal",
+    "mediane": 0.6425
+   },
+   "confiance_piece": {
+    "methode": "psi",
+    "valeur": 0.0085,
+    "mesures": 1489,
+    "niveau": "normal",
+    "mediane": 0.9718
+   },
+   "confiance_defaut": {
+    "methode": "psi",
+    "valeur": 0.0782,
+    "mesures": 1465,
+    "niveau": "normal",
+    "mediane": 0.0
+   },
+   "latence_ms": {
+    "methode": "psi",
+    "valeur": 0.0035,
+    "mesures": 1489,
+    "niveau": "normal",
+    "mediane": 20.67
+   },
+   "score_piece": {
+    "methode": "ks",
+    "valeur": 0.1,
+    "p": 0.9994184722852864,
+    "mesures": 15,
+    "niveau": "normal"
+   },
+   "part_nok": {
+    "methode": "fisher",
+    "cas": 7,
+    "total": 15,
+    "valeur": 0.4667,
+    "reference": 0.55,
+    "p": 0.5785189484094011,
+    "sens": "baisse",
+    "niveau": "normal"
+   },
+   "part_non_concluant": {
+    "methode": "fisher",
+    "cas": 0,
+    "total": 15,
+    "valeur": 0.0,
+    "reference": 0.0,
+    "p": 1.0,
+    "sens": "stable",
+    "niveau": "normal"
+   }
+  },
+  "etiquettes": {
+   "nok_acceptees": {
+    "methode": "fisher",
+    "cas": 0,
+    "total": 0,
+    "valeur": null,
+    "reference": 0.3889,
+    "p": null,
+    "sens": null,
+    "niveau": "inconnu"
+   },
+   "ok_rejetees": {
+    "methode": "fisher",
+    "cas": 0,
+    "total": 0,
+    "valeur": null,
+    "reference": 0.0,
+    "p": null,
+    "sens": null,
+    "niveau": "inconnu"
+   }
+  },
+  "etiquetees": {
+   "pieces": 0,
+   "nok": 0,
+   "nok_acceptees": 0,
+   "nok_non_concluantes": 0,
+   "ok": 0,
+   "ok_rejetees": 0,
+   "ok_non_concluantes": 0
+  },
+  "verite": {
+   "pieces": 15,
+   "nok": 13,
+   "nok_acceptees": 6,
+   "nok_non_concluantes": 0,
+   "ok": 2,
+   "ok_rejetees": 0,
+   "ok_non_concluantes": 0
+  },
+  "constat": {
+   "derive_forte": false,
+   "saut_non_concluant": false,
+   "etiquettes_en_alarme": false,
+   "avertissement": false,
+   "en_alarme": [],
+   "en_avertissement": [],
+   "niveau": "normal"
+  },
+  "actions": [],
+  "etat": "alarme",
+  "compteurs": {
+   "alarmes": 0,
+   "derives": 0,
+   "calmes": 1,
+   "gel": 2
+  },
+  "alias": {
+   "champion": 1,
+   "challenger": null,
+   "precedent": null
+  }
+ },
+ {
+  "numero": 22,
+  "phase": "version_forcee",
+  "source": "nominal",
+  "variante": "origine",
+  "version": 1,
+  "nom_version": "publiee",
+  "premiere_piece": 376,
+  "derniere_piece": 390,
+  "verdicts": {
+   "OK": 6,
+   "NOK": 9,
+   "NON_CONCLUANT": 0
+  },
+  "signaux": {
+   "luminosite": {
+    "methode": "psi",
+    "valeur": 0.0119,
+    "mesures": 1465,
+    "niveau": "normal",
+    "mediane": 67.22
+   },
+   "contraste": {
+    "methode": "psi",
+    "valeur": 0.0166,
+    "mesures": 1465,
+    "niveau": "normal",
+    "mediane": 55.78
+   },
+   "nettete": {
+    "methode": "psi",
+    "valeur": 0.0115,
+    "mesures": 1465,
+    "niveau": "normal",
+    "mediane": 222.13
+   },
+   "aire_boite": {
+    "methode": "psi",
+    "valeur": 0.093,
+    "mesures": 1435,
+    "niveau": "normal",
+    "mediane": 0.0367
+   },
+   "centre_x": {
+    "methode": "psi",
+    "valeur": 0.0821,
+    "mesures": 1435,
+    "niveau": "normal",
+    "mediane": 0.4997
+   },
+   "centre_y": {
+    "methode": "psi",
+    "valeur": 0.0122,
+    "mesures": 1435,
+    "niveau": "normal",
+    "mediane": 0.6537
+   },
+   "confiance_piece": {
+    "methode": "psi",
+    "valeur": 0.0105,
+    "mesures": 1465,
+    "niveau": "normal",
+    "mediane": 0.9719
+   },
+   "confiance_defaut": {
+    "methode": "psi",
+    "valeur": 0.0955,
+    "mesures": 1435,
+    "niveau": "normal",
+    "mediane": 0.0
+   },
+   "latence_ms": {
+    "methode": "psi",
+    "valeur": 0.0092,
+    "mesures": 1465,
+    "niveau": "normal",
+    "mediane": 20.66
+   },
+   "score_piece": {
+    "methode": "ks",
+    "valeur": 0.1667,
+    "p": 0.8667105755408814,
+    "mesures": 15,
+    "niveau": "normal"
+   },
+   "part_nok": {
+    "methode": "fisher",
+    "cas": 9,
+    "total": 15,
+    "valeur": 0.6,
+    "reference": 0.55,
+    "p": 0.7788474517239957,
+    "sens": "hausse",
+    "niveau": "normal"
+   },
+   "part_non_concluant": {
+    "methode": "fisher",
+    "cas": 0,
+    "total": 15,
+    "valeur": 0.0,
+    "reference": 0.0,
+    "p": 1.0,
+    "sens": "stable",
+    "niveau": "normal"
+   }
+  },
+  "etiquettes": {
+   "nok_acceptees": {
+    "methode": "fisher",
+    "cas": 6,
+    "total": 13,
+    "valeur": 0.4615,
+    "reference": 0.3889,
+    "p": 0.75529823835332,
+    "sens": "hausse",
+    "niveau": "normal"
+   },
+   "ok_rejetees": {
+    "methode": "fisher",
+    "cas": 0,
+    "total": 2,
+    "valeur": 0.0,
+    "reference": 0.0,
+    "p": 1.0,
+    "sens": "stable",
+    "niveau": "normal"
+   }
+  },
+  "etiquetees": {
+   "pieces": 15,
+   "nok": 13,
+   "nok_acceptees": 6,
+   "nok_non_concluantes": 0,
+   "ok": 2,
+   "ok_rejetees": 0,
+   "ok_non_concluantes": 0
+  },
+  "verite": {
+   "pieces": 15,
+   "nok": 13,
+   "nok_acceptees": 4,
+   "nok_non_concluantes": 0,
+   "ok": 2,
+   "ok_rejetees": 0,
+   "ok_non_concluantes": 0
+  },
+  "constat": {
+   "derive_forte": false,
+   "saut_non_concluant": false,
+   "etiquettes_en_alarme": false,
+   "avertissement": false,
+   "en_alarme": [],
+   "en_avertissement": [],
+   "niveau": "normal"
+  },
+  "actions": [
+   {
+    "action": "retour_au_calme",
+    "motif": "aucun avertissement pendant 2 fenêtres de suite"
+   }
+  ],
+  "etat": "normal",
+  "compteurs": {
+   "alarmes": 0,
+   "derives": 0,
+   "calmes": 2,
+   "gel": 1
+  },
+  "alias": {
+   "champion": 1,
+   "challenger": null,
+   "precedent": null
+  }
+ },
+ {
+  "numero": 23,
+  "phase": "version_forcee",
+  "source": "nominal",
+  "variante": "origine",
+  "version": 1,
+  "nom_version": "publiee",
+  "premiere_piece": 391,
+  "derniere_piece": 405,
+  "verdicts": {
+   "OK": 5,
+   "NOK": 10,
+   "NON_CONCLUANT": 0
+  },
+  "signaux": {
+   "luminosite": {
+    "methode": "psi",
+    "valeur": 0.0098,
+    "mesures": 1465,
+    "niveau": "normal",
+    "mediane": 67.18
+   },
+   "contraste": {
+    "methode": "psi",
+    "valeur": 0.0134,
+    "mesures": 1465,
+    "niveau": "normal",
+    "mediane": 55.69
+   },
+   "nettete": {
+    "methode": "psi",
+    "valeur": 0.0095,
+    "mesures": 1465,
+    "niveau": "normal",
+    "mediane": 221.34
+   },
+   "aire_boite": {
+    "methode": "psi",
+    "valeur": 0.0544,
+    "mesures": 1430,
+    "niveau": "normal",
+    "mediane": 0.0366
+   },
+   "centre_x": {
+    "methode": "psi",
+    "valeur": 0.0418,
+    "mesures": 1430,
+    "niveau": "normal",
+    "mediane": 0.4997
+   },
+   "centre_y": {
+    "methode": "psi",
+    "valeur": 0.0076,
+    "mesures": 1430,
+    "niveau": "normal",
+    "mediane": 0.6519
+   },
+   "confiance_piece": {
+    "methode": "psi",
+    "valeur": 0.0116,
+    "mesures": 1465,
+    "niveau": "normal",
+    "mediane": 0.9721
+   },
+   "confiance_defaut": {
+    "methode": "psi",
+    "valeur": 0.0598,
+    "mesures": 1430,
+    "niveau": "normal",
+    "mediane": 0.0053
+   },
+   "latence_ms": {
+    "methode": "psi",
+    "valeur": 0.0089,
+    "mesures": 1465,
+    "niveau": "normal",
+    "mediane": 20.75
+   },
+   "score_piece": {
+    "methode": "ks",
+    "valeur": 0.1167,
+    "p": 0.9942487526503426,
+    "mesures": 15,
+    "niveau": "normal"
+   },
+   "part_nok": {
+    "methode": "fisher",
+    "cas": 10,
+    "total": 15,
+    "valeur": 0.6667,
+    "reference": 0.55,
+    "p": 0.5618009584568677,
+    "sens": "hausse",
+    "niveau": "normal"
+   },
+   "part_non_concluant": {
+    "methode": "fisher",
+    "cas": 0,
+    "total": 15,
+    "valeur": 0.0,
+    "reference": 0.0,
+    "p": 1.0,
+    "sens": "stable",
+    "niveau": "normal"
+   }
+  },
+  "etiquettes": {
+   "nok_acceptees": {
+    "methode": "fisher",
+    "cas": 10,
+    "total": 26,
+    "valeur": 0.3846,
+    "reference": 0.3889,
+    "p": 1.0,
+    "sens": "baisse",
+    "niveau": "normal"
+   },
+   "ok_rejetees": {
+    "methode": "fisher",
+    "cas": 0,
+    "total": 4,
+    "valeur": 0.0,
+    "reference": 0.0,
+    "p": 1.0,
+    "sens": "stable",
+    "niveau": "normal"
+   }
+  },
+  "etiquetees": {
+   "pieces": 30,
+   "nok": 26,
+   "nok_acceptees": 10,
+   "nok_non_concluantes": 0,
+   "ok": 4,
+   "ok_rejetees": 0,
+   "ok_non_concluantes": 0
+  },
+  "verite": {
+   "pieces": 15,
+   "nok": 13,
+   "nok_acceptees": 3,
+   "nok_non_concluantes": 0,
+   "ok": 2,
+   "ok_rejetees": 0,
+   "ok_non_concluantes": 0
+  },
+  "constat": {
+   "derive_forte": false,
+   "saut_non_concluant": false,
+   "etiquettes_en_alarme": false,
+   "avertissement": false,
+   "en_alarme": [],
+   "en_avertissement": [],
+   "niveau": "normal"
+  },
+  "actions": [],
+  "etat": "normal",
+  "compteurs": {
+   "alarmes": 0,
+   "derives": 0,
+   "calmes": 3,
+   "gel": 0
+  },
+  "alias": {
+   "champion": 1,
+   "challenger": null,
+   "precedent": null
+  }
+ },
+ {
+  "numero": 24,
+  "phase": "version_forcee",
+  "source": "nominal",
+  "variante": "origine",
+  "version": 1,
+  "nom_version": "publiee",
+  "premiere_piece": 406,
+  "derniere_piece": 420,
+  "verdicts": {
+   "OK": 7,
+   "NOK": 8,
+   "NON_CONCLUANT": 0
+  },
+  "signaux": {
+   "luminosite": {
+    "methode": "psi",
+    "valeur": 0.0307,
+    "mesures": 1490,
+    "niveau": "normal",
+    "mediane": 66.99
+   },
+   "contraste": {
+    "methode": "psi",
+    "valeur": 0.0456,
+    "mesures": 1490,
+    "niveau": "normal",
+    "mediane": 55.64
+   },
+   "nettete": {
+    "methode": "psi",
+    "valeur": 0.0027,
+    "mesures": 1490,
+    "niveau": "normal",
+    "mediane": 221.64
+   },
+   "aire_boite": {
+    "methode": "psi",
+    "valeur": 0.1048,
+    "mesures": 1460,
+    "niveau": "avertissement",
+    "mediane": 0.0367
+   },
+   "centre_x": {
+    "methode": "psi",
+    "valeur": 0.1197,
+    "mesures": 1460,
+    "niveau": "avertissement",
+    "mediane": 0.4983
+   },
+   "centre_y": {
+    "methode": "psi",
+    "valeur": 0.0096,
+    "mesures": 1460,
+    "niveau": "normal",
+    "mediane": 0.6553
+   },
+   "confiance_piece": {
+    "methode": "psi",
+    "valeur": 0.0206,
+    "mesures": 1490,
+    "niveau": "normal",
+    "mediane": 0.9718
+   },
+   "confiance_defaut": {
+    "methode": "psi",
+    "valeur": 0.0474,
+    "mesures": 1460,
+    "niveau": "normal",
+    "mediane": 0.0
+   },
+   "latence_ms": {
+    "methode": "psi",
+    "valeur": 0.0063,
+    "mesures": 1490,
+    "niveau": "normal",
+    "mediane": 20.57
+   },
+   "score_piece": {
+    "methode": "ks",
+    "valeur": 0.15,
+    "p": 0.9322330156603749,
+    "mesures": 15,
+    "niveau": "normal"
+   },
+   "part_nok": {
+    "methode": "fisher",
+    "cas": 8,
+    "total": 15,
+    "valeur": 0.5333,
+    "reference": 0.55,
+    "p": 1.0,
+    "sens": "baisse",
+    "niveau": "normal"
+   },
+   "part_non_concluant": {
+    "methode": "fisher",
+    "cas": 0,
+    "total": 15,
+    "valeur": 0.0,
+    "reference": 0.0,
+    "p": 1.0,
+    "sens": "stable",
+    "niveau": "normal"
+   }
+  },
+  "etiquettes": {
+   "nok_acceptees": {
+    "methode": "fisher",
+    "cas": 7,
+    "total": 26,
+    "valeur": 0.2692,
+    "reference": 0.3889,
+    "p": 0.3282215171016911,
+    "sens": "baisse",
+    "niveau": "normal"
+   },
+   "ok_rejetees": {
+    "methode": "fisher",
+    "cas": 0,
+    "total": 4,
+    "valeur": 0.0,
+    "reference": 0.0,
+    "p": 1.0,
+    "sens": "stable",
+    "niveau": "normal"
+   }
+  },
+  "etiquetees": {
+   "pieces": 30,
+   "nok": 26,
+   "nok_acceptees": 7,
+   "nok_non_concluantes": 0,
+   "ok": 4,
+   "ok_rejetees": 0,
+   "ok_non_concluantes": 0
+  },
+  "verite": {
+   "pieces": 15,
+   "nok": 12,
+   "nok_acceptees": 4,
+   "nok_non_concluantes": 0,
+   "ok": 3,
+   "ok_rejetees": 0,
+   "ok_non_concluantes": 0
+  },
+  "constat": {
+   "derive_forte": false,
+   "saut_non_concluant": false,
+   "etiquettes_en_alarme": false,
+   "avertissement": true,
+   "en_alarme": [],
+   "en_avertissement": [
+    "aire_boite",
+    "centre_x"
+   ],
+   "niveau": "avertissement"
+  },
+  "actions": [
+   {
+    "action": "avis",
+    "motif": "signaux hors de la référence : aire_boite, centre_x"
+   }
+  ],
+  "etat": "avertissement",
+  "compteurs": {
+   "alarmes": 0,
+   "derives": 0,
+   "calmes": 0,
+   "gel": 0
+  },
+  "alias": {
+   "champion": 1,
+   "challenger": null,
+   "precedent": null
+  }
+ },
+ {
+  "numero": 25,
+  "phase": "version_forcee",
+  "source": "nominal",
+  "variante": "origine",
+  "version": 1,
+  "nom_version": "publiee",
+  "premiere_piece": 421,
+  "derniere_piece": 435,
+  "verdicts": {
+   "OK": 6,
+   "NOK": 9,
+   "NON_CONCLUANT": 0
+  },
+  "signaux": {
+   "luminosite": {
+    "methode": "psi",
+    "valeur": 0.0652,
+    "mesures": 1443,
+    "niveau": "normal",
+    "mediane": 67.13
+   },
+   "contraste": {
+    "methode": "psi",
+    "valeur": 0.0489,
+    "mesures": 1443,
+    "niveau": "normal",
+    "mediane": 55.62
+   },
+   "nettete": {
+    "methode": "psi",
+    "valeur": 0.0061,
+    "mesures": 1443,
+    "niveau": "normal",
+    "mediane": 224.55
+   },
+   "aire_boite": {
+    "methode": "psi",
+    "valeur": 0.0344,
+    "mesures": 1425,
+    "niveau": "normal",
+    "mediane": 0.0352
+   },
+   "centre_x": {
+    "methode": "psi",
+    "valeur": 0.0984,
+    "mesures": 1425,
+    "niveau": "normal",
+    "mediane": 0.5102
+   },
+   "centre_y": {
+    "methode": "psi",
+    "valeur": 0.0178,
+    "mesures": 1425,
+    "niveau": "normal",
+    "mediane": 0.6419
+   },
+   "confiance_piece": {
+    "methode": "psi",
+    "valeur": 0.0222,
+    "mesures": 1443,
+    "niveau": "normal",
+    "mediane": 0.9719
+   },
+   "confiance_defaut": {
+    "methode": "psi",
+    "valeur": 0.0316,
+    "mesures": 1425,
+    "niveau": "normal",
+    "mediane": 0.0
+   },
+   "latence_ms": {
+    "methode": "psi",
+    "valeur": 0.0247,
+    "mesures": 1443,
+    "niveau": "normal",
+    "mediane": 20.82
+   },
+   "score_piece": {
+    "methode": "ks",
+    "valeur": 0.1667,
+    "p": 0.8667105755408814,
+    "mesures": 15,
+    "niveau": "normal"
+   },
+   "part_nok": {
+    "methode": "fisher",
+    "cas": 9,
+    "total": 15,
+    "valeur": 0.6,
+    "reference": 0.55,
+    "p": 0.7788474517239957,
+    "sens": "hausse",
+    "niveau": "normal"
+   },
+   "part_non_concluant": {
+    "methode": "fisher",
+    "cas": 0,
+    "total": 15,
+    "valeur": 0.0,
+    "reference": 0.0,
+    "p": 1.0,
+    "sens": "stable",
+    "niveau": "normal"
+   }
+  },
+  "etiquettes": {
+   "nok_acceptees": {
+    "methode": "fisher",
+    "cas": 7,
+    "total": 25,
+    "valeur": 0.28,
+    "reference": 0.3889,
+    "p": 0.4504273033301805,
+    "sens": "baisse",
+    "niveau": "normal"
+   },
+   "ok_rejetees": {
+    "methode": "fisher",
+    "cas": 0,
+    "total": 5,
+    "valeur": 0.0,
+    "reference": 0.0,
+    "p": 1.0,
+    "sens": "stable",
+    "niveau": "normal"
+   }
+  },
+  "etiquetees": {
+   "pieces": 30,
+   "nok": 25,
+   "nok_acceptees": 7,
+   "nok_non_concluantes": 0,
+   "ok": 5,
+   "ok_rejetees": 0,
+   "ok_non_concluantes": 0
+  },
+  "verite": {
+   "pieces": 15,
+   "nok": 12,
+   "nok_acceptees": 3,
+   "nok_non_concluantes": 0,
+   "ok": 3,
+   "ok_rejetees": 0,
+   "ok_non_concluantes": 0
+  },
+  "constat": {
+   "derive_forte": false,
+   "saut_non_concluant": false,
+   "etiquettes_en_alarme": false,
+   "avertissement": false,
+   "en_alarme": [],
+   "en_avertissement": [],
+   "niveau": "normal"
+  },
+  "actions": [],
+  "etat": "avertissement",
+  "compteurs": {
+   "alarmes": 0,
+   "derives": 0,
+   "calmes": 1,
+   "gel": 0
+  },
+  "alias": {
+   "champion": 1,
+   "challenger": null,
+   "precedent": null
+  }
+ }
+]

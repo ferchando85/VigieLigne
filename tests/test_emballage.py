@@ -172,3 +172,6 @@ def test_le_depot_ne_contient_ni_donnees_ni_poids():
     assert interdits == []
     ignore = (RACINE / ".gitignore").read_text()
     assert all(motif in ignore for motif in ("conveyorad_data/", "poids/", "*.pt", "*.engine", ".env", "PLAN.md"))
+    # le registre MLflow et l'état de Prefect restent sur la machine : ni base, ni artefacts dans le dépôt
+    assert all(motif in ignore for motif in ("registre/", "orchestration/", "mlruns/", "mlflow.db"))
+    assert [f for f in suivis if f.endswith((".db", ".sqlite")) or f.startswith(("registre/", "orchestration/", "mlruns/"))] == []

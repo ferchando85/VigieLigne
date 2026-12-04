@@ -1,8 +1,14 @@
 # Cycle MLOps de VigieLigne : réglages et seuils (lu par inspection/cycle.py et scripts/cycle_mlops.py).
 #
-# Règle : ce fichier est écrit et versionné AVANT de lancer le scénario, sans regarder les passages de test. Ses
-# valeurs sont des conventions (PSI de 0,10 et de 0,25; risques de 5 % et de 1 %) ou des choix a priori, expliqués
-# un par un dans docs/cycle_mlops.md. Aucune n'a été ajustée après coup pour faire réussir la démonstration.
+# Règle : les seuils (sections « porte », « vigilance », « decision » et « perturbations ») ont été écrits et
+# versionnés AVANT de lancer le scénario, sans regarder les passages de test, et n'ont pas changé depuis. Ce sont des
+# conventions (PSI de 0,10 et de 0,25; risques de 5 % et de 1 %) ou des choix a priori, expliqués un par un dans
+# docs/cycle_mlops.md. Aucun n'a été ajusté après coup pour faire réussir la démonstration.
+#
+# Le scénario (sections « versions » et « scenario »), lui, a été modifié une fois après un premier essai, et
+# docs/cycle_mlops.md le raconte : le challenger écourté, prévu comme « version moins bonne », s'est révélé aussi
+# bon que le champion par pièce. La porte le refuse, mais la vigilance n'a aucune raison de le retirer. Le retour
+# arrière est donc démontré avec une version dont le seuil de décision est déréglé à dessein.
 
 [registre]
 modele = "vigieligne-chaine"          # nom du modèle dans le registre MLflow : une version = étape 1 + étape 2 + seuil
@@ -42,7 +48,7 @@ minimum_pieces = 15                   # en dessous, pas de mesure : trop peu de 
 [decision]
 fenetres_alarme = 2                   # N : fenêtres d'alarme de suite avant d'agir
 fenetres_calme = 2                    # fenêtres sans aucun avertissement avant de lever l'alarme (hystérésis)
-fenetres_gel = 3                      # après un changement de version : aucun autre changement automatique
+fenetres_gel = 3                      # après un changement de version : aucune promotion automatique
 fenetres_derive_persistante = 3       # dérive forte pendant autant de fenêtres : demande de réentraînement
 
 # ---------------------------------------------------------------- perturbations synthétiques déclarées
@@ -66,21 +72,33 @@ decalage_y = 0.20
 cameras = ["camera_0"]
 
 # ---------------------------------------------------------------- versions du scénario
+# Une version = les poids de l'étape 1, ceux de l'étape 2 et le seuil de décision. Sans « seuil », il est choisi
+# sur la validation par la règle du dépôt. « detections » : nom de la version dont on rejoue les détections
+# enregistrées (mêmes poids); par défaut, les siennes.
 [versions.publiee]                    # la chaîne publiée : celle de toutes les mesures du dépôt
 etape1 = "etape1"
 etape2 = "etape2_type"
 description = "Chaîne publiée : étape 1 (30 époques) et étape 2 typée (80 époques)"
 
-[versions.ecourtee]                   # challenger volontairement dégradé : même étape 1, étape 2 entraînée 2 époques
+[versions.ecourtee]                   # challenger sous-entraîné : même étape 1, étape 2 entraînée 2 époques
 etape1 = "etape1"
 etape2 = "etape2_type_ecourte"
-description = "Challenger volontairement dégradé : étape 2 entraînée 2 époques au lieu de 80"
+description = "Challenger sous-entraîné : étape 2 entraînée 2 époques au lieu de 80"
+
+[versions.deregle]                    # version volontairement mauvaise : une erreur de configuration
+etape1 = "etape1"
+etape2 = "etape2_type"
+seuil = 0.95                          # plus haut que les scores que donne la chaîne : toutes les pièces sont acceptées
+detections = "publiee"
+description = "Version volontairement mauvaise : poids publiés, seuil de décision porté à 0,95 par erreur"
 
 # ---------------------------------------------------------------- scénario de démonstration
 # Flux de laboratoire : chaque pièce est un passage de test de ConveyorAD, tiré avec remise par une graine fixe.
 # « nominal » : passages en condition nominale. « conditions » : les conditions non nominales du jeu de données
 # (volet fermé, volet à moitié fermé, convoyeur plus rapide, objets parasites). « perturbations » : passages
 # nominaux perturbés, une perturbation par fenêtre, dans l'ordre de la liste.
+# « challenger » : version présentée à la porte de qualité au début de la phase; elle n'est promue que si la porte
+# l'accepte. « promotion_forcee » : version promue au début de la phase quoi que dise la porte.
 [scenario]
 graine = 0
 champion_initial = "publiee"
@@ -107,7 +125,13 @@ fenetres = 4
 source = "nominal"
 
 [[scenario.phases]]
-nom = "challenger_force"
+nom = "challenger_refuse"
+fenetres = 2
+source = "nominal"
+challenger = "ecourtee"               # présenté à la porte de qualité, sans forcer
+
+[[scenario.phases]]
+nom = "version_forcee"
 fenetres = 8
 source = "nominal"
-promotion_forcee = "ecourtee"         # promu à dessein au début de la phase, quoi que dise la porte de qualité
+promotion_forcee = "deregle"          # promue à dessein, quoi que dise la porte de qualité

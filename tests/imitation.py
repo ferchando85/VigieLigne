@@ -81,3 +81,60 @@ def vues_brutes(partition, score_nok=0.8, score_ok=0.1):
             vu = "/NOK/" in cle and camera != "camera_2"
             vues.append(vue_brute(cle, camera, [score_nok if vu else score_ok] * IMAGES))
     return vues
+
+
+# ---------------------------------------------------------------- cycle MLOps (tests/test_cycle.py et voisins)
+# Les passages d'un petit flux : quatre de validation, huit nominaux et quatre d'une condition non nominale.
+PASSAGES_CYCLE = {
+    "val": ["connector/NOK/nominal/1/val_a", "connector/NOK/nominal/2/val_b",
+            "connector/OK/nominal/-/val_c", "connector/OK/nominal/-/val_d"],
+    "nominal": [f"connector/{etiquette}/nominal/{rang}/flux_{etiquette.lower()}_{rang}"
+                for rang in range(4) for etiquette in ("NOK", "OK")],
+    "conditions": [f"connector/{etiquette}/closed_shutter/{rang}/volet_{etiquette.lower()}_{rang}"
+                   for rang in range(2) for etiquette in ("NOK", "OK")],
+}
+LUMINOSITE = {"origine": 60.0, "volet": 25.0, "eclairage": 140.0, "aveugle": 60.0}
+CAMERAS = ("camera_0", "camera_1", "camera_2")
+
+
+def vue_de_cycle(cle, camera, confiance, variante="origine", luminosite=60.0, ms=10.0, aveugle=False):
+    """Une vue telle que l'écrit scripts/inferer_derive.py : celle de vue_brute, plus la variante, les temps de la
+    chaîne et les statistiques de chaque image. aveugle=True : la caméra ne détecte plus la pièce."""
+    vue = vue_brute(cle, camera, [confiance] * IMAGES)
+    for rang, image in enumerate(vue["images"]):
+        image["ms"] = {"etape1": round(ms * 0.55, 2), "recadrage": 0.4, "etape2": round(ms * 0.45 - 0.4, 2)}
+        image["stats"] = {"luminosite": luminosite + rang, "contraste": 50.0 + rang % 3, "nettete": 150.0 + 2 * rang}
+        image["detections"][0]["conf"] = round(0.80 + 0.02 * rang, 2)      # une confiance qui varie d'une image à l'autre
+        if aveugle:
+            image["detections"] = []
+    vue["variante"] = variante
+    return vue
+
+
+def lot_de_cycle(cles, variantes=("origine",), nok=0.8, ok=0.1, ms=10.0, version="imitation"):
+    """Un fichier de détections du cycle ({"meta", "vues"}) pour les passages `cles`, sous chaque variante.
+    La caméra 2 ne voit jamais le défaut. Variante « eclairage » : images surexposées, verdicts inchangés.
+    Variante « aveugle » : les caméras 0 et 1 perdent la pièce, plus aucune pièce n'est concluante.
+    Les passages d'une condition non nominale (volet fermé) sont plus sombres."""
+    vues = []
+    for variante in variantes:
+        for cle in cles:
+            sombre = "/nominal/" not in cle and variante == "origine"
+            for camera in CAMERAS:
+                vu = "/NOK/" in cle and camera != "camera_2"
+                vues.append(vue_de_cycle(cle, camera, nok if vu else ok, variante,
+                                         LUMINOSITE["volet" if sombre else variante], ms,
+                                         aveugle=variante == "aveugle" and camera != "camera_2"))
+    return {"meta": {"version": version, "appareil": "imitation", "date": "2000-01-01 00:00", "versions": {},
+                     "code": {"commit": None, "modifie": None}}, "vues": vues}
+
+
+def validation_de_cycle(nok=0.8, ok=0.1, ms=10.0):
+    return lot_de_cycle(PASSAGES_CYCLE["val"], nok=nok, ok=ok, ms=ms)
+
+
+def flux_de_cycle(nok=0.8, ok=0.1, ms=10.0):
+    """Le flux d'une version : tous les passages tels quels, puis les passages nominaux sous deux perturbations."""
+    flux = lot_de_cycle(PASSAGES_CYCLE["nominal"] + PASSAGES_CYCLE["conditions"], nok=nok, ok=ok, ms=ms)
+    flux["vues"] += lot_de_cycle(PASSAGES_CYCLE["nominal"], ("eclairage", "aveugle"), nok, ok, ms)["vues"]
+    return flux

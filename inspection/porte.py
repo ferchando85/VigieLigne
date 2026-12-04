@@ -12,29 +12,39 @@ configs/cycle_mlops.toml; ce module ne lit ni le test ni le flux de production.
 """
 from .chaine import resumer_latences
 from .evaluation import evaluer, verite_passages
-from .passage import NOK, OK
+from .passage import INFINI, NOK, OK
 
 
 def _fr(x, chiffres=3):
-    return f"{x:.{chiffres}f}".replace(".", ",")
+    if x is None:
+        return "non mesurable"
+    return str(x) if isinstance(x, int) else f"{x:.{chiffres}f}".replace(".", ",")
 
 
-def mesurer_candidat(vues_validation, k=3, min_images=5):
-    """Les mesures d'une version sur la validation : seuil, marge, AUROC, pièces mal jugées, latence par image."""
-    r = evaluer(vues_validation, vues_validation, k=k, min_images=min_images)
+def mesurer_candidat(vues_validation, k=3, min_images=5, seuil=None):
+    """Les mesures d'une version sur la validation : seuil, marge, AUROC, pièces mal jugées, latence par image.
+    seuil=None : choisi sur la validation par la règle du dépôt; sinon, le seuil que la version impose. Il est
+    rendu tel quel, sans arrondi : c'est celui qui jugera les pièces du flux.
+    Une version qui ne note aucune pièce défectueuse de validation n'a ni seuil ni marge : elle est mesurée quand
+    même (toutes ses pièces sont non concluantes), et c'est la porte qui la refuse."""
+    try:
+        r = evaluer(vues_validation, vues_validation, k=k, min_images=min_images, seuil=seuil)
+    except ValueError:
+        r = evaluer(vues_validation, vues_validation, k=k, min_images=min_images, seuil=INFINI)
     verite, scores = verite_passages(vues_validation), {c: v["score"] for c, v in r["verdicts_test"].items()}
     nok = [scores[c] for c in verite if verite[c] == NOK and scores[c] is not None]
     ok = [scores[c] for c in verite if verite[c] == OK and scores[c] is not None]
     t, latence = r["test"], resumer_latences(vues_validation)["chaine_sans_lecture"]
-    return {"passages": sorted(verite), "seuil": round(r["seuil"]["seuil"], 4),
-            "marge": round(min(nok) - max(ok, default=0.0), 4),
+    choisi = r["seuil"]["seuil"]
+    return {"passages": sorted(verite), "seuil": None if choisi == INFINI else choisi,
+            "seuil_impose": seuil is not None, "marge": round(min(nok) - max(ok, default=0.0), 4) if nok else None,
             "auroc": t["auroc"], "nok_acceptees": t["pieces_defectueuses_acceptees"],
             "ok_rejetees": t["bonnes_pieces_rejetees"], "non_concluantes": t["non_concluantes"],
             "latence_mediane_ms": latence["mediane"], "latence_p95_ms": latence["p95"]}
 
 
 def _controle(nom, valeur, limite, au_moins, regle):
-    passe = valeur >= limite if au_moins else valeur <= limite
+    passe = valeur is not None and limite is not None and (valeur >= limite if au_moins else valeur <= limite)
     return {"nom": nom, "valeur": valeur, "limite": limite, "sens": "au moins" if au_moins else "au plus",
             "regle": regle, "passe": bool(passe)}
 

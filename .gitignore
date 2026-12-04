@@ -13,6 +13,8 @@ poids/
 runs/
 registre/
 orchestration/
+mlruns/
+mlflow.db
 *.pt
 *.engine
 *.onnx

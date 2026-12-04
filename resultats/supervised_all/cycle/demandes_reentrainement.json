@@ -1,0 +1,156 @@
+[
+ {
+  "numero": 1,
+  "date": "2026-12-04 17:21:43",
+  "fenetre": 7,
+  "episode_depuis_la_fenetre": 5,
+  "version_en_service": {
+   "numero": 1,
+   "nom": "publiee"
+  },
+  "motif": "dérive forte pendant 3 fenêtres de suite : revenir à une version précédente ne corrigerait pas les images",
+  "signaux_en_alarme": [
+   "contraste",
+   "luminosite",
+   "nettete"
+  ],
+  "pieces_de_l_episode": 45,
+  "sources": {
+   "closed_shutter": 11,
+   "half_closed_shutter": 3,
+   "inc_speed": 16,
+   "with_background_objects": 15
+  },
+  "corrections": [
+   {
+    "piece": 121,
+    "fenetre": 5,
+    "version": 1,
+    "variante": "origine",
+    "passage": "connector/NOK/inc_speed/8/exp_20250812_155542",
+    "verdict": "OK",
+    "verdict_inspecteur": "NOK"
+   },
+   {
+    "piece": 122,
+    "fenetre": 5,
+    "version": 1,
+    "variante": "origine",
+    "passage": "connector/NOK/inc_speed/8/exp_20250812_155511",
+    "verdict": "OK",
+    "verdict_inspecteur": "NOK"
+   },
+   {
+    "piece": 123,
+    "fenetre": 5,
+    "version": 1,
+    "variante": "origine",
+    "passage": "connector/OK/with_background_objects/-/exp_20250812_152527",
+    "verdict": "NOK",
+    "verdict_inspecteur": "OK"
+   },
+   {
+    "piece": 125,
+    "fenetre": 5,
+    "version": 1,
+    "variante": "origine",
+    "passage": "connector/OK/with_background_objects/-/exp_20250812_152527",
+    "verdict": "NOK",
+    "verdict_inspecteur": "OK"
+   },
+   {
+    "piece": 128,
+    "fenetre": 5,
+    "version": 1,
+    "variante": "origine",
+    "passage": "connector/NOK/inc_speed/8/exp_20250812_155542",
+    "verdict": "OK",
+    "verdict_inspecteur": "NOK"
+   },
+   {
+    "piece": 131,
+    "fenetre": 5,
+    "version": 1,
+    "variante": "origine",
+    "passage": "connector/OK/with_background_objects/-/exp_20250812_152527",
+    "verdict": "NOK",
+    "verdict_inspecteur": "OK"
+   },
+   {
+    "piece": 136,
+    "fenetre": 6,
+    "version": 1,
+    "variante": "origine",
+    "passage": "connector/OK/with_background_objects/-/exp_20250812_152527",
+    "verdict": "NOK",
+    "verdict_inspecteur": "OK"
+   },
+   {
+    "piece": 141,
+    "fenetre": 6,
+    "version": 1,
+    "variante": "origine",
+    "passage": "connector/NOK/inc_speed/8/exp_20250812_155542",
+    "verdict": "OK",
+    "verdict_inspecteur": "NOK"
+   },
+   {
+    "piece": 144,
+    "fenetre": 6,
+    "version": 1,
+    "variante": "origine",
+    "passage": "connector/OK/with_background_objects/-/exp_20250812_152527",
+    "verdict": "NOK",
+    "verdict_inspecteur": "OK"
+   },
+   {
+    "piece": 145,
+    "fenetre": 6,
+    "version": 1,
+    "variante": "origine",
+    "passage": "connector/NOK/inc_speed/8/exp_20250812_155511",
+    "verdict": "OK",
+    "verdict_inspecteur": "NOK"
+   },
+   {
+    "piece": 146,
+    "fenetre": 6,
+    "version": 1,
+    "variante": "origine",
+    "passage": "connector/NOK/inc_speed/8/exp_20250812_155511",
+    "verdict": "OK",
+    "verdict_inspecteur": "NOK"
+   },
+   {
+    "piece": 147,
+    "fenetre": 6,
+    "version": 1,
+    "variante": "origine",
+    "passage": "connector/NOK/inc_speed/8/exp_20250812_155511",
+    "verdict": "OK",
+    "verdict_inspecteur": "NOK"
+   },
+   {
+    "piece": 148,
+    "fenetre": 6,
+    "version": 1,
+    "variante": "origine",
+    "passage": "connector/OK/with_background_objects/-/exp_20250812_152527",
+    "verdict": "NOK",
+    "verdict_inspecteur": "OK"
+   },
+   {
+    "piece": 150,
+    "fenetre": 6,
+    "version": 1,
+    "variante": "origine",
+    "passage": "connector/NOK/inc_speed/8/exp_20250812_155511",
+    "verdict": "OK",
+    "verdict_inspecteur": "NOK"
+   }
+  ],
+  "etiquettes_en_attente": 15,
+  "suite": "réentraîner avec ces pièces une fois annotées, puis présenter la version produite à la porte de qualité (Cycle.proposer) : mêmes passages de validation, mêmes seuils",
+  "note": "aucun réentraînement n'est lancé ici : les pièces du flux sont des passages de TEST de ConveyorAD, et s'en servir pour entraîner fausserait les mesures publiées"
+ }
+]

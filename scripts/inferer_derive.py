@@ -27,11 +27,9 @@ from inspection.chaine import ChaineInspection  # noqa: E402
 from inspection.chemins import (DECOUPAGE_PAR_DEFAUT, DONNEES_BRUTES, POIDS, RESULTATS, appareil_auto,  # noqa: E402
                                 fichier_decoupage, nom_appareil, versions)
 from inspection.conveyorad import charger_decoupage, iterer_vues  # noqa: E402
-from inspection.cycle import DOSSIER_CYCLE, charger_reglages  # noqa: E402
+from inspection.cycle import CONDITION_NOMINALE, DOSSIER_CYCLE, charger_reglages  # noqa: E402
 from inspection.perturbations import ORIGINE, appliquer, statistiques_image  # noqa: E402
 from inspection.registre import commit_actuel  # noqa: E402
-
-CONDITION_NOMINALE = "nominal"
 
 
 def inferer(chaine, racine, cles, variante, parametres):

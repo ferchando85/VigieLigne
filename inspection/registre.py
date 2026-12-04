@@ -39,6 +39,7 @@ def preparer_environnement():
     os.environ.setdefault("MLFLOW_DISABLE_TELEMETRY", "true")
     os.environ.setdefault("DO_NOT_TRACK", "true")
     os.environ.setdefault("PREFECT_SERVER_ANALYTICS_ENABLED", "false")
+    os.environ.setdefault("PREFECT_LOGGING_TO_API_ENABLED", "false")    # le serveur est temporaire : rien à y garder
     os.environ.setdefault("PREFECT_HOME", str(TRAVAIL / "orchestration"))
 
 
