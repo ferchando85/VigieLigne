@@ -35,7 +35,7 @@
 | Pièces conformes acceptées | **4 sur 5** |
 | Suivi | pièce retrouvée dans 75 sur 75 vues, 0 identifiant en trop |
 | Inspection en direct, 3 caméras à 15 images/s, sur Apple M4 Pro (GPU Apple, MPS) | 2 422 images inspectées sur 2 422 livrées, latence médiane de bout en bout 45 ms; 25 sur 25 verdicts identiques au calcul hors ligne |
-| Latence médiane de la chaîne par image, sur Tesla T4 | PyTorch 32,0 ms; TensorRT FP32 25,4 ms, FP16 19,3 ms, INT8 18,8 ms (budget temps réel : 22,2 ms); mêmes verdicts que PyTorch dans les trois précisions |
+| Latence médiane de la chaîne par image, sur Tesla T4 | PyTorch 32,0 ms (même exécution que TensorRT); TensorRT FP32 25,4 ms, FP16 19,3 ms, INT8 18,8 ms (budget temps réel : 22,2 ms); mêmes verdicts que PyTorch dans les trois précisions |
 <!-- fin:resume -->
 
 Toutes les mesures, avec leurs intervalles de confiance : [docs/resultats.md](docs/resultats.md).

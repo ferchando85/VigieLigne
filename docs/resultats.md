@@ -39,7 +39,7 @@ Toutes les mesures du projet, leurs limites et leur provenance. Aucun chiffre me
 | Inspection en direct, 3 caméras à 15 images/s, sur Apple M4 Pro (GPU Apple, MPS) | 2 422 images inspectées sur 2 422 livrées, latence médiane de bout en bout 45 ms, 25 sur 25 verdicts identiques au calcul hors ligne |
 | Validation croisée sur les 4 plis officiels | 13 sur 14 pièces conformes acceptées, chacune jugée par un modèle qui n'a jamais vu son connecteur; de 14 à 15 pièces défectueuses détectées sur 20 selon le pli |
 | Export ONNX Runtime et quantification INT8, sur Apple M4 Pro (processeur) | chaîne à 24,9 ms par image en FP32 et 26,7 ms en INT8, contre 42,8 ms pour les poids PyTorch sur le même matériel; en INT8, modèles 2,9 fois plus petits et 25 sur 25 verdicts identiques à la référence |
-| Export TensorRT en FP32, FP16 et INT8, sur Tesla T4 | chaîne à 25,4 ms par image en FP32, 19,3 ms en FP16 et 18,8 ms en INT8, contre 32,0 ms pour les poids PyTorch sur le même GPU; verdicts identiques à la référence : 25 sur 25 en FP32, 25 sur 25 en FP16 et 25 sur 25 en INT8 |
+| Export TensorRT en FP32, FP16 et INT8, sur Tesla T4 | chaîne à 25,4 ms par image en FP32, 19,3 ms en FP16 et 18,8 ms en INT8, contre 32,0 ms pour les poids PyTorch sur le même GPU (même exécution que TensorRT); verdicts identiques à la référence : 25 sur 25 en FP32, 25 sur 25 en FP16 et 25 sur 25 en INT8 |
 <!-- fin:en_bref -->
 
 Les sections suivantes détaillent ces mesures, avec leurs intervalles de confiance.
@@ -194,9 +194,9 @@ Les quatre variantes reçoivent exactement les mêmes détections. ByteTrack est
 <!-- debut:suiveurs -->
 | Suiveur | Pièces retrouvées | Pièces manquées | Identifiants en trop | Changements d'identifiant | Fausses pistes | Précision des pistes | Rappel des pièces | Images couvertes | Temps du suiveur par image | Défectueuses détectées | Conformes acceptées |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| IoU maison | 75 sur 75 | 0 | 0 | 0 | 0 | 100,0 % | 100,0 % | 98,2 % | 11,9 µs | 14 sur 20 | 4 sur 5 |
-| IoU maison + prédiction du mouvement | 75 sur 75 | 0 | 0 | 0 | 0 | 100,0 % | 100,0 % | 99,2 % | 13,8 µs | 14 sur 20 | 4 sur 5 |
-| ByteTrack (réglages par défaut) | 75 sur 75 | 0 | 51 | 51 | 0 | 100,0 % | 100,0 % | 94,3 % | 105,5 µs | 14 sur 20 | 4 sur 5 |
+| IoU maison | 75 sur 75 | 0 | 0 | 0 | 0 | 100,0 % | 100,0 % | 98,2 % | 10,3 µs | 14 sur 20 | 4 sur 5 |
+| IoU maison + prédiction du mouvement | 75 sur 75 | 0 | 0 | 0 | 0 | 100,0 % | 100,0 % | 99,2 % | 12,1 µs | 14 sur 20 | 4 sur 5 |
+| ByteTrack (réglages par défaut) | 75 sur 75 | 0 | 51 | 51 | 0 | 100,0 % | 100,0 % | 94,3 % | 92,2 µs | 14 sur 20 | 4 sur 5 |
 | aucun suivi | 75 sur 75 | 0 | 0 | 0 | 0 | 100,0 % | 100,0 % | 99,5 % | 0,4 µs | 14 sur 20 | 4 sur 5 |
 
 **Où ByteTrack (réglages par défaut) coupe la piste.** Sur ses 51 changements d'identifiant, 43 surviennent pendant que la pièce touche le bord de l'image : elle entre dans le champ ou en sort, et sa boîte change de taille d'une image à l'autre.
@@ -435,14 +435,14 @@ Matériel : Tesla T4; TensorRT 10.16.1.11 (paquet `tensorrt-cu12`), PyTorch 2.11
 | `resultats/supervised_all/brut/val.json.gz, resultats/supervised_all/brut/test.json.gz` | `python scripts/inferer_passages.py` | présent |
 | `resultats/supervised_all/evaluation.json` | `python scripts/evaluer_passages.py` | 2026-12-04 03:54 |
 | `resultats/supervised_all/suiveurs.json` | `python scripts/comparer_suiveurs.py` | 2026-12-04 03:54 |
-| `resultats/supervised_all/ablations.json` | `python scripts/ablations.py` | 2026-12-04 08:17 |
+| `resultats/supervised_all/ablations.json` | `python scripts/ablations.py` | 2026-12-04 12:48 |
 | `resultats/supervised_all/latence_mps.json` | `python scripts/mesurer_latence.py` | 2026-12-04 04:03 |
 | `resultats/supervised_all/latence_cpu.json` | `python scripts/mesurer_latence.py --appareil cpu` | 2026-12-04 04:03 |
 | `resultats/supervised_all/latence_cuda.json` | `python scripts/mesurer_latence.py --appareil 0` | 2026-12-04 13:50 |
 | `resultats/supervised_all/onnxruntime.json` | `python scripts/banc_onnxruntime.py` | 2026-12-04 05:09 |
 | `resultats/supervised_all/tensorrt.json` | `python scripts/banc_tensorrt.py` | 2026-12-04 13:50 |
 | `resultats/supervised_all/mouvement.json` | `python scripts/mesurer_mouvement.py` | 2026-12-04 04:11 |
-| `resultats/supervised_all/en_ligne_rejoue.json` | `python scripts/inspecter_en_direct.py --rejouer` | 2026-12-04 04:26 |
+| `resultats/supervised_all/en_ligne_rejoue.json` | `python scripts/inspecter_en_direct.py --rejouer` | 2026-12-04 12:48 |
 | `resultats/supervised_all/en_ligne.json` | `python scripts/inspecter_en_direct.py` | 2026-12-04 04:29 |
 | `resultats/supervised_all/en_ligne_arret.json` | `python scripts/inspecter_en_direct.py --arret 2 --suffixe _arret` | 2026-12-04 04:31 |
 | `resultats/supervised_all/en_ligne_ecran.json` | `python scripts/inspecter_en_direct.py --limite 4 --ordre alterne --pause 1.5 --suffixe _ecran --hors-index docs/medias/index.json --enregistrer docs/medias/en_direct.mp4 --ralenti 2` | 2026-12-04 11:15 |

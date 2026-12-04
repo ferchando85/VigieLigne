@@ -192,7 +192,7 @@
     "ok_non_concluantes": 0,
     "auroc": 0.86
    },
-   "microsecondes_par_image": 11.9
+   "microsecondes_par_image": 10.3
   },
   "iou_mouvement": {
    "suivi": {
@@ -358,7 +358,7 @@
     "ok_non_concluantes": 0,
     "auroc": 0.86
    },
-   "microsecondes_par_image": 13.8
+   "microsecondes_par_image": 12.1
   },
   "bytetrack": {
    "suivi": {
@@ -524,7 +524,7 @@
     "ok_non_concluantes": 0,
     "auroc": 0.86
    },
-   "microsecondes_par_image": 105.5
+   "microsecondes_par_image": 92.2
   },
   "aucun": {
    "suivi": {

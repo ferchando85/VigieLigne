@@ -240,7 +240,8 @@ def bloc_en_bref(m, _=None):
         lignes.append((
             f"Export TensorRT en FP32, FP16 et INT8, sur {rt['materiel']}",
             f"chaîne à {ms[1]} ms par image en FP32, {ms[2]} ms en FP16 et {ms[3]} ms en INT8, contre {ms[0]} ms pour les "
-            f"poids PyTorch sur le même GPU; verdicts identiques à la référence : {accords[0]} en FP32, {accords[1]} en "
+            f"poids PyTorch sur le même GPU (même exécution que TensorRT); verdicts identiques à la référence : "
+            f"{accords[0]} en FP32, {accords[1]} en "
             f"FP16 et {accords[2]} en INT8"))
     else:
         lignes.append(("TensorRT FP32, FP16 et INT8 (GPU NVIDIA)",
@@ -291,7 +292,8 @@ def bloc_resume(m, _=None):
         memes = [v["accord_avec_la_reference"] for v in precisions]
         tous = all(a["verdicts_identiques"] == a["passages"] for a in memes)
         lignes.append((f"Latence médiane de la chaîne par image, sur {rt['materiel']}",
-                       f"PyTorch {ms[0]} ms; TensorRT FP32 {ms[1]} ms, FP16 {ms[2]} ms, INT8 {ms[3]} ms (budget temps "
+                       f"PyTorch {ms[0]} ms (même exécution que TensorRT); TensorRT FP32 {ms[1]} ms, FP16 {ms[2]} ms, "
+                       f"INT8 {ms[3]} ms (budget temps "
                        f"réel : {nombre(reference['latence']['budget_ms_par_image'], 1)} ms)"
                        + ("; mêmes verdicts que PyTorch dans les trois précisions" if tous else
                           "; verdicts identiques à PyTorch : " + ", ".join(
