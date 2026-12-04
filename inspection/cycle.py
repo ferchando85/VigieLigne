@@ -43,6 +43,8 @@ SOURCES = ("nominal", "conditions", "perturbations")
 FICHIERS = {"scenario": "scenario.json", "fenetres": "fenetres.json", "pieces": "pieces.json.gz",
             "sensibilite": "sensibilite.json", "demandes": "demandes_reentrainement.json"}
 # les types d'évènements du journal, écrits en clair (graphiques, tableau de bord, pages)
+# le nom d'une version de configs/cycle_mlops.toml, tel qu'on l'écrit dans les pages et sur les graphiques
+LIBELLES_VERSION = {"publiee": "publiée", "ecourtee": "écourtée", "deregle": "déréglée"}
 LIBELLES_EVENEMENT = {"promotion": "promotion", "attente": "promotion en attente", "reference": "référence fixée",
                       "avis": "avis", "alerte": "alerte",
                       "retour_au_calme": "retour au calme", "demande_reentrainement": "demande de réentraînement",

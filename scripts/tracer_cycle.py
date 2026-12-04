@@ -32,7 +32,7 @@ from PIL import Image  # noqa: E402
 RACINE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RACINE))
 from inspection.chemins import DECOUPAGE_PAR_DEFAUT, MEDIAS, RESULTATS  # noqa: E402
-from inspection.cycle import DOSSIER_CYCLE, FICHIERS, LIBELLES_EVENEMENT  # noqa: E402
+from inspection.cycle import DOSSIER_CYCLE, FICHIERS, LIBELLES_EVENEMENT, LIBELLES_VERSION  # noqa: E402
 from inspection.derive import ALARME, AVERTISSEMENT, NORMAL  # noqa: E402
 from inspection.perturbations import LIBELLES_PERTURBATION, ORIGINE  # noqa: E402
 from inspection.vigilance import (LIBELLES_SIGNAL, NOK_ACCEPTEES, OK_REJETEES, PART_NOK, PART_NON_CONCLUANT,  # noqa: E402
@@ -69,6 +69,11 @@ PAUSE, PAUSE_DEBUT, PAUSE_FIN, IPS = 0.8, 3.5, 6.0, 5
 
 # ------------------------------------------------------------------ les données des dessins
 
+def nom_en_clair(nom):
+    """Le nom d'une version tel qu'on l'écrit sur le graphique : « publiee » -> « publiée »."""
+    return LIBELLES_VERSION.get(nom, nom)
+
+
 def part(cas, total):
     return None if not total else cas / total
 
@@ -86,7 +91,7 @@ def resumer(scenario, fenetres):
         acceptees = etiquettes.get(NOK_ACCEPTEES) or {}
         lignes.append({
             "numero": f["numero"], "phase": f["phase"], "variante": f["variante"], "version": f["version"],
-            "nom_version": f["nom_version"], "pieces": [f["premiere_piece"], f["derniere_piece"]],
+            "nom_version": nom_en_clair(f["nom_version"]), "pieces": [f["premiere_piece"], f["derniere_piece"]],
             "verdicts": f["verdicts"], "taille": sum(f["verdicts"].values()),
             "psi_max": f["signaux"][fort]["valeur"], "signal_fort": fort,
             "verite": f["verite"], "etiquetees": f["etiquetees"],
@@ -100,7 +105,7 @@ def resumer(scenario, fenetres):
             LIBELLES_PHASE.get(e["phase"], (e["phase"],))
         vues.add(e["phase"])
         etapes.append({"phase": e["phase"], "libelles": libelles, "fenetres": e["fenetres"], "version": e["version"],
-                       "nom_version": e["nom_version"]})
+                       "nom_version": nom_en_clair(e["nom_version"])})
     services = []                                                   # suites de fenêtres jugées par une même version
     for e in etapes:
         if services and services[-1]["version"] == e["version"]:
@@ -111,7 +116,7 @@ def resumer(scenario, fenetres):
     initial = scenario["evenements"][0]["vers"] if scenario["evenements"] else None
     return {"fenetres": lignes, "etapes": etapes, "services": services, "evenements": evenements, "niveaux": niveaux,
             "reference": reference, "version_initiale": initial, "flux": scenario["flux"],
-            "noms": {int(numero): v["nom"] for numero, v in scenario["versions"].items()}}
+            "noms": {int(numero): nom_en_clair(v["nom"]) for numero, v in scenario["versions"].items()}}
 
 
 def marques(resume, jusqua):
@@ -435,14 +440,14 @@ def donnees_du_tableau(scenario, fenetres):
                    "fenetre": e["fenetre"], "x": e["x"], "motif": lisible(e["motif"]), "de": e.get("de"),
                    "vers": e.get("vers"), "version": e.get("version"), "mesures": e.get("mesures") or {}}
                   for e in resume["evenements"]]
-    porte = [{"version": j["version"], "nom": j["nom"], "contre": j["contre"], "fenetre": j["fenetre"],
+    porte = [{"version": j["version"], "nom": nom_en_clair(j["nom"]), "contre": j["contre"], "fenetre": j["fenetre"],
               "accepte": j["accepte"], "suite": j["suite"], "motifs": j["motifs"], "controles": j["controles"]}
              for j in scenario["porte"]]
     reglages = scenario["reglages"]
     return {"meta": scenario["meta"], "flux": scenario["flux"], "alias": scenario["alias"], "demandes": scenario["demandes"],
             "etiquettes": scenario["etiquettes"], "reference": scenario["reference"],
             "reglages": {c: reglages[c] for c in ("porte", "vigilance", "decision")},
-            "versions": {numero: {"nom": v["nom"], "etat": v["etat"], "description": v["fiche"]["description"],
+            "versions": {numero: {"nom": nom_en_clair(v["nom"]), "etat": v["etat"], "description": v["fiche"]["description"],
                                   "seuil": v["fiche"]["seuil"]} for numero, v in scenario["versions"].items()},
             "version_initiale": resume["version_initiale"],
             "etapes": [{**e, "libelles": list(e["libelles"])} for e in resume["etapes"]],

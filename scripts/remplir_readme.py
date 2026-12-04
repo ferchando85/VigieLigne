@@ -23,7 +23,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from inspection.chemins import DECOUPAGE_PAR_DEFAUT, JEU_ETAPE2, MEDIAS, RACINE, RESULTATS  # noqa: E402
 from inspection.conveyorad import LIBELLES_CONDITION, LIBELLES_DEFAUT  # noqa: E402
-from inspection.cycle import DOSSIER_CYCLE, FICHIERS, LIBELLES_EVENEMENT  # noqa: E402
+from inspection.cycle import DOSSIER_CYCLE, FICHIERS, LIBELLES_EVENEMENT, LIBELLES_VERSION  # noqa: E402
 from inspection.derive import ALARME, AVERTISSEMENT, NORMAL  # noqa: E402
 from inspection.passage import NOK, NON_CONCLUANT, OK  # noqa: E402
 from inspection.perturbations import LIBELLES_PERTURBATION  # noqa: E402
@@ -1108,7 +1108,6 @@ def bloc_limites(m, _=None):
 # ------------------------------------------------------------------ cycle MLOps (démonstration de laboratoire)
 
 COMMANDE_CYCLE = "python reproduire.py --depuis cycle"
-LIBELLES_VERSION = {"publiee": "publiée", "ecourtee": "écourtée", "deregle": "déréglée"}
 LIBELLES_SORT = {"en_service": "en service à la fin (champion)", "gardee": "gardée comme version précédente",
                  "refusee": "refusée par la porte de qualité", "ecartee": "écartée après le retour arrière",
                  "enregistree": "enregistrée"}
