@@ -1,0 +1,4 @@
+#!/bin/sh
+# Crochet git : refuse le commit si son message contient un secret, un courriel, une adresse IP, un chemin
+# personnel ou un terme de la liste privée. Un message de commit est aussi public que les fichiers.
+exec python scripts/verifier_secrets.py --message "$1"

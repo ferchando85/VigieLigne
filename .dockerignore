@@ -1,0 +1,14 @@
+.git
+__pycache__
+*.pyc
+.pytest_cache
+conveyorad_data
+donnees
+executions
+poids
+runs
+*.pt
+*.engine
+*.onnx
+docs/medias/*.mp4
+docs/medias/*.jpg

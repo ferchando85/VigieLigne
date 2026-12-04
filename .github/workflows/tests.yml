@@ -1,0 +1,32 @@
+# Vérifications à chaque poussée : tests (sans données ni GPU), pages fidèles aux fichiers de mesures, aucun secret.
+# Mêmes étapes que le Dockerfile, qui sert de référence.
+name: tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # l'historique complet, pour y chercher aussi les secrets
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Bibliothèques système exigées par opencv-python
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libgl1 libglib2.0-0
+      - name: Dépendances (roues PyTorch « cpu »)
+        run: pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt
+      - name: Tests
+        run: python -m pytest -q tests
+      - name: Le README et les pages de docs/ correspondent aux fichiers de mesures
+        run: python scripts/remplir_readme.py --verifier
+      - name: Aucun secret dans les fichiers ni dans l'historique
+        run: python scripts/verifier_secrets.py --historique

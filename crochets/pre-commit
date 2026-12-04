@@ -1,0 +1,4 @@
+#!/bin/sh
+# Crochet git : refuse le commit si un secret, un courriel, une adresse IP ou un chemin personnel s'est glissé
+# dans les fichiers. Activation (une fois par copie du dépôt) :  git config core.hooksPath crochets
+exec python scripts/verifier_secrets.py
