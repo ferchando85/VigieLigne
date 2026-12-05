@@ -71,7 +71,7 @@ GitHub n'affiche un lecteur (pause, barre de défilement) dans une page que pour
 
 Les vidéos courtes sont encodées sous la taille maximale que GitHub accepte pour un compte gratuit.
 
-La vidéo de présentation, en tête du README, est le seul média que `python reproduire.py --depuis medias` ne refait pas : c'est un montage fait à part, à partir des vidéos de `docs/medias/` et des fichiers de `resultats/`. Sa durée et ses chapitres sont notés dans `docs/medias/presentation.json`, que le README relit.
+La vidéo de présentation, en tête du README, est le seul média que `python reproduire.py --depuis medias` ne refait pas : c'est un montage fait à part, à partir des vidéos de `docs/medias/` et des fichiers de `resultats/`. Sa durée, ses chapitres et son adresse sur YouTube sont notés dans `docs/medias/presentation.json`, que le README relit : l'affiche et les chapitres mènent à YouTube, et le fichier du dépôt reste proposé à côté.
 
 ## Organisation du dépôt
 

@@ -218,14 +218,25 @@ def test_video_de_presentation_duree_et_chapitres_viennent_de_sa_fiche(tmp_path)
     (medias / "presentation.mp4").write_bytes(b"v" * 2_500_000)
     (medias / "presentation.jpg").write_bytes(b"affiche")
     assert "à mesurer" in bloc(remplir(gabarit(), mesures), "medias", "presentation").lower()
-    (medias / "presentation.json").write_text(json.dumps({"titre": "Présentation d'essai", "duree_s": 354.65, "chapitres": [
-        {"horodatage": "0:00", "titre": "Le problème"}, {"horodatage": "4:15", "titre": "Le cycle MLOps"}]}))
+    fiche = {"titre": "Présentation d'essai", "duree_s": 354.65, "chapitres": [
+        {"horodatage": "0:00", "titre": "Le problème"}, {"horodatage": "4:15", "titre": "Le cycle MLOps"}]}
+    (medias / "presentation.json").write_text(json.dumps(fiche))
     texte = bloc(remplir(gabarit(), mesures), "medias", "presentation")
     assert "[![Présentation d'essai](docs/medias/presentation.jpg)](docs/medias/presentation.mp4)" in texte
     assert "*Présentation d'essai.* Vidéo de 5 min 55 s (2,5 Mo), sans son" in texte
     assert "montage fait à part, hors de `reproduire.py`" in texte               # le seul média qu'aucune commande ne refait
     assert "[Fichier MP4](docs/medias/presentation.mp4)" in texte
     assert texte.strip().split("\n")[-1] == "Chapitres : 0:00 Le problème · 4:15 Le cycle MLOps."
+    # la fiche donne l'adresse de la vidéo sur YouTube : l'affiche et les chapitres y mènent, le fichier du dépôt reste proposé
+    (medias / "presentation.json").write_text(json.dumps({**fiche, "youtube": "https://youtu.be/essai"}))
+    texte = bloc(remplir(gabarit(), mesures), "medias", "presentation")
+    assert "[![Présentation d'essai](docs/medias/presentation.jpg)](https://youtu.be/essai)" in texte
+    assert "*Présentation d'essai.* Vidéo de 5 min 55 s, sans son" in texte
+    assert "[sur YouTube](https://youtu.be/essai), où mènent l'affiche et les chapitres" in texte
+    assert "([fichier MP4](docs/medias/presentation.mp4), 2,5 Mo)" in texte
+    assert "montage fait à part, hors de `reproduire.py`" in texte
+    assert texte.strip().split("\n")[-1] == ("Chapitres : [0:00](https://youtu.be/essai?t=0) Le problème · "
+                                             "[4:15](https://youtu.be/essai?t=255) Le cycle MLOps.")
     # la fiche sans la vidéo (copie du dépôt sans les vidéos) : pas de lien vers un fichier absent
     (medias / "presentation.mp4").unlink()
     assert "presentation.mp4" not in bloc(remplir(gabarit(), mesures), "medias", "presentation")

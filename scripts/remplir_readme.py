@@ -15,7 +15,8 @@ contient cette adresse et GitHub y met le lecteur; sinon, elle contient l'affich
 
 La vidéo de présentation (docs/medias/presentation.mp4) est le seul média qu'aucune commande du dépôt ne produit : c'est
 un montage fait à part. Sa légende dit donc d'où elle vient; sa durée et ses chapitres sont lus dans la fiche que le
-montage écrit à côté d'elle (presentation.json), sa taille dans le fichier lui-même.
+montage écrit à côté d'elle (presentation.json), sa taille dans le fichier lui-même. Quand la fiche donne aussi l'adresse
+de la vidéo sur YouTube, l'affiche et les chapitres y mènent, et le fichier du dépôt reste proposé à côté.
 """
 import argparse
 import json
@@ -138,17 +139,23 @@ class Mesures:
         """Lien vers un fichier du dépôt, écrit par rapport au dossier de la page en cours."""
         return Path(os.path.relpath(self.racine / chemin, self.base)).as_posix()
 
-    def video(self, fichier, description):
+    def video(self, fichier, description, cible=None):
         """Une vidéo dans la page, ou None si le fichier manque : l'adresse de téléversement si elle est connue
-        (GitHub y affiche un lecteur), sinon l'affiche, qui mène au fichier MP4."""
+        (GitHub y affiche un lecteur), sinon l'affiche, qui mène au fichier MP4, ou à `cible` quand la même vidéo est
+        publiée ailleurs."""
         chemin = self.chemin_media(fichier)
         if not chemin:
             return None
-        adresse = (self.lire_televersements() or {}).get(fichier)
+        adresse = self.televersee(fichier)
         if adresse:
             return adresse
         affiche = self.chemin_media(Path(fichier).with_suffix(".jpg").name)
-        return f"[![{description}]({affiche})]({chemin})" if affiche else f"**[▶ {description}]({chemin})**"
+        cible = cible or chemin
+        return f"[![{description}]({affiche})]({cible})" if affiche else f"**[▶ {description}]({cible})**"
+
+    def televersee(self, fichier):
+        """Adresse de téléversement d'une vidéo, ou None."""
+        return (self.lire_televersements() or {}).get(fichier)
 
     def lire_televersements(self):
         fichier = self.medias / "televersements.json"
@@ -996,22 +1003,38 @@ def _legende_video(m, media, seuil):
             + "\n".join(f"{rang}. {x}" for rang, x in enumerate(passages, 1)))
 
 
+def _en_secondes(horodatage):
+    """« 4:15 » -> 255 : l'instant d'un chapitre, tel qu'une adresse YouTube l'attend."""
+    return sum(int(x) * 60 ** rang for rang, x in enumerate(reversed(horodatage.split(":"))))
+
+
 def _presentation(m):
     """En tête du README : la vidéo de présentation, sa durée, sa taille et ses chapitres. Sans la vidéo ou sans sa
-    fiche, rien n'est écrit de mémoire : la vidéo est « à mesurer »."""
+    fiche, rien n'est écrit de mémoire : la vidéo est « à mesurer ». Quand la fiche donne l'adresse de la vidéo sur
+    YouTube, l'affiche et les chapitres y mènent, et le fichier du dépôt reste proposé à côté."""
     fichier = m.medias / "presentation.json"
     fiche = json.loads(fichier.read_text()) if fichier.exists() else None
-    video = m.video("presentation.mp4", fiche["titre"]) if fiche else None
+    youtube = (fiche or {}).get("youtube")
+    video = m.video("presentation.mp4", fiche["titre"], cible=youtube) if fiche else None
     if not video:
         return ("*À mesurer : la vidéo de présentation.* Aucune commande du dépôt ne la produit : c'est un montage fait à "
                 "part, à partir des vidéos et des fichiers de mesures du dépôt.")
     secondes = round(fiche["duree_s"])
-    taille = (m.medias / "presentation.mp4").stat().st_size / 1e6
-    chapitres = " · ".join(f"{c['horodatage']} {c['titre']}" for c in fiche["chapitres"])
-    return (f"{video}\n\n*{fiche['titre']}.* Vidéo de {secondes // 60} min {secondes % 60:02d} s ({nombre(taille, 1)} Mo), "
-            "sans son : tout est écrit à l'écran. C'est un montage fait à part, hors de `reproduire.py`, à partir des "
-            f"vidéos et des fichiers de mesures de ce dépôt. [Fichier MP4]({m.chemin_media('presentation.mp4')})<br>\n"
-            f"Chapitres : {chapitres}.")
+    duree = f"{secondes // 60} min {secondes % 60:02d} s"
+    taille = nombre((m.medias / "presentation.mp4").stat().st_size / 1e6, 1)
+    mp4 = m.chemin_media("presentation.mp4")
+    origine = ("C'est un montage fait à part, hors de `reproduire.py`, à partir des vidéos et des fichiers de mesures de "
+               "ce dépôt.")
+    if not youtube:
+        chapitres = " · ".join(f"{c['horodatage']} {c['titre']}" for c in fiche["chapitres"])
+        return (f"{video}\n\n*{fiche['titre']}.* Vidéo de {duree} ({taille} Mo), sans son : tout est écrit à l'écran. "
+                f"{origine} [Fichier MP4]({mp4})<br>\nChapitres : {chapitres}.")
+    y_mene = "les chapitres" if m.televersee("presentation.mp4") else "l'affiche et les chapitres"
+    chapitres = " · ".join(f"[{c['horodatage']}]({youtube}?t={_en_secondes(c['horodatage'])}) {c['titre']}"
+                           for c in fiche["chapitres"])
+    return (f"{video}\n\n*{fiche['titre']}.* Vidéo de {duree}, sans son : tout est écrit à l'écran. Elle est "
+            f"[sur YouTube]({youtube}), où mènent {y_mene}; le dépôt en garde une copie ([fichier MP4]({mp4}), {taille} Mo). "
+            f"{origine}<br>\nChapitres : {chapitres}.")
 
 
 def bloc_medias(m, section=None):
