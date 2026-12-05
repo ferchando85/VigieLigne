@@ -71,6 +71,8 @@ GitHub n'affiche un lecteur (pause, barre de défilement) dans une page que pour
 
 Les vidéos courtes sont encodées sous la taille maximale que GitHub accepte pour un compte gratuit.
 
+La vidéo de présentation, en tête du README, est le seul média que `python reproduire.py --depuis medias` ne refait pas : c'est un montage fait à part, à partir des vidéos de `docs/medias/` et des fichiers de `resultats/`. Sa durée et ses chapitres sont notés dans `docs/medias/presentation.json`, que le README relit.
+
 ## Organisation du dépôt
 
 ```
@@ -101,6 +103,7 @@ configs/cycle_mlops.toml      réglages du cycle MLOps : porte de qualité, vigi
 resultats/                    fichiers de mesures (JSON) : la source de chaque chiffre publié
 docs/                         pages détaillées : fonctionnement, résultats, cycle MLOps, reproduire
 docs/medias/                  vidéos, affiches et graphiques générés
+docs/medias/presentation.*    vidéo de présentation, son affiche et sa fiche : un montage fait à part
 docs/medias/cycle/            graphique, animation et tableau de bord du cycle MLOps
 notebooks/                    notebook Kaggle T4 pour TensorRT
 tests/                        tests automatisés, sans données ni GPU

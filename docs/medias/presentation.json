@@ -1,0 +1,63 @@
+{
+ "fichier": "presentation.mp4",
+ "titre": "Présentation du projet en vidéo",
+ "duree_s": 354.65,
+ "chapitres": [
+  {
+   "horodatage": "0:00",
+   "titre": "Le problème"
+  },
+  {
+   "horodatage": "0:23",
+   "titre": "Le projet et les données"
+  },
+  {
+   "horodatage": "0:41",
+   "titre": "La chaîne d'inspection"
+  },
+  {
+   "horodatage": "1:29",
+   "titre": "Démonstration"
+  },
+  {
+   "horodatage": "1:53",
+   "titre": "Suivi : IoU maison ou ByteTrack?"
+  },
+  {
+   "horodatage": "2:13",
+   "titre": "Les autres types de défaut"
+  },
+  {
+   "horodatage": "2:36",
+   "titre": "Conditions difficiles"
+  },
+  {
+   "horodatage": "2:50",
+   "titre": "Résultats sur le test"
+  },
+  {
+   "horodatage": "3:14",
+   "titre": "Les échecs, montrés tels quels"
+  },
+  {
+   "horodatage": "3:32",
+   "titre": "Inspection en direct"
+  },
+  {
+   "horodatage": "3:52",
+   "titre": "Latence et TensorRT"
+  },
+  {
+   "horodatage": "4:15",
+   "titre": "Après le déploiement : le cycle MLOps"
+  },
+  {
+   "horodatage": "5:16",
+   "titre": "Les limites"
+  },
+  {
+   "horodatage": "5:39",
+   "titre": "Reproduire le projet"
+  }
+ ]
+}

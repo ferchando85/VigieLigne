@@ -12,6 +12,10 @@ aucun chiffre n'est donc recopié à la main, et tests/test_readme.py échoue si
 Vidéos : GitHub n'affiche un lecteur vidéo dans une page que pour un fichier téléversé par son éditeur web. Quand
 l'adresse obtenue est notée dans docs/medias/televersements.json ({"demonstration.mp4": "https://..."}), la page
 contient cette adresse et GitHub y met le lecteur; sinon, elle contient l'affiche de la vidéo, qui mène au fichier.
+
+La vidéo de présentation (docs/medias/presentation.mp4) est le seul média qu'aucune commande du dépôt ne produit : c'est
+un montage fait à part. Sa légende dit donc d'où elle vient; sa durée et ses chapitres sont lus dans la fiche que le
+montage écrit à côté d'elle (presentation.json), sa taille dans le fichier lui-même.
 """
 import argparse
 import json
@@ -992,7 +996,27 @@ def _legende_video(m, media, seuil):
             + "\n".join(f"{rang}. {x}" for rang, x in enumerate(passages, 1)))
 
 
+def _presentation(m):
+    """En tête du README : la vidéo de présentation, sa durée, sa taille et ses chapitres. Sans la vidéo ou sans sa
+    fiche, rien n'est écrit de mémoire : la vidéo est « à mesurer »."""
+    fichier = m.medias / "presentation.json"
+    fiche = json.loads(fichier.read_text()) if fichier.exists() else None
+    video = m.video("presentation.mp4", fiche["titre"]) if fiche else None
+    if not video:
+        return ("*À mesurer : la vidéo de présentation.* Aucune commande du dépôt ne la produit : c'est un montage fait à "
+                "part, à partir des vidéos et des fichiers de mesures du dépôt.")
+    secondes = round(fiche["duree_s"])
+    taille = (m.medias / "presentation.mp4").stat().st_size / 1e6
+    chapitres = " · ".join(f"{c['horodatage']} {c['titre']}" for c in fiche["chapitres"])
+    return (f"{video}\n\n*{fiche['titre']}.* Vidéo de {secondes // 60} min {secondes % 60:02d} s ({nombre(taille, 1)} Mo), "
+            "sans son : tout est écrit à l'écran. C'est un montage fait à part, hors de `reproduire.py`, à partir des "
+            f"vidéos et des fichiers de mesures de ce dépôt. [Fichier MP4]({m.chemin_media('presentation.mp4')})<br>\n"
+            f"Chapitres : {chapitres}.")
+
+
 def bloc_medias(m, section=None):
+    if section == "presentation":
+        return _presentation(m)
     if section == "direct":
         return _ecran_du_poste(m) or a_mesurer(COMMANDE_ECRAN, "l'enregistrement de l'écran du poste d'inspection")
     index = m.lire_index()

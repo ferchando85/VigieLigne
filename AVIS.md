@@ -92,6 +92,8 @@ Points d'attention :
   modifié dans ce dépôt.
 - **Police des annotations.** Les textes des vidéos sont rendus avec DejaVu Sans, livrée avec
   matplotlib sous sa licence libre (dérivée de Bitstream Vera). Aucun fichier de police n'est copié ici.
+  Les cartons de la vidéo de présentation (`docs/medias/presentation.mp4`), montée à part, sont rendus avec
+  Avenir Next, une police fournie avec macOS : seule son image apparaît dans la vidéo, la police n'est pas distribuée.
 - **TensorRT** (GPU NVIDIA seulement, [`requirements-gpu.txt`](requirements-gpu.txt)) : `tensorrt-cu12` est sous
   licence propriétaire NVIDIA. Il est installé sur la machine qui fait la mesure, jamais redistribué ici.
   `onnxruntime-gpu` (MIT), que l'export d'Ultralytics demande sur une machine à GPU, vient du même fichier.

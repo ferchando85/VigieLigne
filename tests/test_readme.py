@@ -17,7 +17,7 @@ META = {"poids": {"etape1": "etape1.pt", "etape2": "etape2_type.pt"}, "appareil"
         "tailles": {"etape1": 640, "etape2": 640, "echelle_recadrage": 1.25},
         "noms_defaut": ["fente_brisee", "vis_manquante", "marque_encre"],
         "versions": {"ultralytics": "0", "torch": "0", "numpy": "0"}, "date": "2000-01-01 00:00"}
-SECTIONS = [*SECTIONS_MEDIAS, "complet", "direct"]          # toutes les sections du bloc « medias »
+SECTIONS = [*SECTIONS_MEDIAS, "complet", "direct", "presentation"]          # toutes les sections du bloc « medias »
 
 
 def gabarit():
@@ -205,6 +205,30 @@ def test_videos_legende_tiree_de_l_index_et_seulement_si_le_fichier_existe(tmp_p
     televersee = bloc(remplir(gabarit(), mesures), "medias", "echecs").strip().split("\n")
     assert televersee[0] == adresse and televersee[1] == "" and "echecs.jpg" not in "\n".join(televersee)
     assert "[Fichier MP4](docs/medias/echecs.mp4)" in "\n".join(televersee)
+
+
+def test_video_de_presentation_duree_et_chapitres_viennent_de_sa_fiche(tmp_path):
+    mesures, _ = mesures_imitation(tmp_path)
+    medias = tmp_path / "docs" / "medias"
+    medias.mkdir(parents=True)
+    # ni vidéo ni fiche : pas de lien cassé, et la légende dit qu'aucune commande du dépôt ne produit cette vidéo
+    absente = bloc(remplir(gabarit(), mesures), "medias", "presentation")
+    assert "à mesurer" in absente.lower() and "presentation.mp4" not in absente and "montage fait à part" in absente
+    # la vidéo sans sa fiche : la durée et les chapitres ne s'inventent pas
+    (medias / "presentation.mp4").write_bytes(b"v" * 2_500_000)
+    (medias / "presentation.jpg").write_bytes(b"affiche")
+    assert "à mesurer" in bloc(remplir(gabarit(), mesures), "medias", "presentation").lower()
+    (medias / "presentation.json").write_text(json.dumps({"titre": "Présentation d'essai", "duree_s": 354.65, "chapitres": [
+        {"horodatage": "0:00", "titre": "Le problème"}, {"horodatage": "4:15", "titre": "Le cycle MLOps"}]}))
+    texte = bloc(remplir(gabarit(), mesures), "medias", "presentation")
+    assert "[![Présentation d'essai](docs/medias/presentation.jpg)](docs/medias/presentation.mp4)" in texte
+    assert "*Présentation d'essai.* Vidéo de 5 min 55 s (2,5 Mo), sans son" in texte
+    assert "montage fait à part, hors de `reproduire.py`" in texte               # le seul média qu'aucune commande ne refait
+    assert "[Fichier MP4](docs/medias/presentation.mp4)" in texte
+    assert texte.strip().split("\n")[-1] == "Chapitres : 0:00 Le problème · 4:15 Le cycle MLOps."
+    # la fiche sans la vidéo (copie du dépôt sans les vidéos) : pas de lien vers un fichier absent
+    (medias / "presentation.mp4").unlink()
+    assert "presentation.mp4" not in bloc(remplir(gabarit(), mesures), "medias", "presentation")
 
 
 def test_ecran_du_poste_la_legende_vient_de_l_execution_enregistree(tmp_path):
