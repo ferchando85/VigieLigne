@@ -4,11 +4,13 @@
 
 Cette page décrit la chaîne d'inspection étape par étape, son architecture, les données et le traitement en direct. Aucun chiffre mesuré n'est écrit à la main dans cette page : les tableaux sont générés par `scripts/remplir_readme.py` à partir des fichiers de `resultats/`. Ce qui n'a pas été mesuré est écrit « à mesurer ».
 
-1. [Comment lire les vidéos](#comment-lire-les-vidéos)
-2. [La chaîne, étape par étape](#la-chaîne-étape-par-étape)
+1. [Comment lire les vidéos](#comment-lire-les-videos)
+2. [La chaîne, étape par étape](#la-chaine-etape-par-etape)
 3. [Architecture](#architecture)
-4. [Données](#données)
+4. [Données](#donnees)
 5. [Inspection en direct](#inspection-en-direct)
+
+<a id="comment-lire-les-videos" name="comment-lire-les-videos"></a>
 
 ## Comment lire les vidéos
 
@@ -29,6 +31,8 @@ Les six images d'étape du README (`docs/medias/etapes/`) sortent du même scrip
 Les vidéos courtes sont ralenties, et elles marquent un arrêt sur image à deux moments : la première fois qu'un score atteint le seuil, puis sur le verdict. La vidéo du test complet, elle, défile à la cadence réelle des caméras.
 
 Dans le README, chaque vidéo courte est montrée par une animation GIF, qui joue seule dans la page et tourne en boucle. Elle montre les mêmes passages, les mêmes boîtes et les mêmes verdicts que la vidéo du même nom. Comme on ne peut pas la mettre en pause, elle garde moins d'images, les affiche plus longtemps, et ses deux arrêts sur image sont plus longs. Un GIF n'a que 256 couleurs : les couleurs des cadres, des étiquettes et des bandeaux y sont exactes, celles des images des caméras sont approchées.
+
+<a id="la-chaine-etape-par-etape" name="la-chaine-etape-par-etape"></a>
 
 ## La chaîne, étape par étape
 
@@ -99,6 +103,8 @@ flowchart LR
 ```
 
 Les détections brutes sont versionnées dans le dépôt : tout ce qui se trouve après « inferer » se refait sur un ordinateur portable, sans GPU et, pour les mesures, sans même télécharger les images.
+
+<a id="donnees" name="donnees"></a>
 
 ## Données
 

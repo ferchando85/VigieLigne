@@ -2,6 +2,7 @@
 import json
 import re
 import sys
+import unicodedata
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parents[1]
@@ -397,6 +398,23 @@ def ancre(titre):
     return re.sub(r"[^\w\- ]", "", titre.lower()).replace(" ", "-")
 
 
+ANCRE_EXPLICITE = re.compile(r'^<a id="([^"]+)" name="([^"]+)"></a>\n\n#+ (.+)$', flags=re.M)
+
+
+def ancre_sans_accent(titre):
+    """Le nom de l'ancre explicite posée devant un titre : l'ancre de GitHub, sans accent ni trait d'union doublé."""
+    brut = unicodedata.normalize("NFKD", ancre(titre)).encode("ascii", "ignore").decode()
+    return re.sub(r"-{2,}", "-", brut)
+
+
+def titres_par_ancre(texte):
+    """Chaque adresse de section d'une page, et le titre où elle mène : l'ancre que GitHub tire du titre, ou l'ancre explicite."""
+    titres = {ancre(titre): titre for titre in re.findall(r"^#+ (.+)$", texte, flags=re.M)}
+    explicites = {nom: titre for nom, _, titre in ANCRE_EXPLICITE.findall(texte)}
+    assert not set(titres) & set(explicites), set(titres) & set(explicites)
+    return {**titres, **explicites}
+
+
 def test_les_pages_publiees_utilisent_tous_les_blocs_et_correspondent_aux_fichiers():
     noms = set()
     for fichier, texte in pages_publiees():
@@ -415,7 +433,7 @@ def test_les_pages_publiees_utilisent_tous_les_blocs_et_correspondent_aux_fichie
 
 
 def test_les_fichiers_et_les_ancres_cites_par_les_pages_existent():
-    titres = {fichier: {ancre(t) for t in re.findall(r"^#+ (.+)$", texte, flags=re.M)} for fichier, texte in pages_publiees()}
+    titres = {fichier: titres_par_ancre(texte) for fichier, texte in pages_publiees()}
     for fichier, texte in pages_publiees():
         # liens et images : chaque cible locale existe, et chaque ancre mène à un titre de la page visée
         cibles = re.findall(r"\]\(([^)\s]+)\)", texte) + re.findall(r"(?:src|srcset)=\"([^\"]+)\"", texte)
@@ -428,11 +446,29 @@ def test_les_fichiers_et_les_ancres_cites_par_les_pages_existent():
                 continue
             assert vise.exists(), f"{fichier.name} : {cible}"
             if fragment:
-                assert fragment in titres[vise], f"{fichier.name} : {cible}"
+                # sans accent : une adresse accentuée ne mène nulle part dans un lecteur qui ne la décode pas
+                assert fragment.isascii() and fragment in titres[vise], f"{fichier.name} : {cible}"
         # une commande qui nomme son fichier de sortie ne cite pas un fichier présent : scripts et fichiers du dépôt seulement
         for chemin in re.findall(r"`((?:scripts|inspection|tests|notebooks|crochets)/[\w./-]+\.(?:py|ipynb)|crochets/pre-commit"
                                  r"|reproduire\.py|AVIS\.md|LICENSE|requirements(?:-gpu)?\.txt)`", texte):
             assert (RACINE / chemin).exists(), f"{fichier.name} : {chemin}"
+
+
+def test_les_liens_de_section_sont_sans_accent_et_menent_au_titre_annonce():
+    for fichier, texte in pages_publiees():
+        # une ancre explicite précède son titre, porte son nom sans accent, et n'est posée que là où le titre a un accent
+        explicites = ANCRE_EXPLICITE.findall(texte)
+        assert len(explicites) == texte.count("<a id=") == len({nom for nom, _, _ in explicites}), fichier.name
+        for identifiant, nom, titre in explicites:
+            assert identifiant == nom == ancre_sans_accent(titre) != ancre(titre), f"{fichier.name} : {nom}"
+        # un lien de la page vers une de ses sections annonce le titre où il mène
+        titres = titres_par_ancre(texte)
+        for annonce, fragment in re.findall(r"\[([^\]]+)\]\(#([^)\s]+)\)", texte):
+            assert annonce.lower() in titres[fragment].lower(), f"{fichier.name} : [{annonce}](#{fragment})"
+    # le menu du README, sous l'affiche, mène aux sections du projet, dans l'ordre de la page
+    readme = (RACINE / "README.md").read_text()
+    menu = re.findall(r"\]\(#([^)\s]+)\)", readme[:readme.index("## Ce que fait VigieLigne")])
+    assert [titres_par_ancre(readme)[fragment] for fragment in menu] == re.findall(r"^## (.+)$", readme, flags=re.M)[:7]
 
 
 def test_le_readme_reste_court_et_dit_ce_que_le_projet_est():

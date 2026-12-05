@@ -7,8 +7,8 @@
 3. [Avec Docker](#avec-docker)
 4. [TensorRT sur un GPU T4 gratuit](#tensorrt-sur-un-gpu-t4-gratuit)
 5. [Variables d'environnement](#variables-denvironnement)
-6. [Afficher les vidéos avec un lecteur dans GitHub](#afficher-les-vidéos-avec-un-lecteur-dans-github)
-7. [Organisation du dépôt](#organisation-du-dépôt)
+6. [Afficher les vidéos avec un lecteur dans GitHub](#afficher-les-videos-avec-un-lecteur-dans-github)
+7. [Organisation du dépôt](#organisation-du-depot)
 
 ## Installation
 
@@ -61,6 +61,8 @@ Le notebook `notebooks/vigieligne_kaggle_t4.ipynb` récupère le dépôt, réuti
 
 Deux variables facultatives : `VIGIELIGNE_TRAVAIL` déplace ce qui est lourd (jeu de données, conversions, entraînements, poids) vers un autre disque; `VIGIELIGNE_RESULTATS` écrit les mesures ailleurs que dans `resultats/`, pour un essai qu'on ne veut pas mêler aux mesures publiées.
 
+<a id="afficher-les-videos-avec-un-lecteur-dans-github" name="afficher-les-videos-avec-un-lecteur-dans-github"></a>
+
 ## Afficher les vidéos avec un lecteur dans GitHub
 
 GitHub n'affiche un lecteur (pause, barre de défilement) dans une page que pour une vidéo téléversée par son éditeur web. Une vidéo versionnée dans le dépôt, elle, s'ouvre sur sa propre page. Par défaut, chaque vidéo courte est donc montrée par son animation GIF, qui joue seule, suivie d'un lien vers le fichier MP4; sans animation, par son affiche, qui mène au fichier. Pour obtenir le lecteur dans la page, à la place de l'animation :
@@ -72,6 +74,8 @@ GitHub n'affiche un lecteur (pause, barre de défilement) dans une page que pour
 Les vidéos courtes sont encodées sous la taille maximale que GitHub accepte pour un compte gratuit.
 
 La vidéo de présentation, en tête du README, est le seul média que `python reproduire.py --depuis medias` ne refait pas : c'est un montage fait à part, à partir des vidéos de `docs/medias/` et des fichiers de `resultats/`. Son titre et son adresse sur YouTube sont notés dans `docs/medias/presentation.json`, que le README relit : l'affiche y mène à la vidéo sur YouTube, et le fichier reste dans le dépôt.
+
+<a id="organisation-du-depot" name="organisation-du-depot"></a>
 
 ## Organisation du dépôt
 

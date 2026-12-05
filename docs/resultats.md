@@ -5,16 +5,16 @@
 Toutes les mesures du projet, leurs limites et leur provenance. Aucun chiffre mesuré n'est écrit à la main dans cette page : les tableaux sont générés par `scripts/remplir_readme.py` à partir des fichiers de `resultats/`. Ce qui n'a pas été mesuré est écrit « à mesurer ».
 
 1. [En bref](#en-bref)
-2. [Entraînement des deux détecteurs](#entraînement-des-deux-détecteurs)
-3. [Verdict par pièce](#verdict-par-pièce)
+2. [Entraînement des deux détecteurs](#entrainement-des-deux-detecteurs)
+3. [Verdict par pièce](#verdict-par-piece)
 4. [Par vue et par image](#par-vue-et-par-image)
 5. [Suivi](#suivi)
-6. [Suiveur maison comparé à ByteTrack, et convoyeur plus rapide](#suiveur-maison-comparé-à-bytetrack-et-convoyeur-plus-rapide)
+6. [Suiveur maison comparé à ByteTrack, et convoyeur plus rapide](#suiveur-maison-compare-a-bytetrack-et-convoyeur-plus-rapide)
 7. [Ce que rapporte chaque choix de conception](#ce-que-rapporte-chaque-choix-de-conception)
-8. [Validation croisée sur les 4 plis officiels](#validation-croisée-sur-les-4-plis-officiels)
+8. [Validation croisée sur les 4 plis officiels](#validation-croisee-sur-les-4-plis-officiels)
 9. [Latence, quantification et TensorRT](#latence-quantification-et-tensorrt)
 10. [Limites](#limites)
-11. [Prochaines étapes](#prochaines-étapes)
+11. [Prochaines étapes](#prochaines-etapes)
 12. [Provenance des chiffres](#provenance-des-chiffres)
 
 ## En bref
@@ -46,6 +46,8 @@ Les sections suivantes détaillent ces mesures, avec leurs intervalles de confia
 
 Sauf mention contraire, tout est mesuré sur la partition de test du découpage `supervised_all`.
 
+<a id="entrainement-des-deux-detecteurs" name="entrainement-des-deux-detecteurs"></a>
+
 ## Entraînement des deux détecteurs
 
 <!-- debut:entrainement -->
@@ -73,6 +75,8 @@ Précision moyenne par classe sur le test (une classe sans exemple d'entraîneme
 <!-- fin:entrainement -->
 
 Les durées sont des temps d'horloge. Pendant ces mesures, deux entraînements se partageaient le même GPU : un entraînement lancé seul est plus court.
+
+<a id="verdict-par-piece" name="verdict-par-piece"></a>
 
 ## Verdict par pièce
 
@@ -186,6 +190,8 @@ Mesures par objet : pièces retrouvées, pièces manquées, identifiants en trop
 | caméra 1 | 25 sur 25 | 0 | 0 | 0 | 0 | 100,0 % | 100,0 % | 99,0 % |
 | caméra 2 | 25 sur 25 | 0 | 0 | 0 | 0 | 100,0 % | 100,0 % | 98,2 % |
 <!-- fin:suivi -->
+
+<a id="suiveur-maison-compare-a-bytetrack-et-convoyeur-plus-rapide" name="suiveur-maison-compare-a-bytetrack-et-convoyeur-plus-rapide"></a>
 
 ## Suiveur maison comparé à ByteTrack, et convoyeur plus rapide
 
@@ -322,6 +328,8 @@ Pour chaque variante, le seuil est choisi de nouveau sur la validation avec la m
 
 Ces tableaux mesurent ce que pèse chaque choix; ils ne servent pas à en changer après coup. Remplacer la chaîne publiée par la variante qui réussit le mieux ici reviendrait à régler le système sur le test.
 
+<a id="validation-croisee-sur-les-4-plis-officiels" name="validation-croisee-sur-les-4-plis-officiels"></a>
+
 ## Validation croisée sur les 4 plis officiels
 
 Dans le découpage de base, certains passages conformes du test viennent de connecteurs déjà vus à l'entraînement. Les 4 plis officiels de ConveyorAD corrigent ce point : chaque connecteur conforme est jugé une seule fois, par un modèle qui ne l'a jamais vu. Le côté défectueux est identique d'un pli à l'autre; il mesure donc la stabilité d'un entraînement à l'autre. Les entraînements des plis comptent deux fois moins d'époques que celui du découpage de base.
@@ -414,6 +422,8 @@ Matériel : Tesla T4; TensorRT 10.16.1.11 (paquet `tensorrt-cu12`), PyTorch 2.11
 - **Le traitement en direct suppose une seule pièce à la fois dans le champ**, comme dans ConveyorAD : la sortie de la pièce est décidée quand plus aucune caméra ne la voit.
 - **Le poste d'inspection est un outil de démonstration.** Il n'écoute que sur la machine locale, sans authentification ni gestion des utilisateurs. La file de révision produit des pré-annotations, mais aucun réentraînement n'est lancé à partir des corrections.
 - **Une seule graine d'entraînement** pour le découpage de base. Les 4 plis donnent une idée de la variation d'un entraînement à l'autre, pas une étude de variance.
+
+<a id="prochaines-etapes" name="prochaines-etapes"></a>
 
 ## Prochaines étapes
 

@@ -9,21 +9,21 @@ La chaîne d'inspection rend un verdict par pièce. Cette page décrit ce qui se
 Aucun chiffre mesuré n'est écrit à la main dans cette page : les tableaux et les phrases chiffrées sont générés par `scripts/remplir_readme.py` à partir des fichiers de `resultats/<découpage>/cycle/`. Ce qui n'a pas été mesuré est écrit « à mesurer ».
 
 1. [Le cycle en bref](#le-cycle-en-bref)
-2. [Le scénario rejoué](#le-scénario-rejoué)
-3. [Le registre de modèles](#le-registre-de-modèles)
-4. [La porte de qualité](#la-porte-de-qualité)
-5. [La vigilance sans étiquette : pourquoi ces signaux](#la-vigilance-sans-étiquette--pourquoi-ces-signaux)
+2. [Le scénario rejoué](#le-scenario-rejoue)
+3. [Le registre de modèles](#le-registre-de-modeles)
+4. [La porte de qualité](#la-porte-de-qualite)
+5. [La vigilance sans étiquette : pourquoi ces signaux](#la-vigilance-sans-etiquette-pourquoi-ces-signaux)
 6. [Pourquoi ces seuils](#pourquoi-ces-seuils)
-7. [La vigilance avec étiquettes tardives](#la-vigilance-avec-étiquettes-tardives)
-8. [La décision : pourquoi N fenêtres, et l'hystérésis](#la-décision--pourquoi-n-fenêtres-et-lhystérésis)
-9. [Le challenger qui n'était pas moins bon](#le-challenger-qui-nétait-pas-moins-bon)
-10. [Le retour arrière, et ce que coûte le délai](#le-retour-arrière-et-ce-que-coûte-le-délai)
-11. [La demande de réentraînement](#la-demande-de-réentraînement)
+7. [La vigilance avec étiquettes tardives](#la-vigilance-avec-etiquettes-tardives)
+8. [La décision : pourquoi N fenêtres, et l'hystérésis](#la-decision-pourquoi-n-fenetres-et-lhysteresis)
+9. [Le challenger qui n'était pas moins bon](#le-challenger-qui-netait-pas-moins-bon)
+10. [Le retour arrière, et ce que coûte le délai](#le-retour-arriere-et-ce-que-coute-le-delai)
+11. [La demande de réentraînement](#la-demande-de-reentrainement)
 12. [L'orchestration et le tableau de bord](#lorchestration-et-le-tableau-de-bord)
-13. [Dans une usine réelle](#dans-une-usine-réelle)
+13. [Dans une usine réelle](#dans-une-usine-reelle)
 14. [Limites](#limites)
 15. [Reproduire et consulter](#reproduire-et-consulter)
-16. [Fenêtre par fenêtre](#fenêtre-par-fenêtre)
+16. [Fenêtre par fenêtre](#fenetre-par-fenetre)
 
 ## Le cycle en bref
 
@@ -57,6 +57,8 @@ flowchart LR
 | Graphiques et tableau de bord | `scripts/tracer_cycle.py` | Le graphique du scénario, son animation et le tableau de bord HTML |
 
 Les réglages sont dans `configs/cycle_mlops.toml`. Le code du cycle ne contient aucun seuil.
+
+<a id="le-scenario-rejoue" name="le-scenario-rejoue"></a>
 
 ## Le scénario rejoué
 
@@ -104,6 +106,8 @@ Une fenêtre = 15 pièces; elle porte le niveau de son signal le plus grave. Les
 - **Ce que la vigilance ne dit pas.** En conditions nominales, le champion accepte déjà 19 sur 54 pièces défectueuses, du même ordre que dans l'évaluation publiée (6 sur 20 sur le test). La vigilance ne mesure pas si le modèle est bon : elle mesure s'il change.
 <!-- fin:cycle -->
 
+<a id="le-registre-de-modeles" name="le-registre-de-modeles"></a>
+
 ## Le registre de modèles
 
 Une « version » n'est pas un fichier de poids : c'est une chaîne complète, soit les poids de l'étape 1, ceux de l'étape 2 et le seuil de décision. Les trois vont ensemble, parce qu'un seuil choisi pour un modèle n'a pas de sens avec un autre. C'est aussi ce qui permet à ce cycle de traiter une erreur de configuration comme une version à part entière.
@@ -124,6 +128,8 @@ Les versions du scénario :
 
 La colonne « Test » n'est jamais lue par la porte de qualité ni par la vigilance : elle sert ici à juger, après coup, si chaque décision était la bonne.
 <!-- fin:cycle -->
+
+<a id="la-porte-de-qualite" name="la-porte-de-qualite"></a>
 
 ## La porte de qualité
 
@@ -172,6 +178,8 @@ Les seuils de la porte ont été écrits et versionnés avant de lancer le scén
 | latence médiane par image (ms) | 20,72 | au plus 22,79 | celle du champion, plus la hausse permise | passe |
 | latence au 95e centile par image (ms) | 27,63 | au plus 66,70 | budget de latence | passe |
 <!-- fin:cycle -->
+
+<a id="la-vigilance-sans-etiquette-pourquoi-ces-signaux" name="la-vigilance-sans-etiquette-pourquoi-ces-signaux"></a>
 
 ## La vigilance sans étiquette : pourquoi ces signaux
 
@@ -272,6 +280,8 @@ Tous les réglages du scénario, tels qu'ils ont été lus au moment de l'exécu
 | Perturbation « caméra décalée » | decalage_x = 0,2, decalage_y = 0,2; caméra 0 | `[perturbations.camera_decalee]` |
 <!-- fin:cycle -->
 
+<a id="la-vigilance-avec-etiquettes-tardives" name="la-vigilance-avec-etiquettes-tardives"></a>
+
 ## La vigilance avec étiquettes tardives
 
 Quand l'inspecteur confirme ou corrige un verdict, sa décision est notée dans le journal des pièces (`inspection/journal.py`), à côté du verdict du système. Elle sert à deux choses.
@@ -286,6 +296,8 @@ Ce que ces étiquettes peuvent montrer, et ce qu'elles ne peuvent pas :
 <!-- debut:cycle etiquettes -->
 Avec 30 pièces étiquetées réparties comme pendant le rodage (27 défectueuses, 3 bonnes) : pour les pièces défectueuses acceptées (référence : 21 sur 54), l'avertissement vient à partir de 18 sur 27, l'alarme à partir de 19 sur 27; pour les bonnes pièces rejetées (référence : 0 sur 6), l'avertissement vient à partir de 3 sur 3, et l'alarme est hors d'atteinte avec si peu de pièces.
 <!-- fin:cycle -->
+
+<a id="la-decision-pourquoi-n-fenetres-et-lhysteresis" name="la-decision-pourquoi-n-fenetres-et-lhysteresis"></a>
 
 ## La décision : pourquoi N fenêtres, et l'hystérésis
 
@@ -305,6 +317,8 @@ L'hystérésis empêche le système d'osciller. Elle tient en trois règles : l'
 - La version 3 « déréglée », quittée par le retour arrière, est écartée : l'alias « precedent » est vide à la fin du scénario, et aucun aller-retour n'est possible.
 <!-- fin:cycle -->
 
+<a id="le-challenger-qui-netait-pas-moins-bon" name="le-challenger-qui-netait-pas-moins-bon"></a>
+
 ## Le challenger qui n'était pas moins bon
 
 Le scénario prévoyait de promouvoir de force un challenger sous-entraîné, entraîné pour de bon avec le script du dépôt et noté dans le registre comme n'importe quelle version. Le premier essai a montré autre chose :
@@ -317,6 +331,8 @@ Deux réponses étaient possibles. La première : retoucher les seuils jusqu'à 
 
 L'en-tête de `configs/cycle_mlops.toml` consigne ce changement : seules les sections qui décrivent le scénario ont été modifiées, pas les seuils.
 
+<a id="le-retour-arriere-et-ce-que-coute-le-delai" name="le-retour-arriere-et-ce-que-coute-le-delai"></a>
+
 ## Le retour arrière, et ce que coûte le délai
 
 <!-- debut:cycle delai -->
@@ -324,6 +340,8 @@ La version 3 « déréglée » entre en service à la fenêtre 18. Sans étiquet
 <!-- fin:cycle -->
 
 La première protection reste la porte de qualité : elle avait refusé cette version, et seule la promotion forcée du scénario l'a mise en service. Le retour arrière est le filet pour ce qui passe quand même, par exemple une configuration changée à la main ou une validation qui ne ressemble plus à la production. Deux choses raccourciraient le délai et ne sont pas faites ici : un déploiement progressif, où la nouvelle version juge d'abord une part des pièces ou tourne en parallèle sans décider, et des étiquettes plus rapides.
+
+<a id="la-demande-de-reentrainement" name="la-demande-de-reentrainement"></a>
 
 ## La demande de réentraînement
 
@@ -342,6 +360,8 @@ Le flux Prefect de `scripts/cycle_mlops.py` enchaîne, pour chaque fenêtre de p
 Prefect tourne en local, sans compte : il lance un serveur temporaire sur `127.0.0.1`, que le script arrête à la fin du flux. La télémesure de MLflow et celle de Prefect sont désactivées par le script.
 
 Le tableau de bord est un fichier HTML statique plutôt qu'un service Grafana. Il se reproduit sans rien installer ni démarrer, il n'expose aucun service avec des identifiants par défaut, et il s'ouvre hors ligne : toutes les mesures y sont incluses, sans aucun appel réseau. Il montre les mesures par fenêtre, les seuils, les promotions et le retour arrière, avec le journal des évènements et les contrôles de la porte.
+
+<a id="dans-une-usine-reelle" name="dans-une-usine-reelle"></a>
 
 ## Dans une usine réelle
 
@@ -386,6 +406,8 @@ La première commande ne demande ni GPU ni jeu de données : elle rejoue les dé
 À la fin, `scripts/cycle_mlops.py` affiche la commande `mlflow ui` qui ouvre le registre du scénario, avec son adresse de base. L'interface n'écoute que sur `127.0.0.1` : versions, alias, mesures de chaque fenêtre et évènements s'y consultent en local. Le tableau de bord, lui, est le fichier `docs/medias/cycle/tableau_de_bord.html`, à ouvrir dans un navigateur.
 
 Les tests du cycle tournent sans données ni GPU : la porte de qualité (`tests/test_porte.py`), le calcul de dérive (`tests/test_derive.py`), la décision, le retour arrière et l'hystérésis (`tests/test_decision.py`), la vigilance (`tests/test_vigilance.py`), le registre (`tests/test_registre.py`), le cycle de bout en bout (`tests/test_cycle.py`) et les graphiques (`tests/test_tracer_cycle.py`).
+
+<a id="fenetre-par-fenetre" name="fenetre-par-fenetre"></a>
 
 ## Fenêtre par fenêtre
 

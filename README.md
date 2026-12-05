@@ -6,7 +6,7 @@
 [![Présentation du projet en vidéo](docs/medias/presentation.jpg)](https://youtu.be/K0pbDxGmwhU)
 <!-- fin:medias -->
 
-[Ce que fait VigieLigne](#ce-que-fait-vigieligne) · [Comment ça marche](#comment-ça-marche) · [Voir le système fonctionner](#voir-le-système-fonctionner) · [Résultats](#résultats) · [Cycle MLOps](#après-le-déploiement--le-cycle-mlops) · [Essayer](#essayer-le-projet) · [Documentation](#documentation)
+[Ce que fait VigieLigne](#ce-que-fait-vigieligne) · [Comment ça marche](#comment-ca-marche) · [Voir le système fonctionner](#voir-le-systeme-fonctionner) · [Résultats](#resultats) · [Cycle MLOps](#apres-le-deploiement-le-cycle-mlops) · [Essayer](#essayer-le-projet) · [Documentation](#documentation)
 
 ## Ce que fait VigieLigne
 
@@ -17,6 +17,8 @@
 - **Inférence accélérée.** Export ONNX et TensorRT, quantification FP16 et INT8, latence mesurée image par image.
 - **Suivi du modèle après le déploiement.** Registre de modèles MLflow, porte de qualité, détection de dérive et retour arrière automatique, enchaînés par un flux Prefect et démontrés en laboratoire.
 - **Reproductible.** Une commande refait tout : les données, l'entraînement, les mesures, les vidéos et cette page.
+
+<a id="comment-ca-marche" name="comment-ca-marche"></a>
 
 ## Comment ça marche
 
@@ -78,9 +80,11 @@ Le score de la pièce est comparé à un seuil, choisi une fois pour toutes sur 
 
 La même chaîne tourne hors ligne, pour mesurer chaque maillon, et en direct sur trois flux. Le détail de chaque étape : [docs/fonctionnement.md](docs/fonctionnement.md).
 
+<a id="voir-le-systeme-fonctionner" name="voir-le-systeme-fonctionner"></a>
+
 ## Voir le système fonctionner
 
-Les animations défilent lentement et tournent en boucle. Elles s'arrêtent sur image quand un défaut dépasse le seuil, puis sur le verdict, le temps de tout lire. Sous chacune : les pièces montrées, dans l'ordre, le verdict rendu, et la même séquence en vidéo, qu'on peut mettre en pause. À l'écran, « étape 1 » désigne le premier modèle et « étape 2 » le second. La légende des cadres et des couleurs est dans [docs/fonctionnement.md](docs/fonctionnement.md#comment-lire-les-vidéos).
+Les animations défilent lentement et tournent en boucle. Elles s'arrêtent sur image quand un défaut dépasse le seuil, puis sur le verdict, le temps de tout lire. Sous chacune : les pièces montrées, dans l'ordre, le verdict rendu, et la même séquence en vidéo, qu'on peut mettre en pause. À l'écran, « étape 1 » désigne le premier modèle et « étape 2 » le second. La légende des cadres et des couleurs est dans [docs/fonctionnement.md](docs/fonctionnement.md#comment-lire-les-videos).
 
 ### Une pièce défectueuse, puis une pièce conforme
 
@@ -146,6 +150,8 @@ Le poste d'inspection pendant une exécution en direct : 4 pièces, 3 caméras �
 **[▶ Vidéo du test complet](docs/medias/test_complet.mp4)** (1 min 31 s, 9,4 Mo, 15 images/s, la cadence réelle des caméras) : les 25 passages de test à la suite, trois caméras côte à côte, verdict de chaque pièce et bilan cumulé.
 <!-- fin:medias -->
 
+<a id="resultats" name="resultats"></a>
+
 ## Résultats
 
 Mesurés sur le jeu de test, réservé à la mesure : les modèles ne l'ont pas vu à l'entraînement, et le seuil a été choisi sans lui.
@@ -162,6 +168,8 @@ Mesurés sur le jeu de test, réservé à la mesure : les modèles ne l'ont pas 
 <!-- fin:resume -->
 
 Toutes les mesures, avec leurs intervalles de confiance : [docs/resultats.md](docs/resultats.md).
+
+<a id="apres-le-deploiement-le-cycle-mlops" name="apres-le-deploiement-le-cycle-mlops"></a>
 
 ## Après le déploiement : le cycle MLOps
 
