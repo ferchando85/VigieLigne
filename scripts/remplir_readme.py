@@ -14,9 +14,9 @@ l'adresse obtenue est notée dans docs/medias/televersements.json ({"demonstrati
 contient cette adresse et GitHub y met le lecteur; sinon, elle contient l'affiche de la vidéo, qui mène au fichier.
 
 La vidéo de présentation (docs/medias/presentation.mp4) est le seul média qu'aucune commande du dépôt ne produit : c'est
-un montage fait à part. Sa légende dit donc d'où elle vient; sa durée et ses chapitres sont lus dans la fiche que le
-montage écrit à côté d'elle (presentation.json), sa taille dans le fichier lui-même. Quand la fiche donne aussi l'adresse
-de la vidéo sur YouTube, l'affiche et les chapitres y mènent, et le fichier du dépôt reste proposé à côté.
+un montage fait à part (docs/reproduire.md le dit). Sa légende tient en une ligne : son titre et sa durée, lus dans la
+fiche que le montage écrit à côté d'elle (presentation.json), et un lien. Quand la fiche donne l'adresse de la vidéo sur
+YouTube, l'affiche et le lien y mènent; sinon, ils mènent au fichier du dépôt.
 """
 import argparse
 import json
@@ -1003,15 +1003,10 @@ def _legende_video(m, media, seuil):
             + "\n".join(f"{rang}. {x}" for rang, x in enumerate(passages, 1)))
 
 
-def _en_secondes(horodatage):
-    """« 4:15 » -> 255 : l'instant d'un chapitre, tel qu'une adresse YouTube l'attend."""
-    return sum(int(x) * 60 ** rang for rang, x in enumerate(reversed(horodatage.split(":"))))
-
-
 def _presentation(m):
-    """En tête du README : la vidéo de présentation, sa durée, sa taille et ses chapitres. Sans la vidéo ou sans sa
-    fiche, rien n'est écrit de mémoire : la vidéo est « à mesurer ». Quand la fiche donne l'adresse de la vidéo sur
-    YouTube, l'affiche et les chapitres y mènent, et le fichier du dépôt reste proposé à côté."""
+    """En tête du README : la vidéo de présentation et une légende d'une ligne (titre, durée, lien). Sans la vidéo ou
+    sans sa fiche, rien n'est écrit de mémoire : la vidéo est « à mesurer ». Quand la fiche donne l'adresse de la vidéo
+    sur YouTube, l'affiche et le lien y mènent; sinon, ils mènent au fichier du dépôt."""
     fichier = m.medias / "presentation.json"
     fiche = json.loads(fichier.read_text()) if fichier.exists() else None
     youtube = (fiche or {}).get("youtube")
@@ -1020,21 +1015,8 @@ def _presentation(m):
         return ("*À mesurer : la vidéo de présentation.* Aucune commande du dépôt ne la produit : c'est un montage fait à "
                 "part, à partir des vidéos et des fichiers de mesures du dépôt.")
     secondes = round(fiche["duree_s"])
-    duree = f"{secondes // 60} min {secondes % 60:02d} s"
-    taille = nombre((m.medias / "presentation.mp4").stat().st_size / 1e6, 1)
-    mp4 = m.chemin_media("presentation.mp4")
-    origine = ("C'est un montage fait à part, hors de `reproduire.py`, à partir des vidéos et des fichiers de mesures de "
-               "ce dépôt.")
-    if not youtube:
-        chapitres = " · ".join(f"{c['horodatage']} {c['titre']}" for c in fiche["chapitres"])
-        return (f"{video}\n\n*{fiche['titre']}.* Vidéo de {duree} ({taille} Mo), sans son : tout est écrit à l'écran. "
-                f"{origine} [Fichier MP4]({mp4})<br>\nChapitres : {chapitres}.")
-    y_mene = "les chapitres" if m.televersee("presentation.mp4") else "l'affiche et les chapitres"
-    chapitres = " · ".join(f"[{c['horodatage']}]({youtube}?t={_en_secondes(c['horodatage'])}) {c['titre']}"
-                           for c in fiche["chapitres"])
-    return (f"{video}\n\n*{fiche['titre']}.* Vidéo de {duree}, sans son : tout est écrit à l'écran. Elle est "
-            f"[sur YouTube]({youtube}), où mènent {y_mene}; le dépôt en garde une copie ([fichier MP4]({mp4}), {taille} Mo). "
-            f"{origine}<br>\nChapitres : {chapitres}.")
+    lien = f"[Voir sur YouTube]({youtube})" if youtube else f"[Fichier MP4]({m.chemin_media('presentation.mp4')})"
+    return f"{video}\n\n*{fiche['titre']}.* {secondes // 60} min {secondes % 60:02d} s, sans son. {lien}"
 
 
 def bloc_medias(m, section=None):

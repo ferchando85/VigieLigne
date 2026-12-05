@@ -5,8 +5,7 @@
 <!-- debut:medias presentation -->
 [![Présentation du projet en vidéo](docs/medias/presentation.jpg)](https://youtu.be/K0pbDxGmwhU)
 
-*Présentation du projet en vidéo.* Vidéo de 5 min 55 s, sans son : tout est écrit à l'écran. Elle est [sur YouTube](https://youtu.be/K0pbDxGmwhU), où mènent l'affiche et les chapitres; le dépôt en garde une copie ([fichier MP4](docs/medias/presentation.mp4), 9,3 Mo). C'est un montage fait à part, hors de `reproduire.py`, à partir des vidéos et des fichiers de mesures de ce dépôt.<br>
-Chapitres : [0:00](https://youtu.be/K0pbDxGmwhU?t=0) Le problème · [0:23](https://youtu.be/K0pbDxGmwhU?t=23) Le projet et les données · [0:41](https://youtu.be/K0pbDxGmwhU?t=41) La chaîne d'inspection · [1:29](https://youtu.be/K0pbDxGmwhU?t=89) Démonstration · [1:53](https://youtu.be/K0pbDxGmwhU?t=113) Suivi : IoU maison ou ByteTrack? · [2:13](https://youtu.be/K0pbDxGmwhU?t=133) Les autres types de défaut · [2:36](https://youtu.be/K0pbDxGmwhU?t=156) Conditions difficiles · [2:50](https://youtu.be/K0pbDxGmwhU?t=170) Résultats sur le test · [3:14](https://youtu.be/K0pbDxGmwhU?t=194) Les échecs, montrés tels quels · [3:32](https://youtu.be/K0pbDxGmwhU?t=212) Inspection en direct · [3:52](https://youtu.be/K0pbDxGmwhU?t=232) Latence et TensorRT · [4:15](https://youtu.be/K0pbDxGmwhU?t=255) Après le déploiement : le cycle MLOps · [5:16](https://youtu.be/K0pbDxGmwhU?t=316) Les limites · [5:39](https://youtu.be/K0pbDxGmwhU?t=339) Reproduire le projet.
+*Présentation du projet en vidéo.* 5 min 55 s, sans son. [Voir sur YouTube](https://youtu.be/K0pbDxGmwhU)
 <!-- fin:medias -->
 
 <!-- debut:medias vedette -->
