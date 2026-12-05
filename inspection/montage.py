@@ -159,25 +159,38 @@ def image_gros_plan(passage, camera, n, largeur_camera=640, verite=False, final=
     return img
 
 
+def _deroule(passage, camera, pas, options):
+    """(image, nature) pour chaque image montrée d'un passage : « image », « alerte » pour la première où un score
+    atteint le seuil, puis « verdict » pour l'image finale, dessinée au dernier instant du passage."""
+    instants = passage.instants(camera)
+    alerte = False
+    for n in instants[::pas]:
+        image = image_gros_plan(passage, camera, n, **options) if camera else image_mosaique(passage, n, **options)
+        nature = "image"
+        if not alerte:
+            scores = [passage.etats[camera].score(n)] if camera else passage.scores(n).values()
+            if any(s is not None and s >= passage.seuil for s in scores):
+                alerte, nature = True, "alerte"
+        yield image, nature
+    dernier = instants[-1]
+    yield (image_gros_plan(passage, camera, dernier, final=True, **options) if camera
+           else image_mosaique(passage, dernier, final=True, **options)), "verdict"
+
+
 def sequence(passage, camera=None, pas=1, tenue=12, arret=0, **options):
     """Images d'un passage : mosaïque (camera=None) ou gros plan. `tenue` : répétitions de l'image du verdict.
     `arret` : répétitions de la première image où un score atteint le seuil, pour laisser le temps de la lire."""
-    instants = passage.instants(camera)[::pas]
-    alerte = False
-    for n in instants:
-        image = image_gros_plan(passage, camera, n, **options) if camera else image_mosaique(passage, n, **options)
-        yield image
-        if arret and not alerte:
-            scores = [passage.etats[camera].score(n)] if camera else passage.scores(n).values()
-            if any(s is not None and s >= passage.seuil for s in scores):
-                alerte = True
-                for _ in range(arret):
-                    yield image
-    dernier = instants[-1]
-    fin = (image_gros_plan(passage, camera, dernier, final=True, **options) if camera
-           else image_mosaique(passage, dernier, final=True, **options))
-    for _ in range(tenue):
-        yield fin
+    for image, nature in _deroule(passage, camera, pas, options):
+        for _ in range(tenue if nature == "verdict" else 1 + arret if nature == "alerte" else 1):
+            yield image
+
+
+def sequence_minutee(passage, camera=None, pas=1, image_ms=200, alerte_ms=2000, verdict_ms=4000, **options):
+    """Les mêmes images que sequence(), chacune avec sa durée d'affichage en millisecondes, pour une animation :
+    un arrêt sur image y est une seule image qui dure, pas une image répétée."""
+    durees = {"image": image_ms, "alerte": max(alerte_ms, image_ms), "verdict": verdict_ms}
+    for image, nature in _deroule(passage, camera, pas, options):
+        yield image, durees[nature]
 
 
 def image_direct(instantane, seuil, noms_defaut, cameras, cellule=360, pied=None, fraicheur_s=0.4, maintenant=None):

@@ -153,6 +153,24 @@ class Mesures:
         cible = cible or chemin
         return f"[![{description}]({affiche})]({cible})" if affiche else f"**[▶ {description}]({cible})**"
 
+    def animation(self, fichier, description, passages=None):
+        """L'animation GIF d'une vidéo, qui joue seule dans la page, ou None : si le GIF manque, si l'index ne le
+        note pas, s'il ne montre pas les passages attendus, ou si la vidéo a une adresse de téléversement (GitHub y
+        affiche alors un lecteur, qu'on préfère). Renvoie (texte de l'image, fiche de l'index)."""
+        gif = Path(fichier).with_suffix(".gif").name
+        chemin = self.chemin_media(gif)
+        fiche = next((x for x in (self.lire_index() or {}).get("medias", []) if x["fichier"] == gif), None)
+        if not chemin or not fiche or self.televersee(fichier):
+            return None
+        if passages is not None and [p["cle"] for p in fiche["passages"]] != [p["cle"] for p in passages]:
+            return None
+        return f"![{description}]({chemin})", fiche
+
+    def lien_video(self, fichier):
+        """Sous une animation : le lien vers la même séquence en vidéo, ou None si le fichier manque."""
+        chemin = self.chemin_media(fichier)
+        return f"[▶ La même séquence en vidéo, qu'on peut mettre en pause]({chemin})" if chemin else None
+
     def televersee(self, fichier):
         """Adresse de téléversement d'une vidéo, ou None."""
         return (self.lire_televersements() or {}).get(fichier)
@@ -893,19 +911,41 @@ COMMANDE_ECRAN = ("python scripts/inspecter_en_direct.py --limite 4 --ordre alte
                   "--hors-index docs/medias/index.json --enregistrer docs/medias/en_direct.mp4 --ralenti 2")
 
 
-def _ecran_du_poste(m):
-    """La vidéo de l'écran du poste d'inspection et sa légende, ou None si elle n'a pas été enregistrée."""
+def _ecran_du_poste(m, court=False):
+    """L'écran du poste d'inspection et sa légende, ou None s'il n'a pas été enregistré : l'animation tirée de
+    l'enregistrement quand elle existe, avec un lien vers la vidéo; sinon la vidéo. court=True : la légende du
+    README, en une phrase."""
     ecran = m.lire("en_ligne_ecran.json")
     e = (ecran or {}).get("enregistrement") or {}
-    video = m.video(e["fichier"], "Écran du poste d'inspection pendant une exécution en direct") if e.get("fichier") else None
+    description = "Écran du poste d'inspection pendant une exécution en direct"
+    animation = m.animation(e["fichier"], description) if e.get("fichier") else None
+    video = animation[0] if animation else m.video(e["fichier"], description) if e.get("fichier") else None
     if not video:
         return None
     i, g, accord = ecran["images"], ecran["reglages"], ecran.get("accord_hors_ligne")
     lecture = ("lu à la vitesse réelle" if e.get("ralenti", 1) == 1
                else f"lu {cadence(e['ralenti'])} fois plus lentement qu'il n'a été capté")
+    lien = m.lien_video(e["fichier"]) if animation else None
+    if animation:
+        # l'animation garde une image de l'enregistrement sur N et l'affiche plus longtemps que l'écran ne l'a montrée
+        fiche = animation[1]
+        lenteur = fiche["image_ms"] / 1000 * e.get("images_captees_par_seconde", 0) / fiche["une_image_sur"]
+        defile = (f"défile {cadence(round(lenteur, 1))} fois plus lentement que l'écran n'a été capté" if lenteur
+                  else f"montre une image de l'enregistrement sur {fiche['une_image_sur']}")
+    if court:
+        return (f"{video}\n\n"
+                f"Le poste d'inspection pendant une exécution en direct : {pluriel(ecran['passages_rejoues'], 'pièce')}, "
+                f"{g['cameras']} caméras à {cadence(g['cadence'])} images/s, latence médiane de bout en bout "
+                f"{nombre(ecran['latence_ms']['mediane'], 0)} ms"
+                + (f", {sur(accord['memes_verdicts'], accord['pieces_comparees'])} verdicts identiques au calcul hors "
+                   "ligne" if accord else "")
+                + (f". L'animation {defile}." if animation else f". L'enregistrement est {lecture}.")
+                + (f"\n\n{lien}" if lien else ""))
     verdicts = ", ".join(LIBELLES_VERDICT.get(p["verdict"], p["verdict"]) for p in ecran.get("pieces") or [])
+    presentation = (f"en animation, qui {defile} ({nombre(animation[1]['duree_s'], 0)} s, en boucle)" if animation
+                    else f"{lecture} ({nombre(e['duree_s'], 0)} s)")
     return (f"{video}\n\n"
-            f"*Inspection en direct : l'écran du poste d'inspection, {lecture} ({nombre(e['duree_s'], 0)} s).* La chaîne "
+            f"*Inspection en direct : l'écran du poste d'inspection, {presentation}.* La chaîne "
             f"traite {pluriel(ecran['passages_rejoues'], 'passage')} de test, livrés par {g['cameras']} fils de caméra à "
             f"{cadence(g['cadence'])} images/s" + (f" (verdicts rendus, dans l'ordre : {verdicts})" if verdicts else "")
             + f". Pendant cet enregistrement : latence médiane de bout en bout "
@@ -914,7 +954,8 @@ def _ecran_du_poste(m):
             f"{nombre(i['livrees'])}"
             + (f", {sur(accord['memes_verdicts'], accord['pieces_comparees'])} verdicts identiques au calcul hors ligne"
                if accord else "")
-            + f". [Fichier MP4]({m.chemin_media(e['fichier'])})")
+            + (f". {lien} : l'enregistrement, {lecture} ({nombre(e['duree_s'], 0)} s)." if lien
+               else f". [Fichier MP4]({m.chemin_media(e['fichier'])})"))
 
 
 def bloc_en_ligne(m, _=None):
@@ -981,8 +1022,8 @@ SECTIONS_MEDIAS = {"vedette": "demonstration.mp4", "types": "types_de_defaut.mp4
                    "difficiles": "conditions_difficiles.mp4", "echecs": "echecs.mp4"}
 
 
-def _legende_video(m, media, seuil):
-    """Sous une vidéo courte : sa durée, son ralenti, puis chaque passage avec sa vérité, son verdict et son score."""
+def _legende_video(media):
+    """Sous une vidéo courte : chaque passage montré, avec sa vérité, son verdict et son score."""
     passages = []
     for p in media["passages"]:
         if p["verite"] == OK:
@@ -995,39 +1036,29 @@ def _legende_video(m, media, seuil):
                  "pièce renvoyée au contrôle manuel" if p["verdict"] == NON_CONCLUANT else "**erreur**")
         passages.append(f"{piece}, condition « {condition} » : verdict **{LIBELLES_VERDICT[p['verdict']]}**, "
                         f"score {score}, {issue}.")
-    ralenti = (f"ralentie {cadence(media['ralenti'])} fois ({cadence(media['images_par_seconde'])} images/s), avec un arrêt "
-               "sur image quand un défaut dépasse le seuil, puis sur le verdict" if media.get("ralenti", 1) > 1
-               else "à la vitesse réelle")
-    return (f"*{media['titre']}.* Vidéo de {nombre(media['duree_s'], 0)} s, {ralenti}. Seuil de décision : "
-            f"{nombre(seuil, 2)}. [Fichier MP4]({m.chemin_media(media['fichier'])})\n\n"
-            + "\n".join(f"{rang}. {x}" for rang, x in enumerate(passages, 1)))
+    return "\n".join(f"{rang}. {x}" for rang, x in enumerate(passages, 1))
 
 
 def _presentation(m):
-    """En tête du README : la vidéo de présentation et une légende d'une ligne (titre, durée, lien). Sans la vidéo ou
-    sans sa fiche, rien n'est écrit de mémoire : la vidéo est « à mesurer ». Quand la fiche donne l'adresse de la vidéo
-    sur YouTube, l'affiche et le lien y mènent; sinon, ils mènent au fichier du dépôt."""
+    """En tête du README : l'affiche de la vidéo de présentation, sans légende. Sans la vidéo ou sans sa fiche, rien
+    n'est écrit de mémoire : la vidéo est « à mesurer ». Quand la fiche donne l'adresse de la vidéo sur YouTube,
+    l'affiche y mène; sinon, elle mène au fichier du dépôt."""
     fichier = m.medias / "presentation.json"
     fiche = json.loads(fichier.read_text()) if fichier.exists() else None
-    youtube = (fiche or {}).get("youtube")
-    video = m.video("presentation.mp4", fiche["titre"], cible=youtube) if fiche else None
-    if not video:
-        return ("*À mesurer : la vidéo de présentation.* Aucune commande du dépôt ne la produit : c'est un montage fait à "
-                "part, à partir des vidéos et des fichiers de mesures du dépôt.")
-    secondes = round(fiche["duree_s"])
-    lien = f"[Voir sur YouTube]({youtube})" if youtube else f"[Fichier MP4]({m.chemin_media('presentation.mp4')})"
-    return f"{video}\n\n*{fiche['titre']}.* {secondes // 60} min {secondes % 60:02d} s, sans son. {lien}"
+    video = m.video("presentation.mp4", fiche["titre"], cible=fiche.get("youtube")) if fiche else None
+    return video or ("*À mesurer : la vidéo de présentation.* Aucune commande du dépôt ne la produit : c'est un montage "
+                     "fait à part, à partir des vidéos et des fichiers de mesures du dépôt.")
 
 
 def bloc_medias(m, section=None):
     if section == "presentation":
         return _presentation(m)
     if section == "direct":
-        return _ecran_du_poste(m) or a_mesurer(COMMANDE_ECRAN, "l'enregistrement de l'écran du poste d'inspection")
+        return (_ecran_du_poste(m, court=True)
+                or a_mesurer(COMMANDE_ECRAN, "l'enregistrement de l'écran du poste d'inspection"))
     index = m.lire_index()
     if not index:
         return a_mesurer("python reproduire.py --depuis medias", "les vidéos")
-    seuil = index["source"]["seuil"]
     if section == "complet":
         video = next((x for x in index["medias"] if x["fichier"] == "test_complet.mp4"), None)
         chemin = m.chemin_media("test_complet.mp4")
@@ -1040,10 +1071,12 @@ def bloc_medias(m, section=None):
                 "trois caméras côte à côte, verdict de chaque pièce et bilan cumulé.")
     fichier = SECTIONS_MEDIAS[section]
     media = next((x for x in index["medias"] if x["fichier"] == fichier), None)
-    video = m.video(fichier, media["titre"]) if media else None
+    # l'animation, qui joue seule dans la page, quand elle existe et montre les mêmes passages; sinon la vidéo
+    animation = m.animation(fichier, media["titre"], media["passages"]) if media else None
+    video = animation[0] if animation else m.video(fichier, media["titre"]) if media else None
     if not video:
         return a_mesurer(f"python scripts/generer_medias.py --seulement {Path(fichier).stem}", "cette vidéo")
-    morceaux = [video, _legende_video(m, media, seuil)]
+    morceaux = [video, _legende_video(media)]
     if section == "echecs":
         e = m.lire("evaluation.json")
         if e:
@@ -1052,7 +1085,58 @@ def bloc_medias(m, section=None):
                 f"Sur tout le test : {pluriel(mc[NOK][OK], 'pièce défectueuse acceptée', 'pièces défectueuses acceptées')} "
                 f"à tort, {pluriel(mc[OK][NOK], 'bonne pièce rejetée', 'bonnes pièces rejetées')} à tort, "
                 f"{pluriel(e['test']['non_concluantes'], 'passage non concluant', 'passages non concluants')}.")
+    if animation and m.lien_video(fichier):
+        morceaux.append(m.lien_video(fichier))
     return "\n\n".join(morceaux)
+
+
+COMMANDE_ETAPES = "python scripts/generer_medias.py --seulement etapes"
+IMAGES_ETAPES = {      # section du bloc -> (fichier dans docs/medias/, ce que montre l'image)
+    "detection": ("etapes/1_detection.jpg", "Les trois caméras au même instant : sur chacune, la pièce est encadrée, "
+                                            "avec la confiance du premier modèle"),
+    "suivi": ("etapes/2_suivi.jpg", "La même caméra au début, au milieu et à la fin du passage : la pièce garde son "
+                                    "identifiant, et un trait montre sa trajectoire"),
+    "gros_plan": ("etapes/3_gros_plan.jpg", "À gauche, l'image entière et le carré découpé autour de la pièce; à "
+                                            "droite, ce gros plan, pris dans l'image d'origine"),
+    "defaut": ("etapes/4_defaut.jpg", "Le défaut trouvé sur le gros plan, avec son type et sa confiance; le même "
+                                      "défaut en pixels d'origine; puis la même zone sur l'image réduite à 640 px"),
+    "fusion": ("etapes/5_fusion.jpg", "Pour chaque caméra, son image la plus parlante et son score; en bas, le score "
+                                      "de la pièce, le plus élevé des trois"),
+    "verdict": ("etapes/6_verdict.jpg", "Une ligne par pièce : l'image la plus parlante de chaque caméra et le "
+                                        "verdict rendu, NOK en rouge, OK en vert"),
+}
+
+
+def _piece_montree(p, deja=None):
+    """« une pièce défectueuse (vis manquante), filmée en condition « nominale » »; la condition n'est pas répétée
+    quand c'est celle de la pièce `deja` nommée."""
+    piece = ("une pièce conforme" if p["verite"] == OK
+             else f"une pièce défectueuse ({libelle_types(p.get('types_defaut') or [])})")
+    if deja and p.get("condition") == deja.get("condition"):
+        return piece
+    return f"{piece}, filmée en condition « {LIBELLES_CONDITION.get(p.get('condition'), p.get('condition'))} »"
+
+
+def bloc_etapes(m, section=None):
+    """Les images d'étape du README : une image par maillon de la chaîne, tirée des détections du test. La section
+    « piece » écrit la phrase qui dit quelle pièce ces images suivent."""
+    medias = {x["fichier"]: x for x in (m.lire_index() or {}).get("medias", [])}
+    if section in (None, "piece"):
+        presentes = [medias.get(fichier) for fichier, _ in IMAGES_ETAPES.values()]
+        if not all(presentes) or not all(m.chemin_media(*fichier.split("/")) for fichier, _ in IMAGES_ETAPES.values()):
+            return a_mesurer(COMMANDE_ETAPES, "les images d'étape")
+        suivie, autres = presentes[0]["passages"][0], presentes[-1]["passages"][1:]
+        phrase = (f"Les {len(presentes)} images suivent la même pièce du jeu de test d'un bout à l'autre de la chaîne : "
+                  f"{_piece_montree(suivie)}.")
+        if autres:
+            phrase += f" La dernière image y ajoute {', '.join(_piece_montree(p, suivie) for p in autres)}."
+        return (phrase + " Rien n'y est dessiné à la main : les boîtes, les confiances, les scores et les verdicts sont "
+                         "ceux que le système a calculés.")
+    fichier, description = IMAGES_ETAPES[section]
+    chemin = m.chemin_media(*fichier.split("/"))
+    if fichier not in medias or not chemin:
+        return a_mesurer(COMMANDE_ETAPES, "cette image")
+    return f"![{description}]({chemin})"
 
 
 def bloc_provenance(m, _=None):
@@ -1400,6 +1484,40 @@ def _cycle_lecture(m, s):
         texte += (f", du même ordre que dans l'évaluation publiée ({sur(t['matrice_confusion'][NOK][OK], t['nok'])} sur "
                   "le test)")
     puces.append(texte + ". La vigilance ne mesure pas si le modèle est bon : elle mesure s'il change.")
+    return "\n".join(puces)
+
+
+def _cycle_bref(m, s):
+    """Le scénario en trois lignes (README) : ce que le système a fait seul, et à quelle fenêtre."""
+    fenetres = m.lire(f"{DOSSIER_CYCLE}/{FICHIERS['fenetres']}") or []
+    evenements, noms = s["evenements"], {int(n): v["nom"] for n, v in s["versions"].items()}
+    puces = []
+    derive = next((f for f in fenetres if f["constat"]["derive_forte"]), None)
+    if derive:
+        suite = [e for e in evenements if e["fenetre"] >= derive["numero"]]
+        alerte = next((e for e in suite if e["type"] == "alerte"), None)
+        demande = next((e for e in suite if e["type"] == "demande_reentrainement"), None)
+        texte = (f"- **La dérive des images est repérée sans étiquette**, dès sa première fenêtre "
+                 f"(fenêtre {derive['numero']})")
+        if alerte:
+            texte += f" : alerte à la fenêtre {alerte['fenetre']}"
+            if demande:
+                texte += f", demande de réentraînement à la fenêtre {demande['fenetre']}"
+        puces.append(texte + ".")
+    refus = next((e for e in evenements if e["type"] == "refus"), None)
+    if refus:
+        puces.append(f"- **Une version qui ne passe pas la porte de qualité n'entre pas en service** : la version "
+                     f"{_version(refus['version'], noms[refus['version']])} est refusée avant la fenêtre "
+                     f"{refus['fenetre']}.")
+    retour = next((e for e in evenements if e["type"] == "retour_arriere"), None)
+    if retour:
+        forcee = next((e for e in evenements if e["type"] == "promotion_forcee" and e["vers"] == retour["de"]), None)
+        puces.append(f"- **Une version dégradée est retirée sans intervention** : la version "
+                     f"{_version(retour['de'], noms[retour['de']])}"
+                     + (f", promue à dessein avant la fenêtre {forcee['fenetre']}," if forcee else "")
+                     + f" est remplacée par la version {retour['vers']} à la fin de la fenêtre {retour['fenetre']}.")
+    if not puces:
+        return a_mesurer(COMMANDE_CYCLE, "le scénario du cycle MLOps")
     return "\n".join(puces)
 
 
@@ -1761,7 +1879,7 @@ def _cycle_limites(m, s):
     return "\n".join(lignes)
 
 
-SECTIONS_CYCLE = {"scenario": _cycle_scenario, "lecture": _cycle_lecture, "animation": _cycle_animation,
+SECTIONS_CYCLE = {"scenario": _cycle_scenario, "lecture": _cycle_lecture, "bref": _cycle_bref, "animation": _cycle_animation,
                   "figure": _cycle_figure, "flux": _cycle_flux, "versions": _cycle_versions, "challenger": _cycle_challenger,
                   "porte": _cycle_porte,
                   "journal": _cycle_journal, "delai": _cycle_delai, "hysteresis": _cycle_hysteresis,
@@ -1789,7 +1907,7 @@ BLOCS = {"resume": bloc_resume, "en_bref": bloc_en_bref, "donnees": bloc_donnees
          "verdicts": bloc_verdicts, "vues_images": bloc_vues_images, "suivi": bloc_suivi, "suiveurs": bloc_suiveurs,
          "ablations": bloc_ablations, "plis": bloc_plis, "latence": bloc_latence, "quantification": bloc_quantification,
          "en_ligne": bloc_en_ligne, "cycle": bloc_cycle,
-         "medias": bloc_medias, "provenance": bloc_provenance, "limites": bloc_limites}
+         "medias": bloc_medias, "etapes": bloc_etapes, "provenance": bloc_provenance, "limites": bloc_limites}
 
 
 def remplir(texte, mesures, base=None):

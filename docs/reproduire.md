@@ -35,7 +35,7 @@ python reproduire.py
 | `python reproduire.py --plis` | Ajoute les 4 plis officiels (8 entraînements courts de plus) |
 | `python reproduire.py --ablations` | Ajoute les 2 variantes qui demandent un entraînement (étape 2 à une classe, détecteur direct) |
 | `python reproduire.py --depuis evaluer --jusqua evaluer` | Recalcule les mesures par pièce et rejoue le traitement en ligne à partir des détections brutes versionnées, sans GPU ni jeu de données |
-| `python reproduire.py --depuis medias` | Refait les vidéos, les graphiques, le README et les pages de `docs/` (il faut le jeu de données et les poids : l'écran du poste d'inspection est enregistré pendant une exécution en direct) |
+| `python reproduire.py --depuis medias` | Refait les vidéos, leurs animations, les images d'étape, les graphiques, le README et les pages de `docs/` (il faut le jeu de données et les poids : l'écran du poste d'inspection est enregistré pendant une exécution en direct) |
 | `python reproduire.py --depuis cycle` | Rejoue le [cycle MLOps](cycle_mlops.md) de laboratoire à partir des détections brutes versionnées, retrace son graphique, son animation et son tableau de bord, puis remplit les pages, sans GPU ni jeu de données |
 | `python reproduire.py --simuler` | Affiche les commandes sans rien lancer |
 | `python scripts/inspecter_en_direct.py --afficher` | Lance l'inspection en direct sur les passages de test et ouvre le poste d'inspection sur `http://127.0.0.1:8765` (il faut le jeu de données et les poids) |
@@ -63,7 +63,7 @@ Deux variables facultatives : `VIGIELIGNE_TRAVAIL` déplace ce qui est lourd (je
 
 ## Afficher les vidéos avec un lecteur dans GitHub
 
-GitHub n'affiche un lecteur (pause, barre de défilement) dans une page que pour une vidéo téléversée par son éditeur web. Une vidéo versionnée dans le dépôt, elle, s'ouvre sur sa propre page. Par défaut, chaque vidéo est donc représentée par son affiche, qui mène au fichier MP4. Pour obtenir le lecteur dans la page :
+GitHub n'affiche un lecteur (pause, barre de défilement) dans une page que pour une vidéo téléversée par son éditeur web. Une vidéo versionnée dans le dépôt, elle, s'ouvre sur sa propre page. Par défaut, chaque vidéo courte est donc montrée par son animation GIF, qui joue seule, suivie d'un lien vers le fichier MP4; sans animation, par son affiche, qui mène au fichier. Pour obtenir le lecteur dans la page, à la place de l'animation :
 
 1. Sur GitHub, ouvrir l'éditeur d'un fichier Markdown et y glisser le fichier MP4 : GitHub le téléverse et insère son adresse (`https://github.com/user-attachments/assets/…`). Il n'est pas nécessaire d'enregistrer cette modification.
 2. Noter l'adresse dans `docs/medias/televersements.json`, sous le nom du fichier : `{"demonstration.mp4": "https://github.com/user-attachments/assets/…"}`.
@@ -71,7 +71,7 @@ GitHub n'affiche un lecteur (pause, barre de défilement) dans une page que pour
 
 Les vidéos courtes sont encodées sous la taille maximale que GitHub accepte pour un compte gratuit.
 
-La vidéo de présentation, en tête du README, est le seul média que `python reproduire.py --depuis medias` ne refait pas : c'est un montage fait à part, à partir des vidéos de `docs/medias/` et des fichiers de `resultats/`. Sa durée et son adresse sur YouTube sont notées dans `docs/medias/presentation.json`, que le README relit : l'affiche y mène à la vidéo sur YouTube, et le fichier reste dans le dépôt.
+La vidéo de présentation, en tête du README, est le seul média que `python reproduire.py --depuis medias` ne refait pas : c'est un montage fait à part, à partir des vidéos de `docs/medias/` et des fichiers de `resultats/`. Son titre et son adresse sur YouTube sont notés dans `docs/medias/presentation.json`, que le README relit : l'affiche y mène à la vidéo sur YouTube, et le fichier reste dans le dépôt.
 
 ## Organisation du dépôt
 
@@ -90,6 +90,7 @@ inspection/                   la bibliothèque
   journal.py                    journal SQLite des pièces, file de révision, étiquettes tardives de l'inspecteur
   affichage.py                  poste d'inspection local (flux annoté, corrections)
   dessin.py, montage.py         rendu des vidéos et de l'écran du poste
+  etapes.py                     une image fixe par étape de la chaîne, pour le README
   registre.py                   registre de modèles MLflow local : versions, alias, évènements
   porte.py                      porte de qualité : un challenger contre le champion, sur la même validation
   derive.py, vigilance.py       mesures de dérive (PSI, Kolmogorov-Smirnov, Fisher) et vigilance par fenêtre de pièces
@@ -102,8 +103,9 @@ configs/decoupages_conveyorad/  découpages officiels de ConveyorAD (Apache-2.0)
 configs/cycle_mlops.toml      réglages du cycle MLOps : porte de qualité, vigilance, décision, scénario
 resultats/                    fichiers de mesures (JSON) : la source de chaque chiffre publié
 docs/                         pages détaillées : fonctionnement, résultats, cycle MLOps, reproduire
-docs/medias/                  vidéos, affiches et graphiques générés
+docs/medias/                  vidéos, animations GIF, affiches et graphiques générés
 docs/medias/presentation.*    vidéo de présentation, son affiche et sa fiche : un montage fait à part
+docs/medias/etapes/           une image par étape de la chaîne : la même pièce, maillon après maillon
 docs/medias/cycle/            graphique, animation et tableau de bord du cycle MLOps
 notebooks/                    notebook Kaggle T4 pour TensorRT
 tests/                        tests automatisés, sans données ni GPU

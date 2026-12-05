@@ -9,8 +9,8 @@ sys.path.insert(0, str(RACINE))
 import pytest
 
 from scripts.evaluer_passages import construire_rapport
-from scripts.remplir_readme import (BLOC, BLOCS, PAGES, SECTIONS_CYCLE, SECTIONS_MEDIAS, Mesures, cadence, nombre,
-                                    pluriel, pourcent, remplir, sur)
+from scripts.remplir_readme import (BLOC, BLOCS, IMAGES_ETAPES, PAGES, SECTIONS_CYCLE, SECTIONS_MEDIAS, Mesures,
+                                    cadence, nombre, pluriel, pourcent, remplir, sur)
 from tests.imitation import IMAGES, PASSAGES, vues_brutes
 
 META = {"poids": {"etape1": "etape1.pt", "etape2": "etape2_type.pt"}, "appareil": "machine d'imitation",
@@ -18,12 +18,14 @@ META = {"poids": {"etape1": "etape1.pt", "etape2": "etape2_type.pt"}, "appareil"
         "noms_defaut": ["fente_brisee", "vis_manquante", "marque_encre"],
         "versions": {"ultralytics": "0", "torch": "0", "numpy": "0"}, "date": "2000-01-01 00:00"}
 SECTIONS = [*SECTIONS_MEDIAS, "complet", "direct", "presentation"]          # toutes les sections du bloc « medias »
+SECTIONS_ETAPES = [*IMAGES_ETAPES, "piece"]                                 # toutes les sections du bloc « etapes »
 
 
 def gabarit():
     """Un README minimal qui contient chaque bloc une fois (et chaque section de médias)."""
-    blocs = [f"<!-- debut:{nom} -->\n<!-- fin:{nom} -->" for nom in BLOCS if nom != "medias"]
+    blocs = [f"<!-- debut:{nom} -->\n<!-- fin:{nom} -->" for nom in BLOCS if nom not in ("medias", "etapes")]
     blocs += [f"<!-- debut:medias {section} -->\n<!-- fin:medias -->" for section in SECTIONS]
+    blocs += [f"<!-- debut:etapes {section} -->\n<!-- fin:etapes -->" for section in SECTIONS_ETAPES]
     blocs += [f"<!-- debut:cycle {section} -->\n<!-- fin:cycle -->" for section in SECTIONS_CYCLE]
     return "# Titre écrit à la main\n\n" + "\n\ntexte entre deux blocs\n\n".join(blocs) + "\n\nfin écrite à la main\n"
 
@@ -69,6 +71,9 @@ def test_les_blocs_reprennent_les_chiffres_des_fichiers_et_rien_d_autre(tmp_path
         assert "à mesurer" in bloc(texte, nom).lower(), nom
     for section in SECTIONS:
         assert "à mesurer" in bloc(texte, "medias", section).lower(), section
+    for section in SECTIONS_ETAPES:                              # les images d'étape : aucune dans ce dossier
+        assert "à mesurer" in bloc(texte, "etapes", section).lower(), section
+        assert "python scripts/generer_medias.py --seulement etapes" in bloc(texte, "etapes", section), section
     for section in ("", *SECTIONS_CYCLE):                        # le cycle MLOps : aucun scénario dans ce dossier
         assert "à mesurer" in bloc(texte, "cycle", section).lower(), section
         assert "python reproduire.py --depuis cycle" in bloc(texte, "cycle", section), section
@@ -188,12 +193,12 @@ def test_videos_legende_tiree_de_l_index_et_seulement_si_le_fichier_existe(tmp_p
     (medias / "echecs.mp4").write_bytes(b"video")
     (medias / "echecs.jpg").write_bytes(b"affiche")
     texte = remplir(gabarit(), mesures)
-    echecs = bloc(texte, "medias", "echecs")
-    # sans téléversement : l'affiche de la vidéo, qui mène au fichier
-    assert "[![Échecs réels](docs/medias/echecs.jpg)](docs/medias/echecs.mp4)" in echecs
-    assert "Vidéo de 12 s, ralentie 3 fois (5 images/s)" in echecs and "Seuil de décision : 0,45." in echecs
-    assert "1. Pièce défectueuse (vis manquante), condition « nominale » : verdict **OK**, score 0,12, **erreur**." in echecs
-    assert "Sur tout le test :" in echecs
+    echecs = bloc(texte, "medias", "echecs").strip().split("\n")
+    # sans téléversement : l'affiche de la vidéo, qui mène au fichier, puis les passages montrés et rien d'autre
+    assert echecs[:3] == ["[![Échecs réels](docs/medias/echecs.jpg)](docs/medias/echecs.mp4)", "",
+                          "1. Pièce défectueuse (vis manquante), condition « nominale » : verdict **OK**, score 0,12, "
+                          "**erreur**."]
+    assert echecs[3] == "" and echecs[4].startswith("Sur tout le test :") and len(echecs) == 5
     # fichier absent : pas de lien cassé, la vidéo est « à mesurer »
     assert "conditions_difficiles.jpg" not in texte and "à mesurer" in bloc(texte, "medias", "difficiles").lower()
     # dans une page de docs/, les liens partent du dossier de la page
@@ -204,17 +209,62 @@ def test_videos_legende_tiree_de_l_index_et_seulement_si_le_fichier_existe(tmp_p
     (medias / "televersements.json").write_text(json.dumps({"echecs.mp4": adresse}))
     televersee = bloc(remplir(gabarit(), mesures), "medias", "echecs").strip().split("\n")
     assert televersee[0] == adresse and televersee[1] == "" and "echecs.jpg" not in "\n".join(televersee)
-    assert "[Fichier MP4](docs/medias/echecs.mp4)" in "\n".join(televersee)
+    assert televersee[2].startswith("1. Pièce défectueuse (vis manquante)")
 
 
-def test_video_de_presentation_legende_d_une_ligne_lue_dans_sa_fiche(tmp_path):
+def test_animation_le_gif_joue_dans_la_page_et_la_video_reste_en_lien(tmp_path):
     mesures, _ = mesures_imitation(tmp_path)
     medias = tmp_path / "docs" / "medias"
     medias.mkdir(parents=True)
-    # ni vidéo ni fiche : pas de lien cassé, et la légende dit qu'aucune commande du dépôt ne produit cette vidéo
+    passage = {"cle": PASSAGES["test"][0], "verite": "NOK", "verdict": "OK", "score": 0.12, "condition": "nominal",
+               "types_defaut": ["missing_screw"]}
+    autre = {**passage, "cle": PASSAGES["test"][1]}
+
+    def index(passages_du_gif):
+        (medias / "index.json").write_text(json.dumps({"source": {"seuil": 0.45}, "medias": [
+            {"fichier": "echecs.mp4", "titre": "Échecs réels", "duree_s": 12.4, "passages": [passage]},
+            {"fichier": "echecs.gif", "titre": "Échecs réels", "images": 9, "duree_s": 30.1,
+             "passages": passages_du_gif}]}))
+
+    index([passage])
+    for nom in ("echecs.mp4", "echecs.jpg", "echecs.gif"):
+        (medias / nom).write_bytes(b"x")
+    echecs = bloc(remplir(gabarit(), mesures), "medias", "echecs").strip().split("\n")
+    # le GIF, les passages montrés, le bilan du test, puis le lien vers la vidéo qu'on peut mettre en pause
+    assert echecs[0] == "![Échecs réels](docs/medias/echecs.gif)" and echecs[2].startswith("1. Pièce défectueuse")
+    assert echecs[4].startswith("Sur tout le test :")
+    assert echecs[6] == "[▶ La même séquence en vidéo, qu'on peut mettre en pause](docs/medias/echecs.mp4)"
+    assert len(echecs) == 7 and "echecs.jpg" not in "\n".join(echecs)
+    # dans une page de docs/, les liens partent du dossier de la page
+    dans_docs = bloc(remplir(gabarit(), mesures, tmp_path / "docs"), "medias", "echecs")
+    assert "![Échecs réels](medias/echecs.gif)" in dans_docs and "](medias/echecs.mp4)" in dans_docs
+    # un GIF qui ne montre pas les passages de la vidéo n'est pas publié sous sa légende : l'affiche le remplace
+    index([autre])
+    assert bloc(remplir(gabarit(), mesures), "medias", "echecs").strip().startswith("[![Échecs réels](docs/medias/echecs.jpg)]")
+    # sans la vidéo : le GIF seul, sans lien cassé
+    index([passage])
+    (medias / "echecs.mp4").unlink()
+    seul = bloc(remplir(gabarit(), mesures), "medias", "echecs")
+    assert "echecs.gif" in seul and "echecs.mp4" not in seul
+    # sans le GIF : l'affiche de la vidéo, comme avant
+    (medias / "echecs.mp4").write_bytes(b"x")
+    (medias / "echecs.gif").unlink()
+    assert bloc(remplir(gabarit(), mesures), "medias", "echecs").strip().startswith("[![Échecs réels](docs/medias/echecs.jpg)]")
+    # vidéo téléversée : GitHub y affiche un lecteur, qui passe avant le GIF
+    (medias / "echecs.gif").write_bytes(b"x")
+    adresse = "https://github.com/user-attachments/assets/00000000-0000-0000-0000-000000000000"
+    (medias / "televersements.json").write_text(json.dumps({"echecs.mp4": adresse}))
+    assert bloc(remplir(gabarit(), mesures), "medias", "echecs").strip().split("\n")[0] == adresse
+
+
+def test_video_de_presentation_l_affiche_seule_sans_legende(tmp_path):
+    mesures, _ = mesures_imitation(tmp_path)
+    medias = tmp_path / "docs" / "medias"
+    medias.mkdir(parents=True)
+    # ni vidéo ni fiche : pas de lien cassé, et le bloc dit qu'aucune commande du dépôt ne produit cette vidéo
     absente = bloc(remplir(gabarit(), mesures), "medias", "presentation")
     assert "à mesurer" in absente.lower() and "presentation.mp4" not in absente and "montage fait à part" in absente
-    # la vidéo sans sa fiche : la durée ne s'invente pas
+    # la vidéo sans sa fiche : le titre ne s'invente pas
     (medias / "presentation.mp4").write_bytes(b"v" * 2_500_000)
     (medias / "presentation.jpg").write_bytes(b"affiche")
     assert "à mesurer" in bloc(remplir(gabarit(), mesures), "medias", "presentation").lower()
@@ -222,16 +272,45 @@ def test_video_de_presentation_legende_d_une_ligne_lue_dans_sa_fiche(tmp_path):
         {"horodatage": "0:00", "titre": "Le problème"}, {"horodatage": "4:15", "titre": "Le cycle MLOps"}]}
     (medias / "presentation.json").write_text(json.dumps(fiche))
     lignes = bloc(remplir(gabarit(), mesures), "medias", "presentation").strip().split("\n")
-    assert lignes == ["[![Présentation d'essai](docs/medias/presentation.jpg)](docs/medias/presentation.mp4)", "",
-                      "*Présentation d'essai.* 5 min 55 s, sans son. [Fichier MP4](docs/medias/presentation.mp4)"]
-    # la fiche donne l'adresse de la vidéo sur YouTube : l'affiche et le lien y mènent, sans liste de chapitres
+    assert lignes == ["[![Présentation d'essai](docs/medias/presentation.jpg)](docs/medias/presentation.mp4)"]
+    # la fiche donne l'adresse de la vidéo sur YouTube : l'affiche y mène, sans légende ni liste de chapitres
     (medias / "presentation.json").write_text(json.dumps({**fiche, "youtube": "https://youtu.be/essai"}))
     lignes = bloc(remplir(gabarit(), mesures), "medias", "presentation").strip().split("\n")
-    assert lignes == ["[![Présentation d'essai](docs/medias/presentation.jpg)](https://youtu.be/essai)", "",
-                      "*Présentation d'essai.* 5 min 55 s, sans son. [Voir sur YouTube](https://youtu.be/essai)"]
+    assert lignes == ["[![Présentation d'essai](docs/medias/presentation.jpg)](https://youtu.be/essai)"]
     # la fiche sans la vidéo (copie du dépôt sans les vidéos) : pas de lien vers un fichier absent
     (medias / "presentation.mp4").unlink()
     assert "presentation.mp4" not in bloc(remplir(gabarit(), mesures), "medias", "presentation")
+
+
+def test_images_d_etape_une_par_maillon_et_la_piece_suivie_vient_de_l_index(tmp_path):
+    mesures, _ = mesures_imitation(tmp_path)
+    medias = tmp_path / "docs" / "medias"
+    (medias / "etapes").mkdir(parents=True)
+    suivie = {"cle": PASSAGES["test"][0], "verite": "NOK", "verdict": "NOK", "score": 0.8, "condition": "inc_speed",
+              "types_defaut": ["missing_screw"]}
+    conforme = {"cle": PASSAGES["test"][1], "verite": "OK", "verdict": "OK", "score": 0.1, "condition": "nominal",
+                "types_defaut": []}
+    fichiers = [fichier for fichier, _ in IMAGES_ETAPES.values()]
+    index = [{"fichier": fichier, "titre": "Étape", "passages": [suivie]} for fichier in fichiers]
+    index[-1]["passages"] = [suivie, conforme]
+    (medias / "index.json").write_text(json.dumps({"source": {"seuil": 0.45}, "medias": index}))
+    # une image notée dans l'index mais absente du dossier n'est pas citée, et la phrase d'ensemble attend les six
+    for fichier in fichiers[:-1]:
+        (medias / fichier).write_bytes(b"image")
+    texte = remplir(gabarit(), mesures)
+    assert bloc(texte, "etapes", "detection").strip().startswith("![Les trois caméras au même instant")
+    assert bloc(texte, "etapes", "detection").strip().endswith("](docs/medias/etapes/1_detection.jpg)")
+    assert "à mesurer" in bloc(texte, "etapes", "verdict").lower() and "6_verdict.jpg" not in texte
+    assert "à mesurer" in bloc(texte, "etapes", "piece").lower()
+    (medias / fichiers[-1]).write_bytes(b"image")
+    texte = remplir(gabarit(), mesures)
+    assert all(f"](docs/medias/{fichier})" in texte for fichier in fichiers)
+    piece = bloc(texte, "etapes", "piece")
+    assert ("Les 6 images suivent la même pièce du jeu de test d'un bout à l'autre de la chaîne : une pièce défectueuse "
+            "(vis manquante), filmée en condition « convoyeur 1,55 fois plus rapide ».") in piece
+    assert "La dernière image y ajoute une pièce conforme, filmée en condition « nominale »." in piece
+    # dans une page de docs/, le lien part du dossier de la page
+    assert "](medias/etapes/5_fusion.jpg)" in bloc(remplir(gabarit(), mesures, tmp_path / "docs"), "etapes", "fusion")
 
 
 def test_ecran_du_poste_la_legende_vient_de_l_execution_enregistree(tmp_path):
@@ -245,13 +324,35 @@ def test_ecran_du_poste_la_legende_vient_de_l_execution_enregistree(tmp_path):
         "images": {"livrees": 180, "ecartees_tampon_plein": 2}, "pieces": [{"verdict": "NOK"}, {"verdict": "OK"}],
         "accord_hors_ligne": {"pieces_comparees": 2, "memes_verdicts": 2},
         "enregistrement": {"fichier": "en_direct.mp4", "affiche": "en_direct.jpg", "ralenti": 2.0, "duree_s": 31.5}}))
-    direct = bloc(remplir(gabarit(), mesures), "medias", "direct")
-    assert "(docs/medias/en_direct.jpg)](docs/medias/en_direct.mp4)" in direct
-    assert "lu 2 fois plus lentement qu'il n'a été capté (32 s)" in direct
-    assert "2 passages de test, livrés par 3 fils de caméra à 15 images/s (verdicts rendus, dans l'ordre : NOK, OK)" in direct
-    assert "latence médiane de bout en bout 42 ms, 2 images écartées par le tampon sur 180" in direct
-    assert "2 sur 2 verdicts identiques au calcul hors ligne" in direct
-    assert direct.strip().split("\n")[0] in bloc(remplir(gabarit(), mesures), "en_ligne")     # même vidéo dans le bloc détaillé
+    direct = bloc(remplir(gabarit(), mesures), "medias", "direct").strip().split("\n")
+    # dans le README : l'affiche, puis une phrase
+    assert direct[0].endswith("(docs/medias/en_direct.jpg)](docs/medias/en_direct.mp4)") and len(direct) == 3
+    assert direct[2] == ("Le poste d'inspection pendant une exécution en direct : 2 pièces, 3 caméras à 15 images/s, "
+                         "latence médiane de bout en bout 42 ms, 2 sur 2 verdicts identiques au calcul hors ligne. "
+                         "L'enregistrement est lu 2 fois plus lentement qu'il n'a été capté.")
+    # dans le bloc détaillé : la même vidéo, avec la légende complète
+    detail = bloc(remplir(gabarit(), mesures), "en_ligne")
+    assert direct[0] in detail
+    assert "lu 2 fois plus lentement qu'il n'a été capté (32 s)" in detail
+    assert "2 passages de test, livrés par 3 fils de caméra à 15 images/s (verdicts rendus, dans l'ordre : NOK, OK)" in detail
+    assert "latence médiane de bout en bout 42 ms, 2 images écartées par le tampon sur 180" in detail
+    assert "2 sur 2 verdicts identiques au calcul hors ligne" in detail
+    # avec l'animation tirée de l'enregistrement : le GIF, sa lenteur calculée, puis le lien vers la vidéo
+    (medias / "en_direct.gif").write_bytes(b"gif")
+    (medias / "index.json").write_text(json.dumps({"source": {}, "medias": [
+        {"fichier": "en_direct.gif", "titre": "Écran", "images": 63, "duree_s": 47.2, "video": "en_direct.mp4",
+         "une_image_sur": 2, "image_ms": 750, "passages": []}]}))
+    ecran = json.loads((tmp_path / "resultats" / "imitation" / "en_ligne_ecran.json").read_text())
+    ecran["enregistrement"]["images_captees_par_seconde"] = 8
+    (tmp_path / "resultats" / "imitation" / "en_ligne_ecran.json").write_text(json.dumps(ecran))
+    direct = bloc(remplir(gabarit(), mesures), "medias", "direct").strip().split("\n")
+    assert direct[0] == "![Écran du poste d'inspection pendant une exécution en direct](docs/medias/en_direct.gif)"
+    assert direct[2].endswith("L'animation défile 3 fois plus lentement que l'écran n'a été capté.")
+    assert direct[4] == "[▶ La même séquence en vidéo, qu'on peut mettre en pause](docs/medias/en_direct.mp4)"
+    assert len(direct) == 5
+    detail = bloc(remplir(gabarit(), mesures), "en_ligne")
+    assert direct[0] in detail and "(47 s, en boucle)" in detail
+    assert "(docs/medias/en_direct.mp4) : l'enregistrement, lu 2 fois plus lentement qu'il n'a été capté (32 s)." in detail
 
 
 def test_en_ligne_le_bloc_reprend_les_mesures_de_l_execution_en_direct(tmp_path):
@@ -303,6 +404,7 @@ def test_les_pages_publiees_utilisent_tous_les_blocs_et_correspondent_aux_fichie
         noms |= {(nom, argument) for _, nom, argument, _, _ in BLOC.findall(texte)}
     assert {nom for nom, _ in noms} == set(BLOCS), set(BLOCS) ^ {nom for nom, _ in noms}
     assert {argument for nom, argument in noms if nom == "medias"} == set(SECTIONS)
+    assert {argument for nom, argument in noms if nom == "etapes"} == set(SECTIONS_ETAPES)
     assert {argument for nom, argument in noms if nom == "cycle"} == set(SECTIONS_CYCLE)
     if sans_videos():
         pytest.skip("copie du dépôt sans les vidéos (image Docker) : les blocs de médias ne peuvent pas être comparés")
@@ -335,8 +437,33 @@ def test_les_fichiers_et_les_ancres_cites_par_les_pages_existent():
 
 def test_le_readme_reste_court_et_dit_ce_que_le_projet_est():
     readme = (RACINE / "README.md").read_text()
-    assert len(readme.split("\n")) <= 230, "le README renvoie aux pages de docs/ pour le détail"
+    assert len(readme.split("\n")) <= 280, "le README renvoie aux pages de docs/ pour le détail"
+    assert len(readme.split()) <= 3100, "le README renvoie aux pages de docs/ pour le détail"
     assert "projet personnel d'apprentissage" in readme.lower() and "lié à aucune entreprise" in readme
     assert "Ce n'est pas un produit" in readme
     for page in PAGES[1:]:
         assert f"]({page})" in readme, page
+
+
+def test_le_readme_montre_d_abord_ce_que_fait_le_systeme_et_garde_les_mises_en_garde():
+    readme = (RACINE / "README.md").read_text()
+    titres = re.findall(r"^## (.+)$", readme, flags=re.M)
+    # l'ordre de lecture : ce que fait le système, comment, le voir fonctionner, les mesures; les précisions à la fin
+    assert titres == ["Ce que fait VigieLigne", "Comment ça marche", "Voir le système fonctionner", "Résultats",
+                      "Après le déploiement : le cycle MLOps", "Essayer le projet", "Documentation", "Limites connues",
+                      "À propos du projet", "Licences", "Auteur"]
+    haut = readme[:readme.index("## Ce que fait VigieLigne")]
+    assert "<!-- debut:medias presentation -->" in haut and "sans son" not in readme
+    # une image par étape, dans l'ordre de la chaîne
+    etapes = [argument for _, nom, argument, _, _ in BLOC.findall(readme) if nom == "etapes"]
+    assert etapes == ["piece", *IMAGES_ETAPES]
+    # les mises en garde restent écrites : le cycle est une démonstration de laboratoire, les erreurs sont montrées
+    assert ("C'est un cycle MLOps démontré en laboratoire, avec une dérive simulée sur un jeu de données public. "
+            "Ce n'est pas une vigilance en production.") in readme
+    assert "<!-- debut:medias echecs -->" in readme and "<!-- debut:limites -->" in readme
+    # les séquences jouent seules dans la page : une animation par section, et la vidéo reste en lien
+    if not sans_videos():
+        for section in (*SECTIONS_MEDIAS, "direct"):
+            lignes = bloc(readme, "medias", section).strip().split("\n")
+            assert lignes[0].startswith("![") and lignes[0].endswith(".gif)"), section
+            assert lignes[-1].startswith("[▶ La même séquence en vidéo") and lignes[-1].endswith(".mp4)"), section

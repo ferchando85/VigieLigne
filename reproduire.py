@@ -17,8 +17,8 @@ ligne. L'étape « quantification » exporte les deux modèles en FP32, FP16 et 
 processeur, puis mesure justesse et latence de chaque précision; avec un GPU NVIDIA, elle fait de même avec
 TensorRT (FP32, FP16, INT8). Sans GPU NVIDIA, la partie TensorRT est sautée et les pages gardent les mesures
 TensorRT déjà présentes dans resultats/ (le notebook notebooks/vigieligne_kaggle_t4.ipynb les refait sur un T4
-gratuit). L'étape « medias » fabrique les vidéos ralenties et enregistre l'écran du poste d'inspection pendant une
-courte exécution en direct. L'étape « cycle » rejoue le cycle MLOps de laboratoire (vigilance, porte de qualité,
+gratuit). L'étape « medias » fabrique les vidéos ralenties et leurs animations GIF, et enregistre l'écran du poste
+d'inspection pendant une courte exécution en direct. L'étape « cycle » rejoue le cycle MLOps de laboratoire (vigilance, porte de qualité,
 promotion, retour arrière) à partir des détections enregistrées, avec un flux Prefect et un registre MLflow locaux,
 puis trace le scénario et écrit le tableau de bord; l'étape « entrainer » y ajoute le challenger écourté et l'étape
 « inferer », les détections du flux de vigilance. L'étape « readme » remplit le README et les pages de docs/.
@@ -104,6 +104,7 @@ def commandes(etape, a):
     elif etape == "medias":
         c.append(["scripts/generer_medias.py", "--decoupage", base])
         c.append(["scripts/inspecter_en_direct.py", "--decoupage", base, *ECRAN.split()])
+        c.append(["scripts/generer_medias.py", "--decoupage", base, "--seulement", "ecran"])     # son animation
         c.append(["scripts/tracer_graphiques.py", "--decoupage", base])
     elif etape == "cycle":
         c.append(["scripts/cycle_mlops.py", "--decoupage", base])

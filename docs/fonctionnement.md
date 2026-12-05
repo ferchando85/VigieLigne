@@ -14,6 +14,8 @@ Cette page décrit la chaîne d'inspection étape par étape, son architecture, 
 
 Les vidéos sortent de `scripts/generer_medias.py`, qui redessine les détections enregistrées pendant l'inférence du test. Rien n'est retouché, et les passages montrés sont choisis par une règle fixe (le premier passage qui remplit la condition, dans l'ordre des clés), pas à la main. Un enregistrement n'apparaît que dans une seule vidéo courte. Le fichier `docs/medias/index.json` note, pour chaque vidéo, les passages montrés, leur vérité et leur verdict.
 
+Les six images d'étape du README (`docs/medias/etapes/`) sortent du même script et des mêmes détections. Elles suivent la pièce défectueuse de la vidéo de démonstration. La caméra et l'instant montrés viennent d'une règle fixe (`inspection/etapes.py`) : la caméra qui voit la pièce de plus près, et l'image où le défaut est le plus confiant parmi celles où la pièce est entière dans le champ.
+
 | À l'écran | Signification |
 | --- | --- |
 | Cadre **bleu**, étiquette « connecteur #1 » suivie d'un nombre | La pièce détectée par l'étape 1, son identifiant de piste et la confiance de la détection |
@@ -25,6 +27,8 @@ Les vidéos sortent de `scripts/generer_medias.py`, qui redessine les détection
 | Bandeau du bas | Le verdict de la pièce, **vert** (OK), **rouge** (NOK) ou **ambre** (non concluant), et sa comparaison à la vérité |
 
 Les vidéos courtes sont ralenties, et elles marquent un arrêt sur image à deux moments : la première fois qu'un score atteint le seuil, puis sur le verdict. La vidéo du test complet, elle, défile à la cadence réelle des caméras.
+
+Dans le README, chaque vidéo courte est montrée par une animation GIF, qui joue seule dans la page et tourne en boucle. Elle montre les mêmes passages, les mêmes boîtes et les mêmes verdicts que la vidéo du même nom. Comme on ne peut pas la mettre en pause, elle garde moins d'images, les affiche plus longtemps, et ses deux arrêts sur image sont plus longs. Un GIF n'a que 256 couleurs : les couleurs des cadres, des étiquettes et des bandeaux y sont exactes, celles des images des caméras sont approchées.
 
 ## La chaîne, étape par étape
 
@@ -137,9 +141,9 @@ Mesurer hors ligne ne dit pas si la chaîne tient sur une ligne qui avance. `scr
 Le flux vient du disque et non de caméras physiques : c'est la principale différence avec une vraie ligne (voir [Limites](resultats.md#limites)).
 
 <!-- debut:en_ligne -->
-[![Écran du poste d'inspection pendant une exécution en direct](medias/en_direct.jpg)](medias/en_direct.mp4)
+![Écran du poste d'inspection pendant une exécution en direct](medias/en_direct.gif)
 
-*Inspection en direct : l'écran du poste d'inspection, lu 2 fois plus lentement qu'il n'a été capté (32 s).* La chaîne traite 4 passages de test, livrés par 3 fils de caméra à 15 images/s (verdicts rendus, dans l'ordre : NOK, OK, NOK, OK). Pendant cet enregistrement : latence médiane de bout en bout 42 ms, 0 image écartée par le tampon sur 399, 4 sur 4 verdicts identiques au calcul hors ligne. [Fichier MP4](medias/en_direct.mp4)
+*Inspection en direct : l'écran du poste d'inspection, en animation, qui défile 3 fois plus lentement que l'écran n'a été capté (47 s, en boucle).* La chaîne traite 4 passages de test, livrés par 3 fils de caméra à 15 images/s (verdicts rendus, dans l'ordre : NOK, OK, NOK, OK). Pendant cet enregistrement : latence médiane de bout en bout 42 ms, 0 image écartée par le tampon sur 399, 4 sur 4 verdicts identiques au calcul hors ligne. [▶ La même séquence en vidéo, qu'on peut mettre en pause](medias/en_direct.mp4) : l'enregistrement, lu 2 fois plus lentement qu'il n'a été capté (32 s).
 
 Le dessin de l'écran partage le processeur avec l'inférence : les mesures de référence, sans écran, sont dans le tableau.
 

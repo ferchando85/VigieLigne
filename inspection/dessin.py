@@ -25,6 +25,7 @@ LIBELLES_CLASSE = {"defaut": "défaut", "fente_brisee": "fente brisée", "vis_ma
                    "marque_encre": "marque d'encre", "broken_terminal_slot": "fente de borne brisée",
                    "missing_screw": "vis manquante", "ink_mark": "marque d'encre"}
 CONF_AFFICHAGE = 0.25      # un défaut moins confiant n'est pas dessiné (il compte quand même dans le score)
+COULEURS_INTERFACE = (BLEU, ROUGE, VERT, AMBRE, JAUNE, BLANC, GRIS, GRIS_FONCE, FOND, (0, 0, 0))
 
 
 @functools.lru_cache(maxsize=None)
@@ -230,9 +231,9 @@ def _elargir(boite, marge):
     return [boite[0] - marge, boite[1] - marge, boite[2] + marge, boite[3] + marge]
 
 
-def cellule_zoom(image_bgr, etat, n, cote=480, noms_defaut=None, verite=False, echelle=1.25, loupe=True):
+def cellule_zoom(image_bgr, etat, n, cote=480, noms_defaut=None, verite=False, echelle=1.25, loupe=True, mention=True):
     """Le recadrage que voit l'étape 2, agrandi : défauts avec classe et confiance, et une loupe sur le plus
-    confiant (pixels d'origine)."""
+    confiant (pixels d'origine). mention=False : sans la mention « recadrage vu par l'étape 2 » en bas à gauche."""
     piece = etat.piece(n) if image_bgr is not None else None
     if piece is None:
         img = toile(cote, cote, (8, 9, 12))
@@ -264,9 +265,10 @@ def cellule_zoom(image_bgr, etat, n, cote=480, noms_defaut=None, verite=False, e
                         (cote, cote), occupes)
     if loupe and affiches:
         _coller_loupe(img, image_bgr, affiches[0], local(affiches[0]["boite"]), cote)
-    d = ImageDraw.Draw(img)
-    d.rectangle([0, cote - 26, 250, cote], fill=(0, 0, 0))
-    texte(d, 8, cote - 22, "recadrage vu par l'étape 2", 14, GRIS, gras=False)
+    if mention:
+        d = ImageDraw.Draw(img)
+        d.rectangle([0, cote - 26, 250, cote], fill=(0, 0, 0))
+        texte(d, 8, cote - 22, "recadrage vu par l'étape 2", 14, GRIS, gras=False)
     return img
 
 
@@ -332,6 +334,65 @@ def compresser_video(source, sortie, taille_max_mo=9.5, crfs=(27, 29, 31, 33, 35
         if Path(sortie).stat().st_size <= taille_max_mo * 1e6:
             break
     return crf
+
+
+def ecrire_animation(images, chemin, largeur=None, couleurs=255, tolerance=6, fixes=COULEURS_INTERFACE):
+    """Écrit un GIF qui tourne en boucle à partir de couples (image, durée d'affichage en millisecondes).
+
+    Un GIF n'a que 256 couleurs et pèse vite lourd. Trois choix le gardent léger sans changer ce qu'on y lit :
+    l'image est réduite à `largeur`; toutes les images partagent une palette de `couleurs` couleurs au plus, sans
+    tramage, où les couleurs `fixes` (cadres, étiquettes, bandeaux) sont gardées telles quelles; un pixel qui a
+    changé de `tolerance` niveaux au plus (sur 255, canal par canal) depuis qu'il a été dessiné n'est pas
+    redessiné, ce qui efface le bruit du capteur sur les zones immobiles. Renvoie le nombre d'images, la durée
+    d'une boucle et les dimensions."""
+    cadres, durees = [], []
+    for image, duree in images:
+        image = (image if isinstance(image, Image.Image) else Image.fromarray(np.asarray(image))).convert("RGB")
+        if largeur and image.width != largeur:
+            image = image.resize((largeur, round(image.height * largeur / image.width)), Image.Resampling.LANCZOS)
+        cadres.append(image)
+        durees.append(int(round(duree / 10)) * 10)                    # un GIF compte en centièmes de seconde
+    # la palette commune : calculée sur une douzaine d'images réparties dans la séquence, mises bout à bout
+    temoins = cadres[::max(1, len(cadres) // 12)]
+    planche = Image.new("RGB", (temoins[0].width, temoins[0].height * len(temoins)))
+    for rang, image in enumerate(temoins):
+        planche.paste(image, (0, rang * image.height))
+    trouvees = planche.quantize(couleurs - len(fixes), method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    palette = trouvees.getpalette()[:(couleurs - len(fixes)) * 3] + [canal for couleur in fixes for canal in couleur]
+    reference = Image.new("P", (1, 1))
+    reference.putpalette(palette)
+    transparent = len(palette) // 3                                   # l'indice qui suit la dernière couleur
+    trames, dessine = [], None                                        # dessine : la couleur vraie de chaque pixel affiché
+    premiere_fixe = transparent - len(fixes)
+    for image in cadres:
+        indices = np.asarray(image.quantize(palette=reference, dither=Image.Dither.NONE)).copy()
+        vrai = np.asarray(image).astype(np.int16)
+        for rang, couleur in enumerate(fixes):                        # la conversion de Pillow arrondit : une couleur
+            indices[(vrai == couleur).all(axis=2)] = premiere_fixe + rang     # fixe garde son indice exact
+        if dessine is None:
+            trame, dessine = indices, vrai
+        else:
+            garde = np.abs(vrai - dessine).max(axis=2) <= tolerance
+            trame = np.where(garde, transparent, indices).astype(np.uint8)
+            dessine = np.where(garde[..., None], dessine, vrai)
+        trame = Image.fromarray(trame, "P")
+        trame.putpalette(palette + [0] * (768 - len(palette)))
+        trames.append(trame)
+    chemin = Path(chemin)
+    chemin.parent.mkdir(parents=True, exist_ok=True)
+    trames[0].save(chemin, save_all=True, append_images=trames[1:], duration=durees, loop=0, optimize=False, disposal=1,
+                   transparency=transparent)
+    return {"images": len(trames), "duree_s": round(sum(durees) / 1000, 1), "largeur": cadres[0].width,
+            "hauteur": cadres[0].height}
+
+
+def images_de_video(chemin, pas=1):
+    """Les images d'une vidéo, une sur `pas`, en tableaux RVB."""
+    import imageio.v2 as imageio
+    with imageio.get_reader(str(chemin), format="ffmpeg") as lecteur:
+        for rang, image in enumerate(lecteur):
+            if rang % pas == 0:
+                yield np.asarray(image)
 
 
 def affiche_video(image, chemin, qualite=88):

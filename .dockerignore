@@ -15,4 +15,5 @@ mlflow.db
 *.engine
 *.onnx
 docs/medias/*.mp4
+docs/medias/*.gif
 docs/medias/*.jpg
