@@ -355,28 +355,38 @@ def graphique_latence(mesures, budget, theme, dossier):
     return p.enregistrer(dossier, "latence", theme)
 
 
+def epoque_gardee(lignes):
+    """L'époque dont Ultralytics garde les poids : celle du meilleur mAP50-95 sur la validation (la première en cas
+    d'égalité). Rend son rang dans les lignes du CSV."""
+    return max(range(len(lignes)), key=lambda i: (float(lignes[i]["metrics/mAP50-95(B)"]), -i))
+
+
 def graphique_entrainement(courbes, theme, dossier):
-    """courbes : [(titre, [lignes du CSV d'Ultralytics])]."""
-    p = Planche(theme, 3.7, colonnes=len(courbes), gauche=0.06, droite=0.85, haut_po=1.50, wspace=0.62)
+    """courbes : [(titre, [lignes du CSV d'Ultralytics], mesures de validation des poids gardés ou None)].
+    Le point de chaque courbe marque l'époque dont les poids sont gardés, et les nombres écrits sont ceux du tableau
+    de l'entraînement (entrainement_*.json), avec la même précision : jamais ceux de la dernière époque."""
+    p = Planche(theme, 3.9, colonnes=len(courbes), gauche=0.06, droite=0.97, haut_po=1.70, wspace=0.22)
     p.titre("Apprentissage des deux détecteurs YOLO26n",
-            "Mesuré à chaque époque sur la validation (passages jamais vus à l'entraînement).")
-    for ax, (titre, lignes) in zip(p.axes, courbes):
-        xs = [int(float(x["epoch"])) for x in lignes]
-        fins = []
-        for i, (colonne, libelle) in enumerate((("metrics/mAP50(B)", "mAP50"), ("metrics/mAP50-95(B)", "mAP50-95"))):
+            "Mesuré à chaque époque sur la validation. Le point marque l'époque dont les poids sont gardés.")
+    for ax, (titre, lignes, validation) in zip(p.axes, courbes):
+        xs, gardee = [int(float(x["epoch"])) for x in lignes], epoque_gardee(lignes)
+        ecrits = []
+        for i, (colonne, cle, libelle) in enumerate((("metrics/mAP50(B)", "map50", "mAP50"),
+                                                     ("metrics/mAP50-95(B)", "map50_95", "mAP50-95"))):
             ys = [float(x[colonne]) for x in lignes]
             ax.plot(xs, ys, color=p.t["series"][i], linewidth=2, solid_joinstyle="round")
-            ax.plot(xs[-1], ys[-1], "o", markersize=6.5, color=p.t["series"][i], markeredgecolor=p.t["fond"],
+            ax.plot(xs[gardee], ys[gardee], "o", markersize=6.5, color=p.t["series"][i], markeredgecolor=p.t["fond"],
                     markeredgewidth=1.4, clip_on=False, zorder=4)
-            fins.append((ys[-1], f"{libelle} {fr(ys[-1], 2)}"))
+            ecrits.append(f"{libelle} {fr(float((validation or {}).get(cle, ys[gardee])), 3)}")
+        ax.axvline(xs[gardee], color=p.t["axe"], linewidth=0.8, linestyle=(0, (2, 2)), zorder=1)
         ax.set_ylim(0, 1.04)
         ax.set_xlim(1, max(xs))
-        p.etiquettes_de_fin(ax, max(xs), [(v - 0.05 * (i == 0 and abs(fins[0][0] - fins[1][0]) < 0.09), t)
-                                          for i, (v, t) in enumerate(sorted(fins))], 0.10)
         ax.grid(axis="y", color=p.t["grille"], linewidth=0.6)
         ax.grid(axis="x", visible=False)
         ax.yaxis.set_major_formatter(lambda v, _: fr(v, 1))
-        ax.set_title(titre, loc="left", fontsize=10, color=p.t["encre2"], pad=8)
+        ax.set_title(titre, loc="left", fontsize=10, color=p.t["encre2"], pad=24)
+        ax.text(0, 1.045, f"Poids gardés, époque {xs[gardee]} : " + " · ".join(ecrits), transform=ax.transAxes,
+                fontsize=9, color=p.t["encre"], va="bottom")
         ax.set_xlabel("époque", color=p.t["encre2"], fontsize=9)
     p.legende([p.trait(p.t["series"][0], "mAP50"), p.trait(p.t["series"][1], "mAP50-95")])
     return p.enregistrer(dossier, "entrainement", theme)
@@ -417,7 +427,8 @@ def main():
         fichier = source / "courbes" / f"{jeu}.csv"
         if fichier.exists():
             with open(fichier, newline="") as f:
-                courbes.append((titre, [{k.strip(): v for k, v in ligne.items()} for ligne in csv.DictReader(f)]))
+                courbes.append((titre, [{k.strip(): v for k, v in ligne.items()} for ligne in csv.DictReader(f)],
+                                (lire(source / f"entrainement_{jeu}.json") or {}).get("validation")))
     index = []
     for theme in THEMES:
         faits = []
@@ -434,7 +445,7 @@ def main():
             faits.append((graphique_latence([(nom, m) for nom, m, _ in latences], BUDGET_MS, theme, sortie),
                           sorted({f for _, _, f in latences})))
         if courbes:
-            faits.append((graphique_entrainement(courbes, theme, sortie), "courbes/*.csv"))
+            faits.append((graphique_entrainement(courbes, theme, sortie), ["courbes/*.csv", "entrainement_*.json"]))
         index += [{"fichier": f, "theme": theme, "source": s} for f, s in faits]
     (sortie / "index.json").write_text(json.dumps({"decoupage": a.decoupage, "graphiques": index}, indent=1,
                                                   ensure_ascii=False))

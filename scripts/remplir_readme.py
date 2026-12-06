@@ -32,6 +32,7 @@ from inspection.cycle import DOSSIER_CYCLE, FICHIERS, LIBELLES_EVENEMENT, LIBELL
 from inspection.derive import ALARME, AVERTISSEMENT, NORMAL  # noqa: E402
 from inspection.passage import NOK, NON_CONCLUANT, OK  # noqa: E402
 from inspection.perturbations import LIBELLES_PERTURBATION  # noqa: E402
+from inspection.porte import decimales as decimales_du_controle  # noqa: E402
 from inspection.quantification import MOTEURS, REFERENCE  # noqa: E402
 from inspection.vigilance import LIBELLES_SIGNAL, lisible  # noqa: E402
 
@@ -62,6 +63,13 @@ LIBELLES_GROUPE = {
 
 # ------------------------------------------------------------------ mise en forme
 
+# Un même nombre s'écrit avec la même précision partout où il paraît : pages, graphiques, incrustations des
+# vidéos, tableau de bord. Score d'une pièce et seuil de décision : 0,01, comme sur les images des vidéos;
+# AUROC et PSI : 0,01; écart entre deux scores (marge de séparation) : 0,001; mAP, précision et rappel : 0,001;
+# latence par image : 0,1 ms.
+DECIMALES_SCORE = 2
+
+
 def nombre(x, decimales=2):
     """Nombre à la française : virgule décimale, espace fine entre les milliers."""
     if x is None:
@@ -69,6 +77,11 @@ def nombre(x, decimales=2):
     if isinstance(x, int):
         return f"{x:,}".replace(",", FINE)
     return f"{x:,.{decimales}f}".replace(",", FINE).replace(".", ",")
+
+
+def score(x):
+    """Un score de pièce ou un seuil de décision, toujours écrit de la même façon."""
+    return nombre(x, DECIMALES_SCORE)
 
 
 def pourcent(x, decimales=0):
@@ -226,7 +239,7 @@ def bloc_en_bref(m, _=None):
         if r:
             lignes.append((f"Latence médiane de la chaîne, PyTorch sur {r['appareil']}",
                            f"{nombre(r['latence_ms']['chaine_sans_lecture']['mediane'], 1)} ms par image "
-                           f"(budget temps réel : {nombre(r['budget_ms_par_image'], 1)} ms)"))
+                           f"(budget de cadence : {nombre(r['budget_ms_par_image'], 1)} ms)"))
     if not any(r for _, r in latences):
         lignes.append(("Latence de la chaîne", "à mesurer"))
     direct = m.lire("en_ligne.json")
@@ -327,11 +340,14 @@ def bloc_resume(m, _=None):
         tous = all(a["verdicts_identiques"] == a["passages"] for a in memes)
         lignes.append((f"Latence médiane de la chaîne par image, sur {rt['materiel']}",
                        f"PyTorch {ms[0]} ms (même exécution que TensorRT); TensorRT FP32 {ms[1]} ms, FP16 {ms[2]} ms, "
-                       f"INT8 {ms[3]} ms (budget temps "
-                       f"réel : {nombre(reference['latence']['budget_ms_par_image'], 1)} ms)"
+                       f"INT8 {ms[3]} ms"
                        + ("; mêmes verdicts que PyTorch dans les trois précisions" if tous else
                           "; verdicts identiques à PyTorch : " + ", ".join(
-                              sur(a["verdicts_identiques"], a["passages"]) for a in memes))))
+                              sur(a["verdicts_identiques"], a["passages"]) for a in memes))
+                       + "." + _lecture_du_budget(
+                           rt, reference["latence"]["budget_ms_par_image"],
+                           " Budget de cadence (3 caméras à 15 images/s) : "
+                           f"{nombre(reference['latence']['budget_ms_par_image'], 1)} ms par image, ")))
     else:
         lignes.append(("Latence avec TensorRT (GPU NVIDIA)", "à mesurer"))
     return tableau(["Mesure", "Résultat"], lignes)
@@ -376,15 +392,16 @@ def bloc_donnees(m, _=None):
 
 
 def bloc_entrainement(m, _=None):
-    lignes, classes = [], []
+    lignes, classes, entraines = [], [], {}
     for jeu in ("etape1", JEU_ETAPE2, "etape2", "direct"):
         r = m.lire(f"entrainement_{jeu}.json")
         if not r:
             if jeu in ("etape1", JEU_ETAPE2):
-                lignes.append((LIBELLES_MODELE[jeu],) + ("à mesurer",) * 8)
+                lignes.append((LIBELLES_MODELE[jeu],) + ("à mesurer",) * 9)
             continue
         v, t = r["validation"], r["test"]
-        lignes.append((LIBELLES_MODELE[jeu], nombre(r["parametres"]), f"{r['taille']} px",
+        entraines[jeu] = r
+        lignes.append((LIBELLES_MODELE[jeu], nombre(r["parametres"]), f"{r['taille']} px", r["lot"],
                        f"{r['epoques_faites']} (max. {r['epoques_demandees']}, patience {r['patience']})",
                        f"{nombre(r['duree_min'], 1)} min",
                        f"{nombre(v['map50'], 3)} / {nombre(v['map50_95'], 3)}",
@@ -394,13 +411,20 @@ def bloc_entrainement(m, _=None):
         for nom, c in (par_classe.items() if len(par_classe) > 1 else ()):
             classes.append((LIBELLES_MODELE[jeu], LIBELLES_CLASSE.get(nom, nom), nombre(c["ap50"], 3),
                             nombre(c["ap50_95"], 3)))
-    texte = tableau(["Modèle (YOLO26n)", "Paramètres", "Image", "Époques", "Durée", "mAP50 / mAP50-95 validation",
-                     "mAP50 / mAP50-95 test", "Précision test", "Rappel test"], lignes, droite=(1, 2, 3, 4, 5, 6, 7, 8))
-    r = m.lire("entrainement_etape1.json") or m.lire(f"entrainement_{JEU_ETAPE2}.json")
-    if r:
-        texte += (f"\n\nMatériel d'entraînement : {r['appareil']}. Graine {r['graine']}, lot de {r['lot']}, poids de départ "
-                  f"`{r['modele_de_depart']}` (préentraînés sur COCO). « Patience » : nombre d'époques sans progrès sur la "
-                  "validation avant l'arrêt anticipé; les poids gardés sont ceux de la meilleure époque de validation.")
+    texte = tableau(["Modèle (YOLO26n)", "Paramètres", "Image", "Lot", "Époques", "Durée", "mAP50 / mAP50-95 validation",
+                     "mAP50 / mAP50-95 test", "Précision test", "Rappel test"], lignes,
+                    droite=(1, 2, 3, 4, 5, 6, 7, 8, 9))
+    if entraines:
+        def commun(cle, ecrire=str):
+            """Un réglage d'entraînement, et les modèles qui s'en écartent : rien n'est prêté à un modèle qui ne l'a
+            pas eu."""
+            base = next(iter(entraines.values()))[cle]
+            autres = [f"{ecrire(r[cle])} pour « {LIBELLES_MODELE[jeu]} »" for jeu, r in entraines.items() if r[cle] != base]
+            return ecrire(base) + (f" ({'; '.join(autres)})" if autres else "")
+        texte += (f"\n\nMatériel d'entraînement : {commun('appareil')}. Graine {commun('graine')}, poids de départ "
+                  f"{commun('modele_de_depart', lambda x: f'`{x}`')} (préentraînés sur COCO). « Lot » : images par pas "
+                  "d'entraînement. « Patience » : nombre d'époques sans progrès sur la validation avant l'arrêt "
+                  "anticipé; les poids gardés sont ceux de l'époque où le mAP50-95 de validation est le plus haut.")
     if classes:
         texte += ("\n\nPrécision moyenne par classe sur le test (une classe sans exemple d'entraînement ne peut pas "
                   "être apprise et tire la moyenne vers le bas) :\n\n"
@@ -413,10 +437,10 @@ def bloc_seuil(m, _=None):
     if not e:
         return a_mesurer("python scripts/evaluer_passages.py", "le seuil")
     s, r = e["seuil"], e["reglages"]
-    return (f"Seuil de décision : **{nombre(s['seuil'], 3)}**, choisi sur la validation seulement "
+    return (f"Seuil de décision : **{score(s['seuil'])}**, choisi sur la validation seulement "
             f"({s['passages_nok']} passages défectueux, {s['passages_ok']} conformes) : c'est le milieu entre le score de la "
-            f"pièce défectueuse la moins suspecte ({nombre(s['plus_basse_nok'], 3)}) et celui de la pièce conforme la plus "
-            f"suspecte ({nombre(s['plus_haute_ok_dessous'], 3)}). Réglages fixés avant de regarder le test : suiveur "
+            f"pièce défectueuse la moins suspecte ({score(s['plus_basse_nok'])}) et celui de la pièce conforme la plus "
+            f"suspecte ({score(s['plus_haute_ok_dessous'])}). Réglages fixés avant de regarder le test : suiveur "
             f"« {LIBELLES_SUIVEUR.get(r['suiveur'], r['suiveur'])} », moyenne des {r['k']} images les plus suspectes, "
             f"vue concluante à partir de {r['min_images']} images suivies, fusion des caméras par le "
             f"{'maximum' if r['regle_fusion'] == 'max' else r['regle_fusion']}.")
@@ -453,12 +477,12 @@ def _lecture_des_erreurs(e):
                    "proche du seuil : une partie de ces erreurs tient au réglage du seuil")
         phrases.append(f"{pluriel(len(manquees), 'pièce défectueuse acceptée', 'pièces défectueuses acceptées')} à tort : "
                        f"{detail_types} (pièce physique {pieces}); {detail_conditions}. Le plus haut score parmi elles "
-                       f"est {nombre(plus_haut, 2)} pour un seuil de {nombre(seuil, 2)}, {lecture}.")
+                       f"est {score(plus_haut)} pour un seuil de {score(seuil)}, {lecture}.")
     for l in rejetees:
         annonce = LIBELLES_CLASSE.get(l["type_predit"], l["type_predit"] or "défaut")
         phrases.append(f"Pièce conforme rejetée à tort : condition « {LIBELLES_CONDITION.get(l['condition'], l['condition'])} », "
                        f"défaut annoncé « {annonce} » par la {libelle_camera(l['camera_decisive'])}, score "
-                       f"{nombre(l['score'], 2)} (passage `{l['cle']}`).")
+                       f"{score(l['score'])} (passage `{l['cle']}`).")
     return ("**Lecture des erreurs.** " + " ".join(phrases)) if phrases else ""
 
 
@@ -609,8 +633,41 @@ def bloc_suiveurs(m, _=None):
     return texte + m.graphique("suiveurs", "Suivi et verdicts selon la cadence simulée, pour chaque suiveur")
 
 
-def bloc_ablations(m, _=None):
+def _lecture_de_la_cascade(m, r):
+    """Pour le README : ce que la cascade rapporte vraiment, mesuré contre un seul détecteur sur l'image complète.
+    Le choix des deux modèles a été fait avant cette mesure; la phrase dit ce que la mesure montre, sans l'embellir."""
+    variantes = (r or {}).get("groupes", {}).get("etapes") or []
+    cascade = next((v for v in variantes if v.get("reference")), None)
+    seul = next((v for v in variantes if not v.get("reference") and not v.get("a_mesurer")), None)
+    if not cascade or not seul:
+        return a_mesurer("python reproduire.py --ablations", "la comparaison avec un seul détecteur sur l'image complète")
+
+    def bilan(v):
+        return (f"{sur(v['nok_detectees'], v['nok'])} pièces défectueuses détectées et "
+                f"{sur(v['ok_rejetees'], v['ok'])} conforme{'s' if v['ok_rejetees'] > 1 else ''} "
+                f"rejetée{'s' if v['ok_rejetees'] > 1 else ''} à tort")
+
+    gain_detection = cascade["nok_detectees"] - seul["nok_detectees"]
+    gain_rejet = seul["ok_rejetees"] - cascade["ok_rejetees"]
+    if gain_detection == 0 and gain_rejet == 0:
+        constat = "Sur ce test, les deux approches font jeu égal par pièce; la cascade reste la chaîne publiée."
+    elif gain_detection <= 0 and gain_rejet <= 0:
+        constat = ("Sur ce test, la cascade ne fait donc pas mieux par pièce. Elle reste la chaîne publiée : la changer "
+                   "après coup reviendrait à régler le système sur le test.")
+    elif gain_detection >= 0 and gain_rejet >= 0:
+        constat = "Sur ce test, la cascade fait donc mieux par pièce."
+    else:
+        constat = ("Sur ce test, aucune des deux approches ne l'emporte donc sur les deux types d'erreur; la cascade "
+                   "reste la chaîne publiée.")
+    return (f"Mesuré ensuite sur le test ([ablations]({m.lien('docs/resultats.md')}"
+            f"#ce-que-rapporte-chaque-choix-de-conception)) : la cascade, {bilan(cascade)}; un seul détecteur "
+            f"(« {seul['variante']} »), {bilan(seul)}. {constat}")
+
+
+def bloc_ablations(m, section=None):
     r = m.lire("ablations.json")
+    if section == "cascade":
+        return _lecture_de_la_cascade(m, r)
     if not r:
         return a_mesurer("python scripts/ablations.py", "les ablations")
     morceaux = []
@@ -623,7 +680,7 @@ def bloc_ablations(m, _=None):
                 lignes.append((nom,) + ("à mesurer",) * 6)
                 continue
             nom = f"**{nom}** (chaîne publiée)" if v["reference"] else nom
-            lignes.append((nom, nombre(v["seuil"], 3), sur(v["nok_detectees"], v["nok"]), v["nok_acceptees"],
+            lignes.append((nom, score(v["seuil"]), sur(v["nok_detectees"], v["nok"]), v["nok_acceptees"],
                            sur(v["ok_rejetees"], v["ok"]), v["nok_non_concluantes"] + v["ok_non_concluantes"],
                            nombre(v["auroc"], 2)))
         morceaux.append(f"**{titre}**\n\n" + tableau(
@@ -631,7 +688,7 @@ def bloc_ablations(m, _=None):
              "Conformes rejetées à tort", "Non concluantes", "AUROC"], lignes, droite=(1, 2, 3, 4, 5, 6)))
         for v in variantes:
             if not v.get("a_mesurer") and v["seuil"] == 0:
-                morceaux[-1] += (f"\n\n*« {v['variante']} » : seuil de 0,000. Sur la validation, cette règle ne sépare "
+                morceaux[-1] += (f"\n\n*« {v['variante']} » : seuil de {score(0.0)}. Sur la validation, cette règle ne sépare "
                                  "pas les pièces défectueuses des conformes; avec un seuil nul, toutes les pièces sont "
                                  "rejetées.*")
         if groupe == "cameras":
@@ -674,7 +731,7 @@ def bloc_plis(m, _=None):
         return a_mesurer("python reproduire.py --plis", "la validation croisée sur les 4 plis officiels")
     lignes = []
     for nom, p in r["plis"].items():
-        lignes.append((nom.rsplit("_", 1)[-1].replace("fold", "pli "), nombre(p["seuil"], 3), sur(p["nok_detectees"], p["nok"]),
+        lignes.append((nom.rsplit("_", 1)[-1].replace("fold", "pli "), score(p["seuil"]), sur(p["nok_detectees"], p["nok"]),
                        p["nok_acceptees"], sur(p["ok_acceptees"], p["ok"]), p["ok_rejetees"],
                        p["nok_non_concluantes"] + p["ok_non_concluantes"], nombre(p["auroc"], 2),
                        sur(p["suivi"]["pieces_trouvees"], p["suivi"]["vues"]), p["suivi"]["id_en_trop"]))
@@ -703,11 +760,12 @@ def _ligne_latence(nom, appareil, l, budget):
 
 
 def bloc_latence(m, _=None):
-    lignes, budget = [], None
+    lignes, budget, images_du_banc = [], None, set()
     for nom in ("mps", "cpu", "cuda"):
         r = m.lire(f"latence_{nom}.json")
         if r:
             budget = r["budget_ms_par_image"]
+            images_du_banc.add(r["latence_ms"].get("images"))
             lignes.append(_ligne_latence("PyTorch FP32", r["appareil"], r["latence_ms"], budget))
     if not lignes:
         lignes.append(("PyTorch FP32", "machine de mesure", *["à mesurer" if i == 3 else "—" for i in range(7)]))
@@ -725,7 +783,8 @@ def bloc_latence(m, _=None):
             libelle = "PyTorch FP32" if cle == REFERENCE else f"{nom} {cle.rsplit('_', 1)[-1].upper()}"
             if cle == REFERENCE and banc["materiel"] in deja:
                 if v.get("latence"):                   # même matériel que la ligne PyTorch, mais une autre exécution
-                    remesures.append((banc["materiel"], v["latence"]["chaine_sans_lecture"]["mediane"]))
+                    remesures.append((banc["materiel"], v["latence"]["chaine_sans_lecture"]["mediane"],
+                                      v["latence"].get("images")))
                 continue
             if v.get("latence"):
                 budget = v["latence"]["budget_ms_par_image"]
@@ -740,17 +799,23 @@ def bloc_latence(m, _=None):
     if budget is None:
         texte += "\n\n" + a_mesurer("python scripts/mesurer_latence.py", "la latence PyTorch")
     else:
-        texte += (f"\n\nBudget temps réel : {nombre(budget, 1)} ms par image (3 caméras à 15 images/s traitées en série "
-                  "par un seul accélérateur). Lot de 1, images déjà en mémoire, premières images d'échauffement exclues; "
+        texte += (f"\n\nBudget de cadence : {nombre(budget, 1)} ms par image. C'est le temps dont dispose un seul "
+                  "accélérateur pour suivre 3 caméras à 15 images/s traitées en série; une chaîne ne le tient que si son "
+                  "95e centile reste dessous. Lot de 1, images déjà en mémoire, premières images d'échauffement exclues; "
                   "une latence ne se compare que sur le même matériel.")
-        if len(remesures) == 1:
-            materiel, mediane = remesures[0]
-            texte += (f" Le banc de quantification remesure les poids PyTorch dans sa propre exécution, sur {materiel} : "
-                      f"{nombre(mediane, 1)} ms de médiane. C'est à cette référence que ses variantes se comparent.")
-        elif remesures:
-            texte += (" Chaque banc de quantification remesure les poids PyTorch dans sa propre exécution : "
-                      + ", ".join(f"{nombre(mediane, 1)} ms de médiane sur {materiel}" for materiel, mediane in remesures)
-                      + ". C'est à ces références que leurs variantes se comparent.")
+        if remesures:
+            # la même grandeur, mesurée deux fois : dire d'où vient chaque nombre, pour qu'aucun ne paraisse contredire l'autre
+            du_banc = images_du_banc - {None}
+            tableau_ = (f" ({nombre(du_banc.pop())} images par matériel)" if len(du_banc) == 1 else "")
+            texte += (f" Les lignes PyTorch du tableau viennent du banc de latence{tableau_}. "
+                      + ("Le banc de quantification remesure" if len(remesures) == 1 else
+                         "Chaque banc de quantification remesure")
+                      + " les poids PyTorch dans sa propre exécution : "
+                      + "; ".join(f"{nombre(mediane, 1)} ms de médiane sur {materiel}"
+                                  + (f", sur {nombre(images)} images" if images else "")
+                                  for materiel, mediane, images in remesures)
+                      + ". Ce sont deux exécutions distinctes : pour un même matériel, leurs médianes diffèrent, et "
+                        "chaque variante quantifiée se compare à la référence de son propre banc.")
         direct = m.lire("en_ligne.json")
         if direct and direct["lots"]["inference_ms"]:
             i, g, lots = direct["images"], direct["reglages"], direct["lots"]
@@ -764,15 +829,15 @@ def bloc_latence(m, _=None):
         texte += ("\n\n**TensorRT : à mesurer.** La machine de mesure n'a pas de GPU NVIDIA. Le banc est prêt "
                   "(`scripts/banc_tensorrt.py`) et le notebook `notebooks/vigieligne_kaggle_t4.ipynb` le lance tel quel "
                   "sur un GPU T4 gratuit; il écrit `resultats/" + m.decoupage + "/tensorrt.json`, que ce tableau relit.")
-    return texte + m.graphique("latence", "Latence de la chaîne par étape, comparée au budget temps réel")
+    return texte + m.graphique("latence", "Latence de la chaîne par étape, comparée au budget de cadence")
 
 
 def _taille(v):
     return v["etape1"]["taille_mo"] + v["etape2"]["taille_mo"]
 
 
-def _lecture_du_budget(banc, budget):
-    """Dit quelles variantes d'un banc tiennent le budget temps réel, à la médiane puis au 95e centile : une latence
+def _lecture_du_budget(banc, budget, debut=None):
+    """Dit quelles variantes d'un banc tiennent le budget de cadence, à la médiane puis au 95e centile : une latence
     médiane sous le budget ne suffit pas si une image sur vingt le dépasse."""
     mesurees = [("les poids PyTorch" if cle == REFERENCE else cle.rsplit("_", 1)[-1].upper(),
                  v["latence"]["chaine_sans_lecture"]) for cle, v in banc["variantes"].items() if v.get("latence")]
@@ -784,7 +849,7 @@ def _lecture_du_budget(banc, budget):
 
     a_la_mediane = [nom for nom, l in mesurees if l["mediane"] <= budget]
     au_p95 = [nom for nom, l in mesurees if l["p95"] <= budget]
-    debut = f" Budget temps réel de {nombre(budget, 1)} ms par image, sur ce matériel : "
+    debut = debut or f" Budget de cadence de {nombre(budget, 1)} ms par image, sur ce matériel : "
     if not a_la_mediane:
         return debut + "aucune variante ne le tient, même à la médiane."
     if len(au_p95) == len(mesurees):
@@ -814,7 +879,7 @@ def bloc_quantification(m, moteur=None):
         lignes.append((f"**{libelle}**" if cle.endswith("int8") else libelle,
                        f"{nombre(v['etape1']['map50'], 3)} / {nombre(v['etape1']['map50_95'], 3)}",
                        f"{nombre(v['etape2']['map50'], 3)} / {nombre(v['etape2']['map50_95'], 3)}",
-                       nombre(d["seuil"], 3), sur(d["nok_detectees"], d["nok"]), sur(d["ok_acceptees"], d["ok"]),
+                       score(d["seuil"]), sur(d["nok_detectees"], d["nok"]), sur(d["ok_acceptees"], d["ok"]),
                        sur(a["verdicts_identiques"], a["passages"]) if a else "—",
                        f"{nombre(l['mediane'], 1)} / {nombre(l['p95'], 1)}", f"{nombre(_taille(v), 1)} Mo"))
     c, versions = banc["calibration_int8"], banc["versions"]
@@ -831,6 +896,18 @@ def bloc_quantification(m, moteur=None):
               f"({pourcent(c['fraction'])} des images d'entraînement), aucune image de validation ni de test. Ultralytics "
               "enregistre les poids PyTorch en demi-précision : leur fichier est donc plus petit que l'export FP32.")
     reference, fp32, int8 = [banc["variantes"].get(cle) or {} for cle in (REFERENCE, f"{moteur}_fp32", f"{moteur}_int8")]
+    for autre in MOTEURS:
+        # la même référence, pesée par deux bancs : si les deux tailles diffèrent, la page le dit au lieu de le laisser voir
+        ailleurs = ((m.lire(f"{autre}.json") or {}).get("variantes") or {}).get(REFERENCE) or {}
+        if autre == moteur or not all(v.get(e, {}).get("taille_mo") for v in (reference, ailleurs) for e in ("etape1", "etape2")):
+            continue
+        if round(_taille(reference), 1) != round(_taille(ailleurs), 1):
+            memes = all(reference[e][c] == ailleurs[e][c] for e in ("etape1", "etape2") for c in ("map50", "map50_95"))
+            de = "d'" if MOTEURS[autre]["nom"][0] in "AEIOU" else "de "
+            texte += (f" La référence PyTorch pèse {nombre(_taille(reference), 1)} Mo dans ce banc et "
+                      f"{nombre(_taille(ailleurs), 1)} Mo dans celui {de}{MOTEURS[autre]['nom']} : chaque banc pèse les "
+                      "fichiers de poids qu'il a lus sur sa machine"
+                      + (", et ces deux fichiers donnent les mêmes mAP." if memes else "."))
     if all(v.get("latence") for v in (reference, fp32, int8)):
         a = int8["accord_avec_la_reference"]
         ms = [nombre(v["latence"]["chaine_sans_lecture"]["mediane"], 1) for v in (reference, fp32, int8)]
@@ -1031,11 +1108,11 @@ def _legende_video(media):
         else:
             piece = f"Pièce défectueuse ({libelle_types(p.get('types_defaut') or [])})"
         condition = LIBELLES_CONDITION.get(p.get("condition"), p.get("condition"))
-        score = "—" if p["score"] is None else nombre(p["score"], 2)
+        note = score(p["score"])                        # « — » quand la pièce n'a pas de score
         issue = ("correct" if p["verdict"] == p["verite"] else
                  "pièce renvoyée au contrôle manuel" if p["verdict"] == NON_CONCLUANT else "**erreur**")
         passages.append(f"{piece}, condition « {condition} » : verdict **{LIBELLES_VERDICT[p['verdict']]}**, "
-                        f"score {score}, {issue}.")
+                        f"score {note}, {issue}.")
     return "\n".join(f"{rang}. {x}" for rang, x in enumerate(passages, 1))
 
 
@@ -1241,10 +1318,10 @@ ACTIONS_EN_GRAS = ("alerte", "demande_reentrainement", "retour_arriere")
 AVANT_LA_FENETRE = ("promotion", "promotion_forcee", "refus", "attente", "reference")   # jugés avant la première pièce
 REGLAGES_CYCLE = [
     ("porte", "tolerance_auroc", "Porte : AUROC par pièce toléré sous celui du champion", 2, ""),
-    ("porte", "tolerance_marge", "Porte : marge de séparation tolérée sous celle du champion", 2, ""),
+    ("porte", "tolerance_marge", "Porte : marge de séparation tolérée sous celle du champion", 3, ""),
     ("porte", "hausse_latence_max", "Porte : hausse permise de la latence médiane par image", None, "%"),
     ("porte", "budget_latence_p95_ms", "Porte : budget de latence, 95e centile par image", 1, " ms"),
-    ("porte.premier_champion", "marge_minimale", "Porte, premier champion : marge de séparation minimale", 2, ""),
+    ("porte.premier_champion", "marge_minimale", "Porte, premier champion : marge de séparation minimale", 3, ""),
     ("porte.premier_champion", "auroc_minimal", "Porte, premier champion : AUROC par pièce minimal", 2, ""),
     ("vigilance", "taille_fenetre", "Vigilance : pièces par fenêtre", None, ""),
     ("vigilance", "pieces_reference", "Vigilance : pièces de la période de rodage (la référence)", None, ""),
@@ -1379,8 +1456,8 @@ def _cycle_flux(m, s):
         f"a contredit {nombre(et['corrections'])} verdicts : ce sont les exemples du prochain réentraînement.")
     rejoue = meta.get("verdicts_rejoues")
     if rejoue:
-        seuil = (f"le même seuil ({nombre(v0['fiche']['seuil'], 3)})" if rejoue["seuil_publie"] == rejoue["seuil_rejoue"]
-                 else f"un seuil de {nombre(rejoue['seuil_rejoue'], 3)} au lieu de {nombre(rejoue['seuil_publie'], 3)}")
+        seuil = (f"le même seuil ({score(rejoue['seuil_publie'])})" if rejoue["seuil_publie"] == rejoue["seuil_rejoue"]
+                 else f"un seuil de {score(rejoue['seuil_rejoue'])} au lieu de {score(rejoue['seuil_publie'])}")
         phrases.append(
             f"- **Contrôle du rejeu.** Sur les {rejoue['passages']} passages de test, le cycle rend "
             f"{sur(rejoue['verdicts_identiques'], rejoue['passages'])} verdicts identiques à ceux de l'évaluation "
@@ -1600,7 +1677,7 @@ def _cycle_versions(m, s):
         lignes.append((
             _version(int(numero), v["nom"]), fiche["description"],
             f"{e2.get('epoques_faites', '—')} · {nombre(e2.get('validation_map50'), 3)} / {nombre(e2.get('test_map50'), 3)}",
-            f"{nombre(fiche['seuil'], 3)} ({'imposé' if val['seuil_impose'] else 'choisi sur la validation'})",
+            f"{score(fiche['seuil'])} ({'imposé' if val['seuil_impose'] else 'choisi sur la validation'})",
             f"{nombre(val['marge'], 3)} · {sur(val['nok_acceptees'], nok_val)}",
             f"{sur(vu['test']['nok_acceptees'], vu['test']['nok'])} · {sur(vu['test']['ok_rejetees'], vu['test']['ok'])}"
             if vu else "à mesurer", sans, LIBELLES_SORT.get(v["etat"], v["etat"])))
@@ -1645,8 +1722,9 @@ def _cycle_challenger(m, s):
 
 def _cycle_porte(m, s):
     def ecrire(controle, x):
-        """Un compte de pièces tel quel; une latence à 0,01 ms près; un score ou un AUROC à 0,001 près."""
-        return nombre(x, 2 if "latence" in controle["nom"] else 3)
+        """Un compte de pièces tel quel; pour le reste, la précision du contrôle, la même que dans le motif d'un
+        refus et dans le tableau de bord (inspection/porte.py)."""
+        return nombre(x, decimales_du_controle(controle["nom"]))
 
     morceaux = []
     for p in s["porte"]:

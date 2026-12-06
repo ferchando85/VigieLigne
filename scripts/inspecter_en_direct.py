@@ -229,7 +229,7 @@ def main():
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--enregistrer", help="écrit l'écran du poste dans ce fichier .mp4, avec son affiche .jpg")
     ap.add_argument("--ralenti", type=float, default=1.0,
-                    help="l'enregistrement est lu ce nombre de fois plus lentement qu'il n'a été capté (1 = temps réel)")
+                    help="l'enregistrement est lu ce nombre de fois plus lentement qu'il n'a été capté (1 = vitesse réelle)")
     ap.add_argument("--suffixe", default="", help="ajouté au nom du fichier de mesures (ex. _arret)")
     ap.add_argument("--etape1")
     ap.add_argument("--etape2")
@@ -345,7 +345,7 @@ def main():
         if enregistrement:
             from inspection.dessin import affiche_video, ecrire_video
             fichier = Path(a.enregistrer)
-            # l'écran est capté en temps réel; « ralenti » ne change que la vitesse de lecture du fichier
+            # l'écran est capté à sa vitesse réelle; « ralenti » ne change que la vitesse de lecture du fichier
             ips = IPS_ECRAN / a.ralenti
             ecrire_video(enregistrement, fichier, ips=ips, crf=22)
             affiche_video(enregistrement[-1], fichier.with_suffix(".jpg"))

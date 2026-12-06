@@ -100,7 +100,8 @@ def commandes(etape, a):
         if a.simuler or gpu_nvidia():
             c.append(["scripts/banc_tensorrt.py", "--decoupage", base])
         else:
-            print("  aucun GPU NVIDIA : TensorRT est sauté, ses mesures restent « à mesurer »")
+            print("  aucun GPU NVIDIA : TensorRT est sauté; les pages gardent les mesures TensorRT déjà présentes dans "
+                  "resultats/, ou « à mesurer » s'il n'y en a pas")
     elif etape == "medias":
         c.append(["scripts/generer_medias.py", "--decoupage", base])
         c.append(["scripts/inspecter_en_direct.py", "--decoupage", base, *ECRAN.split()])

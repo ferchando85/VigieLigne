@@ -40,7 +40,10 @@
   {
    "fichier": "entrainement.png",
    "theme": "clair",
-   "source": "courbes/*.csv"
+   "source": [
+    "courbes/*.csv",
+    "entrainement_*.json"
+   ]
   },
   {
    "fichier": "verdicts_sombre.png",
@@ -81,7 +84,10 @@
   {
    "fichier": "entrainement_sombre.png",
    "theme": "sombre",
-   "source": "courbes/*.csv"
+   "source": [
+    "courbes/*.csv",
+    "entrainement_*.json"
+   ]
   }
  ]
 }

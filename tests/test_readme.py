@@ -10,8 +10,8 @@ sys.path.insert(0, str(RACINE))
 import pytest
 
 from scripts.evaluer_passages import construire_rapport
-from scripts.remplir_readme import (BLOC, BLOCS, IMAGES_ETAPES, PAGES, SECTIONS_CYCLE, SECTIONS_MEDIAS, Mesures,
-                                    cadence, nombre, pluriel, pourcent, remplir, sur)
+from scripts.remplir_readme import (BLOC, BLOCS, DECIMALES_SCORE, IMAGES_ETAPES, PAGES, SECTIONS_CYCLE, SECTIONS_MEDIAS,
+                                    Mesures, cadence, nombre, pluriel, pourcent, remplir, score, sur)
 from tests.imitation import IMAGES, PASSAGES, vues_brutes
 
 META = {"poids": {"etape1": "etape1.pt", "etape2": "etape2_type.pt"}, "appareil": "machine d'imitation",
@@ -48,6 +48,7 @@ def mesures_imitation(dossier):
 
 
 def test_nombres_a_la_francaise():
+    assert score(0.4275) == score(0.42755) == "0,43" and score(0.0) == "0,00" and score(None) == "—"
     assert nombre(2422) == "2 422" and nombre(0.4159, 3) == "0,416" and nombre(None) == "—"
     assert pourcent(0.7) == "70 %" and pourcent(0.9697, 1) == "97,0 %"
     assert cadence(15.0) == "15" and cadence(3.75) == "3,75" and cadence(7.5) == "7,5"
@@ -66,7 +67,7 @@ def test_les_blocs_reprennent_les_chiffres_des_fichiers_et_rien_d_autre(tmp_path
     assert f"**{matrice['NOK']['NOK']} sur {t['nok']}**" in bloc(texte, "en_bref")
     assert f"| Pièces défectueuses interceptées | **{matrice['NOK']['NOK']} sur {t['nok']}** |" in bloc(texte, "resume")
     assert f"| Pièces conformes acceptées | **{matrice['OK']['OK']} sur {t['ok']}** |" in bloc(texte, "resume")
-    assert nombre(rapport["seuil"]["seuil"], 3) in bloc(texte, "seuil")
+    assert f"Seuil de décision : **{score(rapport['seuil']['seuil'])}**" in bloc(texte, "seuil")
     # ce qui n'a pas de fichier est écrit « à mesurer », jamais inventé
     for nom in ("donnees", "plis", "quantification", "latence", "suiveurs", "ablations", "en_ligne"):
         assert "à mesurer" in bloc(texte, nom).lower(), nom
@@ -115,8 +116,8 @@ def test_quantification_justesse_et_latence_de_chaque_precision_viennent_du_banc
                       "onnxruntime_int8": variante(25.0, 0.25, 4.0, accord)}}))
     plein = remplir(modele, mesures)
     tableau = bloc(plein, "quantification", "onnxruntime")
-    assert "| PyTorch FP32 (référence) | 0,990 / 0,980 | 0,600 / 0,300 | 0,400 | 2 sur 2 | 1 sur 1 | — | 48,0 / 52,0 | 10,0 Mo |" in tableau
-    assert "| **ONNX Runtime INT8** | 0,990 / 0,980 | 0,600 / 0,250 | 0,400 | 2 sur 2 | 1 sur 1 | 2 sur 3 | 25,0 / 29,0 | 8,0 Mo |" in tableau
+    assert "| PyTorch FP32 (référence) | 0,990 / 0,980 | 0,600 / 0,300 | 0,40 | 2 sur 2 | 1 sur 1 | — | 48,0 / 52,0 | 10,0 Mo |" in tableau
+    assert "| **ONNX Runtime INT8** | 0,990 / 0,980 | 0,600 / 0,250 | 0,40 | 2 sur 2 | 1 sur 1 | 2 sur 3 | 25,0 / 29,0 | 8,0 Mo |" in tableau
     assert f"partition « train » seulement ({pourcent(0.5)} des images d'entraînement)" in tableau
     assert "ONNX Runtime 2, ONNX 1" in tableau
     assert "passe de 48,0 à 30,0 ms" in tableau and "2,5 fois plus petits" in tableau and "prend 25,0 ms" in tableau
@@ -139,7 +140,8 @@ def test_quantification_justesse_et_latence_de_chaque_precision_viennent_du_banc
         "appareil": "machine d'imitation", "budget_ms_par_image": 22.2, "latence_ms": variante(50.0, 0.3, 5.0)["latence"]}))
     latence = bloc(remplir(modele, mesures), "latence")
     assert latence.count("| PyTorch FP32 | machine d'imitation |") == 1 and "| **50,0** |" in latence
-    assert "remesure les poids PyTorch dans sa propre exécution, sur machine d'imitation : 48,0 ms de médiane." in latence
+    assert ("Le banc de quantification remesure les poids PyTorch dans sa propre exécution : 48,0 ms de médiane sur "
+            "machine d'imitation. Ce sont deux exécutions distinctes") in latence
     # TensorRT reste « à mesurer » tant que son fichier manque
     assert "à mesurer" in bloc(plein, "quantification", "").lower() and "| TensorRT INT8 | GPU NVIDIA |" in bloc(plein, "latence")
 
@@ -430,6 +432,32 @@ def test_les_pages_publiees_utilisent_tous_les_blocs_et_correspondent_aux_fichie
     for fichier, texte in pages_publiees():
         assert remplir(texte, mesures, fichier.parent) == texte, \
             f"{fichier.name} périmé : lancer « python scripts/remplir_readme.py »"
+
+
+def test_un_seuil_de_decision_s_ecrit_partout_avec_la_meme_precision():
+    """Le même seuil paraît dans les pages, dans les graphiques et sur les images des vidéos : il ne doit jamais s'y
+    lire de deux façons. Partout, il est écrit comme sur les images, à deux décimales."""
+    en_phrase = re.compile(r"[Ss]euil(?: de décision)?(?: de | : \**| \(|, |[^|\n]{0,40} porté à )(\d+,\d+)")
+    trouves = 0
+    for fichier, texte in pages_publiees():
+        ecrits = en_phrase.findall(texte)
+        lignes = texte.split("\n")
+        for rang, ligne in enumerate(lignes[:-1]):                  # les colonnes « Seuil » des tableaux
+            if not (ligne.startswith("|") and re.match(r"\|[ :|-]+\|$", lignes[rang + 1])):
+                continue
+            colonnes = [n for n, entete in enumerate(ligne.strip("|").split("|")) if entete.strip().startswith("Seuil")]
+            for suivante in lignes[rang + 2:]:
+                if not suivante.startswith("|"):
+                    break
+                cellules = suivante.strip("|").split("|")
+                ecrits += [re.match(r"\d+,\d+", cellules[n].strip()).group() for n in colonnes
+                           if re.match(r"\d+,\d+", cellules[n].strip())]
+        for ecrit in ecrits:
+            assert len(ecrit.split(",")[1]) == DECIMALES_SCORE, f"{fichier.name} : seuil écrit {ecrit}"
+        trouves += len(ecrits)
+    assert trouves >= 40                                             # le test lit bien les seuils des pages
+    publie = Mesures().lire("evaluation.json")["seuil"]["seuil"]
+    assert f"Seuil de décision : **{score(publie)}**" in (RACINE / "docs" / "resultats.md").read_text()
 
 
 def test_les_fichiers_et_les_ancres_cites_par_les_pages_existent():

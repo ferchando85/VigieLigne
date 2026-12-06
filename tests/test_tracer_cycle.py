@@ -10,6 +10,7 @@ import pytest
 
 from inspection.chemins import DECOUPAGE_PAR_DEFAUT, MEDIAS, RESULTATS
 from inspection.cycle import DOSSIER_CYCLE, FICHIERS
+from inspection.porte import ecrire
 from scripts import tracer_cycle
 from scripts.tracer_graphiques import THEMES
 
@@ -82,6 +83,12 @@ def test_le_tableau_de_bord_tient_en_un_fichier_sans_appel_reseau(mesures):
     donnees = json.loads(re.search(r"const D = (\{.*?\});\nconst N", page, re.S).group(1).replace("<\\/", "</"))
     assert len(donnees["fenetres"]) == len(fenetres) and len(donnees["evenements"]) == len(scenario["evenements"])
     assert donnees["meta"]["date"] == scenario["meta"]["date"]
+    # la porte : chaque contrôle arrive déjà écrit, avec la précision des pages (inspection/porte.py)
+    for jugement, publie in zip(donnees["porte"], scenario["porte"]):
+        for controle, mesure in zip(jugement["controles"], publie["controles"]):
+            assert controle["valeur_ecrite"] == ecrire(mesure["nom"], mesure["valeur"])
+            assert controle["limite_ecrite"] == ecrire(mesure["nom"], mesure["limite"])
+    assert "c.valeur_ecrite" in page and "c.limite_ecrite" in page
     # ni feuille de style, ni script, ni image, ni requête venus d'ailleurs
     assert not re.search(r"<link|<script[^>]+src=|<img|<iframe|fetch\(|XMLHttpRequest|import\(|@import|url\(", page)
     adresses = set(re.findall(r"https?://[^\s\"'<>)]+", page))

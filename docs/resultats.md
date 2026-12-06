@@ -33,9 +33,9 @@ Toutes les mesures du projet, leurs limites et leur provenance. Aucun chiffre me
 | Suivi : pièces retrouvées, identifiants en trop | 75 sur 75 vues, 0 identifiant en trop |
 | Étape 1 : détecteur de pièces, mAP50 sur le test | 0,990 |
 | Étape 2 : détecteur de défauts typés, mAP50 sur le test | 0,553 |
-| Latence médiane de la chaîne, PyTorch sur Tesla T4 | 29,7 ms par image (budget temps réel : 22,2 ms) |
-| Latence médiane de la chaîne, PyTorch sur Apple M4 Pro (GPU Apple, MPS) | 19,9 ms par image (budget temps réel : 22,2 ms) |
-| Latence médiane de la chaîne, PyTorch sur Apple M4 Pro (processeur) | 45,6 ms par image (budget temps réel : 22,2 ms) |
+| Latence médiane de la chaîne, PyTorch sur Tesla T4 | 29,7 ms par image (budget de cadence : 22,2 ms) |
+| Latence médiane de la chaîne, PyTorch sur Apple M4 Pro (GPU Apple, MPS) | 19,9 ms par image (budget de cadence : 22,2 ms) |
+| Latence médiane de la chaîne, PyTorch sur Apple M4 Pro (processeur) | 45,6 ms par image (budget de cadence : 22,2 ms) |
 | Inspection en direct, 3 caméras à 15 images/s, sur Apple M4 Pro (GPU Apple, MPS) | 2 422 images inspectées sur 2 422 livrées, latence médiane de bout en bout 45 ms, 25 sur 25 verdicts identiques au calcul hors ligne |
 | Validation croisée sur les 4 plis officiels | 13 sur 14 pièces conformes acceptées, chacune jugée par un modèle qui n'a jamais vu son connecteur; de 14 à 15 pièces défectueuses détectées sur 20 selon le pli |
 | Export ONNX Runtime et quantification INT8, sur Apple M4 Pro (processeur) | chaîne à 24,9 ms par image en FP32 et 26,7 ms en INT8, contre 42,8 ms pour les poids PyTorch sur le même matériel (même exécution qu'ONNX Runtime); en INT8, modèles 2,9 fois plus petits et 25 sur 25 verdicts identiques à la référence |
@@ -51,14 +51,14 @@ Sauf mention contraire, tout est mesuré sur la partition de test du découpage 
 ## Entraînement des deux détecteurs
 
 <!-- debut:entrainement -->
-| Modèle (YOLO26n) | Paramètres | Image | Époques | Durée | mAP50 / mAP50-95 validation | mAP50 / mAP50-95 test | Précision test | Rappel test |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Étape 1 : détecteur de pièces | 2 533 886 | 640 px | 30 (max. 30, patience 10) | 34,2 min | 0,990 / 0,983 | 0,990 / 0,981 | 0,995 | 0,997 |
-| Étape 2 : détecteur de défauts typés | 2 534 858 | 640 px | 80 (max. 80, patience 25) | 89,9 min | 0,971 / 0,522 | 0,553 / 0,273 | 0,613 | 0,534 |
-| Ablation : étape 2 à une seule classe | 2 533 886 | 640 px | 63 (max. 80, patience 25) | 72,6 min | 0,970 / 0,512 | 0,616 / 0,293 | 0,919 | 0,605 |
-| Ablation : détecteur direct, image complète | 2 533 886 | 1280 px | 30 (max. 30, patience 10) | 105,7 min | 0,962 / 0,457 | 0,601 / 0,265 | 0,892 | 0,572 |
+| Modèle (YOLO26n) | Paramètres | Image | Lot | Époques | Durée | mAP50 / mAP50-95 validation | mAP50 / mAP50-95 test | Précision test | Rappel test |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Étape 1 : détecteur de pièces | 2 533 886 | 640 px | 16 | 30 (max. 30, patience 10) | 34,2 min | 0,990 / 0,983 | 0,990 / 0,981 | 0,995 | 0,997 |
+| Étape 2 : détecteur de défauts typés | 2 534 858 | 640 px | 16 | 80 (max. 80, patience 25) | 89,9 min | 0,971 / 0,522 | 0,553 / 0,273 | 0,613 | 0,534 |
+| Ablation : étape 2 à une seule classe | 2 533 886 | 640 px | 16 | 63 (max. 80, patience 25) | 72,6 min | 0,970 / 0,512 | 0,616 / 0,293 | 0,919 | 0,605 |
+| Ablation : détecteur direct, image complète | 2 533 886 | 1280 px | 8 | 30 (max. 30, patience 10) | 105,7 min | 0,962 / 0,457 | 0,601 / 0,265 | 0,892 | 0,572 |
 
-Matériel d'entraînement : Apple M4 Pro (GPU Apple, MPS). Graine 0, lot de 16, poids de départ `yolo26n.pt` (préentraînés sur COCO). « Patience » : nombre d'époques sans progrès sur la validation avant l'arrêt anticipé; les poids gardés sont ceux de la meilleure époque de validation.
+Matériel d'entraînement : Apple M4 Pro (GPU Apple, MPS). Graine 0, poids de départ `yolo26n.pt` (préentraînés sur COCO). « Lot » : images par pas d'entraînement. « Patience » : nombre d'époques sans progrès sur la validation avant l'arrêt anticipé; les poids gardés sont ceux de l'époque où le mAP50-95 de validation est le plus haut.
 
 Précision moyenne par classe sur le test (une classe sans exemple d'entraînement ne peut pas être apprise et tire la moyenne vers le bas) :
 
@@ -81,7 +81,7 @@ Les durées sont des temps d'horloge. Pendant ces mesures, deux entraînements s
 ## Verdict par pièce
 
 <!-- debut:seuil -->
-Seuil de décision : **0,427**, choisi sur la validation seulement (2 passages défectueux, 2 conformes) : c'est le milieu entre le score de la pièce défectueuse la moins suspecte (0,773) et celui de la pièce conforme la plus suspecte (0,082). Réglages fixés avant de regarder le test : suiveur « IoU maison », moyenne des 3 images les plus suspectes, vue concluante à partir de 5 images suivies, fusion des caméras par le maximum.
+Seuil de décision : **0,43**, choisi sur la validation seulement (2 passages défectueux, 2 conformes) : c'est le milieu entre le score de la pièce défectueuse la moins suspecte (0,77) et celui de la pièce conforme la plus suspecte (0,08). Réglages fixés avant de regarder le test : suiveur « IoU maison », moyenne des 3 images les plus suspectes, vue concluante à partir de 5 images suivies, fusion des caméras par le maximum.
 <!-- fin:seuil -->
 
 <!-- debut:verdicts -->
@@ -246,13 +246,13 @@ Pour chaque variante, le seuil est choisi de nouveau sur la validation avec la m
 
 | Caméras | Seuil (validation) | Défectueuses détectées | Défectueuses acceptées à tort | Conformes rejetées à tort | Non concluantes | AUROC |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| caméra 0 | 0,380 | 13 sur 20 | 7 | 1 sur 5 | 0 | 0,72 |
-| caméra 1 | 0,418 | 14 sur 20 | 6 | 1 sur 5 | 0 | 0,91 |
-| caméra 2 | 0,386 | 12 sur 20 | 8 | 0 sur 5 | 0 | 0,90 |
-| caméra 0 + caméra 1 | 0,418 | 14 sur 20 | 6 | 1 sur 5 | 0 | 0,83 |
-| caméra 0 + caméra 2 | 0,393 | 14 sur 20 | 6 | 1 sur 5 | 0 | 0,81 |
-| caméra 1 + caméra 2 | 0,427 | 14 sur 20 | 6 | 1 sur 5 | 0 | 0,92 |
-| **caméra 0 + caméra 1 + caméra 2** (chaîne publiée) | 0,427 | 14 sur 20 | 6 | 1 sur 5 | 0 | 0,86 |
+| caméra 0 | 0,38 | 13 sur 20 | 7 | 1 sur 5 | 0 | 0,72 |
+| caméra 1 | 0,42 | 14 sur 20 | 6 | 1 sur 5 | 0 | 0,91 |
+| caméra 2 | 0,39 | 12 sur 20 | 8 | 0 sur 5 | 0 | 0,90 |
+| caméra 0 + caméra 1 | 0,42 | 14 sur 20 | 6 | 1 sur 5 | 0 | 0,83 |
+| caméra 0 + caméra 2 | 0,39 | 14 sur 20 | 6 | 1 sur 5 | 0 | 0,81 |
+| caméra 1 + caméra 2 | 0,43 | 14 sur 20 | 6 | 1 sur 5 | 0 | 0,92 |
+| **caméra 0 + caméra 1 + caméra 2** (chaîne publiée) | 0,43 | 14 sur 20 | 6 | 1 sur 5 | 0 | 0,86 |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="medias/graphiques/cameras_sombre.png">
@@ -263,65 +263,65 @@ Pour chaque variante, le seuil est choisi de nouveau sur la validation avec la m
 
 | Règle | Seuil (validation) | Défectueuses détectées | Défectueuses acceptées à tort | Conformes rejetées à tort | Non concluantes | AUROC |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| image la plus suspecte (k=1) | 0,444 | 14 sur 20 | 6 | 1 sur 5 | 0 | 0,86 |
-| **moyenne des 3 plus suspectes (k=3)** (chaîne publiée) | 0,427 | 14 sur 20 | 6 | 1 sur 5 | 0 | 0,86 |
-| moyenne des 5 plus suspectes (k=5) | 0,408 | 14 sur 20 | 6 | 1 sur 5 | 0 | 0,86 |
-| moyenne de toutes les images | 0,315 | 14 sur 20 | 6 | 0 sur 5 | 0 | 0,87 |
-| médiane de toutes les images | 0,365 | 14 sur 20 | 6 | 0 sur 5 | 0 | 0,85 |
-| dernière image suivie seulement | 0,000 | 20 sur 20 | 0 | 5 sur 5 | 0 | 0,68 |
+| image la plus suspecte (k=1) | 0,44 | 14 sur 20 | 6 | 1 sur 5 | 0 | 0,86 |
+| **moyenne des 3 plus suspectes (k=3)** (chaîne publiée) | 0,43 | 14 sur 20 | 6 | 1 sur 5 | 0 | 0,86 |
+| moyenne des 5 plus suspectes (k=5) | 0,41 | 14 sur 20 | 6 | 1 sur 5 | 0 | 0,86 |
+| moyenne de toutes les images | 0,31 | 14 sur 20 | 6 | 0 sur 5 | 0 | 0,87 |
+| médiane de toutes les images | 0,36 | 14 sur 20 | 6 | 0 sur 5 | 0 | 0,85 |
+| dernière image suivie seulement | 0,00 | 20 sur 20 | 0 | 5 sur 5 | 0 | 0,68 |
 
-*« dernière image suivie seulement » : seuil de 0,000. Sur la validation, cette règle ne sépare pas les pièces défectueuses des conformes; avec un seuil nul, toutes les pièces sont rejetées.*
+*« dernière image suivie seulement » : seuil de 0,00. Sur la validation, cette règle ne sépare pas les pièces défectueuses des conformes; avec un seuil nul, toutes les pièces sont rejetées.*
 
 **Fusion des trois caméras**
 
 | Règle | Seuil (validation) | Défectueuses détectées | Défectueuses acceptées à tort | Conformes rejetées à tort | Non concluantes | AUROC |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| **maximum des caméras** (chaîne publiée) | 0,427 | 14 sur 20 | 6 | 1 sur 5 | 0 | 0,86 |
-| moyenne des caméras | 0,395 | 14 sur 20 | 6 | 0 sur 5 | 0 | 0,87 |
+| **maximum des caméras** (chaîne publiée) | 0,43 | 14 sur 20 | 6 | 1 sur 5 | 0 | 0,86 |
+| moyenne des caméras | 0,39 | 14 sur 20 | 6 | 0 sur 5 | 0 | 0,87 |
 
 **Nombre d'images suivies exigé pour qu'une vue soit concluante**
 
 | Exigence | Seuil (validation) | Défectueuses détectées | Défectueuses acceptées à tort | Conformes rejetées à tort | Non concluantes | AUROC |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| au moins 1 image suivie | 0,427 | 14 sur 20 | 6 | 1 sur 5 | 0 | 0,86 |
-| **au moins 5 images suivies** (chaîne publiée) | 0,427 | 14 sur 20 | 6 | 1 sur 5 | 0 | 0,86 |
-| au moins 10 images suivies | 0,427 | 14 sur 20 | 6 | 1 sur 5 | 0 | 0,86 |
-| au moins 15 images suivies | 0,427 | 14 sur 20 | 6 | 1 sur 5 | 0 | 0,86 |
+| au moins 1 image suivie | 0,43 | 14 sur 20 | 6 | 1 sur 5 | 0 | 0,86 |
+| **au moins 5 images suivies** (chaîne publiée) | 0,43 | 14 sur 20 | 6 | 1 sur 5 | 0 | 0,86 |
+| au moins 10 images suivies | 0,43 | 14 sur 20 | 6 | 1 sur 5 | 0 | 0,86 |
+| au moins 15 images suivies | 0,43 | 14 sur 20 | 6 | 1 sur 5 | 0 | 0,86 |
 
 **Images où la pièce touche le bord de l'image**
 
 | Variante | Seuil (validation) | Défectueuses détectées | Défectueuses acceptées à tort | Conformes rejetées à tort | Non concluantes | AUROC |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| **toutes les images suivies** (chaîne publiée) | 0,427 | 14 sur 20 | 6 | 1 sur 5 | 0 | 0,86 |
-| sans les images où la pièce touche le bord | 0,418 | 14 sur 20 | 6 | 1 sur 5 | 0 | 0,81 |
+| **toutes les images suivies** (chaîne publiée) | 0,43 | 14 sur 20 | 6 | 1 sur 5 | 0 | 0,86 |
+| sans les images où la pièce touche le bord | 0,42 | 14 sur 20 | 6 | 1 sur 5 | 0 | 0,81 |
 
 **Position du défaut par rapport à la boîte de la pièce**
 
 | Variante | Seuil (validation) | Défectueuses détectées | Défectueuses acceptées à tort | Conformes rejetées à tort | Non concluantes | AUROC |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| **tous les défauts du recadrage** (chaîne publiée) | 0,427 | 14 sur 20 | 6 | 1 sur 5 | 0 | 0,86 |
-| seulement les défauts dans la boîte de la pièce | 0,427 | 14 sur 20 | 6 | 0 sur 5 | 0 | 0,84 |
+| **tous les défauts du recadrage** (chaîne publiée) | 0,43 | 14 sur 20 | 6 | 1 sur 5 | 0 | 0,86 |
+| seulement les défauts dans la boîte de la pièce | 0,43 | 14 sur 20 | 6 | 0 sur 5 | 0 | 0,84 |
 
 **Avec ou sans suivi**
 
 | Variante | Seuil (validation) | Défectueuses détectées | Défectueuses acceptées à tort | Conformes rejetées à tort | Non concluantes | AUROC |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| **suiveur IoU** (chaîne publiée) | 0,427 | 14 sur 20 | 6 | 1 sur 5 | 0 | 0,86 |
-| sans suivi (détection la plus confiante) | 0,427 | 14 sur 20 | 6 | 1 sur 5 | 0 | 0,86 |
+| **suiveur IoU** (chaîne publiée) | 0,43 | 14 sur 20 | 6 | 1 sur 5 | 0 | 0,86 |
+| sans suivi (détection la plus confiante) | 0,43 | 14 sur 20 | 6 | 1 sur 5 | 0 | 0,86 |
 
 **Deux étapes ou une seule**
 
 | Variante | Seuil (validation) | Défectueuses détectées | Défectueuses acceptées à tort | Conformes rejetées à tort | Non concluantes | AUROC |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| **deux étapes : pièce, puis défaut sur le recadrage** (chaîne publiée) | 0,427 | 14 sur 20 | 6 | 1 sur 5 | 0 | 0,86 |
-| une étape : défaut sur l'image complète à 1280 px | 0,538 | 14 sur 20 | 6 | 0 sur 5 | 0 | 0,98 |
+| **deux étapes : pièce, puis défaut sur le recadrage** (chaîne publiée) | 0,43 | 14 sur 20 | 6 | 1 sur 5 | 0 | 0,86 |
+| une étape : défaut sur l'image complète à 1280 px | 0,54 | 14 sur 20 | 6 | 0 sur 5 | 0 | 0,98 |
 
 **Défauts typés ou une seule classe**
 
 | Variante | Seuil (validation) | Défectueuses détectées | Défectueuses acceptées à tort | Conformes rejetées à tort | Non concluantes | AUROC |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| **défauts typés (fente brisée, vis manquante, marque d'encre)** (chaîne publiée) | 0,427 | 14 sur 20 | 6 | 1 sur 5 | 0 | 0,86 |
-| une seule classe « defaut » | 0,424 | 15 sur 20 | 5 | 0 sur 5 | 0 | 0,84 |
+| **défauts typés (fente brisée, vis manquante, marque d'encre)** (chaîne publiée) | 0,43 | 14 sur 20 | 6 | 1 sur 5 | 0 | 0,86 |
+| une seule classe « defaut » | 0,42 | 15 sur 20 | 5 | 0 sur 5 | 0 | 0,84 |
 
 **Lecture.** Sur ce test, 6 variantes font au moins aussi bien que la chaîne publiée (14 sur 20 défectueuses détectées, 1 sur 5 conforme rejetée à tort, AUROC 0,86) sur les deux types d'erreur, et mieux sur au moins un : *moyenne de toutes les images* (14 sur 20 détectées, 0 rejetée à tort, AUROC 0,87); *médiane de toutes les images* (14 sur 20 détectées, 0 rejetée à tort, AUROC 0,85); *moyenne des caméras* (14 sur 20 détectées, 0 rejetée à tort, AUROC 0,87); *seulement les défauts dans la boîte de la pièce* (14 sur 20 détectées, 0 rejetée à tort, AUROC 0,84); *une étape : défaut sur l'image complète à 1280 px* (14 sur 20 détectées, 0 rejetée à tort, AUROC 0,98); *une seule classe « defaut »* (15 sur 20 détectées, 0 rejetée à tort, AUROC 0,84). L'écart est de 2 pièces au plus sur 25 : c'est trop peu pour départager ces variantes.
 <!-- fin:ablations -->
@@ -337,10 +337,10 @@ Dans le découpage de base, certains passages conformes du test viennent de conn
 <!-- debut:plis -->
 | Pli | Seuil | Défectueuses détectées | Défectueuses acceptées à tort | Conformes acceptées | Conformes rejetées à tort | Non concluantes | AUROC | Pièces retrouvées (vues) | Identifiants en trop |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| pli 0 | 0,495 | 14 sur 20 | 6 | 4 sur 4 | 0 | 0 | 0,91 | 72 sur 72 | 0 |
-| pli 1 | 0,416 | 14 sur 20 | 6 | 3 sur 4 | 1 | 0 | 0,89 | 72 sur 72 | 0 |
-| pli 2 | 0,413 | 15 sur 20 | 5 | 4 sur 4 | 0 | 0 | 0,90 | 72 sur 72 | 0 |
-| pli 3 | 0,448 | 14 sur 20 | 6 | 2 sur 2 | 0 | 0 | 1,00 | 66 sur 66 | 0 |
+| pli 0 | 0,50 | 14 sur 20 | 6 | 4 sur 4 | 0 | 0 | 0,91 | 72 sur 72 | 0 |
+| pli 1 | 0,42 | 14 sur 20 | 6 | 3 sur 4 | 1 | 0 | 0,89 | 72 sur 72 | 0 |
+| pli 2 | 0,41 | 15 sur 20 | 5 | 4 sur 4 | 0 | 0 | 0,90 | 72 sur 72 | 0 |
+| pli 3 | 0,45 | 14 sur 20 | 6 | 2 sur 2 | 0 | 0 | 1,00 | 66 sur 66 | 0 |
 
 - **Pièces conformes, connecteur jamais vu par le modèle qui les juge** : 13 sur 14 acceptées, 1 rejetée à tort, 0 non concluante (taux de rejet : 7 %, intervalle à 95 % : 1 % à 32 %).
 - **Pièces défectueuses** (les mêmes 20 passages, jugés par 4 modèles entraînés séparément) : de 14 à 15 détectées selon le pli; 14 détectées par les 4 modèles, 5 par aucun.
@@ -367,13 +367,13 @@ Dans le découpage de base, certains passages conformes du test viennent de conn
 | TensorRT FP16 | Tesla T4 | 6,8 | 6,7 | 5,7 | **19,3** | 25,4 | 51,7 | non |
 | TensorRT INT8 | Tesla T4 | 6,7 | 6,6 | 5,3 | **18,8** | 25,1 | 53,1 | non |
 
-Budget temps réel : 22,2 ms par image (3 caméras à 15 images/s traitées en série par un seul accélérateur). Lot de 1, images déjà en mémoire, premières images d'échauffement exclues; une latence ne se compare que sur le même matériel. Chaque banc de quantification remesure les poids PyTorch dans sa propre exécution : 42,8 ms de médiane sur Apple M4 Pro (processeur), 32,0 ms de médiane sur Tesla T4. C'est à ces références que leurs variantes se comparent.
+Budget de cadence : 22,2 ms par image. C'est le temps dont dispose un seul accélérateur pour suivre 3 caméras à 15 images/s traitées en série; une chaîne ne le tient que si son 95e centile reste dessous. Lot de 1, images déjà en mémoire, premières images d'échauffement exclues; une latence ne se compare que sur le même matériel. Les lignes PyTorch du tableau viennent du banc de latence (300 images par matériel). Chaque banc de quantification remesure les poids PyTorch dans sa propre exécution : 42,8 ms de médiane sur Apple M4 Pro (processeur), sur 2 417 images; 32,0 ms de médiane sur Tesla T4, sur 2 417 images. Ce sont deux exécutions distinctes : pour un même matériel, leurs médianes diffèrent, et chaque variante quantifiée se compare à la référence de son propre banc.
 
 Ce tableau mesure une image à la fois. En direct, les images passent par lots : 40 ms pour 2,6 images en moyenne, soit 15,3 ms par image. Sur le flux de 3 caméras à 15 images/s, 2 422 images sur 2 422 sont passées dans les deux modèles (voir [Inspection en direct](fonctionnement.md#inspection-en-direct)).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="medias/graphiques/latence_sombre.png">
-  <img alt="Latence de la chaîne par étape, comparée au budget temps réel" src="medias/graphiques/latence.png" width="860">
+  <img alt="Latence de la chaîne par étape, comparée au budget de cadence" src="medias/graphiques/latence.png" width="860">
 </picture>
 <!-- fin:latence -->
 
@@ -382,14 +382,14 @@ Ce tableau mesure une image à la fois. En direct, les images passent par lots :
 <!-- debut:quantification onnxruntime -->
 | Variante | Étape 1 : mAP50 / mAP50-95 | Étape 2 : mAP50 / mAP50-95 | Seuil (validation) | Défectueuses détectées | Conformes acceptées | Mêmes verdicts que la référence | Chaîne : médiane / p95 (ms) | Taille des deux modèles |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| PyTorch FP32 (référence) | 0,990 / 0,981 | 0,553 / 0,273 | 0,427 | 14 sur 20 | 4 sur 5 | — | 42,8 / 49,1 | 10,9 Mo |
-| ONNX Runtime FP32 | 0,990 / 0,981 | 0,553 / 0,273 | 0,427 | 14 sur 20 | 4 sur 5 | 25 sur 25 | 24,9 / 28,7 | 20,8 Mo |
-| ONNX Runtime FP16 | 0,990 / 0,980 | 0,554 / 0,273 | 0,455 | 14 sur 20 | 4 sur 5 | 25 sur 25 | 27,1 / 30,9 | 11,2 Mo |
-| **ONNX Runtime INT8** | 0,990 / 0,976 | 0,548 / 0,264 | 0,438 | 14 sur 20 | 4 sur 5 | 25 sur 25 | 26,7 / 30,6 | 7,2 Mo |
+| PyTorch FP32 (référence) | 0,990 / 0,981 | 0,553 / 0,273 | 0,43 | 14 sur 20 | 4 sur 5 | — | 42,8 / 49,1 | 10,9 Mo |
+| ONNX Runtime FP32 | 0,990 / 0,981 | 0,553 / 0,273 | 0,43 | 14 sur 20 | 4 sur 5 | 25 sur 25 | 24,9 / 28,7 | 20,8 Mo |
+| ONNX Runtime FP16 | 0,990 / 0,980 | 0,554 / 0,273 | 0,45 | 14 sur 20 | 4 sur 5 | 25 sur 25 | 27,1 / 30,9 | 11,2 Mo |
+| **ONNX Runtime INT8** | 0,990 / 0,976 | 0,548 / 0,264 | 0,44 | 14 sur 20 | 4 sur 5 | 25 sur 25 | 26,7 / 30,6 | 7,2 Mo |
 
-Matériel : Apple M4 Pro (processeur); ONNX Runtime 1.32.0, ONNX 1.23.2, Ultralytics 8.4.226. Toutes les variantes sont mesurées dans la même exécution, sur les mêmes images; pour chacune, le seuil est choisi de nouveau sur la validation avec la même règle. Calibration INT8 : partition « train » seulement (50 % des images d'entraînement), aucune image de validation ni de test. Ultralytics enregistre les poids PyTorch en demi-précision : leur fichier est donc plus petit que l'export FP32.
+Matériel : Apple M4 Pro (processeur); ONNX Runtime 1.32.0, ONNX 1.23.2, Ultralytics 8.4.226. Toutes les variantes sont mesurées dans la même exécution, sur les mêmes images; pour chacune, le seuil est choisi de nouveau sur la validation avec la même règle. Calibration INT8 : partition « train » seulement (50 % des images d'entraînement), aucune image de validation ni de test. Ultralytics enregistre les poids PyTorch en demi-précision : leur fichier est donc plus petit que l'export FP32. La référence PyTorch pèse 10,9 Mo dans ce banc et 11,0 Mo dans celui de TensorRT : chaque banc pèse les fichiers de poids qu'il a lus sur sa machine, et ces deux fichiers donnent les mêmes mAP.
 
-**Lecture.** Les mêmes poids, exécutés par ONNX Runtime en FP32 plutôt que par PyTorch : la latence médiane de la chaîne passe de 42,8 à 24,9 ms par image, et le mAP50-95 ne change pas (0,981 à l'étape 1, 0,273 à l'étape 2). En FP16, la chaîne prend 27,1 ms par image et 25 sur 25 verdicts restent ceux de la référence. En INT8, les deux modèles sont 2,9 fois plus petits et la chaîne prend 26,7 ms par image; le mAP50-95 passe à 0,976 (étape 1) et à 0,264 (étape 2), et 25 sur 25 verdicts restent ceux de la référence (écart de score par pièce : 0,043 en moyenne, 0,305 au plus). Sur ce matériel, INT8 n'accélère pas la chaîne par rapport à FP32 : ce qu'il apporte ici, c'est la taille des modèles. Budget temps réel de 22,2 ms par image, sur ce matériel : aucune variante ne le tient, même à la médiane.
+**Lecture.** Les mêmes poids, exécutés par ONNX Runtime en FP32 plutôt que par PyTorch : la latence médiane de la chaîne passe de 42,8 à 24,9 ms par image, et le mAP50-95 ne change pas (0,981 à l'étape 1, 0,273 à l'étape 2). En FP16, la chaîne prend 27,1 ms par image et 25 sur 25 verdicts restent ceux de la référence. En INT8, les deux modèles sont 2,9 fois plus petits et la chaîne prend 26,7 ms par image; le mAP50-95 passe à 0,976 (étape 1) et à 0,264 (étape 2), et 25 sur 25 verdicts restent ceux de la référence (écart de score par pièce : 0,043 en moyenne, 0,305 au plus). Sur ce matériel, INT8 n'accélère pas la chaîne par rapport à FP32 : ce qu'il apporte ici, c'est la taille des modèles. Budget de cadence de 22,2 ms par image, sur ce matériel : aucune variante ne le tient, même à la médiane.
 <!-- fin:quantification -->
 
 **TensorRT, sur un GPU NVIDIA.** La machine de développement n'en a pas : cette mesure vient d'un GPU T4 gratuit de Kaggle, où le notebook du dépôt (`notebooks/vigieligne_kaggle_t4.ipynb`) a lancé `scripts/banc_tensorrt.py` sur les mêmes poids que le reste des mesures. Les moteurs sont exportés avec des axes dynamiques : l'étape 1 reçoit la même image rectangulaire qu'avec PyTorch et ONNX Runtime, et seuls le moteur et la précision changent.
@@ -397,14 +397,14 @@ Matériel : Apple M4 Pro (processeur); ONNX Runtime 1.32.0, ONNX 1.23.2, Ultraly
 <!-- debut:quantification tensorrt -->
 | Variante | Étape 1 : mAP50 / mAP50-95 | Étape 2 : mAP50 / mAP50-95 | Seuil (validation) | Défectueuses détectées | Conformes acceptées | Mêmes verdicts que la référence | Chaîne : médiane / p95 (ms) | Taille des deux modèles |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| PyTorch FP32 (référence) | 0,990 / 0,981 | 0,553 / 0,273 | 0,427 | 14 sur 20 | 4 sur 5 | — | 32,0 / 38,6 | 11,0 Mo |
-| TensorRT FP32 | 0,990 / 0,981 | 0,553 / 0,273 | 0,427 | 14 sur 20 | 4 sur 5 | 25 sur 25 | 25,4 / 31,8 | 24,2 Mo |
-| TensorRT FP16 | 0,990 / 0,981 | 0,553 / 0,273 | 0,428 | 14 sur 20 | 4 sur 5 | 25 sur 25 | 19,3 / 25,4 | 15,2 Mo |
-| **TensorRT INT8** | 0,990 / 0,977 | 0,541 / 0,260 | 0,445 | 14 sur 20 | 4 sur 5 | 25 sur 25 | 18,8 / 25,1 | 13,7 Mo |
+| PyTorch FP32 (référence) | 0,990 / 0,981 | 0,553 / 0,273 | 0,43 | 14 sur 20 | 4 sur 5 | — | 32,0 / 38,6 | 11,0 Mo |
+| TensorRT FP32 | 0,990 / 0,981 | 0,553 / 0,273 | 0,43 | 14 sur 20 | 4 sur 5 | 25 sur 25 | 25,4 / 31,8 | 24,2 Mo |
+| TensorRT FP16 | 0,990 / 0,981 | 0,553 / 0,273 | 0,43 | 14 sur 20 | 4 sur 5 | 25 sur 25 | 19,3 / 25,4 | 15,2 Mo |
+| **TensorRT INT8** | 0,990 / 0,977 | 0,541 / 0,260 | 0,44 | 14 sur 20 | 4 sur 5 | 25 sur 25 | 18,8 / 25,1 | 13,7 Mo |
 
-Matériel : Tesla T4; TensorRT 10.16.1.11 (paquet `tensorrt-cu12`), PyTorch 2.11.0+cu130, Ultralytics 8.4.226. Toutes les variantes sont mesurées dans la même exécution, sur les mêmes images; pour chacune, le seuil est choisi de nouveau sur la validation avec la même règle. Calibration INT8 : partition « train » seulement (50 % des images d'entraînement), aucune image de validation ni de test. Ultralytics enregistre les poids PyTorch en demi-précision : leur fichier est donc plus petit que l'export FP32.
+Matériel : Tesla T4; TensorRT 10.16.1.11 (paquet `tensorrt-cu12`), PyTorch 2.11.0+cu130, Ultralytics 8.4.226. Toutes les variantes sont mesurées dans la même exécution, sur les mêmes images; pour chacune, le seuil est choisi de nouveau sur la validation avec la même règle. Calibration INT8 : partition « train » seulement (50 % des images d'entraînement), aucune image de validation ni de test. Ultralytics enregistre les poids PyTorch en demi-précision : leur fichier est donc plus petit que l'export FP32. La référence PyTorch pèse 11,0 Mo dans ce banc et 10,9 Mo dans celui d'ONNX Runtime : chaque banc pèse les fichiers de poids qu'il a lus sur sa machine, et ces deux fichiers donnent les mêmes mAP.
 
-**Lecture.** Les mêmes poids, exécutés par TensorRT en FP32 plutôt que par PyTorch : la latence médiane de la chaîne passe de 32,0 à 25,4 ms par image, et le mAP50-95 ne change pas (0,981 à l'étape 1, 0,273 à l'étape 2). En FP16, la chaîne prend 19,3 ms par image et 25 sur 25 verdicts restent ceux de la référence. En INT8, les deux modèles sont 1,8 fois plus petits et la chaîne prend 18,8 ms par image; le mAP50-95 passe à 0,977 (étape 1) et à 0,260 (étape 2), et 25 sur 25 verdicts restent ceux de la référence (écart de score par pièce : 0,037 en moyenne, 0,130 au plus). Sur ce matériel, INT8 retire 26 % de la latence médiane de FP32. Budget temps réel de 22,2 ms par image, sur ce matériel : tenu à la médiane par FP16 et INT8, mais dépassé au 95e centile par toutes les variantes.
+**Lecture.** Les mêmes poids, exécutés par TensorRT en FP32 plutôt que par PyTorch : la latence médiane de la chaîne passe de 32,0 à 25,4 ms par image, et le mAP50-95 ne change pas (0,981 à l'étape 1, 0,273 à l'étape 2). En FP16, la chaîne prend 19,3 ms par image et 25 sur 25 verdicts restent ceux de la référence. En INT8, les deux modèles sont 1,8 fois plus petits et la chaîne prend 18,8 ms par image; le mAP50-95 passe à 0,977 (étape 1) et à 0,260 (étape 2), et 25 sur 25 verdicts restent ceux de la référence (écart de score par pièce : 0,037 en moyenne, 0,130 au plus). Sur ce matériel, INT8 retire 26 % de la latence médiane de FP32. Budget de cadence de 22,2 ms par image, sur ce matériel : tenu à la médiane par FP16 et INT8, mais dépassé au 95e centile par toutes les variantes.
 <!-- fin:quantification -->
 
 ## Limites

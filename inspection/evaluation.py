@@ -242,7 +242,7 @@ def courbe_seuil(lignes, pas=0.01):
 
 
 def latence(vues):
-    """Latence par image et comparaison au budget temps réel (3 caméras à 15 images/s sur un seul GPU)."""
+    """Latence par image et comparaison au budget de cadence (3 caméras à 15 images/s sur un seul GPU)."""
     resume = resumer_latences(vues)
     if resume is None:
         return None

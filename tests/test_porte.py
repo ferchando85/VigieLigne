@@ -6,7 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from inspection.cycle import charger_reglages
-from inspection.porte import juger, mesurer_candidat
+from inspection.porte import decimales, ecrire, juger, mesurer_candidat
 from tests.imitation import PASSAGES_CYCLE, lot_de_cycle, validation_de_cycle
 
 PORTE = charger_reglages()["porte"]                    # les seuils du dépôt : la porte est essayée telle qu'elle sert
@@ -27,6 +27,14 @@ def test_les_mesures_d_un_candidat_viennent_de_la_validation_seule():
     impose = mesurer_candidat(validation_de_cycle()["vues"], seuil=0.95)
     assert impose["seuil"] == 0.95 and impose["seuil_impose"] is True and impose["nok_acceptees"] == 2
     assert impose["marge"] == 0.7
+
+
+def test_chaque_controle_s_ecrit_avec_une_seule_precision():
+    # la même dans le motif d'un refus, dans les pages et dans le tableau de bord
+    assert (decimales("latence médiane par image (ms)"), decimales("AUROC par pièce"), decimales("marge de séparation")) == (1, 2, 3)
+    assert ecrire("latence au 95e centile par image (ms)", 66.7) == "66,7" and ecrire("AUROC par pièce", 1.0) == "1,00"
+    assert ecrire("marge de séparation", 0.2) == "0,200" and ecrire("marge de séparation", None) == "non mesurable"
+    assert ecrire("pièces défectueuses acceptées", 2) == "2"
 
 
 def test_le_premier_champion_doit_respecter_les_minimums_absolus():
@@ -79,7 +87,7 @@ def test_la_latence_fait_partie_de_la_porte():
     champion = mesures(ms=10.0)
     assert juger(mesures(ms=10.9), champion, PORTE)["accepte"]                # + 9 % : dans la hausse permise de 10 %
     lent = juger(mesures(ms=11.5), champion, PORTE)
-    assert not lent["accepte"] and lent["motifs"][0].startswith("latence médiane par image (ms) : 11,500, limite au plus 11,000")
+    assert not lent["accepte"] and lent["motifs"][0].startswith("latence médiane par image (ms) : 11,5, limite au plus 11,0")
     # le budget au 95e centile vaut aussi pour le premier champion
     hors_budget = juger(mesures(ms=PORTE["budget_latence_p95_ms"] + 5), None, PORTE)
     assert not hors_budget["accepte"] and hors_budget["motifs"][0].startswith("latence au 95e centile par image (ms)")

@@ -68,7 +68,7 @@ Le scénario suit cinq temps, repérés par une lettre dans les tableaux et sur 
 - **Le flux.** 435 pièces (42 503 images des trois caméras), tirées avec remise parmi 60 enregistrements distincts (un passage de test de ConveyorAD, tel quel ou sous une perturbation déclarée), avec la graine 0. Les 60 premières sont la période de rodage; les 375 suivantes forment 25 fenêtres de 15 pièces.
 - **La référence, fixée une fois.** Pendant le rodage, la version 1 « publiée » rend 33 sur 60 verdicts NOK. Quand les étiquettes de ces pièces sont arrivées : 21 sur 54 pièces défectueuses acceptées, 0 sur 6 bonnes pièces rejetées.
 - **L'inspecteur.** C'est la vérité terrain du jeu de données, livrée 15 pièces après le verdict. À la fin du scénario, 360 pièces du flux sont étiquetées, 15 attendent encore, et l'inspecteur a contredit 137 verdicts : ce sont les exemples du prochain réentraînement.
-- **Contrôle du rejeu.** Sur les 25 passages de test, le cycle rend 25 sur 25 verdicts identiques à ceux de l'évaluation publiée, avec le même seuil (0,428).
+- **Contrôle du rejeu.** Sur les 25 passages de test, le cycle rend 25 sur 25 verdicts identiques à ceux de l'évaluation publiée, avec le même seuil (0,43).
 - **L'exécution.** Scénario joué le 2026-12-04 18:10:55, orchestrateur : Prefect, registre : MLflow (SQLite, local), code au commit `ac18892`.
 <!-- fin:cycle -->
 
@@ -122,9 +122,9 @@ Les versions du scénario :
 <!-- debut:cycle versions -->
 | Version | Ce que c'est | Étape 2 : époques · mAP50 validation / test | Seuil de décision | Validation : marge · pièces défectueuses acceptées | Test : pièces défectueuses acceptées · bonnes pièces rejetées | En conditions nominales, signaux sans étiquette en alarme | Sort dans le registre |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 « publiée » | Chaîne publiée : étape 1 (30 époques) et étape 2 typée (80 époques) | 80 · 0,971 / 0,553 | 0,428 (choisi sur la validation) | 0,691 · 0 sur 2 | 6 sur 20 · 1 sur 5 | rien | en service à la fin (champion) |
-| 2 « écourtée » | Challenger sous-entraîné : étape 2 entraînée 2 époques au lieu de 80 | 2 · 0,800 / 0,495 | 0,596 (choisi sur la validation) | 0,507 · 0 sur 2 | 5 sur 20 · 1 sur 5 | confiance du défaut (étape 2), score de la pièce (dérive forte) | refusée par la porte de qualité |
-| 3 « déréglée » | Version volontairement mauvaise : poids publiés, seuil de décision porté à 0,95 par erreur | 80 · 0,971 / 0,553 | 0,950 (imposé) | 0,691 · 2 sur 2 | 20 sur 20 · 0 sur 5 | part de pièces NOK | écartée après le retour arrière |
+| 1 « publiée » | Chaîne publiée : étape 1 (30 époques) et étape 2 typée (80 époques) | 80 · 0,971 / 0,553 | 0,43 (choisi sur la validation) | 0,691 · 0 sur 2 | 6 sur 20 · 1 sur 5 | rien | en service à la fin (champion) |
+| 2 « écourtée » | Challenger sous-entraîné : étape 2 entraînée 2 époques au lieu de 80 | 2 · 0,800 / 0,495 | 0,60 (choisi sur la validation) | 0,507 · 0 sur 2 | 5 sur 20 · 1 sur 5 | confiance du défaut (étape 2), score de la pièce (dérive forte) | refusée par la porte de qualité |
+| 3 « déréglée » | Version volontairement mauvaise : poids publiés, seuil de décision porté à 0,95 par erreur | 80 · 0,971 / 0,553 | 0,95 (imposé) | 0,691 · 2 sur 2 | 20 sur 20 · 0 sur 5 | part de pièces NOK | écartée après le retour arrière |
 
 La colonne « Test » n'est jamais lue par la porte de qualité ni par la vigilance : elle sert ici à juger, après coup, si chaque décision était la bonne.
 <!-- fin:cycle -->
@@ -138,7 +138,7 @@ Un challenger ne devient champion que si tous les contrôles passent. Sinon il e
 - **Les mêmes passages de validation.** Le challenger et le champion sont mesurés sur les mêmes passages; si les deux listes diffèrent, la porte refuse sans comparer. La porte ne lit jamais le test ni le flux.
 - **Des mesures par pièce.** Pièces défectueuses acceptées, bonnes pièces rejetées, pièces non concluantes, AUROC par pièce : ce sont les mesures qui comptent pour la ligne. Le mAP d'un détecteur n'y figure pas, parce qu'un meilleur mAP ne garantit pas de meilleurs verdicts.
 - **La marge de séparation.** Le seuil de chaque version est choisi sur cette même validation : par construction, aucune pièce défectueuse n'y est acceptée, et les comptes ne départagent rien. La marge, soit l'écart entre le score le plus bas d'une pièce défectueuse et le score le plus haut d'une bonne pièce, dit si le modèle sépare nettement les deux familles ou de justesse.
-- **La latence.** La médiane par image ne doit pas monter au-delà de la hausse permise par rapport au champion, mesuré sur la même machine et les mêmes passages; le 95e centile doit rester sous le budget. Les deux inférences se suivent sans être simultanées : la charge de la machine peut varier de l'une à l'autre, et la hausse permise sert aussi à absorber cet écart. Ce budget est une période de caméra, pas le budget temps réel des trois caméras de la page [Résultats](resultats.md#latence-quantification-et-tensorrt) : aucune des latences publiées ne tient ce dernier au 95e centile, et une porte réglée dessus refuserait toutes les versions, champion compris. La porte protège ici contre une régression de latence, elle ne certifie pas le temps réel.
+- **La latence.** La médiane par image ne doit pas monter au-delà de la hausse permise par rapport au champion, mesuré sur la même machine et les mêmes passages; le 95e centile doit rester sous le budget. Les deux inférences se suivent sans être simultanées : la charge de la machine peut varier de l'une à l'autre, et la hausse permise sert aussi à absorber cet écart. Ce budget est une période de caméra, pas le budget de cadence des trois caméras de la page [Résultats](resultats.md#latence-quantification-et-tensorrt) : aucune des latences publiées ne tient ce dernier au 95e centile, et une porte réglée dessus refuserait toutes les versions, champion compris. La porte protège ici contre une régression de latence; elle ne certifie pas que la chaîne suit la cadence des trois caméras.
 - **Le premier champion** n'a personne à qui se comparer : il est jugé sur des minimums absolus.
 
 Les seuils de la porte ont été écrits et versionnés avant de lancer le scénario, sans regarder les passages de test, et n'ont pas changé depuis : `git log -p configs/cycle_mlops.toml` le montre.
@@ -150,9 +150,9 @@ Les seuils de la porte ont été écrits et versionnés avant de lancer le scén
 | --- | ---: | --- | --- | --- |
 | pièces défectueuses acceptées | 0 | au plus 0 | aucune sur la validation | passe |
 | pièces non concluantes | 0 | au plus 0 | aucune sur la validation | passe |
-| AUROC par pièce | 1,000 | au moins 1,000 | minimum absolu | passe |
+| AUROC par pièce | 1,00 | au moins 1,00 | minimum absolu | passe |
 | marge de séparation | 0,691 | au moins 0,200 | minimum absolu | passe |
-| latence au 95e centile par image (ms) | 27,63 | au plus 66,70 | budget de latence | passe |
+| latence au 95e centile par image (ms) | 27,6 | au plus 66,7 | budget de latence | passe |
 
 **Version 2 « écourtée »**, présentée avant la fenêtre 16 (contre la version 1, sur les mêmes 4 passages de validation) : **refusée**.
 
@@ -161,10 +161,10 @@ Les seuils de la porte ont été écrits et versionnés avant de lancer le scén
 | pièces défectueuses acceptées | 0 | au plus 0 | pas plus que le champion | passe |
 | bonnes pièces rejetées | 0 | au plus 0 | pas plus que le champion | passe |
 | pièces non concluantes | 0 | au plus 0 | pas plus que le champion | passe |
-| AUROC par pièce | 1,000 | au moins 1,000 | celui du champion, moins la tolérance | passe |
+| AUROC par pièce | 1,00 | au moins 1,00 | celui du champion, moins la tolérance | passe |
 | marge de séparation | 0,507 | au moins 0,641 | celle du champion, moins la tolérance | **échoue** |
-| latence médiane par image (ms) | 20,75 | au plus 22,79 | celle du champion, plus la hausse permise | passe |
-| latence au 95e centile par image (ms) | 27,87 | au plus 66,70 | budget de latence | passe |
+| latence médiane par image (ms) | 20,8 | au plus 22,8 | celle du champion, plus la hausse permise | passe |
+| latence au 95e centile par image (ms) | 27,9 | au plus 66,7 | budget de latence | passe |
 
 **Version 3 « déréglée »**, présentée avant la fenêtre 18 (contre la version 1, sur les mêmes 4 passages de validation) : **refusée, puis promue de force**.
 
@@ -173,10 +173,10 @@ Les seuils de la porte ont été écrits et versionnés avant de lancer le scén
 | pièces défectueuses acceptées | 2 | au plus 0 | pas plus que le champion | **échoue** |
 | bonnes pièces rejetées | 0 | au plus 0 | pas plus que le champion | passe |
 | pièces non concluantes | 0 | au plus 0 | pas plus que le champion | passe |
-| AUROC par pièce | 1,000 | au moins 1,000 | celui du champion, moins la tolérance | passe |
+| AUROC par pièce | 1,00 | au moins 1,00 | celui du champion, moins la tolérance | passe |
 | marge de séparation | 0,691 | au moins 0,641 | celle du champion, moins la tolérance | passe |
-| latence médiane par image (ms) | 20,72 | au plus 22,79 | celle du champion, plus la hausse permise | passe |
-| latence au 95e centile par image (ms) | 27,63 | au plus 66,70 | budget de latence | passe |
+| latence médiane par image (ms) | 20,7 | au plus 22,8 | celle du champion, plus la hausse permise | passe |
+| latence au 95e centile par image (ms) | 27,6 | au plus 66,7 | budget de latence | passe |
 <!-- fin:cycle -->
 
 <a id="la-vigilance-sans-etiquette-pourquoi-ces-signaux" name="la-vigilance-sans-etiquette-pourquoi-ces-signaux"></a>
@@ -255,10 +255,10 @@ Tous les réglages du scénario, tels qu'ils ont été lus au moment de l'exécu
 | Réglage | Valeur du scénario | Dans `configs/cycle_mlops.toml` |
 | --- | --- | --- |
 | Porte : AUROC par pièce toléré sous celui du champion | 0,00 | `[porte] tolerance_auroc` |
-| Porte : marge de séparation tolérée sous celle du champion | 0,05 | `[porte] tolerance_marge` |
+| Porte : marge de séparation tolérée sous celle du champion | 0,050 | `[porte] tolerance_marge` |
 | Porte : hausse permise de la latence médiane par image | 10 % | `[porte] hausse_latence_max` |
 | Porte : budget de latence, 95e centile par image | 66,7 ms | `[porte] budget_latence_p95_ms` |
-| Porte, premier champion : marge de séparation minimale | 0,20 | `[porte.premier_champion] marge_minimale` |
+| Porte, premier champion : marge de séparation minimale | 0,200 | `[porte.premier_champion] marge_minimale` |
 | Porte, premier champion : AUROC par pièce minimal | 1,00 | `[porte.premier_champion] auroc_minimal` |
 | Vigilance : pièces par fenêtre | 15 | `[vigilance] taille_fenetre` |
 | Vigilance : pièces de la période de rodage (la référence) | 60 | `[vigilance] pieces_reference` |

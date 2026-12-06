@@ -1,5 +1,5 @@
 # Image sans GPU : tests, évaluation, ablations, graphiques, médias et inférence sur processeur.
-# L'entraînement et TensorRT demandent un GPU : voir docs/reproduire.md et le notebook Kaggle.
+# TensorRT demande un GPU NVIDIA, et l'entraînement est long sans GPU : voir docs/reproduire.md et le notebook Kaggle.
 #
 #   docker build -t vigieligne .
 #   docker run --rm vigieligne                                  # refait les mesures à partir des détections brutes
@@ -13,7 +13,7 @@ RUN apt-get update \
 
 WORKDIR /app
 COPY requirements.txt .
-# Roues PyTorch « cpu » : même version que requirements.txt, sans les bibliothèques CUDA (image 4 fois plus petite)
+# Roues PyTorch « cpu » : même version que requirements.txt, sans les bibliothèques CUDA (image nettement plus petite)
 RUN pip install --no-cache-dir --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt
 
 COPY . .

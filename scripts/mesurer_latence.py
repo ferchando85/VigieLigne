@@ -6,7 +6,7 @@
 Les images sont lues et décodées AVANT la mesure : on mesure l'inférence et le recadrage, pas le disque. Les
 premières images servent d'échauffement et ne comptent pas. À lancer sur une machine au repos : un entraînement
 en cours fausse tout. Une latence ne se compare que sur le même matériel, noté dans le fichier.
-Budget temps réel de ConveyorAD : 3 caméras à 15 images/s traitées en série par un seul accélérateur, soit
+Budget de cadence de ConveyorAD : 3 caméras à 15 images/s traitées en série par un seul accélérateur, soit
 22,2 ms par image. Écrit resultats/<découpage>/latence_<appareil>.json.
 """
 import argparse

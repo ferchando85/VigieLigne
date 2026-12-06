@@ -110,7 +110,7 @@ Les détections brutes sont versionnées dans le dépôt : tout ce qui se trouve
 
 [ConveyorAD](https://huggingface.co/datasets/ALeclerc/ConveyorAD) (licence CC BY 4.0) : un connecteur électrique industriel passe sur un convoyeur devant trois caméras synchronisées, à 15 images par seconde. Chaque passage est étiqueté conforme ou défectueux, et les défauts sont annotés image par image. Le jeu de données n'est **pas** copié dans ce dépôt : le script le télécharge depuis sa source.
 
-Découpage utilisé partout, `supervised_all`, fourni par les auteurs du jeu de données :
+Découpage utilisé partout, `supervised_all`, fourni par l'auteur du jeu de données :
 
 <!-- debut:donnees -->
 | Partition | Passages | Conformes | Défectueux | Vues | Images | Pièces physiques défectueuses | Types de défaut |

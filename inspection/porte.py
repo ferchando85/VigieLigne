@@ -15,10 +15,17 @@ from .evaluation import evaluer, verite_passages
 from .passage import INFINI, NOK, OK
 
 
-def _fr(x, chiffres=3):
+def decimales(nom):
+    """Chiffres après la virgule d'un contrôle, les mêmes dans le motif d'un refus, dans les pages et dans le tableau
+    de bord : une latence à 0,1 ms près, un AUROC à 0,01 près, une marge de séparation à 0,001 près."""
+    return 1 if "latence" in nom else 2 if "AUROC" in nom else 3
+
+
+def ecrire(nom, x):
+    """La valeur ou la limite d'un contrôle, à la française; un compte de pièces reste un entier."""
     if x is None:
         return "non mesurable"
-    return str(x) if isinstance(x, int) else f"{x:.{chiffres}f}".replace(".", ",")
+    return str(x) if isinstance(x, int) else f"{x:.{decimales(nom)}f}".replace(".", ",")
 
 
 def mesurer_candidat(vues_validation, k=3, min_images=5, seuil=None):
@@ -80,6 +87,6 @@ def juger(candidat, champion, reglages):
                       "celle du champion, plus la hausse permise")]
     controles.append(_controle("latence au 95e centile par image (ms)", candidat["latence_p95_ms"], budget, False,
                                "budget de latence"))
-    motifs = [f"{c['nom']} : {_fr(c['valeur'])}, limite {c['sens']} {_fr(c['limite'])} ({c['regle']})"
+    motifs = [f"{c['nom']} : {ecrire(c['nom'], c['valeur'])}, limite {c['sens']} {ecrire(c['nom'], c['limite'])} ({c['regle']})"
               for c in controles if not c["passe"]]
     return {"accepte": not motifs, "controles": controles, "motifs": motifs}

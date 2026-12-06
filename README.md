@@ -56,7 +56,11 @@ Autour de la pièce suivie, le système découpe un carré 1,25 fois plus grand 
 
 ### 4. Chercher le défaut
 
-Un second modèle YOLO26n examine ce gros plan. Il dit quel défaut il voit, où, et avec quelle confiance. Sur l'image réduite que regarde le premier modèle, le même défaut ne ferait que quelques pixels : c'est la raison des deux modèles en cascade.
+Un second modèle YOLO26n examine ce gros plan. Il dit quel défaut il voit, où, et avec quelle confiance. Sur l'image réduite que regarde le premier modèle, le même défaut ne ferait que quelques pixels : c'est ce qui a motivé, au départ, les deux modèles en cascade.
+
+<!-- debut:ablations cascade -->
+Mesuré ensuite sur le test ([ablations](docs/resultats.md#ce-que-rapporte-chaque-choix-de-conception)) : la cascade, 14 sur 20 pièces défectueuses détectées et 1 sur 5 conforme rejetée à tort; un seul détecteur (« une étape : défaut sur l'image complète à 1280 px »), 14 sur 20 pièces défectueuses détectées et 0 sur 5 conforme rejetée à tort. Sur ce test, la cascade ne fait donc pas mieux par pièce. Elle reste la chaîne publiée : la changer après coup reviendrait à régler le système sur le test.
+<!-- fin:ablations -->
 
 <!-- debut:etapes defaut -->
 ![Le défaut trouvé sur le gros plan, avec son type et sa confiance; le même défaut en pixels d'origine; puis la même zone sur l'image réduite à 640 px](docs/medias/etapes/4_defaut.jpg)
@@ -164,7 +168,7 @@ Mesurés sur le jeu de test, réservé à la mesure : les modèles ne l'ont pas 
 | Pièces conformes acceptées | **4 sur 5** |
 | Suivi | pièce retrouvée dans 75 sur 75 vues, 0 identifiant en trop |
 | Inspection en direct, 3 caméras à 15 images/s, sur Apple M4 Pro (GPU Apple, MPS) | 2 422 images inspectées sur 2 422 livrées, latence médiane de bout en bout 45 ms; 25 sur 25 verdicts identiques au calcul hors ligne |
-| Latence médiane de la chaîne par image, sur Tesla T4 | PyTorch 32,0 ms (même exécution que TensorRT); TensorRT FP32 25,4 ms, FP16 19,3 ms, INT8 18,8 ms (budget temps réel : 22,2 ms); mêmes verdicts que PyTorch dans les trois précisions |
+| Latence médiane de la chaîne par image, sur Tesla T4 | PyTorch 32,0 ms (même exécution que TensorRT); TensorRT FP32 25,4 ms, FP16 19,3 ms, INT8 18,8 ms; mêmes verdicts que PyTorch dans les trois précisions. Budget de cadence (3 caméras à 15 images/s) : 22,2 ms par image, tenu à la médiane par FP16 et INT8, mais dépassé au 95e centile par toutes les variantes. |
 <!-- fin:resume -->
 
 Toutes les mesures, avec leurs intervalles de confiance : [docs/resultats.md](docs/resultats.md).
@@ -212,7 +216,7 @@ pip install -r requirements.txt
 python reproduire.py
 ```
 
-La dernière commande télécharge les données, entraîne, mesure, fabrique les vidéos et remplit cette page. Les détections brutes sont versionnées : `python reproduire.py --depuis evaluer --jusqua evaluer` recalcule les mesures par pièce sans GPU ni jeu de données, `python reproduire.py --depuis cycle` rejoue le cycle MLOps de la même façon, et `docker build -t vigieligne . && docker run --rm vigieligne` refait les mesures par pièce sans rien installer. Toutes les commandes : [docs/reproduire.md](docs/reproduire.md).
+La dernière commande télécharge les données, entraîne, mesure, fabrique les vidéos et remplit cette page. Se font à part : TensorRT (GPU NVIDIA, ou le notebook sur un T4), la validation croisée et les ablations avec entraînement (`--plis`, `--ablations`), et la vidéo de présentation, un montage. Les détections brutes sont versionnées : `python reproduire.py --depuis evaluer --jusqua evaluer` recalcule les mesures par pièce sans GPU ni jeu de données, `python reproduire.py --depuis cycle` rejoue le cycle MLOps de la même façon, et `docker build -t vigieligne . && docker run --rm vigieligne` refait les mesures par pièce sans rien installer. Toutes les commandes : [docs/reproduire.md](docs/reproduire.md).
 
 ## Documentation
 
@@ -236,7 +240,7 @@ La liste complète des limites et les prochaines étapes : [docs/resultats.md](d
 
 ## À propos du projet
 
-**Projet personnel d'apprentissage.** VigieLigne a été réalisé pour mettre en pratique une formation en ligne sur le MLOps et le déploiement de modèles d'apprentissage automatique : mener un modèle de vision des données jusqu'à l'inférence en temps réel, avec des mesures honnêtes et une chaîne reproductible. Il repose sur le jeu de données ouvert [ConveyorAD](https://huggingface.co/datasets/ALeclerc/ConveyorAD) et sur des outils à code ouvert. Ce n'est pas un produit, et il n'est lié à aucune entreprise.
+**Projet personnel d'apprentissage.** VigieLigne a été réalisé pour mettre en pratique une formation en ligne sur le MLOps et le déploiement de modèles d'apprentissage automatique : mener un modèle de vision des données jusqu'à l'inférence en direct, puis jusqu'à sa surveillance après le déploiement, avec des mesures honnêtes et une chaîne reproductible. Il repose sur le jeu de données ouvert [ConveyorAD](https://huggingface.co/datasets/ALeclerc/ConveyorAD) et sur des outils à code ouvert. Ce n'est pas un produit, et il n'est lié à aucune entreprise.
 
 **Aucun chiffre mesuré n'est écrit à la main.** Les tableaux, les images d'étape et les légendes des vidéos sont générés par `scripts/remplir_readme.py` et `scripts/generer_medias.py` à partir des fichiers de `resultats/`, eux-mêmes produits par une commande du dépôt. Ce qui n'a pas été mesuré est écrit « à mesurer ».
 
@@ -246,16 +250,16 @@ Ce que le projet met en pratique :
 - **Modèles.** Deux détecteurs YOLO26n en cascade (la pièce, puis le défaut sur un gros plan pris dans l'image native) et un suiveur IoU écrit pour le projet.
 - **Décision.** Un verdict par pièce, la fusion de trois caméras, et un état « non concluant » quand le système n'a pas assez vu la pièce.
 - **Évaluation.** Mesures par pièce avec intervalles de confiance, ablations, comparaison de suiveurs, validation croisée, échecs montrés tels quels.
-- **Temps réel.** Trois flux traités en direct avec un tampon borné, un journal SQLite, une file de révision et un poste d'inspection dans le navigateur.
+- **Traitement en direct.** Trois flux traités en direct avec un tampon borné, un journal SQLite, une file de révision et un poste d'inspection dans le navigateur. La latence est mesurée et comparée à la cadence des caméras; la chaîne n'est pas présentée comme temps réel ([mesures](docs/resultats.md#latence-quantification-et-tensorrt)).
 - **Déploiement.** Export ONNX et TensorRT, quantification FP16 et INT8 avec une calibration qui ne lit que l'entraînement, latence mesurée.
 - **Après le déploiement.** Registre de modèles MLflow (champion, challenger, version précédente), porte de qualité avant toute promotion, vigilance du modèle en service avec et sans étiquettes, retour arrière automatique, demande de réentraînement, le tout enchaîné par un flux Prefect et rejoué en laboratoire.
-- **Reproductibilité.** Une commande refait tout; dépendances figées, tests automatisés, intégration continue, image Docker, recherche de secrets avant chaque commit.
+- **Reproductibilité.** Une commande refait la chaîne publiée; dépendances figées, tests automatisés, intégration continue, image Docker, recherche de secrets avant chaque commit.
 
 ## Licences
 
 - **Code : AGPL-3.0** (voir `LICENSE`), parce qu'il utilise Ultralytics YOLO, distribué sous AGPL-3.0.
 - **Jeu de données : ConveyorAD**, par son auteur, sous licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.fr). Il n'est pas redistribué ici. Les images des vidéos et les images d'étape en sont des extraits, modifiés par l'ajout de boîtes, d'étiquettes et de bandeaux.
-- Les poids entraînés et les moteurs TensorRT ne sont pas dans le dépôt : ils se régénèrent avec `python reproduire.py`.
+- Les poids entraînés et les moteurs TensorRT ne sont pas dans le dépôt : `python reproduire.py` régénère les poids, et les moteurs TensorRT sur une machine qui a un GPU NVIDIA.
 
 Merci à l'auteur de ConveyorAD d'avoir publié un jeu de données industriel multi-caméra avec des découpages par pièce physique.
 

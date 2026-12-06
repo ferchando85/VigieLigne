@@ -35,6 +35,7 @@ from inspection.chemins import DECOUPAGE_PAR_DEFAUT, MEDIAS, RESULTATS  # noqa: 
 from inspection.cycle import DOSSIER_CYCLE, FICHIERS, LIBELLES_EVENEMENT, LIBELLES_VERSION  # noqa: E402
 from inspection.derive import ALARME, AVERTISSEMENT, NORMAL  # noqa: E402
 from inspection.perturbations import LIBELLES_PERTURBATION, ORIGINE  # noqa: E402
+from inspection.porte import ecrire  # noqa: E402
 from inspection.vigilance import (LIBELLES_SIGNAL, NOK_ACCEPTEES, OK_REJETEES, PART_NOK, PART_NON_CONCLUANT,  # noqa: E402
                                   SCORE_PIECE, SIGNAUX_DE_DERIVE, lisible)
 from scripts.tracer_graphiques import ENCRE_SUR, ETATS, PPP, THEMES, Planche, fr, lire  # noqa: E402
@@ -441,7 +442,10 @@ def donnees_du_tableau(scenario, fenetres):
                    "vers": e.get("vers"), "version": e.get("version"), "mesures": e.get("mesures") or {}}
                   for e in resume["evenements"]]
     porte = [{"version": j["version"], "nom": nom_en_clair(j["nom"]), "contre": j["contre"], "fenetre": j["fenetre"],
-              "accepte": j["accepte"], "suite": j["suite"], "motifs": j["motifs"], "controles": j["controles"]}
+              "accepte": j["accepte"], "suite": j["suite"], "motifs": j["motifs"],
+              # chaque contrôle est écrit ici, avec la même précision que dans les pages et dans le motif d'un refus
+              "controles": [{**c, "valeur_ecrite": ecrire(c["nom"], c["valeur"]),
+                             "limite_ecrite": ecrire(c["nom"], c["limite"])} for c in j["controles"]]}
              for j in scenario["porte"]]
     reglages = scenario["reglages"]
     return {"meta": scenario["meta"], "flux": scenario["flux"], "alias": scenario["alias"], "demandes": scenario["demandes"],
