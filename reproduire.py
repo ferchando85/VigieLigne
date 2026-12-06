@@ -1,6 +1,6 @@
-"""Refait tout, dans l'ordre, avec une seule commande.
+"""Refait la chaîne publiée, dans l'ordre, avec une seule commande.
 
-  python reproduire.py                      # tout : données, entraînements, inférence, mesures, médias, README
+  python reproduire.py                      # données, entraînements, inférence, mesures, médias, README
   python reproduire.py --depuis evaluer     # reprend à une étape (les précédentes sont déjà faites)
   python reproduire.py --depuis cycle       # le cycle MLOps seul, puis les pages : ni GPU ni jeu de données
   python reproduire.py --jusqua convertir   # s'arrête après une étape

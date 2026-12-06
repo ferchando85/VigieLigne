@@ -3,7 +3,7 @@
 #
 #   docker build -t vigieligne .
 #   docker run --rm vigieligne                                  # refait les mesures à partir des détections brutes
-#   docker run --rm -v "$PWD/conveyorad_data:/app/conveyorad_data" vigieligne --depuis telecharger   # tout, sur CPU
+#   docker run --rm -v "$PWD/conveyorad_data:/app/conveyorad_data" vigieligne --depuis telecharger   # la chaîne publiée, sur CPU
 FROM python:3.12-slim-bookworm
 
 # libgl1 et libglib2.0-0 : exigés par opencv-python

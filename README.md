@@ -16,7 +16,7 @@
 - **Inspection en direct.** Les trois flux sont traités au fil des images, avec un journal, une file de révision et un poste d'inspection dans le navigateur.
 - **Inférence accélérée.** Export ONNX et TensorRT, quantification FP16 et INT8, latence mesurée image par image.
 - **Suivi du modèle après le déploiement.** Registre de modèles MLflow, porte de qualité, détection de dérive et retour arrière automatique, enchaînés par un flux Prefect et démontrés en laboratoire.
-- **Reproductible.** Une commande refait tout : les données, l'entraînement, les mesures, les vidéos et cette page.
+- **Reproductible.** Une commande refait la chaîne publiée, des données à cette page ([Essayer le projet](#essayer-le-projet)).
 
 <a id="comment-ca-marche" name="comment-ca-marche"></a>
 

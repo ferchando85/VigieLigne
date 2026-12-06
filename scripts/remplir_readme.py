@@ -906,8 +906,10 @@ def bloc_quantification(m, moteur=None):
             de = "d'" if MOTEURS[autre]["nom"][0] in "AEIOU" else "de "
             texte += (f" La référence PyTorch pèse {nombre(_taille(reference), 1)} Mo dans ce banc et "
                       f"{nombre(_taille(ailleurs), 1)} Mo dans celui {de}{MOTEURS[autre]['nom']} : chaque banc pèse les "
-                      "fichiers de poids qu'il a lus sur sa machine"
-                      + (", et ces deux fichiers donnent les mêmes mAP." if memes else "."))
+                      "fichiers de poids qu'il a lus sur sa machine."
+                      + (" Ces deux fichiers donnent les mêmes mAP : la copie que `scripts/preparer_poids.py` écrit "
+                         "pour partager les poids retire les chemins de la machine d'entraînement sans toucher aux "
+                         "tenseurs, et sa taille n'est pas celle de l'original." if memes else ""))
     if all(v.get("latence") for v in (reference, fp32, int8)):
         a = int8["accord_avec_la_reference"]
         ms = [nombre(v["latence"]["chaine_sans_lecture"]["mediane"], 1) for v in (reference, fp32, int8)]

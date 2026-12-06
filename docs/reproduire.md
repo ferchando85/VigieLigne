@@ -12,7 +12,7 @@
 
 ## Installation
 
-Prérequis : Python 3.12, environ 8 Go de disque pour le jeu de données et ses conversions. Un GPU accélère l'entraînement (NVIDIA ou Apple); les mesures TensorRT exigent un GPU NVIDIA.
+Prérequis : Python 3.12, environ 6,5 Go de disque pour le jeu de données (environ 5 Go à télécharger) et ses conversions. Un GPU accélère l'entraînement (NVIDIA ou Apple); les mesures TensorRT exigent un GPU NVIDIA.
 
 ```bash
 python3.12 -m venv .venv
@@ -23,11 +23,13 @@ python -m pytest -q tests
 
 ## Une seule commande
 
-`reproduire.py` refait tout, des données jusqu'aux tableaux du README et des pages de `docs/` :
+`reproduire.py` refait la chaîne publiée, des données jusqu'aux tableaux du README et des pages de `docs/` :
 
 ```bash
 python reproduire.py
 ```
+
+Se font à part : TensorRT sans GPU NVIDIA (section [TensorRT sur un GPU T4 gratuit](#tensorrt-sur-un-gpu-t4-gratuit)), la validation croisée et les ablations avec entraînement (`--plis`, `--ablations`), et la vidéo de présentation, un montage.
 
 | Commande | Ce qu'elle fait |
 | --- | --- |

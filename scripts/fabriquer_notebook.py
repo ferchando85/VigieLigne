@@ -1,5 +1,6 @@
-"""Fabrique notebooks/vigieligne_kaggle_t4.ipynb : le notebook qui refait tout sur un GPU NVIDIA T4 de Kaggle,
-y compris ce qu'un ordinateur sans GPU NVIDIA ne peut pas mesurer (TensorRT FP32, FP16, INT8).
+"""Fabrique notebooks/vigieligne_kaggle_t4.ipynb : le notebook qui refait la chaîne sur un GPU NVIDIA T4 de Kaggle
+(données, entraînement, verdicts, latence) et mesure ce qu'un ordinateur sans GPU NVIDIA ne peut pas mesurer
+(TensorRT FP32, FP16, INT8).
 
   python scripts/fabriquer_notebook.py
 
@@ -74,8 +75,8 @@ print(torch.__version__, torch.version.cuda, torch.cuda.get_device_name(0), ultr
     ("code", "!python -m pytest -q tests"),
     ("md", """## 4. Les données : ConveyorAD (CC BY 4.0), découpages officiels par pièce physique
 
-Environ 6 Go. Le découpage ne se fait jamais par image : une pièce physique est entièrement à l'entraînement,
-à la validation ou au test."""),
+Environ 5 Go à télécharger, 6,5 Go avec les conversions. Le découpage ne se fait jamais par image : une pièce
+physique est entièrement à l'entraînement, à la validation ou au test."""),
     ("code", f"""!python scripts/telecharger_conveyorad.py
 !python scripts/conveyorad_vers_yolo.py --decoupages {DECOUPAGE_PAR_DEFAUT}"""),
     ("md", """## 5. Les deux détecteurs YOLO26
