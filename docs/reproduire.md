@@ -4,11 +4,12 @@
 
 1. [Installation](#installation)
 2. [Une seule commande](#une-seule-commande)
-3. [Avec Docker](#avec-docker)
-4. [TensorRT sur un GPU T4 gratuit](#tensorrt-sur-un-gpu-t4-gratuit)
-5. [Variables d'environnement](#variables-denvironnement)
-6. [Afficher les vidéos avec un lecteur dans GitHub](#afficher-les-videos-avec-un-lecteur-dans-github)
-7. [Organisation du dépôt](#organisation-du-depot)
+3. [Avec les poids publiés](#avec-les-poids-publies)
+4. [Avec Docker](#avec-docker)
+5. [TensorRT sur un GPU T4 gratuit](#tensorrt-sur-un-gpu-t4-gratuit)
+6. [Variables d'environnement](#variables-denvironnement)
+7. [Afficher les vidéos avec un lecteur dans GitHub](#afficher-les-videos-avec-un-lecteur-dans-github)
+8. [Organisation du dépôt](#organisation-du-depot)
 
 ## Installation
 
@@ -45,6 +46,30 @@ Se font à part : TensorRT sans GPU NVIDIA (section [TensorRT sur un GPU T4 grat
 | `python scripts/banc_onnxruntime.py` | Exporte les deux étapes en ONNX (FP32, FP16, INT8), puis mesure justesse et latence de chaque précision sur le processeur (machine au repos, jeu de données et poids requis) |
 | `python scripts/cycle_mlops.py --sans-prefect --sans-mlflow` | Rejoue le scénario du cycle MLOps en simple boucle Python, sans orchestrateur ni base MLflow |
 | `python scripts/remplir_readme.py --verifier` | Vérifie que le README et les pages de `docs/` correspondent aux fichiers de mesures |
+
+<a id="avec-les-poids-publies" name="avec-les-poids-publies"></a>
+
+## Avec les poids publiés
+
+Pour ne pas entraîner : les fichiers de poids des mesures de ce dépôt sont joints à la version [`poids-v1`](https://github.com/ferchando85/VigieLigne/releases/tag/poids-v1). `scripts/telecharger_poids.py` les place dans `poids/supervised_all/` et vérifie la taille et l'empreinte SHA-256 de chacun, notées dans `configs/poids_publies.json`; un fichier qui n'a pas l'empreinte publiée est refusé.
+
+```bash
+python reproduire.py --jusqua convertir     # le jeu de données et ses conversions
+python scripts/telecharger_poids.py         # les poids publiés, empreintes vérifiées
+python reproduire.py --depuis inferer       # la suite, sans entraînement
+```
+
+Pour voir seulement l'inspection en direct, le jeu de données et les poids suffisent : `python scripts/telecharger_conveyorad.py`, `python scripts/telecharger_poids.py`, puis `python scripts/inspecter_en_direct.py --afficher`.
+
+| Fichier | Modèle |
+| --- | --- |
+| `etape1.pt` | Étape 1 de la chaîne publiée : la pièce |
+| `etape2_type.pt` | Étape 2 de la chaîne publiée : le défaut et son type |
+| `etape2_type_ecourte.pt` | Étape 2 écourtée : la version 2 du [cycle MLOps](cycle_mlops.md), refusée par la porte de qualité |
+| `etape2.pt` | Ablation : étape 2 à une classe (`--ablations`) |
+| `direct.pt` | Ablation : un seul détecteur sur l'image complète (`--ablations`) |
+
+Ce sont des copies écrites par `scripts/preparer_poids.py` : mêmes tenseurs que les poids des mesures, sans les chemins de la machine d'entraînement. Avant leur publication, les mesures de validation et de test de chaque modèle, les détections brutes de la chaîne et les verdicts par pièce ont été refaits avec ces copies, sur la machine des mesures : aucun écart avec les fichiers de `resultats/`.
 
 ## Avec Docker
 
@@ -107,8 +132,10 @@ scripts/                      une étape de la chaîne de mesure par script
 scripts/gabarits/             gabarit du tableau de bord du cycle MLOps
 configs/decoupages_conveyorad/  découpages officiels de ConveyorAD (Apache-2.0)
 configs/cycle_mlops.toml      réglages du cycle MLOps : porte de qualité, vigilance, décision, scénario
+configs/poids_publies.json    poids entraînés publiés à part : version, taille et empreinte de chaque fichier
 resultats/                    fichiers de mesures (JSON) : la source de chaque chiffre publié
 docs/                         pages détaillées : fonctionnement, résultats, cycle MLOps, reproduire
+docs/index.html, .nojekyll    le dossier docs/ est servi tel quel en ligne; l'accueil mène au tableau de bord
 docs/medias/                  vidéos, animations GIF, affiches et graphiques générés
 docs/medias/presentation.*    vidéo de présentation, son affiche et sa fiche : un montage fait à part
 docs/medias/etapes/           une image par étape de la chaîne : la même pièce, maillon après maillon

@@ -1,0 +1,32 @@
+{
+ "version": "poids-v1",
+ "adresse": "https://github.com/ferchando85/VigieLigne/releases/download/poids-v1",
+ "decoupage": "supervised_all",
+ "fichiers": {
+  "etape1.pt": {
+   "role": "étape 1 de la chaîne publiée : la pièce",
+   "octets": 5466145,
+   "sha256": "96e6e6d16a70c6205664f311ba3be9b1057faa5090c0e6304a0ea2e369f8e3c4"
+  },
+  "etape2_type.pt": {
+   "role": "étape 2 de la chaîne publiée : le défaut et son type",
+   "octets": 5495527,
+   "sha256": "92a935904cf9b6b2b97989785a29bece68c884bc029821dad70153dfd0426889"
+  },
+  "etape2_type_ecourte.pt": {
+   "role": "étape 2 écourtée : la version 2 du cycle MLOps",
+   "octets": 5491415,
+   "sha256": "826088e75222aaf7ebb77160324ba5e1fc6eb9be0112282aefff4a26000fbc41"
+  },
+  "etape2.pt": {
+   "role": "ablation : étape 2 à une classe",
+   "octets": 5483553,
+   "sha256": "dcba9e5907f61029b4cb65b00535521839c4c6c941047882784b5cd9231b9f09"
+  },
+  "direct.pt": {
+   "role": "ablation : un seul détecteur sur l'image complète",
+   "octets": 5583969,
+   "sha256": "0c7b56faec4b8b3ccc04297311e8f1e2af72064928cc5cc2ff5f70dab0abd4ce"
+  }
+ }
+}

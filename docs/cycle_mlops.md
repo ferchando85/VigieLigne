@@ -82,7 +82,7 @@ Le scénario suit cinq temps, repérés par une lettre dans les tableaux et sur 
 
 *Le même scénario en vidéo, une image par fenêtre, avec une pause à chaque évènement.* [Fichier MP4](medias/cycle/scenario.mp4)
 
-[tableau de bord HTML](medias/cycle/tableau_de_bord.html) (un seul fichier, sans appel réseau : à ouvrir dans un navigateur depuis une copie du dépôt, GitHub n'en montre que le code).
+[tableau de bord en ligne](https://ferchando85.github.io/VigieLigne/medias/cycle/tableau_de_bord.html) (un seul [fichier HTML](medias/cycle/tableau_de_bord.html), sans appel réseau).
 <!-- fin:cycle -->
 
 <!-- debut:cycle scenario -->

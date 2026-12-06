@@ -195,7 +195,7 @@ Un flux Prefect enchaîne ces étapes, et `python reproduire.py --depuis cycle` 
 
 *Le scénario du cycle MLOps, fenêtre par fenêtre* (25 fenêtres de 15 pièces, 46 s, en boucle). De haut en bas : les évènements, la version en service, la dérive des images (PSI), la part de verdicts NOK, les pièces défectueuses acceptées et l'état du Gardien.
 
-**[▶ la même animation en vidéo, qu'on peut mettre en pause](docs/medias/cycle/scenario.mp4)** · [tableau de bord HTML](docs/medias/cycle/tableau_de_bord.html) (un seul fichier, sans appel réseau : à ouvrir dans un navigateur depuis une copie du dépôt, GitHub n'en montre que le code) · [image fixe](docs/medias/cycle/scenario.png)
+**[▶ la même animation en vidéo, qu'on peut mettre en pause](docs/medias/cycle/scenario.mp4)** · [tableau de bord en ligne](https://ferchando85.github.io/VigieLigne/medias/cycle/tableau_de_bord.html) (un seul [fichier HTML](docs/medias/cycle/tableau_de_bord.html), sans appel réseau) · [image fixe](docs/medias/cycle/scenario.png)
 <!-- fin:cycle -->
 
 Ce que le scénario montre :
@@ -216,7 +216,7 @@ pip install -r requirements.txt
 python reproduire.py
 ```
 
-La dernière commande télécharge les données, entraîne, mesure, fabrique les vidéos et remplit cette page. Se font à part : TensorRT (GPU NVIDIA, ou le notebook sur un T4), la validation croisée et les ablations avec entraînement (`--plis`, `--ablations`), et la vidéo de présentation, un montage. Les détections brutes sont versionnées : `python reproduire.py --depuis evaluer --jusqua evaluer` recalcule les mesures par pièce sans GPU ni jeu de données, `python reproduire.py --depuis cycle` rejoue le cycle MLOps de la même façon, et `docker build -t vigieligne . && docker run --rm vigieligne` refait les mesures par pièce sans rien installer. Toutes les commandes : [docs/reproduire.md](docs/reproduire.md).
+La dernière commande télécharge les données, entraîne, mesure, fabrique les vidéos et remplit cette page. Se font à part : TensorRT (GPU NVIDIA, ou le notebook sur un T4), la validation croisée et les ablations avec entraînement (`--plis`, `--ablations`), et la vidéo de présentation, un montage. Les détections brutes sont versionnées : `python reproduire.py --depuis evaluer --jusqua evaluer` recalcule les mesures par pièce sans GPU ni jeu de données, `python reproduire.py --depuis cycle` rejoue le cycle MLOps de la même façon, et `docker build -t vigieligne . && docker run --rm vigieligne` refait les mesures par pièce sans rien installer. Pour ne pas entraîner, `python scripts/telecharger_poids.py` récupère les [poids publiés](https://github.com/ferchando85/VigieLigne/releases/tag/poids-v1) et vérifie leur empreinte. Toutes les commandes : [docs/reproduire.md](docs/reproduire.md).
 
 ## Documentation
 
@@ -259,7 +259,7 @@ Ce que le projet met en pratique :
 
 - **Code : AGPL-3.0** (voir `LICENSE`), parce qu'il utilise Ultralytics YOLO, distribué sous AGPL-3.0.
 - **Jeu de données : ConveyorAD**, par son auteur, sous licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.fr). Il n'est pas redistribué ici. Les images des vidéos et les images d'étape en sont des extraits, modifiés par l'ajout de boîtes, d'étiquettes et de bandeaux.
-- Les poids entraînés et les moteurs TensorRT ne sont pas dans le dépôt : `python reproduire.py` régénère les poids, et les moteurs TensorRT sur une machine qui a un GPU NVIDIA.
+- **Poids entraînés : AGPL-3.0**, publiés à part ([`poids-v1`](https://github.com/ferchando85/VigieLigne/releases/tag/poids-v1)); `python reproduire.py` les régénère. Les moteurs TensorRT ne sont pas publiés : ils se refont sur une machine qui a un GPU NVIDIA.
 
 Merci à l'auteur de ConveyorAD d'avoir publié un jeu de données industriel multi-caméra avec des découpages par pièce physique.
 

@@ -17,6 +17,10 @@ La vidéo de présentation (docs/medias/presentation.mp4) est le seul média qu'
 un montage fait à part (docs/reproduire.md le dit). Sa légende tient en une ligne : son titre et sa durée, lus dans la
 fiche que le montage écrit à côté d'elle (presentation.json), et un lien. Quand la fiche donne l'adresse de la vidéo sur
 YouTube, l'affiche et le lien y mènent; sinon, ils mènent au fichier du dépôt.
+
+Tableau de bord : quand le dossier docs/ est servi en ligne, l'adresse du site est notée dans
+docs/medias/publication.json ({"site": "https://..."}) et la page mène au tableau de bord en ligne; sinon, elle
+mène au fichier du dépôt.
 """
 import argparse
 import json
@@ -191,6 +195,15 @@ class Mesures:
     def lire_televersements(self):
         fichier = self.medias / "televersements.json"
         return json.loads(fichier.read_text()) if fichier.exists() else None
+
+    def adresse_en_ligne(self, *morceaux):
+        """Adresse publique d'un média quand le dossier docs/ est servi en ligne (site noté dans
+        docs/medias/publication.json), ou None."""
+        fichier = self.medias / "publication.json"
+        site = (json.loads(fichier.read_text()) if fichier.exists() else {}).get("site")
+        if not site or not self.medias.joinpath(*morceaux).exists():
+            return None
+        return "/".join([site.rstrip("/"), "medias", *morceaux])
 
     def graphique(self, nom, description, largeur=860):
         """Graphique en deux versions : GitHub affiche celle qui correspond au thème clair ou sombre du lecteur."""
@@ -1394,7 +1407,10 @@ def _liens_cycle(m, video=True):
     if video and fichier:
         liens.append(f"**[▶ la même animation en vidéo, qu'on peut mettre en pause]({fichier})**")
     fichier = m.chemin_media(DOSSIER_CYCLE, "tableau_de_bord.html")
-    if fichier:
+    en_ligne = m.adresse_en_ligne(DOSSIER_CYCLE, "tableau_de_bord.html")
+    if fichier and en_ligne:
+        liens.append(f"[tableau de bord en ligne]({en_ligne}) (un seul [fichier HTML]({fichier}), sans appel réseau)")
+    elif fichier:
         liens.append(f"[tableau de bord HTML]({fichier}) (un seul fichier, sans appel réseau : à ouvrir dans un "
                      "navigateur depuis une copie du dépôt, GitHub n'en montre que le code)")
     return liens
