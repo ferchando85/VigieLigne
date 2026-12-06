@@ -1,0 +1,87 @@
+{
+ "name": "etapes_depart",
+ "description": "Découpage dérivé de supervised_all pour le second scénario du cycle MLOps : le modèle de départ ne voit que les passages conformes et une seule classe de défaut (fente de borne brisée, pièce 4). Les passages de l'autre classe (vis manquante, pièces 1 et 5) sont retenus : ils arrivent plus tard, comme des pièces de production étiquetées par l'inspecteur.",
+ "derive_de": "supervised_all",
+ "modification": "Aucun passage n'est ajouté ni déplacé vers le test. Les passages défectueux des pièces 1 et 5 quittent « train » et « val » pour la liste « arrivee »; « test » est identique à celui de supervised_all. train + arrivee.train = train de supervised_all; val + arrivee.val = val de supervised_all.",
+ "grouping": "Passages are grouped by physical object. part_id 7 and 8 are the same connector, so they share the group '7+8'.",
+ "train_groups": [
+  "4"
+ ],
+ "arrivee_groups": [
+  "1",
+  "5"
+ ],
+ "test_groups": [
+  "2",
+  "3",
+  "7+8"
+ ],
+ "classes_de_defaut": {
+  "train": [
+   "broken_terminal_slot"
+  ],
+  "arrivee": [
+   "missing_screw"
+  ]
+ },
+ "splits": {
+  "train": [
+   "connector/NOK/closed_shutter/4/exp_20250812_154421",
+   "connector/NOK/closed_shutter/4/exp_20250812_154544",
+   "connector/NOK/nominal/4/exp_20250812_151522",
+   "connector/NOK/nominal/4/exp_20250812_152627",
+   "connector/NOK/nominal/4/exp_20250812_152708",
+   "connector/OK/closed_shutter/-/exp_20250812_154203",
+   "connector/OK/nominal/-/exp_20250812_151743",
+   "connector/OK/nominal/-/exp_20250812_151817",
+   "connector/OK/nominal/-/exp_20250812_151834",
+   "connector/OK/nominal/-/exp_20250812_151850",
+   "connector/OK/nominal/-/exp_20250812_152044",
+   "connector/OK/with_background_objects/-/exp_20250812_152432"
+  ],
+  "val": [
+   "connector/NOK/nominal/4/exp_20250812_152744",
+   "connector/OK/nominal/-/exp_20250812_152200",
+   "connector/OK/nominal/-/exp_20250812_152310"
+  ],
+  "test": [
+   "connector/NOK/closed_shutter/2/exp_20250812_154632",
+   "connector/NOK/closed_shutter/2/exp_20250812_154652",
+   "connector/NOK/half_closed_shutter/3/exp_20250812_154735",
+   "connector/NOK/half_closed_shutter/3/exp_20250812_154756",
+   "connector/NOK/inc_speed/8/exp_20250812_155511",
+   "connector/NOK/inc_speed/8/exp_20250812_155542",
+   "connector/NOK/nominal/2/exp_20250812_153602",
+   "connector/NOK/nominal/2/exp_20250812_153620",
+   "connector/NOK/nominal/2/exp_20250812_153636",
+   "connector/NOK/nominal/2/exp_20250812_153653",
+   "connector/NOK/nominal/3/exp_20250812_153807",
+   "connector/NOK/nominal/3/exp_20250812_153916",
+   "connector/NOK/nominal/3/exp_20250812_153945",
+   "connector/NOK/nominal/3/exp_20250812_154000",
+   "connector/NOK/nominal/3/exp_20250812_154016",
+   "connector/NOK/nominal/7/exp_20250812_155025",
+   "connector/NOK/nominal/7/exp_20250812_155209",
+   "connector/NOK/nominal/8/exp_20250812_155244",
+   "connector/NOK/nominal/8/exp_20250812_155326",
+   "connector/NOK/with_background_objects/3/exp_20250812_154044",
+   "connector/OK/closed_shutter/-/exp_20250812_154348",
+   "connector/OK/inc_speed/-/exp_20250812_155644",
+   "connector/OK/nominal/-/exp_20250812_152333",
+   "connector/OK/nominal/-/exp_20250812_152353",
+   "connector/OK/with_background_objects/-/exp_20250812_152527"
+  ]
+ },
+ "arrivee": {
+  "train": [
+   "connector/NOK/nominal/1/exp_20250812_152819",
+   "connector/NOK/nominal/1/exp_20250812_152838",
+   "connector/NOK/nominal/1/exp_20250812_152858",
+   "connector/NOK/nominal/5/exp_20250812_153210",
+   "connector/NOK/nominal/5/exp_20250812_153435"
+  ],
+  "val": [
+   "connector/NOK/nominal/1/exp_20250812_152917"
+  ]
+ }
+}

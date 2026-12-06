@@ -18,6 +18,9 @@ RESULTATS = Path(os.environ.get("VIGIELIGNE_RESULTATS", RACINE / "resultats"))  
 #                                                     de chaque chiffre du README
 MEDIAS = RACINE / "docs" / "medias"                 # vidéos, affiches et graphiques du README
 DECOUPAGES = RACINE / "configs" / "decoupages_conveyorad"
+# Découpages dérivés des officiels pour le second scénario du cycle MLOps (configs/cycle_reentrainement.toml) :
+# les mêmes passages, dont une partie est retenue pour « arriver » plus tard. Jamais un passage de test.
+DECOUPAGES_ETAPES = RACINE / "configs" / "decoupages_etapes"
 DECOUPAGE_PAR_DEFAUT = "supervised_all"
 # Détecteur de défauts de la chaîne principale : la variante typée, parce que l'opérateur a besoin de savoir QUEL
 # défaut regarder. Choix fait avant de regarder le test; la variante à une classe (« etape2 ») sert d'ablation.
@@ -26,9 +29,13 @@ SUFFIXE_UNE_CLASSE = "_une_classe"
 
 
 def fichier_decoupage(nom):
-    """Nom d'un découpage officiel (« supervised_all », « supervised_all_fold0 »...) ou chemin d'un fichier JSON."""
+    """Nom d'un découpage officiel (« supervised_all », « supervised_all_fold0 »...), nom d'un découpage dérivé
+    (« etapes_depart ») ou chemin d'un fichier JSON. Un nom officiel passe toujours avant un nom dérivé."""
     chemin = Path(nom)
-    return chemin if chemin.suffix == ".json" else DECOUPAGES / f"{nom}.json"
+    if chemin.suffix == ".json":
+        return chemin
+    officiel, derive = DECOUPAGES / f"{nom}.json", DECOUPAGES_ETAPES / f"{nom}.json"
+    return derive if derive.exists() and not officiel.exists() else officiel
 
 
 def appareil_auto(demande="auto"):

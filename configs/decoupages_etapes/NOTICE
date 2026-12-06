@@ -1,0 +1,21 @@
+Découpages dérivés pour le cycle MLOps par étapes
+Copyright 2025-2026 Alexandre Leclerc (listes de passages d'origine)
+Modifications : Fernando Suárez Arce, 2026
+
+Les fichiers JSON de ce dossier sont des ŒUVRES MODIFIÉES. Ils sont dérivés de
+configs/decoupages_conveyorad/supervised_all.json, qui vient du dossier splits/ du dépôt de code de ConveyorAD
+(https://github.com/AlexLeclerc102/ConveyorAD), distribué sous la licence Apache, version 2.0. Le texte de cette
+licence et l'avis d'origine sont dans configs/decoupages_conveyorad/LICENSE et configs/decoupages_conveyorad/NOTICE.
+Les fichiers de ce dossier restent sous la licence Apache, version 2.0.
+
+Ce qui a été modifié, et rien d'autre :
+
+  - etapes_depart.json : les passages défectueux des pièces 1 et 5 (vis manquante) sont retirés des listes
+    « train » et « val » et placés dans une liste ajoutée, « arrivee ». La liste « test » est celle de
+    supervised_all, sans changement. Aucun passage n'est ajouté, et aucun n'entre dans le test ni n'en sort.
+    Les champs descriptifs (name, description, derive_de, modification, classes_de_defaut, arrivee_groups) sont
+    récrits ou ajoutés; les champs « phases », « counts », « novel_defect_classes_in_test » et
+    « val_contains_defects » du fichier d'origine ne sont pas repris.
+
+Ces découpages ne font pas partie du banc d'essai de ConveyorAD et n'engagent pas son auteur : ils servent
+uniquement au second scénario du cycle MLOps de VigieLigne (configs/cycle_reentrainement.toml).

@@ -1,0 +1,122 @@
+# Second scénario du cycle MLOps de VigieLigne : un nouveau type de défaut arrive sur la ligne, les étiquettes de
+# l'inspecteur le montrent, le système demande un réentraînement, le réentraînement est lancé pour de bon, et la
+# version produite passe par la porte de qualité.
+#
+# PROTOCOLE ÉCRIT ET VERSIONNÉ AVANT TOUT ENTRAÎNEMENT. Ce fichier et configs/decoupages_etapes/etapes_depart.json
+# sont entrés dans le dépôt avant que le modèle de départ existe, et avant le code qui exécute ce scénario :
+# `git log` le montre. À ce moment-là, seuls inspection/arrivee.py et tests/test_etapes.py le lisent, pour vérifier
+# qu'il se tient. Ce qui suit ne sera pas retouché pour faire réussir la démonstration; si un point doit changer,
+# ce sera écrit ici, avec la raison.
+#
+#  1. Les données. Il n'y a pas de données nouvelles : ConveyorAD est utilisé en entier par le découpage
+#     supervised_all. Le temps est donc simulé en RETENANT des passages d'entraînement : le modèle de départ est
+#     entraîné sans eux, puis ils « arrivent » dans le flux comme des pièces de production que l'inspecteur
+#     étiquette. Ce n'est pas une collecte réelle, et les pages le disent.
+#  2. Le test ne sert qu'à mesurer. Aucun passage de test n'entre dans un entraînement, dans une validation ou dans
+#     le choix d'un seuil, ni avant ni après le réentraînement. Dans le flux, les passages de test montrent ce que
+#     chaque version fait de pièces qu'elle n'a jamais vues; seuls les passages « arrivee » sont entraînables.
+#  3. Le sens. Le modèle de départ connaît la fente de borne brisée (pièce 4) et n'a jamais vu de vis manquante
+#     (pièces 1 et 5). Ce sens a été retenu pour une raison qui ne dépend d'aucun résultat : les passages des
+#     pièces 1 et 5 sont tous en condition nominale, donc l'arrivée du nouveau défaut ne se mêle pas à un
+#     changement d'éclairage. Dans l'autre sens, deux des cinq passages qui arriveraient sont filmés volet fermé.
+#  4. Le flux ne contient que des passages en condition nominale, et pas la pièce 7+8 (marque d'encre) : ce défaut
+#     n'existe que dans le test, aucun réentraînement honnête ne peut l'apprendre, et le premier scénario le
+#     contient déjà. Ce scénario isole un seul mécanisme : un défaut qu'on peut apprendre, et qui arrive.
+#  5. Les seuils ne sont pas dans ce fichier. La porte de qualité, les niveaux de la vigilance, le retard des
+#     étiquettes et les règles de décision sont ceux de configs/cycle_mlops.toml, lus tels quels.
+#  6. Les entraînements. Le modèle de départ et la version réentraînée sont entraînés par scripts/entrainer.py avec
+#     les réglages de la chaîne publiée (mêmes époques, même graine, mêmes poids de départ), étape 1 et étape 2 à
+#     chaque fois. Le réentraînement n'est lancé que si le cycle ouvre une demande.
+#  7. Ce qui sera publié, quoi qu'il arrive. Si le modèle de départ ne passe pas la porte de qualité du premier
+#     champion, il n'entre pas en service et le scénario s'arrête là. S'il détecte déjà le défaut « nouveau »,
+#     aucune demande ne s'ouvre et aucun réentraînement n'a lieu. Si la porte de qualité refuse la version
+#     réentraînée, elle n'entre pas en service. Dans chaque cas, c'est ce que les pages diront.
+
+[scenario]
+nom = "reentrainement"
+dossier = "cycle_reentrainement"      # mesures dans resultats/<découpage>/cycle_reentrainement/
+seuils = "cycle_mlops.toml"           # sections « registre », « porte », « vigilance » et « decision » : lues là-bas
+graine = 0
+champion_initial = "depart"
+# Tirage du flux. « permutations » : les passages d'une phase sont parcourus en entier dans un ordre tiré au hasard
+# (graine fixe), puis de nouveau dans un autre ordre. Chaque passage revient aussi souvent que les autres, et
+# toute pièce qui arrive passe au moins une fois : sans cela, le jeu de réentraînement dépendrait d'un tirage.
+tirage = "permutations"
+rodage = ["conformes", "defaut_connu"]    # la période de rodage : la ligne avant l'arrivée du nouveau défaut
+
+# ---------------------------------------------------------------- versions
+# « decoupage » : le découpage qui a entraîné la version; ses poids sont dans poids/<decoupage>/.
+[versions.depart]
+decoupage = "etapes_depart"
+etape1 = "etape1"
+etape2 = "etape2_type"
+description = "Modèle de départ : étape 1 et étape 2 entraînées sans aucun passage des pièces 1 et 5 (vis manquante)"
+
+[versions.reentrainee]
+decoupage = "etapes_reentrainement"   # écrit par le cycle au moment du réentraînement : voir « reentrainement »
+etape1 = "etape1"
+etape2 = "etape2_type"
+description = "Version réentraînée à la demande du cycle : données du modèle de départ, plus les pièces arrivées et étiquetées"
+
+# ---------------------------------------------------------------- réservoirs du flux
+# Un réservoir est une liste de passages du découpage etapes_depart. « source » : « test » (pièces jamais vues, qui
+# ne servent qu'à mesurer) ou « arrivee » (pièces retenues, que l'inspecteur étiquette et qui pourront entraîner).
+[reservoirs.conformes]                # pièces conformes
+source = "test"
+etiquette = "OK"
+conditions = ["nominal"]
+
+[reservoirs.defaut_connu]             # fente de borne brisée : classe vue par le modèle de départ, pièce jamais vue
+source = "test"
+pieces = ["3"]
+conditions = ["nominal"]
+
+[reservoirs.defaut_nouveau]           # vis manquante : classe jamais vue par le modèle de départ, pièce de test
+source = "test"
+pieces = ["2"]
+conditions = ["nominal"]
+
+[reservoirs.arrivee]                  # vis manquante, pièces 1 et 5 : les pièces de production qui arrivent
+source = "arrivee"
+
+# ---------------------------------------------------------------- phases
+[[scenario.phases]]
+nom = "defaut_connu"                  # la ligne ne produit que des pièces conformes et le défaut connu
+fenetres = 4
+reservoirs = ["conformes", "defaut_connu"]
+
+[[scenario.phases]]
+nom = "nouveau_defaut"                # le nouveau défaut apparaît; les pièces retenues passent, chacune au moins une fois
+fenetres = 2
+reservoirs = ["conformes", "defaut_connu", "defaut_nouveau", "arrivee"]
+
+[[scenario.phases]]
+nom = "apres_l_arrivee"               # le nouveau défaut reste; les pièces arrivées ne repassent plus : elles sont
+fenetres = 12                         # dans le jeu de réentraînement, et seules des pièces de test mesurent
+reservoirs = ["conformes", "defaut_connu", "defaut_nouveau"]
+
+# ---------------------------------------------------------------- réentraînement
+# Le réentraînement répond à une demande ouverte par le Gardien; rien ne le déclenche à une fenêtre choisie d'avance.
+[reentrainement]
+version = "reentrainee"
+# Le jeu de réentraînement, écrit par le cycle dans configs/decoupages_etapes/<decoupage>.json : l'entraînement et
+# la validation de la version en service, plus les pièces arrivées que l'inspecteur a étiquetées. Chaque pièce
+# arrivée va à l'entraînement ou à la validation selon la liste où le découpage officiel l'a placée. Le test ne
+# change pas. Si toutes les pièces arrivées sont étiquetées, ce jeu contient les mêmes passages que supervised_all.
+decoupage = "etapes_reentrainement"
+# Fenêtres entre la demande et la présentation de la version réentraînée à la porte de qualité : le temps que les
+# étiquettes en attente arrivent. La durée réelle d'un entraînement n'est pas simulée.
+attente_fenetres = 1
+# La validation grandit avec les données : le champion est remesuré sur la validation de la version réentraînée,
+# avec le seuil qu'il a en service, et la porte compare les deux versions sur ces mêmes passages. Les deux sont
+# mesurées dans la même exécution, pour que leurs latences se comparent. Le seuil de la version réentraînée est
+# choisi sur sa validation, par la règle de la chaîne publiée.
+#
+# Une version réentraînée en réponse à une demande ouverte peut être promue pendant l'alarme si elle passe la
+# porte : c'est le remède que la demande attend. Le gel après un changement de version s'applique toujours.
+promotion_pendant_l_alarme = true
+# Après cette promotion, la référence des signaux sans étiquette décrit un autre modèle. Une nouvelle période de
+# rodage commence donc : les « pieces_reference » pièces suivantes forment la nouvelle référence. Pendant ce
+# rodage, les signaux sans étiquette ne sont pas comparés; les mesures avec étiquettes le restent, contre les
+# comptes de l'ancienne référence, et un retour arrière vers la version précédente reste possible.
+nouveau_rodage = true

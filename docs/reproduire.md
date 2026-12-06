@@ -128,10 +128,13 @@ inspection/                   la bibliothèque
   decision.py                   le Gardien : avis, alerte, retour arrière, demande de réentraînement, hystérésis
   perturbations.py              perturbations synthétiques déclarées et statistiques d'image
   cycle.py                      le cycle MLOps rejoué sur un flux de pièces
+  arrivee.py                    second scénario : passages retenus, réservoirs du flux, jeu de réentraînement
 scripts/                      une étape de la chaîne de mesure par script
 scripts/gabarits/             gabarit du tableau de bord du cycle MLOps
 configs/decoupages_conveyorad/  découpages officiels de ConveyorAD (Apache-2.0)
+configs/decoupages_etapes/    découpages dérivés : des passages d'entraînement retenus, qui arrivent plus tard
 configs/cycle_mlops.toml      réglages du cycle MLOps : porte de qualité, vigilance, décision, scénario
+configs/cycle_reentrainement.toml  protocole du second scénario (un nouveau défaut arrive), écrit avant tout entraînement
 configs/poids_publies.json    poids entraînés publiés à part : version, taille et empreinte de chaque fichier
 resultats/                    fichiers de mesures (JSON) : la source de chaque chiffre publié
 docs/                         pages détaillées : fonctionnement, résultats, cycle MLOps, reproduire

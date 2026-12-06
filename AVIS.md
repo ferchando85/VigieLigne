@@ -43,6 +43,12 @@ l'AGPL-3.0 du dépôt. Comme cette licence le demande, son texte et l'avis de dr
 (« Copyright 2025-2026 Alexandre Leclerc ») accompagnent les fichiers : `configs/decoupages_conveyorad/LICENSE` et
 `configs/decoupages_conveyorad/NOTICE`.
 
+Les fichiers de `configs/decoupages_etapes/` sont, eux, des **œuvres modifiées** : ils sont dérivés de
+`supervised_all.json` pour le second scénario du cycle MLOps. Des passages d'entraînement et de validation y sont
+retenus dans une liste à part; le test n'est pas touché. Ils restent sous Apache-2.0, et
+`configs/decoupages_etapes/NOTICE` dit ce qui a été modifié, comme la licence le demande. Ils ne font pas partie
+du banc d'essai de ConveyorAD et n'engagent pas son auteur.
+
 ## Poids de modèles
 
 Aucun fichier de poids n'est versionné (`*.pt`, `*.onnx`, `*.engine` sont dans `.gitignore`). Le registre de

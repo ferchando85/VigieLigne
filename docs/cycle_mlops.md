@@ -353,6 +353,8 @@ Une demande s'ouvre dans deux cas : la dérive forte persiste, ou la condition d
 
 Aucun réentraînement n'est lancé ici, et c'est voulu : les pièces du flux sont des passages de test de ConveyorAD, et s'en servir pour entraîner fausserait toutes les mesures publiées. Le chemin, lui, existe et a servi : le challenger du scénario a été entraîné par `scripts/entrainer.py`, noté dans le registre, puis présenté à la porte de qualité par la même fonction qu'une version réentraînée emprunterait. Une version réentraînée ne contourne donc jamais la porte.
 
+Un second scénario est préparé pour fermer cette boucle sans toucher au test. Comme ConveyorAD est utilisé en entier, il n'y a pas de données nouvelles : des passages d'entraînement sont donc retenus, un modèle de départ est entraîné sans eux, puis ils arrivent dans le flux comme des pièces que l'inspecteur étiquette, et eux seuls peuvent entraîner. Son protocole est écrit dans [`configs/cycle_reentrainement.toml`](../configs/cycle_reentrainement.toml) et versionné avant tout entraînement, avec ce qui sera publié si la démonstration échoue. **Il n'a pas encore été exécuté** : rien, dans cette page, n'en vient.
+
 ## L'orchestration et le tableau de bord
 
 Le flux Prefect de `scripts/cycle_mlops.py` enchaîne, pour chaque fenêtre de pièces : présenter une version candidate à la porte de qualité, s'il y en a une; vigiler; décider; appliquer la décision dans le registre. Chaque étape est une tâche, et l'état du cycle vit dans le code du dépôt, pas dans Prefect : la même boucle tourne sans orchestrateur avec `--sans-prefect`, et les tests comparent les deux.
