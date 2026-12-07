@@ -113,7 +113,7 @@ Commits : chiffres [`718c3f3`](https://github.com/ferchando85/VigieLigne/commit/
 - **Second scénario : un défaut jamais vu arrive (vis manquante).** Le modèle de départ accepte 27 des 29 pièces qui le portent; le cycle réentraîne, et la version promue en accepte 0 sur 55 ([détail](cycle_mlops.md#le-second-scenario-la-demande-suivie-deffet)).
 <!-- fin:reentrainement -->
 
-**Agir.** Adopté : la version réentraînée est promue par le cycle. Les pièces qui arrivent sont des passages retenus d'avance, pas des pièces réellement nouvelles : la page du cycle le dit dans ses limites.
+**Agir.** Adopté : la version réentraînée est promue par le cycle. Les pièces qui arrivent sont des passages retenus d'avance, pas des pièces réellement nouvelles : la page du cycle le dit dans ses limites. Les poids des deux versions sont publiés à part ([`poids-v2`](https://github.com/ferchando85/VigieLigne/releases/tag/poids-v2)). Comparés tenseur par tenseur, ceux de la version réentraînée n'ont aucun écart avec ceux de la chaîne publiée : le cycle a relancé la même recette sur les mêmes passages. Ce n'est pas un modèle amélioré; ce que cette étape apporte, c'est une boucle qui se ferme et qui redonne exactement le modèle attendu.
 
 Commits : protocole [`0f36e1a`](https://github.com/ferchando85/VigieLigne/commit/0f36e1a), code [`b1fda61`](https://github.com/ferchando85/VigieLigne/commit/b1fda61), résultats [`bbc2d55`](https://github.com/ferchando85/VigieLigne/commit/bbc2d55). Détail : [Le second scénario](cycle_mlops.md#le-second-scenario-la-demande-suivie-deffet).
 

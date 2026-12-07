@@ -1,12 +1,19 @@
 """Télécharge les poids entraînés publiés avec le dépôt, puis vérifie leur empreinte.
 
-  python scripts/telecharger_poids.py
+  python scripts/telecharger_poids.py                       # toutes les versions publiées
+  python scripts/telecharger_poids.py --version poids-v2    # une seule
 
-Les fichiers vont dans poids/<découpage>/, là où `python reproduire.py` les aurait écrits : on peut alors reprendre
-à l'étape « inferer » sans entraîner, ou lancer l'inspection en direct. La liste des fichiers, leur taille et leur
-empreinte SHA-256 sont dans configs/poids_publies.json. Un fichier téléchargé dont l'empreinte diffère est retiré.
-Un fichier déjà présent n'est pas téléchargé de nouveau; s'il n'a pas l'empreinte publiée (des poids entraînés sur
-place, par exemple), le script s'arrête sans y toucher, sauf avec --remplacer.
+Les poids sont joints à des versions du dépôt sur GitHub. Une version publiée ne change plus : d'autres poids
+forment une nouvelle version, et les empreintes déjà publiées restent valables.
+  poids-v1 : la chaîne publiée, le challenger du cycle MLOps et les ablations;
+  poids-v2 : le second scénario du cycle MLOps, soit le modèle de départ et la version réentraînée par le cycle.
+
+Les fichiers vont dans poids/<découpage>/, là où l'entraînement les aurait écrits : on peut alors reprendre
+`python reproduire.py` à l'étape « inferer » sans entraîner, lancer l'inspection en direct, ou refaire les
+détections du second scénario. La liste des fichiers, leur place, leur taille et leur empreinte SHA-256 sont dans
+configs/poids_publies.json. Un fichier téléchargé dont l'empreinte diffère est retiré. Un fichier déjà présent
+n'est pas téléchargé de nouveau; s'il n'a pas l'empreinte publiée (des poids entraînés sur place, par exemple), le
+script s'arrête sans y toucher, sauf avec --remplacer.
 
 Ce sont les poids des mesures du dépôt, passés par scripts/preparer_poids.py : mêmes tenseurs, sans chemin personnel.
 """
@@ -43,10 +50,21 @@ def telecharger(adresse, cible):
         shutil.copyfileobj(reponse, f)
 
 
-def recuperer(nom, attendu, dossier, adresse, remplacer=False, telecharger=telecharger):
-    """Met le fichier publié `nom` dans `dossier`. Rend « présent » ou « téléchargé »; lève ValueError si un fichier
-    déjà là n'est pas celui qui est publié (sans --remplacer), ou si le téléchargement n'a pas la bonne empreinte."""
-    cible = Path(dossier) / nom
+def fichiers_publies(publies, version=None):
+    """Les fichiers à récupérer, dans l'ordre du fichier : (version, nom, fiche du fichier, adresse de la version).
+    `version` : une seule version; sans elle, toutes."""
+    if version is not None and version not in publies["versions"]:
+        raise ValueError(f"version inconnue : {version} (publiées : {', '.join(publies['versions'])})")
+    return [(nom_version, nom, attendu, fiche["adresse"])
+            for nom_version, fiche in publies["versions"].items() if version in (None, nom_version)
+            for nom, attendu in fiche["fichiers"].items()]
+
+
+def recuperer(nom, attendu, cible, adresse, remplacer=False, telecharger=telecharger):
+    """Met le fichier publié `nom` à la place `cible`. Rend « présent » ou « téléchargé »; lève ValueError si un
+    fichier déjà là n'est pas celui qui est publié (sans --remplacer), ou si le téléchargement n'a pas la bonne
+    empreinte."""
+    cible = Path(cible)
     if cible.exists():
         if conforme(cible, attendu):
             return "présent"
@@ -63,18 +81,21 @@ def recuperer(nom, attendu, dossier, adresse, remplacer=False, telecharger=telec
 
 
 def main():
+    publies = json.loads(PUBLIES.read_text())
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--version", choices=list(publies["versions"]), help="une seule version (défaut : toutes)")
     ap.add_argument("--remplacer", action="store_true", help="écrase un fichier déjà présent qui n'est pas celui publié")
     a = ap.parse_args()
-    publies = json.loads(PUBLIES.read_text())
-    dossier = POIDS / publies["decoupage"]
-    for nom, attendu in publies["fichiers"].items():
+    fichiers = fichiers_publies(publies, a.version)
+    for version, nom, attendu, adresse in fichiers:
         try:
-            etat = recuperer(nom, attendu, dossier, publies["adresse"], a.remplacer)
+            etat = recuperer(nom, attendu, POIDS / attendu["vers"], adresse, a.remplacer)
         except (OSError, ValueError) as erreur:
             sys.exit(f"{nom} : {erreur}" if isinstance(erreur, OSError) else str(erreur))
-        print(f"{nom} : {etat}, {attendu['octets']} octets, empreinte vérifiée ({attendu['role']})")
-    print(f"{len(publies['fichiers'])} fichiers de poids dans {dossier} ({publies['version']})")
+        print(f"{version}, {nom} -> poids/{attendu['vers']} : {etat}, {attendu['octets']} octets, empreinte vérifiée "
+              f"({attendu['role']})")
+    versions = list(dict.fromkeys(version for version, *_ in fichiers))
+    print(f"{len(fichiers)} fichiers de poids dans {POIDS} ({', '.join(versions)})")
 
 
 if __name__ == "__main__":

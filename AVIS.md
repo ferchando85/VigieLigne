@@ -65,11 +65,14 @@ travail.
   usage. ImageNet est mis à disposition pour la recherche et l'enseignement non commerciaux.
 - Les poids entraînés par ce dépôt se régénèrent avec `python reproduire.py`. Ce sont des dérivés des poids
   ci-dessus et des données ConveyorAD : AGPL-3.0, avec attribution CC BY 4.0 pour les données.
-- Ces poids entraînés sont publiés à part, comme fichiers joints à la version `poids-v1` du dépôt sur GitHub
-  (<https://github.com/ferchando85/VigieLigne/releases/tag/poids-v1>), sous les mêmes conditions.
-  `scripts/telecharger_poids.py` les récupère et vérifie leur taille et leur empreinte SHA-256, notées dans
-  `configs/poids_publies.json`. Ce sont des copies écrites par `scripts/preparer_poids.py` : mêmes tenseurs que
-  les poids des mesures, sans les chemins de la machine d'entraînement.
+- Ces poids entraînés sont publiés à part, comme fichiers joints à deux versions du dépôt sur GitHub, sous les
+  mêmes conditions : `poids-v1` (<https://github.com/ferchando85/VigieLigne/releases/tag/poids-v1>), la chaîne
+  publiée, le challenger du cycle MLOps et les ablations; `poids-v2`
+  (<https://github.com/ferchando85/VigieLigne/releases/tag/poids-v2>), le modèle de départ et la version
+  réentraînée du second scénario du cycle MLOps. `scripts/telecharger_poids.py` les récupère et vérifie leur
+  taille et leur empreinte SHA-256, notées dans `configs/poids_publies.json`. Ce sont des copies écrites par
+  `scripts/preparer_poids.py` : mêmes tenseurs que les poids des mesures, sans les chemins de la machine
+  d'entraînement.
 
 ## Dépendances
 

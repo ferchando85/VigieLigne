@@ -219,7 +219,7 @@ pip install -r requirements.txt
 python reproduire.py
 ```
 
-La dernière commande télécharge les données, entraîne, mesure, fabrique les vidéos et remplit cette page. Se font à part : TensorRT (GPU NVIDIA, ou le notebook sur un T4), la validation croisée et les ablations avec entraînement (`--plis`, `--ablations`), les entraînements du second scénario, la branche d'anomalies, et la vidéo de présentation, un montage. Les détections brutes sont versionnées : `python reproduire.py --depuis evaluer --jusqua evaluer` recalcule les mesures par pièce sans GPU ni jeu de données, `docker build -t vigieligne . && docker run --rm vigieligne` les refait sans rien installer, et `python reproduire.py --depuis cycle` rejoue de même le cycle MLOps. Pour ne pas entraîner, `python scripts/telecharger_poids.py` récupère les [poids publiés](https://github.com/ferchando85/VigieLigne/releases/tag/poids-v1) et vérifie leur empreinte. Toutes les commandes : [docs/reproduire.md](docs/reproduire.md).
+La dernière commande télécharge les données, entraîne, mesure, fabrique les vidéos et remplit cette page. Se font à part : TensorRT (GPU NVIDIA, ou le notebook sur un T4), la validation croisée et les ablations avec entraînement (`--plis`, `--ablations`), les entraînements du second scénario, la branche d'anomalies, et la vidéo de présentation, un montage. Les détections brutes sont versionnées : `python reproduire.py --depuis evaluer --jusqua evaluer` recalcule les mesures par pièce sans GPU ni jeu de données, `docker build -t vigieligne . && docker run --rm vigieligne` les refait sans rien installer, et `python reproduire.py --depuis cycle` rejoue de même le cycle MLOps. Pour ne pas entraîner, `python scripts/telecharger_poids.py` récupère les [poids publiés](https://github.com/ferchando85/VigieLigne/releases) et vérifie leur empreinte. Toutes les commandes : [docs/reproduire.md](docs/reproduire.md).
 
 ## Documentation
 
@@ -264,7 +264,7 @@ Ce que le projet met en pratique :
 
 - **Code : AGPL-3.0** (voir `LICENSE`), parce qu'il utilise Ultralytics YOLO, distribué sous AGPL-3.0.
 - **Jeu de données : ConveyorAD**, par son auteur, sous licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.fr). Il n'est pas redistribué ici. Les images des vidéos et les images d'étape en sont des extraits, modifiés par l'ajout de boîtes, d'étiquettes et de bandeaux.
-- **Poids entraînés : AGPL-3.0**, publiés à part ([`poids-v1`](https://github.com/ferchando85/VigieLigne/releases/tag/poids-v1)); `python reproduire.py` les régénère. Les moteurs TensorRT ne sont pas publiés : ils se refont sur une machine à GPU NVIDIA.
+- **Poids entraînés : AGPL-3.0**, publiés à part ([`poids-v1`](https://github.com/ferchando85/VigieLigne/releases/tag/poids-v1), [`poids-v2`](https://github.com/ferchando85/VigieLigne/releases/tag/poids-v2)); `python reproduire.py` régénère les premiers. Les moteurs TensorRT ne sont pas publiés : ils se refont sur un GPU NVIDIA.
 
 Merci à l'auteur de ConveyorAD d'avoir publié un jeu de données industriel multi-caméra avec des découpages par pièce physique.
 

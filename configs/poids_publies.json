@@ -1,32 +1,70 @@
 {
- "version": "poids-v1",
- "adresse": "https://github.com/ferchando85/VigieLigne/releases/download/poids-v1",
- "decoupage": "supervised_all",
- "fichiers": {
-  "etape1.pt": {
-   "role": "étape 1 de la chaîne publiée : la pièce",
-   "octets": 5466145,
-   "sha256": "96e6e6d16a70c6205664f311ba3be9b1057faa5090c0e6304a0ea2e369f8e3c4"
+ "versions": {
+  "poids-v1": {
+   "adresse": "https://github.com/ferchando85/VigieLigne/releases/download/poids-v1",
+   "contenu": "la chaîne publiée, le challenger du cycle MLOps et les ablations",
+   "fichiers": {
+    "etape1.pt": {
+     "vers": "supervised_all/etape1.pt",
+     "role": "étape 1 de la chaîne publiée : la pièce",
+     "octets": 5466145,
+     "sha256": "96e6e6d16a70c6205664f311ba3be9b1057faa5090c0e6304a0ea2e369f8e3c4"
+    },
+    "etape2_type.pt": {
+     "vers": "supervised_all/etape2_type.pt",
+     "role": "étape 2 de la chaîne publiée : le défaut et son type",
+     "octets": 5495527,
+     "sha256": "92a935904cf9b6b2b97989785a29bece68c884bc029821dad70153dfd0426889"
+    },
+    "etape2_type_ecourte.pt": {
+     "vers": "supervised_all/etape2_type_ecourte.pt",
+     "role": "étape 2 écourtée : la version 2 du cycle MLOps",
+     "octets": 5491415,
+     "sha256": "826088e75222aaf7ebb77160324ba5e1fc6eb9be0112282aefff4a26000fbc41"
+    },
+    "etape2.pt": {
+     "vers": "supervised_all/etape2.pt",
+     "role": "ablation : étape 2 à une classe",
+     "octets": 5483553,
+     "sha256": "dcba9e5907f61029b4cb65b00535521839c4c6c941047882784b5cd9231b9f09"
+    },
+    "direct.pt": {
+     "vers": "supervised_all/direct.pt",
+     "role": "ablation : un seul détecteur sur l'image complète",
+     "octets": 5583969,
+     "sha256": "0c7b56faec4b8b3ccc04297311e8f1e2af72064928cc5cc2ff5f70dab0abd4ce"
+    }
+   }
   },
-  "etape2_type.pt": {
-   "role": "étape 2 de la chaîne publiée : le défaut et son type",
-   "octets": 5495527,
-   "sha256": "92a935904cf9b6b2b97989785a29bece68c884bc029821dad70153dfd0426889"
-  },
-  "etape2_type_ecourte.pt": {
-   "role": "étape 2 écourtée : la version 2 du cycle MLOps",
-   "octets": 5491415,
-   "sha256": "826088e75222aaf7ebb77160324ba5e1fc6eb9be0112282aefff4a26000fbc41"
-  },
-  "etape2.pt": {
-   "role": "ablation : étape 2 à une classe",
-   "octets": 5483553,
-   "sha256": "dcba9e5907f61029b4cb65b00535521839c4c6c941047882784b5cd9231b9f09"
-  },
-  "direct.pt": {
-   "role": "ablation : un seul détecteur sur l'image complète",
-   "octets": 5583969,
-   "sha256": "0c7b56faec4b8b3ccc04297311e8f1e2af72064928cc5cc2ff5f70dab0abd4ce"
+  "poids-v2": {
+   "adresse": "https://github.com/ferchando85/VigieLigne/releases/download/poids-v2",
+   "contenu": "le second scénario du cycle MLOps : le modèle de départ et la version réentraînée par le cycle",
+   "fichiers": {
+    "depart_etape1.pt": {
+     "vers": "etapes_depart/etape1.pt",
+     "role": "second scénario, modèle de départ (entraîné sans les pièces 1 et 5, vis manquante) : étape 1, la pièce",
+     "octets": 5466145,
+     "sha256": "417c156b5fc8173add02c1b7e0263e3a175e42867dc1cbad7db822737beaa6a0"
+    },
+    "depart_etape2_type.pt": {
+     "vers": "etapes_depart/etape2_type.pt",
+     "role": "second scénario, modèle de départ (entraîné sans les pièces 1 et 5, vis manquante) : étape 2, le défaut et son type",
+     "octets": 5495527,
+     "sha256": "7109be335b393ce4c56766fbc3b3c99965839ea8cd547907fdca70709522c7fb"
+    },
+    "reentrainee_etape1.pt": {
+     "vers": "etapes_reentrainement/etape1.pt",
+     "role": "second scénario, version réentraînée à la demande du cycle : étape 1, la pièce",
+     "octets": 5466145,
+     "sha256": "aac1da26c3118acc02c73b4d8adf07a6ba1cc522531aece51771bf4ec388cf7e"
+    },
+    "reentrainee_etape2_type.pt": {
+     "vers": "etapes_reentrainement/etape2_type.pt",
+     "role": "second scénario, version réentraînée à la demande du cycle : étape 2, le défaut et son type",
+     "octets": 5495591,
+     "sha256": "f5815edd84d97c94da406885b86fbe312c34b3b777993c9c5c55d6eff47cd97e"
+    }
+   }
   }
  }
 }

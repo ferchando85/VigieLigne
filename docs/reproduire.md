@@ -55,7 +55,12 @@ Se font à part : TensorRT sans GPU NVIDIA (section [TensorRT sur un GPU T4 grat
 
 ## Avec les poids publiés
 
-Pour ne pas entraîner : les fichiers de poids des mesures de ce dépôt sont joints à la version [`poids-v1`](https://github.com/ferchando85/VigieLigne/releases/tag/poids-v1). `scripts/telecharger_poids.py` les place dans `poids/supervised_all/` et vérifie la taille et l'empreinte SHA-256 de chacun, notées dans `configs/poids_publies.json`; un fichier qui n'a pas l'empreinte publiée est refusé.
+Pour ne pas entraîner : les fichiers de poids des mesures de ce dépôt sont joints à deux versions du dépôt sur GitHub. `scripts/telecharger_poids.py` les place dans `poids/<découpage>/` et vérifie la taille et l'empreinte SHA-256 de chacun, notées dans `configs/poids_publies.json`; un fichier qui n'a pas l'empreinte publiée est refusé. Une version publiée ne change plus : d'autres poids forment une nouvelle version, et les empreintes déjà publiées restent valables.
+
+| Version | Ce qu'elle contient | Où vont ses fichiers |
+| --- | --- | --- |
+| [`poids-v1`](https://github.com/ferchando85/VigieLigne/releases/tag/poids-v1) | La chaîne publiée, le challenger du cycle MLOps et les ablations | `poids/supervised_all/` |
+| [`poids-v2`](https://github.com/ferchando85/VigieLigne/releases/tag/poids-v2) | Le second scénario du [cycle MLOps](cycle_mlops.md) : le modèle de départ et la version réentraînée par le cycle | `poids/etapes_depart/` et `poids/etapes_reentrainement/` |
 
 ```bash
 python reproduire.py --jusqua convertir     # le jeu de données et ses conversions
@@ -63,7 +68,9 @@ python scripts/telecharger_poids.py         # les poids publiés, empreintes vé
 python reproduire.py --depuis inferer       # la suite, sans entraînement
 ```
 
-Pour voir seulement l'inspection en direct, le jeu de données et les poids suffisent : `python scripts/telecharger_conveyorad.py`, `python scripts/telecharger_poids.py`, puis `python scripts/inspecter_en_direct.py --afficher`.
+Sans option, le script récupère les deux versions; `--version poids-v1` ou `--version poids-v2` n'en récupère qu'une. Pour voir seulement l'inspection en direct, le jeu de données et les poids suffisent : `python scripts/telecharger_conveyorad.py`, `python scripts/telecharger_poids.py --version poids-v1`, puis `python scripts/inspecter_en_direct.py --afficher`.
+
+**`poids-v1`**
 
 | Fichier | Modèle |
 | --- | --- |
@@ -73,7 +80,28 @@ Pour voir seulement l'inspection en direct, le jeu de données et les poids suff
 | `etape2.pt` | Ablation : étape 2 à une classe (`--ablations`) |
 | `direct.pt` | Ablation : un seul détecteur sur l'image complète (`--ablations`) |
 
-Ce sont des copies écrites par `scripts/preparer_poids.py` : mêmes tenseurs que les poids des mesures, sans les chemins de la machine d'entraînement. Avant leur publication, les mesures de validation et de test de chaque modèle, les détections brutes de la chaîne et les verdicts par pièce ont été refaits avec ces copies, sur la machine des mesures : aucun écart avec les fichiers de `resultats/`.
+**`poids-v2`**
+
+| Fichier | Modèle | Place |
+| --- | --- | --- |
+| `depart_etape1.pt` | Modèle de départ du second scénario, entraîné sans aucun passage des pièces à vis manquante : étape 1, la pièce | `poids/etapes_depart/etape1.pt` |
+| `depart_etape2_type.pt` | Modèle de départ : étape 2, le défaut et son type | `poids/etapes_depart/etape2_type.pt` |
+| `reentrainee_etape1.pt` | Version réentraînée à la demande du cycle, puis promue par la porte de qualité : étape 1, la pièce | `poids/etapes_reentrainement/etape1.pt` |
+| `reentrainee_etape2_type.pt` | Version réentraînée à la demande du cycle : étape 2, le défaut et son type | `poids/etapes_reentrainement/etape2_type.pt` |
+
+Avec `poids-v2`, les détections du second scénario se refont sans ses deux entraînements; il faut le jeu de données :
+
+```bash
+python scripts/telecharger_conveyorad.py                                       # le jeu de données
+python scripts/telecharger_poids.py --version poids-v2                         # les deux versions du second scénario
+python scripts/inferer_derive.py --scenario reentrainement --version depart    # le modèle de départ sur le flux
+python scripts/inferer_derive.py --scenario reentrainement --version reentrainee --revalider depart   # la version réentraînée
+python scripts/cycle_mlops.py --scenario reentrainement                        # le scénario, rejoué avec ces détections
+```
+
+Les deux commandes d'inférence réécrivent les détections versionnées du second scénario, avec les temps de la machine qui les refait : la porte de qualité, qui contrôle aussi la latence, juge alors avec ces temps-là. La version réentraînée n'est pas un modèle amélioré par rapport à `poids-v1` : c'est la même recette, relancée par le cycle une fois le nouveau défaut arrivé et étiqueté, et elle redonne les poids de la chaîne publiée. Comparés tenseur par tenseur, `reentrainee_etape1.pt` et `reentrainee_etape2_type.pt` n'ont aucun écart avec `etape1.pt` et `etape2_type.pt` de `poids-v1`. Les poids que `poids-v2` apporte en plus sont ceux du modèle de départ; ce qu'elle permet de vérifier, c'est l'écart entre ce modèle et la version réentraînée, mesuré dans la [page du cycle MLOps](cycle_mlops.md#le-second-scenario-la-demande-suivie-deffet).
+
+Tous ces fichiers sont des copies écrites par `scripts/preparer_poids.py` : mêmes tenseurs que les poids des mesures, sans les chemins de la machine d'entraînement. Avant la publication de `poids-v1`, les mesures de validation et de test de chaque modèle, les détections brutes de la chaîne et les verdicts par pièce ont été refaits avec ces copies, sur la machine des mesures : aucun écart avec les fichiers de `resultats/`. Avant celle de `poids-v2`, chaque copie a été comparée à l'original tenseur par tenseur, puis les détections du second scénario ont été refaites avec les copies, sur la machine des mesures : aucun écart avec les détections versionnées.
 
 ## Avec Docker
 
@@ -143,7 +171,7 @@ configs/cycle_mlops.toml      réglages du cycle MLOps : porte de qualité, vigi
 configs/cycle_reentrainement.toml  protocole du second scénario (un nouveau défaut arrive), écrit avant tout entraînement
 configs/branche_anomalies.toml  protocole de la branche d'anomalies, écrit avant toute mesure
 configs/latence_coreml.toml   protocole de la mesure avec Core ML (étape 5 du journal), écrit avant toute mesure
-configs/poids_publies.json    poids entraînés publiés à part : version, taille et empreinte de chaque fichier
+configs/poids_publies.json    poids entraînés publiés à part : versions, place, taille et empreinte de chaque fichier
 resultats/                    fichiers de mesures (JSON) : la source de chaque chiffre publié
 docs/                         pages détaillées : fonctionnement, résultats, cycle MLOps, branche d'anomalies, reproduire
 docs/index.html, .nojekyll    le dossier docs/ est servi tel quel en ligne; l'accueil mène au tableau de bord

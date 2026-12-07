@@ -2,10 +2,11 @@
 
   python scripts/preparer_poids.py --sortie poids_a_partager
 
-Ultralytics note dans chaque fichier .pt les réglages de l'entraînement, dont le chemin absolu des données et du
-dossier d'exécution : le nom de l'utilisateur et l'organisation de son disque s'y lisent en clair. Ce script écrit
-une copie où chaque chemin est réduit à son dernier élément, puis relit le fichier pour vérifier qu'il n'en reste
-aucun. Les tenseurs ne sont pas touchés : la copie donne exactement les mêmes prédictions.
+Ultralytics note dans chaque fichier .pt les réglages de l'entraînement, dont le chemin absolu des données, du
+dossier d'exécution et, s'ils n'étaient pas dans le dossier de lancement, des poids de départ : le nom de
+l'utilisateur et l'organisation de son disque s'y lisent en clair. Ce script écrit une copie où chaque chemin est
+réduit à son dernier élément, puis relit le fichier pour vérifier qu'il n'en reste aucun. Les tenseurs ne sont pas
+touchés : la copie donne exactement les mêmes prédictions.
 """
 import argparse
 import re
@@ -34,6 +35,9 @@ def nettoyer(point):
         reglages = getattr(point.get(nom), "args", None)
         if isinstance(reglages, dict):
             point[nom].args = {cle: sans_chemin(v) for cle, v in reglages.items()}
+        # le modèle note aussi d'où venaient ses poids de départ : un chemin complet s'ils étaient dans un autre dossier
+        if isinstance(getattr(point.get(nom), "pt_path", None), str):
+            point[nom].pt_path = sans_chemin(point[nom].pt_path)
     if isinstance(point.get("git"), dict):
         point["git"] = {cle: None for cle in point["git"]}
     return point

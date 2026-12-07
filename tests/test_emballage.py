@@ -199,6 +199,11 @@ def test_les_poids_a_partager_ne_gardent_aucun_chemin_absolu():
                       "ema": None, "git": {"root": "/home/utilisateur/depot", "branch": "main"}})
     assert point["train_args"] == {"project": "executions", "epochs": 30}
     assert modele.args == {"data": "etape1.yaml", "imgsz": 640} and point["git"] == {"root": None, "branch": None}
+    # les poids de départ pris dans un autre dossier que celui du lancement : le modèle en note le chemin complet
+    ailleurs = SimpleNamespace(args={"imgsz": 640}, pt_path="/home/utilisateur/cache/poids/yolo26n.pt")
+    sur_place = SimpleNamespace(args={"imgsz": 640}, pt_path="yolo26n.pt")
+    nettoyer({"model": ailleurs, "ema": sur_place})
+    assert ailleurs.pt_path == sur_place.pt_path == "yolo26n.pt"
 
 
 def test_le_depot_ne_contient_ni_donnees_ni_poids():
