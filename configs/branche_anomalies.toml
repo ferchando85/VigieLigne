@@ -1,0 +1,132 @@
+# Branche d'anomalies de VigieLigne : une expérience déclarée, à côté de la chaîne publiée.
+#
+# La question. La chaîne publiée accepte les 6 passages de test de la pièce 7+8 (marque d'encre). Ce type de défaut
+# n'est dans aucun passage d'entraînement, et un détecteur supervisé ne signale que ce qu'on lui a montré. Une
+# branche qui n'apprend que des pièces conformes, et qui signale ce qui s'en écarte, intercepte-t-elle ces pièces?
+# Et si oui, est-ce la marque d'encre qu'elle voit, ou seulement une pièce qu'elle ne connaît pas?
+#
+# PROTOCOLE ÉCRIT ET VERSIONNÉ AVANT TOUTE MESURE. Ce fichier est entré dans le dépôt avant le code de la branche,
+# et avant qu'une seule image ait été notée par elle : `git log` le montre. À ce moment-là, seuls
+# inspection/branche_anomalies.py et tests/test_branche_anomalies.py le lisent, pour vérifier qu'il se tient. Ce
+# qui suit ne sera pas retouché pour faire réussir l'expérience; si un point doit changer, ce sera écrit ici, avec
+# la raison et la date.
+#
+#  1. Ce que la branche apprend. Rien que des pièces conformes : les passages OK de l'entraînement du découpage
+#     supervised_all (7 passages; ce sont les passages d'entraînement du découpage one_class_all_conditions de
+#     l'auteur du jeu de données). Aucune pièce défectueuse, aucun passage de validation, aucun passage de test.
+#  2. La méthode, fixée d'avance. PatchCore (Roth et al., CVPR 2022), écrite pour le projet : un réseau gelé,
+#     entraîné sur ImageNet, décrit chaque petite zone de la pièce; une banque garde les descriptions des pièces
+#     conformes; une zone est d'autant plus anormale qu'elle est loin de sa plus proche voisine dans la banque. Il
+#     n'y a pas d'entraînement. Cette méthode est retenue pour trois raisons qui ne dépendent d'aucun résultat de
+#     VigieLigne : elle ne demande aucun réglage par essais, elle tourne en quelques minutes sur la machine du
+#     projet, et c'est l'une des quatre méthodes de référence que l'auteur du jeu de données a mesurées. Aucune
+#     autre méthode et aucun autre réglage ne seront essayés ici : ce serait une autre expérience, déclarée à son
+#     tour.
+#  3. Où la branche regarde. La pièce est repérée et suivie par l'étape 1 et le suiveur de la chaîne, comme en
+#     service. Autour d'elle, une fenêtre carrée de côté fixe par caméra, pour garder l'échelle de la pièce (c'est
+#     le recadrage décrit par l'auteur du jeu de données), réduite à 256 px. Seules les zones situées dans la boîte
+#     de la pièce sont notées. Aucun masque et aucune annotation n'entrent dans l'inférence.
+#  4. De l'image au verdict : les règles de la chaîne, sans en changer une (inspection/passage.py). Score d'une
+#     image : sa zone la plus anormale. Score d'une caméra : moyenne des 3 images les plus suspectes, si la pièce a
+#     été suivie sur au moins 5 images. Score de la pièce : le plus élevé des trois caméras. Seuil : choisi sur la
+#     validation de supervised_all par la règle de la chaîne (choisir_seuil), sans le test.
+#  5. Le test ne sert qu'à mesurer, une seule fois, après que la banque et le seuil sont fixés. Aucun passage de
+#     test n'entre dans la banque, dans le choix du seuil ou dans le choix d'un réglage.
+#  6. Les contrôles, déclarés avant la mesure. L'auteur du jeu de données a montré qu'un modèle qui n'apprend que
+#     des pièces conformes peut séparer ce test en reconnaissant un objet qu'il n'a jamais vu, sans voir le défaut
+#     (README de ConveyorAD, « Object novelty versus the defect »). Rejeter la pièce 7+8 ne prouve donc rien à lui
+#     seul. Trois contrôles :
+#     a) Des pièces conformes jamais vues. Les 4 plis supervised_all_fold0 à fold3 retirent chacun un ou deux
+#        connecteurs conformes de l'entraînement et de la validation. Dans chaque pli, la banque est refaite avec
+#        les passages conformes d'entraînement du pli, la pièce est repérée par l'étape 1 de ce pli, et le seuil est
+#        choisi sur la validation du pli. On compte les passages conformes jamais vus que la branche rejette
+#        (14 passages sur les 4 plis), à côté des passages de la pièce 7+8 qu'elle rejette dans les mêmes plis.
+#     b) Ce qui fait le verdict. Pour chaque passage de la pièce 7+8, sur les images qui font le score (les 3 plus
+#        suspectes de la caméra décisive) : la zone la plus anormale touche-t-elle le masque d'encre de l'auteur?
+#        Et, sur toutes les images où de l'encre est visible : dans l'image, les pixels d'encre sont-ils classés
+#        au-dessus du reste de la pièce (AUROC des pixels)? Ces deux mesures se lisent à l'intérieur d'une image :
+#        la position de la pièce sur le convoyeur ne peut pas les déplacer. Les masques ne servent qu'à cela.
+#     c) La pièce 7 et la pièce 8 à part : c'est le même connecteur, et la 8 porte deux points d'encre de plus.
+#  7. Une seule analyse secondaire, déclarée : la règle que l'auteur du jeu de données recommande (moyenne de
+#     toutes les images, puis moyenne des caméras), avec un seuil choisi de la même façon. Elle est rapportée à
+#     côté, et ne remplace pas l'analyse principale quel que soit son résultat.
+#  8. La grille de lecture, fixée d'avance (section « lecture »). « N'intercepte pas » : au plus 2 des 6 passages
+#     de la pièce 7+8 rejetés sur le test. « Voit la marque d'encre » : au moins 5 sur 6 rejetés sur le test, aucune
+#     pièce conforme du test rejetée par la branche, au plus 2 des 14 passages conformes jamais vus rejetés dans
+#     les plis, et la zone la plus anormale sur l'encre dans au moins la moitié des images qui font le score. Tout
+#     autre cas est dit « partagé », avec la condition qui manque : en particulier, rejeter la pièce sans que la
+#     zone la plus anormale soit sur l'encre, c'est reconnaître une pièce inconnue.
+#  9. Ce qui sera publié, quoi qu'il arrive : tous les chiffres ci-dessus, y compris si la branche rejette des
+#     pièces conformes ou laisse passer la marque d'encre. Les résultats publiés de la chaîne ne changent pas : la
+#     branche reste une expérience à part, et l'ajouter à la chaîne serait une autre décision.
+# 10. Les limites connues d'avance. La pièce 7+8 est un seul connecteur, vu 6 fois; le test compte 5 passages
+#     conformes; aucun passage conforme n'existe sous la condition « volet à demi fermé », où un score d'anomalie ne
+#     se lit donc pas. Le choix d'une règle « moyenne » par l'auteur vient de mesures faites sur ce même test :
+#     c'est pourquoi elle n'est ici que secondaire.
+
+[branche]
+nom = "anomalies"
+dossier = "branche_anomalies"          # mesures dans resultats/<découpage>/branche_anomalies/
+decoupage = "supervised_all"
+plis = ["supervised_all_fold0", "supervised_all_fold1", "supervised_all_fold2", "supervised_all_fold3"]
+graine = 0
+
+# ---------------------------------------------------------------- ce que la branche apprend
+[banque]
+partition = "train"                    # les passages de cette partition...
+etiquette = "OK"                       # ... dont l'étiquette est celle-ci, et aucun autre
+une_par_camera = true
+zones = "dans la boîte de la pièce"    # la banque ne garde que des zones de la pièce, pas du convoyeur
+
+# ---------------------------------------------------------------- où la branche regarde
+[fenetre]
+# Côté de la fenêtre carrée, par caméra : centile 95 du plus grand côté des boîtes de la pièce sur les passages de
+# la banque, multiplié par la marge. Centrée sur la boîte, complétée par du noir hors de l'image, puis réduite.
+centile = 95
+marge = 1.25
+cote_reduit = 256                      # px
+
+# ---------------------------------------------------------------- la description d'une zone
+[description]
+reseau = "wide_resnet50_2"             # torchvision, gelé
+poids = "IMAGENET1K_V1"
+couches = ["layer2", "layer3"]         # la seconde est agrandie à la grille de la première, puis accolée
+voisinage = 3                          # moyenne locale 3 x 3 de chaque carte
+
+[sous_echantillon]
+# La banque garde une part des zones, choisies de proche en proche pour couvrir toutes les autres (sous-échantillon
+# glouton de PatchCore), dans une projection aléatoire de dimension réduite.
+part = 0.10
+dimension_projection = 128
+
+# ---------------------------------------------------------------- de la zone au verdict
+[score]
+voisins = 1                            # distance à la plus proche voisine dans la banque
+image = "zone la plus anormale"
+images_retenues = 3                    # score d'une caméra : moyenne des 3 images les plus suspectes (chaîne)
+images_minimum = 5                     # en dessous, la caméra n'est pas concluante (chaîne)
+cameras = "max"                        # score de la pièce : le plus élevé des trois caméras (chaîne)
+cameras_requises = 3
+
+[seuil]
+partition = "val"                      # choisi sur la validation, jamais sur le test
+regle = "choisir_seuil"                # inspection/passage.py : la règle de la chaîne publiée
+
+[secondaire]
+# La seule analyse secondaire : la règle recommandée par l'auteur du jeu de données. Seuil choisi de la même façon.
+image = "zone la plus anormale"
+vue = "moyenne de toutes les images"
+cameras = "moyenne"
+
+# ---------------------------------------------------------------- les contrôles et la grille de lecture
+[controles]
+piece = "7+8"                          # la pièce que la chaîne publiée accepte : 6 passages de test
+classe = "ink_mark"                    # la classe du masque de l'auteur qui sert au contrôle b
+conformes_jamais_vus = 14              # passages conformes de test sur les 4 plis : chaque connecteur une fois
+
+[lecture]
+n_intercepte_pas_au_plus = 2           # passages de la pièce 7+8 rejetés sur le test, sur 6
+voit_au_moins = 5                      # idem
+conformes_du_test_rejetees_au_plus = 0
+conformes_jamais_vues_rejetees_au_plus = 2     # sur 14, dans les plis
+part_des_images_sur_l_encre_au_moins = 0.5     # images qui font le score, pièce 7+8, sur le test
