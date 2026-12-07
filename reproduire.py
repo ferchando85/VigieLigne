@@ -17,7 +17,7 @@ ligne. L'étape « quantification » exporte les deux modèles en FP32, FP16 et 
 processeur, puis mesure justesse et latence de chaque précision; avec un GPU NVIDIA, elle fait de même avec
 TensorRT (FP32, FP16, INT8). Sans GPU NVIDIA, la partie TensorRT est sautée et les pages gardent les mesures
 TensorRT déjà présentes dans resultats/ (le notebook notebooks/vigieligne_kaggle_t4.ipynb les refait sur un T4
-gratuit). L'étape « medias » fabrique les vidéos ralenties et leurs animations GIF, et enregistre l'écran du poste
+gratuit). L'étape « medias » fabrique les vidéos ralenties et leurs animations WebP, et enregistre l'écran du poste
 d'inspection pendant une courte exécution en direct. L'étape « cycle » rejoue le cycle MLOps de laboratoire (vigilance, porte de qualité,
 promotion, retour arrière) à partir des détections enregistrées, avec un flux Prefect et un registre MLflow locaux,
 puis trace le scénario et écrit le tableau de bord; l'étape « entrainer » y ajoute le challenger écourté et l'étape

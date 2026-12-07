@@ -110,6 +110,21 @@ def _gif_hors_pixels(d):
     return b"\n".join(morceaux)
 
 
+def _webp_hors_pixels(d):
+    def morceaux(i, fin):                            # suite de (nom, taille, contenu complété à un octet pair)
+        while i + 8 <= fin:
+            nom, taille = d[i:i + 4], int.from_bytes(d[i + 4:i + 8], "little")
+            if i + 8 + taille > fin:
+                raise IndexError("morceau WebP tronqué")
+            if nom == b"ANMF":                       # une image d'animation : 16 octets de réglages, puis ses morceaux
+                yield from morceaux(i + 24, i + 8 + taille)
+            elif nom not in (b"VP8 ", b"VP8L", b"ALPH"):     # tout sauf les pixels : Exif, XMP, profil, inconnus
+                yield d[i + 8:i + 8 + taille]
+            i += 8 + taille + taille % 2
+    fin = min(len(d), 8 + int.from_bytes(d[4:8], "little"))
+    return b"\n".join([d[:4], *morceaux(12, fin), d[fin:]])      # ce qui suit le fichier n'est pas une image
+
+
 def _mp4_hors_pixels(d):
     morceaux, i = [], 0
     while i + 8 <= len(d):
@@ -166,6 +181,8 @@ def hors_pixels(chemin):
             return _texte(_gif_hors_pixels(donnees))
         if donnees[:2] == b"\xff\xd8":
             return _texte(_jpeg_hors_pixels(donnees))
+        if donnees[:4] == b"RIFF" and donnees[8:12] == b"WEBP":
+            return _texte(_webp_hors_pixels(donnees))
         if donnees[4:8] == b"ftyp":
             return _texte(_mp4_hors_pixels(donnees))
     except IndexError:                               # fichier tronqué : on ne se fie pas au découpage

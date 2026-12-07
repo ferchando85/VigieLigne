@@ -10,60 +10,6 @@
  },
  "medias": [
   {
-   "fichier": "conditions_difficiles.gif",
-   "titre": "Conditions difficiles",
-   "images": 53,
-   "duree_s": 76.2,
-   "largeur": 860,
-   "hauteur": 656,
-   "video": "conditions_difficiles.mp4",
-   "une_image_sur": 3,
-   "image_ms": 700,
-   "ralenti": 3.5,
-   "arret_alerte_s": 4,
-   "arret_verdict_s": 8,
-   "passages": [
-    {
-     "cle": "connector/NOK/closed_shutter/2/exp_20250812_154632",
-     "verite": "NOK",
-     "verdict": "NOK",
-     "score": 0.8193,
-     "condition": "closed_shutter",
-     "types_defaut": [
-      "missing_screw"
-     ]
-    },
-    {
-     "cle": "connector/NOK/half_closed_shutter/3/exp_20250812_154735",
-     "verite": "NOK",
-     "verdict": "NOK",
-     "score": 0.7683,
-     "condition": "half_closed_shutter",
-     "types_defaut": [
-      "broken_terminal_slot"
-     ]
-    },
-    {
-     "cle": "connector/OK/inc_speed/-/exp_20250812_155644",
-     "verite": "OK",
-     "verdict": "OK",
-     "score": 0.0063,
-     "condition": "inc_speed",
-     "types_defaut": []
-    },
-    {
-     "cle": "connector/NOK/with_background_objects/3/exp_20250812_154044",
-     "verite": "NOK",
-     "verdict": "NOK",
-     "score": 0.7632,
-     "condition": "with_background_objects",
-     "types_defaut": [
-      "broken_terminal_slot"
-     ]
-    }
-   ]
-  },
-  {
    "fichier": "conditions_difficiles.mp4",
    "titre": "Conditions difficiles",
    "images_par_seconde": 5,
@@ -114,13 +60,14 @@
    ]
   },
   {
-   "fichier": "demonstration.gif",
-   "titre": "Démonstration : trois caméras, un verdict par pièce",
-   "images": 27,
-   "duree_s": 36.8,
+   "fichier": "conditions_difficiles.webp",
+   "titre": "Conditions difficiles",
+   "images": 53,
+   "duree_s": 76.2,
    "largeur": 860,
    "hauteur": 656,
-   "video": "demonstration.mp4",
+   "qualite": 80,
+   "video": "conditions_difficiles.mp4",
    "une_image_sur": 3,
    "image_ms": 700,
    "ralenti": 3.5,
@@ -128,22 +75,42 @@
    "arret_verdict_s": 8,
    "passages": [
     {
-     "cle": "connector/NOK/nominal/2/exp_20250812_153602",
+     "cle": "connector/NOK/closed_shutter/2/exp_20250812_154632",
      "verite": "NOK",
      "verdict": "NOK",
-     "score": 0.8146,
-     "condition": "nominal",
+     "score": 0.8193,
+     "condition": "closed_shutter",
      "types_defaut": [
       "missing_screw"
      ]
     },
     {
-     "cle": "connector/OK/nominal/-/exp_20250812_152333",
+     "cle": "connector/NOK/half_closed_shutter/3/exp_20250812_154735",
+     "verite": "NOK",
+     "verdict": "NOK",
+     "score": 0.7683,
+     "condition": "half_closed_shutter",
+     "types_defaut": [
+      "broken_terminal_slot"
+     ]
+    },
+    {
+     "cle": "connector/OK/inc_speed/-/exp_20250812_155644",
      "verite": "OK",
      "verdict": "OK",
-     "score": 0.0236,
-     "condition": "nominal",
+     "score": 0.0063,
+     "condition": "inc_speed",
      "types_defaut": []
+    },
+    {
+     "cle": "connector/NOK/with_background_objects/3/exp_20250812_154044",
+     "verite": "NOK",
+     "verdict": "NOK",
+     "score": 0.7632,
+     "condition": "with_background_objects",
+     "types_defaut": [
+      "broken_terminal_slot"
+     ]
     }
    ]
   },
@@ -178,13 +145,14 @@
    ]
   },
   {
-   "fichier": "echecs.gif",
-   "titre": "Échecs réels",
-   "images": 26,
-   "duree_s": 36.1,
+   "fichier": "demonstration.webp",
+   "titre": "Démonstration : trois caméras, un verdict par pièce",
+   "images": 27,
+   "duree_s": 36.8,
    "largeur": 860,
    "hauteur": 656,
-   "video": "echecs.mp4",
+   "qualite": 80,
+   "video": "demonstration.mp4",
    "une_image_sur": 3,
    "image_ms": 700,
    "ralenti": 3.5,
@@ -192,22 +160,22 @@
    "arret_verdict_s": 8,
    "passages": [
     {
-     "cle": "connector/OK/with_background_objects/-/exp_20250812_152527",
-     "verite": "OK",
+     "cle": "connector/NOK/nominal/2/exp_20250812_153602",
+     "verite": "NOK",
      "verdict": "NOK",
-     "score": 0.5897,
-     "condition": "with_background_objects",
-     "types_defaut": []
+     "score": 0.8146,
+     "condition": "nominal",
+     "types_defaut": [
+      "missing_screw"
+     ]
     },
     {
-     "cle": "connector/NOK/inc_speed/8/exp_20250812_155511",
-     "verite": "NOK",
+     "cle": "connector/OK/nominal/-/exp_20250812_152333",
+     "verite": "OK",
      "verdict": "OK",
-     "score": 0.0727,
-     "condition": "inc_speed",
-     "types_defaut": [
-      "ink_mark"
-     ]
+     "score": 0.0236,
+     "condition": "nominal",
+     "types_defaut": []
     }
    ]
   },
@@ -242,12 +210,48 @@
    ]
   },
   {
-   "fichier": "en_direct.gif",
+   "fichier": "echecs.webp",
+   "titre": "Échecs réels",
+   "images": 26,
+   "duree_s": 36.1,
+   "largeur": 860,
+   "hauteur": 656,
+   "qualite": 80,
+   "video": "echecs.mp4",
+   "une_image_sur": 3,
+   "image_ms": 700,
+   "ralenti": 3.5,
+   "arret_alerte_s": 4,
+   "arret_verdict_s": 8,
+   "passages": [
+    {
+     "cle": "connector/OK/with_background_objects/-/exp_20250812_152527",
+     "verite": "OK",
+     "verdict": "NOK",
+     "score": 0.5897,
+     "condition": "with_background_objects",
+     "types_defaut": []
+    },
+    {
+     "cle": "connector/NOK/inc_speed/8/exp_20250812_155511",
+     "verite": "NOK",
+     "verdict": "OK",
+     "score": 0.0727,
+     "condition": "inc_speed",
+     "types_defaut": [
+      "ink_mark"
+     ]
+    }
+   ]
+  },
+  {
+   "fichier": "en_direct.webp",
    "titre": "Écran du poste d'inspection pendant une exécution en direct",
    "images": 63,
    "duree_s": 47.2,
    "largeur": 860,
    "hauteur": 683,
+   "qualite": 80,
    "video": "en_direct.mp4",
    "une_image_sur": 2,
    "image_ms": 750,
@@ -634,18 +638,14 @@
    ]
   },
   {
-   "fichier": "types_de_defaut.gif",
+   "fichier": "types_de_defaut.mp4",
    "titre": "Les autres types de défaut, en gros plan",
-   "images": 20,
-   "duree_s": 31.9,
-   "largeur": 860,
-   "hauteur": 453,
-   "video": "types_de_defaut.mp4",
-   "une_image_sur": 3,
-   "image_ms": 700,
-   "ralenti": 3.5,
-   "arret_alerte_s": 4,
-   "arret_verdict_s": 8,
+   "images_par_seconde": 5,
+   "ralenti": 3.0,
+   "images": 104,
+   "duree_s": 20.8,
+   "crf": 20,
+   "affiche": "types_de_defaut.jpg",
    "passages": [
     {
      "cle": "connector/NOK/nominal/3/exp_20250812_153807",
@@ -670,14 +670,19 @@
    ]
   },
   {
-   "fichier": "types_de_defaut.mp4",
+   "fichier": "types_de_defaut.webp",
    "titre": "Les autres types de défaut, en gros plan",
-   "images_par_seconde": 5,
-   "ralenti": 3.0,
-   "images": 104,
-   "duree_s": 20.8,
-   "crf": 20,
-   "affiche": "types_de_defaut.jpg",
+   "images": 20,
+   "duree_s": 31.9,
+   "largeur": 860,
+   "hauteur": 453,
+   "qualite": 80,
+   "video": "types_de_defaut.mp4",
+   "une_image_sur": 3,
+   "image_ms": 700,
+   "ralenti": 3.5,
+   "arret_alerte_s": 4,
+   "arret_verdict_s": 8,
    "passages": [
     {
      "cle": "connector/NOK/nominal/3/exp_20250812_153807",

@@ -139,8 +139,8 @@ def test_le_detecteur_de_secrets_voit_ce_qu_il_doit_voir():
 
 
 def test_le_detecteur_de_secrets_lit_les_metadonnees_des_medias_et_non_leurs_pixels(tmp_path):
-    """Un terme court dans un commentaire de GIF ou de JPEG, ou dans une étiquette de PNG, est une fuite; dans les
-    pixels, un hasard."""
+    """Un terme court dans un commentaire de GIF ou de JPEG, dans une étiquette de PNG ou dans les métadonnées d'un
+    WebP est une fuite; dans les pixels, un hasard."""
     from PIL import Image, PngImagePlugin
     hasard = np.random.default_rng(0).integers(0, 256, (64, 64), dtype=np.uint8)
     hasard[0, :3] = [ord(c) for c in "abc"]              # « abc » écrit dans les pixels eux-mêmes
@@ -149,13 +149,25 @@ def test_le_detecteur_de_secrets_lit_les_metadonnees_des_medias_et_non_leurs_pix
     cas = {}
     for nom, options in (("propre.gif", {}), ("commente.gif", {"comment": b"fait par abc"}),
                          ("propre.png", {}), ("etiquete.png", {"pnginfo": etiquettes}),
-                         ("propre.jpg", {}), ("commente.jpg", {"comment": b"fait par abc"})):
+                         ("propre.jpg", {}), ("commente.jpg", {"comment": b"fait par abc"}),
+                         ("propre.webp", {}), ("commente.webp", {"xmp": b"fait par abc"})):
         Image.fromarray(hasard, "L").save(tmp_path / nom, **options)
         fichier = tmp_path / nom
         cas[nom] = verifier_secrets.examiner(verifier_secrets.lire(fichier), nom, ["abc"], binaire=True,
                                              metadonnees=verifier_secrets.hors_pixels(fichier))
-    assert cas["propre.gif"] == [] and cas["propre.png"] == [] and cas["propre.jpg"] == []
+    assert cas["propre.gif"] == [] and cas["propre.png"] == [] and cas["propre.jpg"] == [] and cas["propre.webp"] == []
     assert len(cas["commente.gif"]) == 1 and len(cas["etiquete.png"]) == 1 and len(cas["commente.jpg"]) == 1
+    assert len(cas["commente.webp"]) == 1
+    # d'un WebP animé, on ne garde que les morceaux qui portent du texte : beaucoup moins que le fichier
+    anime = tmp_path / "anime.webp"
+    Image.fromarray(hasard, "L").save(anime, save_all=True, append_images=[Image.fromarray(hasard[::-1].copy(), "L")],
+                                      duration=100, lossless=True, quality=0, method=0)
+    assert Image.open(anime).n_frames == 2
+    assert len(verifier_secrets.hors_pixels(anime)) < anime.stat().st_size / 10
+    # un WebP tronqué n'est pas découpé : il est rendu en entier
+    tronque = tmp_path / "tronque.webp"
+    tronque.write_bytes(anime.read_bytes()[:-20])
+    assert len(verifier_secrets.hors_pixels(tronque)) > anime.stat().st_size / 2
     # d'un JPEG, on ne garde que les segments qui portent du texte : beaucoup moins que le fichier
     assert len(verifier_secrets.hors_pixels(tmp_path / "propre.jpg")) < (tmp_path / "propre.jpg").stat().st_size / 10
     brut = tmp_path / "brut.png"                         # PNG sans compression : les pixels y sont lisibles

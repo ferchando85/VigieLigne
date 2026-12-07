@@ -181,12 +181,12 @@ class Mesures:
         return f"[![{description}]({affiche})]({cible})" if affiche else f"**[▶ {description}]({cible})**"
 
     def animation(self, fichier, description, passages=None):
-        """L'animation GIF d'une vidéo, qui joue seule dans la page, ou None : si le GIF manque, si l'index ne le
-        note pas, s'il ne montre pas les passages attendus, ou si la vidéo a une adresse de téléversement (GitHub y
-        affiche alors un lecteur, qu'on préfère). Renvoie (texte de l'image, fiche de l'index)."""
-        gif = Path(fichier).with_suffix(".gif").name
-        chemin = self.chemin_media(gif)
-        fiche = next((x for x in (self.lire_index() or {}).get("medias", []) if x["fichier"] == gif), None)
+        """L'animation WebP d'une vidéo, qui joue seule dans la page, ou None : si elle manque, si l'index ne la
+        note pas, si elle ne montre pas les passages attendus, ou si la vidéo a une adresse de téléversement (GitHub
+        y affiche alors un lecteur, qu'on préfère). Renvoie (texte de l'image, fiche de l'index)."""
+        animation = Path(fichier).with_suffix(".webp").name
+        chemin = self.chemin_media(animation)
+        fiche = next((x for x in (self.lire_index() or {}).get("medias", []) if x["fichier"] == animation), None)
         if not chemin or not fiche or self.televersee(fichier):
             return None
         if passages is not None and [p["cle"] for p in fiche["passages"]] != [p["cle"] for p in passages]:

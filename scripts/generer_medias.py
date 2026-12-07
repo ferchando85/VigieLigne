@@ -2,8 +2,8 @@
 
   python scripts/generer_medias.py                          # tout
   python scripts/generer_medias.py --seulement demonstration
-  python scripts/generer_medias.py --seulement animations   # les GIF des vidéos courtes, qui jouent seuls dans une page
-  python scripts/generer_medias.py --seulement ecran        # le GIF de l'écran du poste, tiré de son enregistrement
+  python scripts/generer_medias.py --seulement animations   # les animations des vidéos courtes, qui jouent seules dans la page
+  python scripts/generer_medias.py --seulement ecran        # l'animation de l'écran du poste, tirée de son enregistrement
   python scripts/generer_medias.py --seulement etapes       # les six images fixes, une par étape de la chaîne
 
 Chaque vidéo vient d'une exécution réelle : les boîtes, les classes, les confiances, les scores et les verdicts
@@ -17,12 +17,14 @@ y défilent à 5 images par seconde au lieu de 15, avec un arrêt sur image quan
 autre sur le verdict. Chaque vidéo a son affiche (une image fixe du verdict), qui la remplace là où un lecteur
 vidéo ne peut pas s'afficher.
 
-Une page de GitHub ne lit pas une vidéo du dépôt : elle montre donc une animation GIF, qui joue seule et tourne
+Une page de GitHub ne lit pas une vidéo du dépôt : elle montre donc une animation WebP, qui joue seule et tourne
 en boucle. Comme on ne peut pas la mettre en pause, elle est plus lente que la vidéo et ses arrêts sont plus
 longs : une image de caméra sur 3, affichée 0,7 s, un arrêt de 4 s quand un défaut dépasse le seuil et de 8 s sur
-le verdict. Les passages, les boîtes et les verdicts sont ceux de la vidéo du même nom. Les images d'étape (docs/medias/etapes/) montrent la pièce défectueuse de la
-démonstration à chaque maillon de la chaîne, avec les mêmes détections que les vidéos. Il faut le jeu de données
-(scripts/telecharger_conveyorad.py) pour relire les images d'origine. Aucun GPU.
+le verdict. Chaque animation tient sous 2,5 Mo : trop lourde, l'application mobile de GitHub ne l'affiche pas.
+Les passages, les boîtes et les verdicts sont ceux de la vidéo du même nom. Les images d'étape
+(docs/medias/etapes/) montrent la pièce défectueuse de la démonstration à chaque maillon de la chaîne, avec les
+mêmes détections que les vidéos. Il faut le jeu de données (scripts/telecharger_conveyorad.py) pour relire les
+images d'origine. Aucun GPU.
 """
 import argparse
 import json
@@ -46,14 +48,15 @@ ARRET_ALERTE_S = 2         # arrêt sur image quand un défaut dépasse le seuil
 ARRET_VERDICT_S = 4        # arrêt sur l'image du verdict
 QUALITES = (20, 23, 26, 29, 32)     # crf essayés dans l'ordre : le premier qui tient sous la taille limite est gardé
 
-# Les animations GIF : plus lentes que les vidéos, parce qu'on ne peut pas les mettre en pause.
-PAS_ANIMATION = 3              # une image de caméra sur 3 : un GIF pèse lourd, et celles-ci suffisent à suivre la pièce
+# Les animations WebP : plus lentes que les vidéos, parce qu'on ne peut pas les mettre en pause.
+PAS_ANIMATION = 3              # une image de caméra sur 3 : elles suffisent à suivre la pièce, et le fichier reste léger
 IMAGE_ANIMATION_MS = 700       # durée d'affichage de chaque image
 ALERTE_ANIMATION_S = 4         # arrêt sur image quand un défaut dépasse le seuil pour la première fois
 VERDICT_ANIMATION_S = 8        # arrêt sur l'image du verdict
-LARGEUR_ANIMATION = 860        # largeur d'une page de GitHub : le GIF s'y affiche sans être agrandi ni réduit
-COULEURS_ANIMATION = 127       # couleurs de la palette commune à toutes les images d'un GIF
-TOLERANCE_ANIMATION = 8        # un pixel qui change de 8 niveaux au plus (sur 255) n'est pas redessiné
+LARGEUR_ANIMATION = 860        # largeur d'une page de GitHub : l'animation s'y affiche sans être agrandie ni réduite
+QUALITES_ANIMATION = (80, 70, 60)      # qualités WebP essayées dans l'ordre : la première qui tient sous le poids limite
+POIDS_MAX_ANIMATION_MO = 2.5   # constaté en décembre 2026 : l'application mobile de GitHub affiche une animation de
+                               # 3,5 Mo, pas une de 3,9 Mo. La limite garde une marge sous ce constat.
 PAS_ECRAN = 2                  # écran du poste : une image de l'enregistrement sur 2
 IMAGE_ECRAN_MS = 750           # et chacune reste affichée 0,75 s
 
@@ -107,10 +110,10 @@ class Atelier:
 
 
     def animation(self, nom, images, titre, cles, **extra):
-        """Écrit <nom>.gif à partir de couples (image, durée en millisecondes) et le note dans l'index."""
-        mesures = ecrire_animation(images, self.sortie / f"{nom}.gif", largeur=LARGEUR_ANIMATION,
-                                   couleurs=COULEURS_ANIMATION, tolerance=TOLERANCE_ANIMATION)
-        self.noter(f"{nom}.gif", titre, cles, **mesures, **extra)
+        """Écrit <nom>.webp à partir de couples (image, durée en millisecondes) et le note dans l'index."""
+        mesures = ecrire_animation(images, self.sortie / f"{nom}.webp", largeur=LARGEUR_ANIMATION,
+                                   qualites=QUALITES_ANIMATION, poids_max_mo=POIDS_MAX_ANIMATION_MO)
+        self.noter(f"{nom}.webp", titre, cles, **mesures, **extra)
 
 
 def choisir_passages(lignes):
@@ -226,7 +229,7 @@ def faire_courte(nom):
 
 
 def faire_animations(a):
-    """Le GIF de chaque vidéo courte : mêmes passages et même dessin, moins d'images et des arrêts plus longs."""
+    """L'animation de chaque vidéo courte : mêmes passages et même dessin, moins d'images et des arrêts plus longs."""
     for nom, (titre, fabrique) in COURTES.items():
         cles = a.plan[nom]
         if cles:
@@ -237,7 +240,7 @@ def faire_animations(a):
 
 
 def faire_ecran(a, nom="en_direct"):
-    """Le GIF de l'écran du poste d'inspection, tiré de son enregistrement (scripts/inspecter_en_direct.py
+    """L'animation de l'écran du poste d'inspection, tirée de son enregistrement (scripts/inspecter_en_direct.py
     --enregistrer) : une image sur 2, chacune affichée plus longtemps. Sans enregistrement, rien n'est écrit."""
     video = a.sortie / f"{nom}.mp4"
     if video.exists():

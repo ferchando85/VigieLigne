@@ -10,6 +10,7 @@ sys.path.insert(0, str(RACINE))
 import pytest
 
 from scripts.evaluer_passages import construire_rapport
+from scripts.generer_medias import POIDS_MAX_ANIMATION_MO
 from scripts.remplir_readme import (BLOC, BLOCS, DECIMALES_SCORE, IMAGES_ETAPES, PAGES, SECTIONS_ANOMALIES,
                                     SECTIONS_CYCLE, SECTIONS_MEDIAS, SECTIONS_REENTRAINEMENT, Mesures, cadence, nombre,
                                     pluriel, pourcent, remplir, score, sur)
@@ -227,7 +228,7 @@ def test_videos_legende_tiree_de_l_index_et_seulement_si_le_fichier_existe(tmp_p
     assert televersee[2].startswith("1. Pièce défectueuse (vis manquante)")
 
 
-def test_animation_le_gif_joue_dans_la_page_et_la_video_reste_en_lien(tmp_path):
+def test_animation_elle_joue_dans_la_page_et_la_video_reste_en_lien(tmp_path):
     mesures, _ = mesures_imitation(tmp_path)
     medias = tmp_path / "docs" / "medias"
     medias.mkdir(parents=True)
@@ -235,38 +236,38 @@ def test_animation_le_gif_joue_dans_la_page_et_la_video_reste_en_lien(tmp_path):
                "types_defaut": ["missing_screw"]}
     autre = {**passage, "cle": PASSAGES["test"][1]}
 
-    def index(passages_du_gif):
+    def index(passages_de_l_animation):
         (medias / "index.json").write_text(json.dumps({"source": {"seuil": 0.45}, "medias": [
             {"fichier": "echecs.mp4", "titre": "Échecs réels", "duree_s": 12.4, "passages": [passage]},
-            {"fichier": "echecs.gif", "titre": "Échecs réels", "images": 9, "duree_s": 30.1,
-             "passages": passages_du_gif}]}))
+            {"fichier": "echecs.webp", "titre": "Échecs réels", "images": 9, "duree_s": 30.1,
+             "passages": passages_de_l_animation}]}))
 
     index([passage])
-    for nom in ("echecs.mp4", "echecs.jpg", "echecs.gif"):
+    for nom in ("echecs.mp4", "echecs.jpg", "echecs.webp"):
         (medias / nom).write_bytes(b"x")
     echecs = bloc(remplir(gabarit(), mesures), "medias", "echecs").strip().split("\n")
-    # le GIF, les passages montrés, le bilan du test, puis le lien vers la vidéo qu'on peut mettre en pause
-    assert echecs[0] == "![Échecs réels](docs/medias/echecs.gif)" and echecs[2].startswith("1. Pièce défectueuse")
+    # l'animation, les passages montrés, le bilan du test, puis le lien vers la vidéo qu'on peut mettre en pause
+    assert echecs[0] == "![Échecs réels](docs/medias/echecs.webp)" and echecs[2].startswith("1. Pièce défectueuse")
     assert echecs[4].startswith("Sur tout le test :")
     assert echecs[6] == "[▶ La même séquence en vidéo, qu'on peut mettre en pause](docs/medias/echecs.mp4)"
     assert len(echecs) == 7 and "echecs.jpg" not in "\n".join(echecs)
     # dans une page de docs/, les liens partent du dossier de la page
     dans_docs = bloc(remplir(gabarit(), mesures, tmp_path / "docs"), "medias", "echecs")
-    assert "![Échecs réels](medias/echecs.gif)" in dans_docs and "](medias/echecs.mp4)" in dans_docs
-    # un GIF qui ne montre pas les passages de la vidéo n'est pas publié sous sa légende : l'affiche le remplace
+    assert "![Échecs réels](medias/echecs.webp)" in dans_docs and "](medias/echecs.mp4)" in dans_docs
+    # une animation qui ne montre pas les passages de la vidéo n'est pas publiée sous sa légende : l'affiche la remplace
     index([autre])
     assert bloc(remplir(gabarit(), mesures), "medias", "echecs").strip().startswith("[![Échecs réels](docs/medias/echecs.jpg)]")
-    # sans la vidéo : le GIF seul, sans lien cassé
+    # sans la vidéo : l'animation seule, sans lien cassé
     index([passage])
     (medias / "echecs.mp4").unlink()
     seul = bloc(remplir(gabarit(), mesures), "medias", "echecs")
-    assert "echecs.gif" in seul and "echecs.mp4" not in seul
-    # sans le GIF : l'affiche de la vidéo, comme avant
+    assert "echecs.webp" in seul and "echecs.mp4" not in seul
+    # sans l'animation : l'affiche de la vidéo, comme avant
     (medias / "echecs.mp4").write_bytes(b"x")
-    (medias / "echecs.gif").unlink()
+    (medias / "echecs.webp").unlink()
     assert bloc(remplir(gabarit(), mesures), "medias", "echecs").strip().startswith("[![Échecs réels](docs/medias/echecs.jpg)]")
-    # vidéo téléversée : GitHub y affiche un lecteur, qui passe avant le GIF
-    (medias / "echecs.gif").write_bytes(b"x")
+    # vidéo téléversée : GitHub y affiche un lecteur, qui passe avant l'animation
+    (medias / "echecs.webp").write_bytes(b"x")
     adresse = "https://github.com/user-attachments/assets/00000000-0000-0000-0000-000000000000"
     (medias / "televersements.json").write_text(json.dumps({"echecs.mp4": adresse}))
     assert bloc(remplir(gabarit(), mesures), "medias", "echecs").strip().split("\n")[0] == adresse
@@ -352,16 +353,16 @@ def test_ecran_du_poste_la_legende_vient_de_l_execution_enregistree(tmp_path):
     assert "2 passages de test, livrés par 3 fils de caméra à 15 images/s (verdicts rendus, dans l'ordre : NOK, OK)" in detail
     assert "latence médiane de bout en bout 42 ms, 2 images écartées par le tampon sur 180" in detail
     assert "2 sur 2 verdicts identiques au calcul hors ligne" in detail
-    # avec l'animation tirée de l'enregistrement : le GIF, sa lenteur calculée, puis le lien vers la vidéo
-    (medias / "en_direct.gif").write_bytes(b"gif")
+    # avec l'animation tirée de l'enregistrement : l'image, sa lenteur calculée, puis le lien vers la vidéo
+    (medias / "en_direct.webp").write_bytes(b"webp")
     (medias / "index.json").write_text(json.dumps({"source": {}, "medias": [
-        {"fichier": "en_direct.gif", "titre": "Écran", "images": 63, "duree_s": 47.2, "video": "en_direct.mp4",
+        {"fichier": "en_direct.webp", "titre": "Écran", "images": 63, "duree_s": 47.2, "video": "en_direct.mp4",
          "une_image_sur": 2, "image_ms": 750, "passages": []}]}))
     ecran = json.loads((tmp_path / "resultats" / "imitation" / "en_ligne_ecran.json").read_text())
     ecran["enregistrement"]["images_captees_par_seconde"] = 8
     (tmp_path / "resultats" / "imitation" / "en_ligne_ecran.json").write_text(json.dumps(ecran))
     direct = bloc(remplir(gabarit(), mesures), "medias", "direct").strip().split("\n")
-    assert direct[0] == "![Écran du poste d'inspection pendant une exécution en direct](docs/medias/en_direct.gif)"
+    assert direct[0] == "![Écran du poste d'inspection pendant une exécution en direct](docs/medias/en_direct.webp)"
     assert direct[2].endswith("L'animation défile 3 fois plus lentement que l'écran n'a été capté.")
     assert direct[4] == "[▶ La même séquence en vidéo, qu'on peut mettre en pause](docs/medias/en_direct.mp4)"
     assert len(direct) == 5
@@ -543,5 +544,7 @@ def test_le_readme_montre_d_abord_ce_que_fait_le_systeme_et_garde_les_mises_en_g
     if not sans_videos():
         for section in (*SECTIONS_MEDIAS, "direct"):
             lignes = bloc(readme, "medias", section).strip().split("\n")
-            assert lignes[0].startswith("![") and lignes[0].endswith(".gif)"), section
+            assert lignes[0].startswith("![") and lignes[0].endswith(".webp)"), section
+            # sous le poids limite : trop lourde, l'application mobile de GitHub ne l'affiche pas
+            assert (RACINE / lignes[0][lignes[0].rindex("(") + 1:-1]).stat().st_size <= POIDS_MAX_ANIMATION_MO * 1e6, section
             assert lignes[-1].startswith("[▶ La même séquence en vidéo") and lignes[-1].endswith(".mp4)"), section

@@ -93,7 +93,7 @@ Les animations défilent lentement, en boucle. Elles s'arrêtent sur image quand
 ### Une pièce défectueuse, puis une pièce conforme
 
 <!-- debut:medias vedette -->
-![Démonstration : trois caméras, un verdict par pièce](docs/medias/demonstration.gif)
+![Démonstration : trois caméras, un verdict par pièce](docs/medias/demonstration.webp)
 
 1. Pièce défectueuse (vis manquante), condition « nominale » : verdict **NOK**, score 0,81, correct.
 2. Pièce conforme, condition « nominale » : verdict **OK**, score 0,02, correct.
@@ -104,7 +104,7 @@ Les animations défilent lentement, en boucle. Elles s'arrêtent sur image quand
 ### D'autres types de défaut
 
 <!-- debut:medias types -->
-![Les autres types de défaut, en gros plan](docs/medias/types_de_defaut.gif)
+![Les autres types de défaut, en gros plan](docs/medias/types_de_defaut.webp)
 
 1. Pièce défectueuse (fente de borne brisée), condition « nominale » : verdict **NOK**, score 0,74, correct.
 2. Pièce défectueuse (marque d'encre), condition « nominale » : verdict **OK**, score 0,03, **erreur**.
@@ -115,7 +115,7 @@ Les animations défilent lentement, en boucle. Elles s'arrêtent sur image quand
 ### Conditions difficiles
 
 <!-- debut:medias difficiles -->
-![Conditions difficiles](docs/medias/conditions_difficiles.gif)
+![Conditions difficiles](docs/medias/conditions_difficiles.webp)
 
 1. Pièce défectueuse (vis manquante), condition « volet fermé (peu de lumière) » : verdict **NOK**, score 0,82, correct.
 2. Pièce défectueuse (fente de borne brisée), condition « volet à moitié fermé » : verdict **NOK**, score 0,77, correct.
@@ -128,7 +128,7 @@ Les animations défilent lentement, en boucle. Elles s'arrêtent sur image quand
 ### Les erreurs du système
 
 <!-- debut:medias echecs -->
-![Échecs réels](docs/medias/echecs.gif)
+![Échecs réels](docs/medias/echecs.webp)
 
 1. Pièce conforme, condition « objets parasites sur le convoyeur » : verdict **NOK**, score 0,59, **erreur**.
 2. Pièce défectueuse (marque d'encre), condition « convoyeur 1,55 fois plus rapide » : verdict **OK**, score 0,07, **erreur**.
@@ -141,7 +141,7 @@ Sur tout le test : 6 pièces défectueuses acceptées à tort, 1 bonne pièce re
 ### Le poste d'inspection, en direct
 
 <!-- debut:medias direct -->
-![Écran du poste d'inspection pendant une exécution en direct](docs/medias/en_direct.gif)
+![Écran du poste d'inspection pendant une exécution en direct](docs/medias/en_direct.webp)
 
 Le poste d'inspection pendant une exécution en direct : 4 pièces, 3 caméras à 15 images/s, latence médiane de bout en bout 42 ms, 4 sur 4 verdicts identiques au calcul hors ligne. L'animation défile 3 fois plus lentement que l'écran n'a été capté.
 

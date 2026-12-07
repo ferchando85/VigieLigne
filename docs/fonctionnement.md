@@ -30,7 +30,7 @@ Les six images d'étape du README (`docs/medias/etapes/`) sortent du même scrip
 
 Les vidéos courtes sont ralenties, et elles marquent un arrêt sur image à deux moments : la première fois qu'un score atteint le seuil, puis sur le verdict. La vidéo du test complet, elle, défile à la cadence réelle des caméras.
 
-Dans le README, chaque vidéo courte est montrée par une animation GIF, qui joue seule dans la page et tourne en boucle. Elle montre les mêmes passages, les mêmes boîtes et les mêmes verdicts que la vidéo du même nom. Comme on ne peut pas la mettre en pause, elle garde moins d'images, les affiche plus longtemps, et ses deux arrêts sur image sont plus longs. Un GIF n'a que 256 couleurs : les couleurs des cadres, des étiquettes et des bandeaux y sont exactes, celles des images des caméras sont approchées.
+Dans le README, chaque vidéo courte est montrée par une animation WebP, qui joue seule dans la page et tourne en boucle. Elle montre les mêmes passages, les mêmes boîtes et les mêmes verdicts que la vidéo du même nom. Comme on ne peut pas la mettre en pause, elle garde moins d'images, les affiche plus longtemps, et ses deux arrêts sur image sont plus longs. Pour rester légère, elle est compressée comme une vidéo : ses couleurs sont approchées.
 
 <a id="la-chaine-etape-par-etape" name="la-chaine-etape-par-etape"></a>
 
@@ -147,7 +147,7 @@ Mesurer hors ligne ne dit pas si la chaîne tient sur une ligne qui avance. `scr
 Le flux vient du disque et non de caméras physiques : c'est la principale différence avec une vraie ligne (voir [Limites](resultats.md#limites)).
 
 <!-- debut:en_ligne -->
-![Écran du poste d'inspection pendant une exécution en direct](medias/en_direct.gif)
+![Écran du poste d'inspection pendant une exécution en direct](medias/en_direct.webp)
 
 *Inspection en direct : l'écran du poste d'inspection, en animation, qui défile 3 fois plus lentement que l'écran n'a été capté (47 s, en boucle).* La chaîne traite 4 passages de test, livrés par 3 fils de caméra à 15 images/s (verdicts rendus, dans l'ordre : NOK, OK, NOK, OK). Pendant cet enregistrement : latence médiane de bout en bout 42 ms, 0 image écartée par le tampon sur 399, 4 sur 4 verdicts identiques au calcul hors ligne. [▶ La même séquence en vidéo, qu'on peut mettre en pause](medias/en_direct.mp4) : l'enregistrement, lu 2 fois plus lentement qu'il n'a été capté (32 s).
 

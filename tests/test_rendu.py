@@ -91,32 +91,41 @@ def test_animation_les_images_de_la_video_avec_des_arrets_qui_durent_au_lieu_d_i
     assert (np.asarray(eclaircie[-1][0]) == np.asarray(minutee[-1][0])).all()
 
 
-def test_gif_qui_tourne_en_boucle_durees_gardees_couleurs_des_cadres_exactes(tmp_path):
+def test_animation_qui_tourne_en_boucle_durees_gardees_poids_limite(tmp_path):
     from PIL import Image
     fabriquer(tmp_path)
     nok = next(c for c in PASSAGES["test"] if "/NOK/" in c)
     minutee = list(sequence_minutee(_passage(tmp_path, nok), pas=2, image_ms=700, alerte_ms=4000, verdict_ms=8000,
                                     cellule=240))
-    mesures = ecrire_animation(minutee, tmp_path / "sortie" / "essai.gif", largeur=480, couleurs=127, tolerance=8)
+    fichier = tmp_path / "sortie" / "essai.webp"
+    mesures = ecrire_animation(minutee, fichier, largeur=480)
     largeur, hauteur = minutee[0][0].size
     assert mesures == {"images": len(minutee), "duree_s": round(sum(d for _, d in minutee) / 1000, 1), "largeur": 480,
-                       "hauteur": round(hauteur * 480 / largeur)}
-    gif = Image.open(tmp_path / "sortie" / "essai.gif")
-    assert gif.format == "GIF" and gif.n_frames == len(minutee) and gif.info["loop"] == 0      # boucle sans fin
+                       "hauteur": round(hauteur * 480 / largeur), "qualite": 80}
+    animation = Image.open(fichier)
+    assert animation.format == "WEBP" and animation.n_frames == len(minutee) and animation.info["loop"] == 0   # sans fin
     relues, durees = [], []
-    for rang in range(gif.n_frames):
-        gif.seek(rang)
-        durees.append(gif.info["duration"])
-        relues.append(np.asarray(gif.convert("RGB")).astype(int))
+    for rang in range(animation.n_frames):
+        animation.seek(rang)
+        relues.append(np.asarray(animation.convert("RGB")).astype(int))
+        durees.append(animation.info["duration"])
     assert durees == [d for _, d in minutee]
-    # ce qu'on relit est l'image d'origine réduite, à la palette et à la tolérance près : rien ne traîne d'une image
-    # à l'autre
+    # ce qu'on relit est l'image d'origine réduite, à la compression près : rien ne traîne d'une image à l'autre
     for relue, (image, _) in zip(relues, minutee):
         attendue = np.asarray(image.resize((480, relue.shape[0]), Image.Resampling.LANCZOS)).astype(int)
         assert np.abs(relue - attendue).mean() < 6
-    # les couleurs des cadres et des bandeaux sont exactes
-    finale = relues[-1].astype(np.uint8)
-    assert _pixels(finale, COULEUR_VERDICT[NOK]) > 2000 and _pixels(relues[len(relues) // 2].astype(np.uint8), BLEU) > 50
+    # les couleurs des cadres et des bandeaux restent celles du dessin, à quelques niveaux près (sur 255)
+    def proches(image, couleur):
+        return int((np.abs(image - np.array(couleur)).max(axis=2) <= 12).sum())
+
+    assert proches(relues[-1], COULEUR_VERDICT[NOK]) > 2000 and proches(relues[len(relues) // 2], BLEU) > 50
+    # un poids limite : les qualités sont essayées dans l'ordre, la première qui tient est gardée
+    poids = fichier.stat().st_size
+    moindre = ecrire_animation(minutee, fichier, largeur=480, qualites=(80, 40), poids_max_mo=(poids - 1) / 1e6)
+    assert moindre["qualite"] == 40 and fichier.stat().st_size < poids
+    # aucune ne tient : la dernière de la liste, sans échec
+    assert ecrire_animation(minutee, fichier, largeur=480, qualites=(80, 40), poids_max_mo=1e-6)["qualite"] == 40
+    assert ecrire_animation(minutee, fichier, largeur=480, qualites=(80, 40), poids_max_mo=(poids + 1) / 1e6)["qualite"] == 80
 
 
 def test_images_de_video_une_sur_deux(tmp_path):

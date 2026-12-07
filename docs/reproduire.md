@@ -95,7 +95,7 @@ Deux variables facultatives : `VIGIELIGNE_TRAVAIL` déplace ce qui est lourd (je
 
 ## Afficher les vidéos avec un lecteur dans GitHub
 
-GitHub n'affiche un lecteur (pause, barre de défilement) dans une page que pour une vidéo téléversée par son éditeur web. Une vidéo versionnée dans le dépôt, elle, s'ouvre sur sa propre page. Par défaut, chaque vidéo courte est donc montrée par son animation GIF, qui joue seule, suivie d'un lien vers le fichier MP4; sans animation, par son affiche, qui mène au fichier. Pour obtenir le lecteur dans la page, à la place de l'animation :
+GitHub n'affiche un lecteur (pause, barre de défilement) dans une page que pour une vidéo téléversée par son éditeur web. Une vidéo versionnée dans le dépôt, elle, s'ouvre sur sa propre page. Par défaut, chaque vidéo courte est donc montrée par son animation WebP, qui joue seule, suivie d'un lien vers le fichier MP4; sans animation, par son affiche, qui mène au fichier. Pour obtenir le lecteur dans la page, à la place de l'animation :
 
 1. Sur GitHub, ouvrir l'éditeur d'un fichier Markdown et y glisser le fichier MP4 : GitHub le téléverse et insère son adresse (`https://github.com/user-attachments/assets/…`). Il n'est pas nécessaire d'enregistrer cette modification.
 2. Noter l'adresse dans `docs/medias/televersements.json`, sous le nom du fichier : `{"demonstration.mp4": "https://github.com/user-attachments/assets/…"}`.
@@ -145,7 +145,7 @@ configs/poids_publies.json    poids entraînés publiés à part : version, tail
 resultats/                    fichiers de mesures (JSON) : la source de chaque chiffre publié
 docs/                         pages détaillées : fonctionnement, résultats, cycle MLOps, branche d'anomalies, reproduire
 docs/index.html, .nojekyll    le dossier docs/ est servi tel quel en ligne; l'accueil mène au tableau de bord
-docs/medias/                  vidéos, animations GIF, affiches et graphiques générés
+docs/medias/                  vidéos, animations, affiches et graphiques générés
 docs/medias/presentation.*    vidéo de présentation, son affiche et sa fiche : un montage fait à part
 docs/medias/etapes/           une image par étape de la chaîne : la même pièce, maillon après maillon
 docs/medias/cycle/            graphique, animation et tableau de bord du cycle MLOps
