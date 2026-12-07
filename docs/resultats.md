@@ -1,6 +1,6 @@
 # VigieLigne : résultats détaillés
 
-[← README](../README.md) · [Fonctionnement](fonctionnement.md) · **Résultats** · [Cycle MLOps](cycle_mlops.md) · [Branche d'anomalies](branche_anomalies.md) · [Reproduire](reproduire.md)
+[← README](../README.md) · [Fonctionnement](fonctionnement.md) · **Résultats** · [Cycle MLOps](cycle_mlops.md) · [Branche d'anomalies](branche_anomalies.md) · [Amélioration continue](amelioration_continue.md) · [Reproduire](reproduire.md)
 
 Toutes les mesures du projet, leurs limites et leur provenance. Aucun chiffre mesuré n'est écrit à la main dans cette page : les tableaux sont générés par `scripts/remplir_readme.py` à partir des fichiers de `resultats/`. Ce qui n'a pas été mesuré est écrit « à mesurer ».
 

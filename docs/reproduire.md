@@ -1,6 +1,6 @@
 # VigieLigne : reproduire les mesures
 
-[← README](../README.md) · [Fonctionnement](fonctionnement.md) · [Résultats](resultats.md) · [Cycle MLOps](cycle_mlops.md) · [Branche d'anomalies](branche_anomalies.md) · **Reproduire**
+[← README](../README.md) · [Fonctionnement](fonctionnement.md) · [Résultats](resultats.md) · [Cycle MLOps](cycle_mlops.md) · [Branche d'anomalies](branche_anomalies.md) · [Amélioration continue](amelioration_continue.md) · **Reproduire**
 
 1. [Installation](#installation)
 2. [Une seule commande](#une-seule-commande)

@@ -1,6 +1,6 @@
 # VigieLigne : une branche d'anomalies pour un défaut jamais vu
 
-[← README](../README.md) · [Fonctionnement](fonctionnement.md) · [Résultats](resultats.md) · [Cycle MLOps](cycle_mlops.md) · **Branche d'anomalies** · [Reproduire](reproduire.md)
+[← README](../README.md) · [Fonctionnement](fonctionnement.md) · [Résultats](resultats.md) · [Cycle MLOps](cycle_mlops.md) · **Branche d'anomalies** · [Amélioration continue](amelioration_continue.md) · [Reproduire](reproduire.md)
 
 La chaîne publiée est supervisée : elle ne signale que les défauts qu'on lui a montrés. La marque d'encre n'est dans aucun passage d'entraînement de ConveyorAD, et la chaîne accepte tous les passages de test qui la portent ([Limites](resultats.md#limites)). Cette page rapporte une expérience faite à part : une branche qui n'apprend que des pièces conformes, et qui signale ce qui s'en écarte, intercepte-t-elle ces pièces? Et si oui, est-ce la marque d'encre qu'elle voit, ou seulement une pièce qu'elle ne connaît pas?
 

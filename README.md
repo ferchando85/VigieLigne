@@ -88,7 +88,7 @@ La même chaîne tourne hors ligne, pour mesurer chaque maillon, et en direct su
 
 ## Voir le système fonctionner
 
-Les animations défilent lentement, en boucle. Elles s'arrêtent sur image quand un défaut dépasse le seuil, puis sur le verdict. Sous chacune : les pièces montrées, le verdict rendu, et la même séquence en vidéo. À l'écran, « étape 1 » désigne le premier modèle et « étape 2 » le second. Légende des cadres et des couleurs : [docs/fonctionnement.md](docs/fonctionnement.md#comment-lire-les-videos).
+Les animations défilent lentement, en boucle. Elles s'arrêtent sur image quand un défaut dépasse le seuil, puis sur le verdict. À l'écran, « étape 1 » désigne le premier modèle et « étape 2 » le second. Légende des cadres et des couleurs : [docs/fonctionnement.md](docs/fonctionnement.md#comment-lire-les-videos).
 
 ### Une pièce défectueuse, puis une pièce conforme
 
@@ -171,7 +171,7 @@ Mesurés sur le jeu de test, réservé à la mesure : les modèles ne l'ont pas 
 | Latence médiane de la chaîne par image, sur Tesla T4 | PyTorch 32,0 ms (même exécution que TensorRT); TensorRT FP32 25,4 ms, FP16 19,3 ms, INT8 18,8 ms; mêmes verdicts que PyTorch dans les trois précisions. Budget de cadence (3 caméras à 15 images/s) : 22,2 ms par image, tenu à la médiane par FP16 et INT8, mais dépassé au 95e centile par toutes les variantes. |
 <!-- fin:resume -->
 
-Toutes les mesures, avec leurs intervalles de confiance : [docs/resultats.md](docs/resultats.md).
+Toutes les mesures, avec leurs intervalles de confiance : [docs/resultats.md](docs/resultats.md). Leur évolution, étape par étape : [docs/amelioration_continue.md](docs/amelioration_continue.md).
 
 <a id="apres-le-deploiement-le-cycle-mlops" name="apres-le-deploiement-le-cycle-mlops"></a>
 
@@ -226,9 +226,10 @@ La dernière commande télécharge les données, entraîne, mesure, fabrique les
 | Page | Contenu |
 | --- | --- |
 | [docs/fonctionnement.md](docs/fonctionnement.md) | La chaîne étape par étape, l'architecture, les données, l'inspection en direct |
-| [docs/resultats.md](docs/resultats.md) | Toutes les mesures : verdicts, suivi, ablations, validation croisée, latence, quantification, limites, provenance des chiffres |
-| [docs/cycle_mlops.md](docs/cycle_mlops.md) | Le cycle MLOps après le déploiement : registre, porte de qualité, vigilance, retour arrière, scénario rejoué, limites |
+| [docs/resultats.md](docs/resultats.md) | Les mesures : verdicts, suivi, ablations, validation croisée, latence, quantification, limites, provenance des chiffres |
+| [docs/cycle_mlops.md](docs/cycle_mlops.md) | Après le déploiement : registre, porte de qualité, vigilance, retour arrière, scénarios rejoués, limites |
 | [docs/branche_anomalies.md](docs/branche_anomalies.md) | Expérience déclarée : branche d'anomalies pour le défaut jamais vu |
+| [docs/amelioration_continue.md](docs/amelioration_continue.md) | Le journal : point de départ, améliorations, hypothèses écartées |
 | [docs/reproduire.md](docs/reproduire.md) | Installation, commandes, Docker, notebook TensorRT, organisation du dépôt |
 | [AVIS.md](AVIS.md) | Licences du code, des données et des dépendances |
 

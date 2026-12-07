@@ -51,7 +51,7 @@ from inspection.vigilance import LIBELLES_SIGNAL, lisible  # noqa: E402
 
 BLOC = re.compile(r"(<!-- debut:(\w+)(?: ([\w-]+))? -->)(.*?)(<!-- fin:\2 -->)", re.S)
 PAGES = ("README.md", "docs/fonctionnement.md", "docs/resultats.md", "docs/cycle_mlops.md",
-         "docs/branche_anomalies.md", "docs/reproduire.md")
+         "docs/branche_anomalies.md", "docs/amelioration_continue.md", "docs/reproduire.md")
 INSECABLE, FINE = " ", " "
 LIBELLES_CLASSE = {"fente_brisee": "fente de borne brisée", "vis_manquante": "vis manquante",
                    "marque_encre": "marque d'encre", "defaut": "défaut", "connecteur": "connecteur"}
@@ -226,6 +226,18 @@ class Mesures:
 
 # ------------------------------------------------------------------ blocs
 
+def vus_et_jamais_vus(e, donnees):
+    """Les pièces défectueuses du test, selon que leur type de défaut est montré à l'entraînement ou non :
+    ([détectées, passages] des types vus, [détectées, passages] des types jamais vus, noms de ces derniers)."""
+    jamais_vus = set(donnees["types_de_defaut_absents_de_l_entrainement"])
+    vus, nouveaux = [0, 0], [0, 0]
+    for nom, c in e["test_par_type_de_defaut"].items():
+        cible = nouveaux if nom in jamais_vus else vus
+        cible[0] += c["nok_detectees"]
+        cible[1] += c["nok"]
+    return vus, nouveaux, jamais_vus
+
+
 def bloc_en_bref(m, _=None):
     e = m.lire("evaluation.json")
     if not e:
@@ -237,12 +249,7 @@ def bloc_en_bref(m, _=None):
                f"**{sur(mc[NOK][NOK], t['nok'])}** (intervalle à 95{INSECABLE}% : {intervalle(t['rappel_nok_ic95'])})")]
     donnees = m.lire("donnees.json")
     if donnees:
-        jamais_vus = set(donnees["types_de_defaut_absents_de_l_entrainement"])
-        vus, nouveaux = [0, 0], [0, 0]
-        for nom, c in e["test_par_type_de_defaut"].items():
-            cible = nouveaux if nom in jamais_vus else vus
-            cible[0] += c["nok_detectees"]
-            cible[1] += c["nok"]
+        vus, nouveaux, jamais_vus = vus_et_jamais_vus(e, donnees)
         lignes.append(("… dont défauts d'un type vu à l'entraînement", f"**{sur(*vus)}**"))
         if nouveaux[1]:
             lignes.append((f"… dont défaut d'un type jamais vu à l'entraînement ({libelle_types(sorted(jamais_vus))})",
@@ -330,12 +337,7 @@ def bloc_resume(m, _=None):
                               f"{e['vues']['vues']} vues, {nombre(e['images']['images'])} images")]
     detail, donnees = "", m.lire("donnees.json")
     if donnees:
-        jamais_vus = set(donnees["types_de_defaut_absents_de_l_entrainement"])
-        vus, nouveaux = [0, 0], [0, 0]
-        for nom, c in e["test_par_type_de_defaut"].items():
-            cible = nouveaux if nom in jamais_vus else vus
-            cible[0] += c["nok_detectees"]
-            cible[1] += c["nok"]
+        vus, nouveaux, jamais_vus = vus_et_jamais_vus(e, donnees)
         detail = f" : {sur(*vus)} pour les types de défaut vus à l'entraînement"
         if nouveaux[1]:
             detail += f", {sur(*nouveaux)} pour le type jamais vu ({libelle_types(sorted(jamais_vus))})"
@@ -2865,6 +2867,185 @@ def bloc_anomalies(m, section=None):
     return SECTIONS_ANOMALIES[section or "bref"](m, protocole, base, conclusion, plis)
 
 
+# ------------------------------------------------------------------ amélioration continue (le journal du projet)
+
+PAGE_JOURNAL = "docs/amelioration_continue.md"
+INCHANGE = "inchangé"
+EN_LABORATOIRE = "en laboratoire"
+# Les étapes du journal et l'ancre de leur titre dans la page : le tableau y mène. tests/test_readme.py vérifie que
+# chaque ancre existe et que le texte du lien est bien le début du titre.
+ETAPES_JOURNAL = {0: "etape-0-le-point-de-depart",
+                  1: "etape-1-le-modele-est-surveille-apres-le-deploiement",
+                  2: "etape-2-des-chiffres-que-chacun-peut-verifier",
+                  3: "etape-3-le-cycle-reentraine-pour-de-bon",
+                  4: "etape-4-une-branche-danomalies-pour-le-defaut-jamais-vu"}
+
+
+def _jo_etape(numero):
+    return f"[étape {numero}](#{ETAPES_JOURNAL[numero]})"
+
+
+def _jo_latences(m):
+    """Les latences du point de départ, une par matériel : [(matériel, moteur, médiane, 95e centile, budget)]. Sur la
+    machine de développement, les poids PyTorch; sur le GPU NVIDIA, la variante TensorRT la plus rapide à la médiane."""
+    mesures, mac = [], m.lire("latence_mps.json")
+    if mac:
+        c = mac["latence_ms"]["chaine_sans_lecture"]
+        mesures.append((mac["appareil"], mac["moteur"], c["mediane"], c["p95"], mac["budget_ms_par_image"]))
+    rt = m.lire("tensorrt.json")
+    variantes = {cle: v["latence"] for cle, v in (rt or {}).get("variantes", {}).items()
+                 if cle != REFERENCE and v.get("latence")}
+    if variantes:
+        cle = min(variantes, key=lambda c: variantes[c]["chaine_sans_lecture"]["mediane"])
+        c = variantes[cle]["chaine_sans_lecture"]
+        mesures.append((rt["materiel"], f"{MOTEURS[rt['moteur']]['nom']} {cle.rsplit('_', 1)[-1].upper()}", c["mediane"], c["p95"],
+                        variantes[cle]["budget_ms_par_image"]))
+    return mesures
+
+
+def _jo_etat_du_budget(mediane, p95, budget):
+    return ("tenu, 95e centile compris" if p95 <= budget else
+            "tenu à la médiane, dépassé au 95e centile" if mediane <= budget else "dépassé, même à la médiane")
+
+
+def _jo_cadence(m):
+    """(budget, état commun ou None, détail) : où en est le budget de cadence au point de départ, matériel par
+    matériel, ou None si rien n'est mesuré. L'état est commun quand tous les matériels en sont au même point."""
+    mesures = _jo_latences(m)
+    if not mesures:
+        return None
+    etats = [_jo_etat_du_budget(mediane, p95, budget) for _, _, mediane, p95, budget in mesures]
+    commun = etats[0] if len(set(etats)) == 1 else None
+    morceaux = []
+    for rang, ((materiel, moteur, mediane, p95, _), etat) in enumerate(zip(mesures, etats)):
+        temps = (f"{nombre(mediane, 1)} ms à la médiane et {nombre(p95, 1)} ms au 95e centile" if rang == 0 else
+                 f"{nombre(mediane, 1)} ms et {nombre(p95, 1)} ms")
+        morceaux.append(f"{temps} sur {materiel} avec {moteur}" + ("" if commun else f" (budget {etat})"))
+    return mesures[0][4], commun, "; ".join(morceaux)
+
+
+def _jo_surveillance(m):
+    """Ce que le premier scénario du cycle a montré, en une phrase, ou None sans ses mesures."""
+    s = m.lire(f"{DOSSIER_CYCLE}/{FICHIERS['scenario']}")
+    fenetres = m.lire(f"{DOSSIER_CYCLE}/{FICHIERS['fenetres']}") or []
+    if not s:
+        return None
+    faits = []
+    if any(f["constat"]["derive_forte"] for f in fenetres) and any(e["type"] == "alerte" for e in s["evenements"]):
+        faits.append("dérive des images repérée sans étiquette")
+    if any(e["type"] == "refus" for e in s["evenements"]):
+        faits.append("version insuffisante refusée par la porte de qualité")
+    if any(e["type"] == "retour_arriere" for e in s["evenements"]):
+        faits.append("version dégradée retirée sans intervention")
+    return ", ".join(faits) + f" ({EN_LABORATOIRE})" if faits else None
+
+
+def _jo_defaut_nouveau(m):
+    """Ce que le second scénario a donné, en une phrase, ou None tant qu'aucune version réentraînée n'est promue."""
+    s = _re_lire(m, "scenario")
+    if not s or s.get("arret") or not s["reentrainements"]:
+        return None
+    nouvelles, r = _re_au_nouveau_defaut(m, s), s["reentrainements"][-1]
+    if not nouvelles or not r["suite"].startswith("promue"):
+        return None
+    avant, apres = _re_acceptees(nouvelles, s["porte"][0]["version"]), _re_acceptees(nouvelles, r["version"])
+    return (f"le modèle de départ accepte {avant[0]} des {avant[1]} pièces qui le portent; le cycle réentraîne, et la "
+            f"version promue en accepte {sur(*apres)} ({EN_LABORATOIRE})")
+
+
+def _jo_essai_anomalies(m):
+    """Ce que la branche d'anomalies, essayée à part, a fait du défaut jamais vu, ou "" tant que sa grille de lecture
+    ne peut pas être lue. Le protocole le fixe d'avance : quel que soit le résultat, elle n'est pas ajoutée à la chaîne."""
+    _, base, conclusion, _ = _an_lire(m)
+    principal = (conclusion or {}).get(PRINCIPALE)
+    if not base or not principal or principal["conclusion"] is None:
+        return ""
+    return (f"une branche d'anomalies essayée à part rejette {principal['interceptes']} de ces "
+            f"{principal['passages_de_la_piece']} passages, et {principal['conformes_du_test_rejetees']} des "
+            f"{principal['conformes_du_test']} passages conformes du test; elle n'est pas ajoutée à la chaîne")
+
+
+def _jo_tableau(m):
+    """Les chiffres clés : au départ, aujourd'hui, et l'étape qui a fait bouger la ligne. « Au départ » se lit dans les
+    mesures de la première chaîne, qui ne sont jamais réécrites; une ligne ne change que si une étape l'a mesuré."""
+    e, donnees = m.lire("evaluation.json"), m.lire("donnees.json")
+    if not e or not donnees:
+        return a_mesurer("python reproduire.py", "les chiffres du point de départ")
+    t, mc = e["test"], e["test"]["matrice_confusion"]
+    vus, nouveaux, jamais_vus = vus_et_jamais_vus(e, donnees)
+    lignes = [("Pièces défectueuses interceptées, défaut d'un type vu à l'entraînement", f"**{sur(*vus)}**", INCHANGE, "—")]
+    if nouveaux[1]:
+        essai = _jo_essai_anomalies(m)
+        lignes.append((f"Pièces défectueuses interceptées, défaut d'un type jamais vu ({libelle_types(sorted(jamais_vus))})",
+                       f"**{sur(*nouveaux)}**", INCHANGE + (" : " + essai if essai else ""),
+                       _jo_etape(4) if essai else "—"))
+    lignes.append(("Pièces conformes acceptées", f"**{sur(mc[OK][OK], t['ok'])}**", INCHANGE, "—"))
+    cadence_ = _jo_cadence(m)
+    if cadence_:
+        budget, etat, detail = cadence_
+        lignes.append((f"Cadence : budget de {nombre(budget, 1)} ms par image",
+                       f"**{etat}** : {detail}" if etat else detail, INCHANGE, "—"))
+    else:
+        lignes.append(("Cadence", "à mesurer", "—", "—"))
+    surveillance, defaut = _jo_surveillance(m), _jo_defaut_nouveau(m)
+    lignes.append(("Un modèle qui se dégrade en service", "aucune vigilance",
+                   surveillance or "à mesurer", _jo_etape(1) if surveillance else "—"))
+    lignes.append(("Un type de défaut nouveau qui arrive en service", "aucun réentraînement",
+                   defaut or "à mesurer", _jo_etape(3) if defaut else "—"))
+    return tableau(["Ce que l'on regarde", "Au départ", "Aujourd'hui", "Étape"], lignes)
+
+
+def _jo_depart(m):
+    """Étape 0 : ce que la première chaîne a mesuré."""
+    e, donnees = m.lire("evaluation.json"), m.lire("donnees.json")
+    if not e or not donnees:
+        return a_mesurer("python reproduire.py", "les mesures du point de départ")
+    t, mc, suivi = e["test"], e["test"]["matrice_confusion"], e["suivi"]["ensemble"]
+    vus, nouveaux, jamais_vus = vus_et_jamais_vus(e, donnees)
+    texte = (f"**Vérifier.** {sur(mc[NOK][NOK], t['nok'])} pièces défectueuses interceptées : {sur(*vus)} pour les types "
+             "de défaut vus à l'entraînement")
+    if nouveaux[1]:
+        texte += f", {sur(*nouveaux)} pour le type jamais vu ({libelle_types(sorted(jamais_vus))})"
+    texte += (f". {sur(mc[OK][OK], t['ok'])} pièces conformes acceptées. Pièce retrouvée dans "
+              f"{sur(suivi['pieces_trouvees'], suivi['vues'])} vues, {suivi['id_en_trop']} identifiant en trop.")
+    cadence_ = _jo_cadence(m)
+    if cadence_:
+        budget, etat, detail = cadence_
+        texte += (f" Budget de cadence de {nombre(budget, 1)} ms par image" + (f" {etat}" if etat else "")
+                  + f" : {detail}.")
+    return texte
+
+
+def _jo_anomalies(m):
+    """Étape 4 : ce que la branche d'anomalies a mesuré, et la lecture qu'en donne la grille fixée d'avance."""
+    protocole, base, conclusion, _ = _an_lire(m)
+    principal = (conclusion or {}).get(PRINCIPALE)
+    if not base or not principal:
+        return a_mesurer(COMMANDE_ANOMALIES, "la branche d'anomalies")
+    piece, classe = _an_piece(protocole)
+    texte = (f"**Vérifier.** La branche rejette {principal['interceptes']} des {principal['passages_de_la_piece']} "
+             f"passages de la pièce {piece} ({classe}), et {principal['conformes_du_test_rejetees']} des "
+             f"{principal['conformes_du_test']} passages conformes du test")
+    if principal["conformes_jamais_vues_rejetees"] is not None:
+        texte += (f"; dans les plis, {principal['conformes_jamais_vues_rejetees']} des "
+                  f"{principal['conformes_jamais_vus']} passages conformes dont elle n'a jamais vu le connecteur")
+    e = base["encre"]
+    if e["images"]:
+        combien = f"{e['sur_l_encre']} d'entre elles" if e["sur_l_encre"] else "aucune"
+        texte += (f". Sur les {e['images']} images qui font le score de la pièce, la zone la plus anormale touche "
+                  f"l'encre dans {combien}")
+    return texte + f". Lecture, selon la grille fixée avant la mesure : {_an_lecture(protocole, principal)}."
+
+
+SECTIONS_JOURNAL = {"tableau": _jo_tableau, "depart": _jo_depart, "anomalies": _jo_anomalies}
+
+
+def bloc_journal(m, section=None):
+    """Le journal d'amélioration continue (« tableau » par défaut) : les chiffres du point de départ, ceux d'aujourd'hui
+    et ce que chaque étape a mesuré, relus dans les fichiers de mesures de chaque étape."""
+    return SECTIONS_JOURNAL[section or "tableau"](m)
+
+
 def _lire_index(self):
     fichier = self.medias / "index.json"
     return json.loads(fichier.read_text()) if fichier.exists() else None
@@ -2876,7 +3057,7 @@ BLOCS = {"resume": bloc_resume, "en_bref": bloc_en_bref, "donnees": bloc_donnees
          "verdicts": bloc_verdicts, "vues_images": bloc_vues_images, "suivi": bloc_suivi, "suiveurs": bloc_suiveurs,
          "ablations": bloc_ablations, "plis": bloc_plis, "latence": bloc_latence, "quantification": bloc_quantification,
          "en_ligne": bloc_en_ligne, "cycle": bloc_cycle, "reentrainement": bloc_reentrainement,
-         "anomalies": bloc_anomalies,
+         "anomalies": bloc_anomalies, "journal": bloc_journal,
          "medias": bloc_medias, "etapes": bloc_etapes, "provenance": bloc_provenance, "limites": bloc_limites}
 
 

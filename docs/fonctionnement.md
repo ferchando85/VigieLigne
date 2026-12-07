@@ -1,6 +1,6 @@
 # VigieLigne : comment ça fonctionne
 
-[← README](../README.md) · **Fonctionnement** · [Résultats](resultats.md) · [Cycle MLOps](cycle_mlops.md) · [Branche d'anomalies](branche_anomalies.md) · [Reproduire](reproduire.md)
+[← README](../README.md) · **Fonctionnement** · [Résultats](resultats.md) · [Cycle MLOps](cycle_mlops.md) · [Branche d'anomalies](branche_anomalies.md) · [Amélioration continue](amelioration_continue.md) · [Reproduire](reproduire.md)
 
 Cette page décrit la chaîne d'inspection étape par étape, son architecture, les données et le traitement en direct. Aucun chiffre mesuré n'est écrit à la main dans cette page : les tableaux sont générés par `scripts/remplir_readme.py` à partir des fichiers de `resultats/`. Ce qui n'a pas été mesuré est écrit « à mesurer ».
 

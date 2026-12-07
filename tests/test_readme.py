@@ -1,6 +1,7 @@
 """Le README et les pages de docs/ ne publient que des chiffres générés à partir des fichiers de mesures."""
 import json
 import re
+import subprocess
 import sys
 import unicodedata
 from pathlib import Path
@@ -11,9 +12,11 @@ import pytest
 
 from scripts.evaluer_passages import construire_rapport
 from scripts.generer_medias import POIDS_MAX_ANIMATION_MO
-from scripts.remplir_readme import (BLOC, BLOCS, DECIMALES_SCORE, IMAGES_ETAPES, PAGES, SECTIONS_ANOMALIES,
-                                    SECTIONS_CYCLE, SECTIONS_MEDIAS, SECTIONS_REENTRAINEMENT, Mesures, cadence, nombre,
-                                    pluriel, pourcent, remplir, score, sur)
+from inspection.quantification import REFERENCE
+from scripts.remplir_readme import (BLOC, BLOCS, DECIMALES_SCORE, ETAPES_JOURNAL, IMAGES_ETAPES, PAGES,
+                                    SECTIONS_ANOMALIES, SECTIONS_CYCLE, SECTIONS_JOURNAL, SECTIONS_MEDIAS,
+                                    SECTIONS_REENTRAINEMENT, Mesures, cadence, nombre, pluriel, pourcent, remplir, score,
+                                    sur)
 from tests.imitation import IMAGES, PASSAGES, vues_brutes
 
 META = {"poids": {"etape1": "etape1.pt", "etape2": "etape2_type.pt"}, "appareil": "machine d'imitation",
@@ -29,6 +32,7 @@ def gabarit():
     """Un README minimal qui contient chaque bloc une fois (et chaque section de médias)."""
     blocs = [f"<!-- debut:{nom} -->\n<!-- fin:{nom} -->" for nom in BLOCS if nom not in ("medias", "etapes")]
     blocs += [f"<!-- debut:anomalies {section} -->\n<!-- fin:anomalies -->" for section in SECTIONS_BRANCHE]
+    blocs += [f"<!-- debut:journal {section} -->\n<!-- fin:journal -->" for section in SECTIONS_JOURNAL]
     blocs += [f"<!-- debut:medias {section} -->\n<!-- fin:medias -->" for section in SECTIONS]
     blocs += [f"<!-- debut:etapes {section} -->\n<!-- fin:etapes -->" for section in SECTIONS_ETAPES]
     blocs += [f"<!-- debut:cycle {section} -->\n<!-- fin:cycle -->" for section in SECTIONS_CYCLE]
@@ -91,6 +95,8 @@ def test_les_blocs_reprennent_les_chiffres_des_fichiers_et_rien_d_autre(tmp_path
         assert "à mesurer" in bloc(texte, "anomalies", section).lower(), section
         assert "python scripts/branche_anomalies.py" in bloc(texte, "anomalies", section), section
     assert "à mesurer" not in bloc(texte, "anomalies", "protocole").lower()      # le protocole se lit dans son fichier
+    for section in ("", *SECTIONS_JOURNAL):                      # le journal : sans mesures, aucune ligne n'est inventée
+        assert "à mesurer" in bloc(texte, "journal", section).lower(), section
     assert "essayée à part" not in bloc(texte, "limites")        # et les limites n'en disent rien avant la mesure
     assert "à mesurer" in bloc(texte, "en_bref")                 # latence et TensorRT du résumé
     assert "| Inspection en direct | à mesurer |" in bloc(texte, "resume")
@@ -441,12 +447,93 @@ def test_les_pages_publiees_utilisent_tous_les_blocs_et_correspondent_aux_fichie
     assert {argument for nom, argument in noms if nom == "cycle"} == set(SECTIONS_CYCLE)
     assert {argument for nom, argument in noms if nom == "reentrainement"} == set(SECTIONS_REENTRAINEMENT)
     assert {argument for nom, argument in noms if nom == "anomalies"} == set(SECTIONS_BRANCHE)
+    assert {argument for nom, argument in noms if nom == "journal"} == set(SECTIONS_JOURNAL)
     if sans_videos():
         pytest.skip("copie du dépôt sans les vidéos (image Docker) : les blocs de médias ne peuvent pas être comparés")
     mesures = Mesures()
     for fichier, texte in pages_publiees():
         assert remplir(texte, mesures, fichier.parent) == texte, \
             f"{fichier.name} périmé : lancer « python scripts/remplir_readme.py »"
+
+
+def test_journal_le_point_de_depart_se_lit_dans_les_mesures_et_rien_n_est_dit_sans_elles(tmp_path):
+    mesures, rapport = mesures_imitation(tmp_path)
+    dossier = tmp_path / "resultats" / "imitation"
+    page = "\n\n".join(f"<!-- debut:journal {section} -->\n<!-- fin:journal -->" for section in SECTIONS_JOURNAL)
+    types = rapport["test_par_type_de_defaut"]
+    jamais_vu = sorted(types)[0]
+    (dossier / "donnees.json").write_text(json.dumps({"types_de_defaut_absents_de_l_entrainement": [jamais_vu]}))
+    lignes = bloc(remplir(page, mesures), "journal", "tableau").strip().split("\n")
+    assert lignes[0] == "| Ce que l'on regarde | Au départ | Aujourd'hui | Étape |" and len(lignes) == 2 + 6
+    # les verdicts du point de départ viennent du fichier d'évaluation; une ligne que rien n'a mesuré reste « inchangé »
+    vus = [sum(c[cle] for nom, c in types.items() if nom != jamais_vu) for cle in ("nok_detectees", "nok")]
+    assert lignes[2].endswith(f"| **{vus[0]} sur {vus[1]}** | inchangé | — |")
+    assert lignes[3].endswith(f"| **{types[jamais_vu]['nok_detectees']} sur {types[jamais_vu]['nok']}** | inchangé | — |")
+    matrice = rapport["test"]["matrice_confusion"]
+    assert lignes[4] == f"| Pièces conformes acceptées | **{matrice['OK']['OK']} sur {rapport['test']['ok']}** | inchangé | — |"
+    # ce qui n'a pas de fichier n'est pas inventé : ni latence, ni cycle, ni branche d'anomalies
+    assert lignes[5] == "| Cadence | à mesurer | — | — |"
+    assert lignes[6].endswith("| aucune vigilance | à mesurer | — |") and lignes[7].endswith("| aucun réentraînement | à mesurer | — |")
+    assert "essayée à part" not in "".join(lignes)
+
+    # un seul matériel mesuré, médiane sous le budget et 95e centile au-dessus
+    def latence(mediane, p95, budget=22.2):
+        return {"chaine_sans_lecture": {"mediane": mediane, "p95": p95}, "budget_ms_par_image": budget}
+    (dossier / "latence_mps.json").write_text(json.dumps(
+        {"appareil": "machine A", "moteur": "PyTorch", "budget_ms_par_image": 22.2, "latence_ms": latence(19.91, 26.63)}))
+    texte = remplir(page, mesures)
+    assert ("| Cadence : budget de 22,2 ms par image | **tenu à la médiane, dépassé au 95e centile** : 19,9 ms à la médiane "
+            "et 26,6 ms au 95e centile sur machine A avec PyTorch | inchangé | — |") in bloc(texte, "journal", "tableau")
+    assert bloc(texte, "journal", "depart").strip().endswith(
+        "Budget de cadence de 22,2 ms par image tenu à la médiane, dépassé au 95e centile : 19,9 ms à la médiane et "
+        "26,6 ms au 95e centile sur machine A avec PyTorch.")
+    assert bloc(texte, "journal", "depart").startswith(
+        f"\n**Vérifier.** {matrice['NOK']['NOK']} sur {rapport['test']['nok']} pièces défectueuses interceptées : "
+        f"{vus[0]} sur {vus[1]} pour les types de défaut vus à l'entraînement")
+    # un second matériel qui n'en est pas au même point : chacun porte son état, et la variante la plus rapide est citée
+    (dossier / "tensorrt.json").write_text(json.dumps({"moteur": "tensorrt", "materiel": "GPU B", "variantes": {
+        REFERENCE: {"latence": latence(5.0, 6.0)}, "tensorrt_fp16": {"latence": latence(12.0, 30.0)},
+        "tensorrt_int8": {"latence": latence(10.04, 12.0)}, "tensorrt_fp32": {}}}))
+    cadence_ = bloc(remplir(page, mesures), "journal", "tableau").strip().split("\n")[5]
+    assert cadence_ == ("| Cadence : budget de 22,2 ms par image | 19,9 ms à la médiane et 26,6 ms au 95e centile sur "
+                        "machine A avec PyTorch (budget tenu à la médiane, dépassé au 95e centile); 10,0 ms et 12,0 ms "
+                        "sur GPU B avec TensorRT INT8 (budget tenu, 95e centile compris) | inchangé | — |")
+
+
+def test_le_journal_garde_ses_etapes_dans_l_ordre_et_un_protocole_precede_ses_resultats():
+    journal = (RACINE / "docs" / "amelioration_continue.md").read_text()
+    # les étapes sont numérotées à la suite, de la plus ancienne à la plus récente, et le tableau mène à leur titre
+    etapes = [int(n) for n in re.findall(r"^### Étape (\d+) : ", journal, flags=re.M)]
+    assert etapes == list(range(len(etapes))) == sorted(ETAPES_JOURNAL)
+    titres = titres_par_ancre(journal)
+    assert all(titres[ancre_].startswith(f"Étape {numero} : ") for numero, ancre_ in ETAPES_JOURNAL.items())
+    # chaque étape dit ses quatre temps et cite ses commits
+    morceaux = re.split(r"^### Étape \d+ : .*$", journal[:journal.index("## La suite")], flags=re.M)[1:]
+    commit = r"\[`([0-9a-f]{7})`\]\(https://github\.com/ferchando85/VigieLigne/commit/\1\)"
+    cites = []
+    for numero, morceau in enumerate(morceaux):
+        for temps in ("Planifier", "Réaliser", "Vérifier", "Agir"):
+            assert morceau.count(f"**{temps}.**") == 1, (numero, temps)
+        assert [morceau.index(f"**{temps}.**") for temps in ("Planifier", "Réaliser", "Vérifier", "Agir")] == sorted(
+            morceau.index(f"**{temps}.**") for temps in ("Planifier", "Réaliser", "Vérifier", "Agir")), numero
+        lignes = [ligne for ligne in morceau.split("\n") if ligne.startswith("Commits : ")]
+        assert len(lignes) == 1 and re.findall(commit, lignes[0]), numero
+        cites.append(lignes[0])
+    if not (RACINE / ".git").exists():
+        pytest.skip("copie sans git (archive, image Docker)")
+
+    def git(*arguments):
+        return subprocess.run(["git", *arguments], cwd=RACINE, capture_output=True, text=True)
+    tronque = git("rev-parse", "--is-shallow-repository").stdout.strip() == "true"
+    for ligne in cites:
+        for identifiant in re.findall(commit, ligne):
+            if git("cat-file", "-e", identifiant + "^{commit}").returncode and tronque:
+                pytest.skip("historique tronqué : les commits cités ne peuvent pas être relus")
+            assert git("cat-file", "-e", identifiant + "^{commit}").returncode == 0, identifiant
+        # « protocole », puis « code », puis « résultats » : chacun est un ancêtre du suivant
+        ordre = [identifiant for _, identifiant in re.findall(r"(protocole|code|résultats) " + commit, ligne)]
+        for avant, apres in zip(ordre, ordre[1:]):
+            assert git("merge-base", "--is-ancestor", avant, apres).returncode == 0, (avant, apres)
 
 
 def test_un_seuil_de_decision_s_ecrit_partout_avec_la_meme_precision():
