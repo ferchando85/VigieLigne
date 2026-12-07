@@ -327,6 +327,39 @@ def bloc_en_bref(m, _=None):
     return tableau(["Mesure sur la partition de test", "Résultat"], lignes)
 
 
+def _resume_cadence(m, moteur):
+    """Ce que le résumé dit d'un banc de quantification, ou None s'il n'a pas tourné : (budget tenu, budget, début de
+    la phrase, état du budget). La variante citée suit la règle du protocole de l'étape 5 : parmi celles qui restent
+    sous le budget au 95e centile en rendant les verdicts de la référence, le 95e centile le plus bas; à défaut, le
+    95e centile le plus bas, pour dire à quelle distance on est resté. Le budget n'est « tenu » que dans le premier cas."""
+    banc = _banc(m, moteur)
+    variantes = (banc or {}).get("variantes", {})
+    reference = (variantes.get(REFERENCE) or {}).get("latence")
+    mesurees = {cle: v for cle, v in variantes.items() if cle != REFERENCE and v.get("latence")}
+    if not reference or not mesurees:
+        return None
+    budget = reference["budget_ms_par_image"]
+
+    def p95(cle):
+        return mesurees[cle]["latence"]["chaine_sans_lecture"]["p95"]
+
+    def memes_verdicts(cle):
+        a = mesurees[cle].get("accord_avec_la_reference")
+        return bool(a) and a["passages"] > 0 and a["verdicts_identiques"] == a["passages"]
+
+    cle = min(mesurees, key=lambda c: (not (p95(c) <= budget and memes_verdicts(c)), p95(c)))
+    c, a = mesurees[cle]["latence"]["chaine_sans_lecture"], mesurees[cle].get("accord_avec_la_reference")
+    verdicts = ("verdicts non comparés" if not a else "mêmes verdicts" if memes_verdicts(cle) else
+                f"{sur(a['verdicts_identiques'], a['passages'])} verdicts identiques")
+    tenu = p95(cle) <= budget and memes_verdicts(cle)
+    etat = (f"**tenu, 95e centile compris** ({nombre(c['p95'], 1)} ms)" if tenu else
+            f"tenu au 95e centile ({nombre(c['p95'], 1)} ms), mais pas avec les verdicts de PyTorch" if p95(cle) <= budget
+            else "tenu à la médiane, dépassé au 95e centile" if c["mediane"] <= budget else "dépassé, même à la médiane")
+    return tenu, budget, (f"Sur {banc['materiel'].split(' (')[0]} : {_variante(banc['moteur'], cle)} "
+                          f"{nombre(c['mediane'], 1)} ms (PyTorch "
+                          f"{nombre(reference['chaine_sans_lecture']['mediane'], 1)} ms), {verdicts}; budget"), etat
+
+
 def bloc_resume(m, _=None):
     """Le résumé du README : les quelques mesures qui disent ce que la chaîne fait et ce qu'elle ne fait pas."""
     e = m.lire("evaluation.json")
@@ -356,24 +389,16 @@ def bloc_resume(m, _=None):
                           "calcul hors ligne" if accord else "")))
     else:
         lignes.append(("Inspection en direct", "à mesurer"))
-    rt = m.lire("tensorrt.json")
-    reference, *precisions = [(rt or {}).get("variantes", {}).get(cle) or {}
-                              for cle in (REFERENCE, "tensorrt_fp32", "tensorrt_fp16", "tensorrt_int8")]
-    if all(v.get("latence") for v in (reference, *precisions)):
-        ms = [nombre(v["latence"]["chaine_sans_lecture"]["mediane"], 1) for v in (reference, *precisions)]
-        memes = [v["accord_avec_la_reference"] for v in precisions]
-        tous = all(a["verdicts_identiques"] == a["passages"] for a in memes)
-        lignes.append((f"Latence médiane de la chaîne par image, sur {rt['materiel']}",
-                       f"PyTorch {ms[0]} ms (même exécution que TensorRT); TensorRT FP32 {ms[1]} ms, FP16 {ms[2]} ms, "
-                       f"INT8 {ms[3]} ms"
-                       + ("; mêmes verdicts que PyTorch dans les trois précisions" if tous else
-                          "; verdicts identiques à PyTorch : " + ", ".join(
-                              sur(a["verdicts_identiques"], a["passages"]) for a in memes))
-                       + "." + _lecture_du_budget(
-                           rt, reference["latence"]["budget_ms_par_image"],
-                           " Budget de cadence (3 caméras à 15 images/s) : "
-                           f"{nombre(reference['latence']['budget_ms_par_image'], 1)} ms par image, ")))
-    else:
+    cadences = {moteur: _resume_cadence(m, moteur) for moteur in ("tensorrt", "coreml")}
+    mesurees = sorted((c for c in cadences.values() if c), key=lambda c: not c[0])   # tri stable : le budget tenu passe devant
+    if mesurees:
+        phrases, dit = [], None
+        for _, budget, debut, etat in mesurees:              # le budget n'est défini qu'une fois, à sa première mention
+            definition = "" if budget == dit else f" de cadence de {nombre(budget, 1)} ms (3 caméras à 15 images/s)"
+            phrases.append(f"{debut}{definition} {etat}.")
+            dit = budget
+        lignes.append(("Latence médiane de la chaîne par image", " ".join(phrases)))
+    if not cadences["tensorrt"]:
         lignes.append(("Latence avec TensorRT (GPU NVIDIA)", "à mesurer"))
     return tableau(["Mesure", "Résultat"], lignes)
 
@@ -1000,6 +1025,7 @@ def bloc_quantification(m, moteur=None):
               f"nouveau sur la validation avec la même règle. {calibration} Ultralytics "
               "enregistre les poids PyTorch en demi-précision : leur fichier est donc plus petit que l'export FP32.")
     reference, fp32, int8 = [banc["variantes"].get(cle) or {} for cle in (REFERENCE, f"{moteur}_fp32", f"{moteur}_int8")]
+    ailleurs_autrement = {}                               # taille de la référence dans un autre banc -> [(banc, mêmes mAP)]
     for autre in MOTEURS:
         # la même référence, pesée par deux bancs : si les deux tailles diffèrent, la page le dit au lieu de le laisser voir
         ailleurs = ((_banc(m, autre) or {}).get("variantes") or {}).get(REFERENCE) or {}
@@ -1007,13 +1033,17 @@ def bloc_quantification(m, moteur=None):
             continue
         if round(_taille(reference), 1) != round(_taille(ailleurs), 1):
             memes = all(reference[e][c] == ailleurs[e][c] for e in ("etape1", "etape2") for c in ("map50", "map50_95"))
-            de = "d'" if MOTEURS[autre]["nom"][0] in "AEIOU" else "de "
-            texte += (f" La référence PyTorch pèse {nombre(_taille(reference), 1)} Mo dans ce banc et "
-                      f"{nombre(_taille(ailleurs), 1)} Mo dans celui {de}{MOTEURS[autre]['nom']} : chaque banc pèse les "
-                      "fichiers de poids qu'il a lus sur sa machine."
-                      + (" Ces deux fichiers donnent les mêmes mAP : la copie que `scripts/preparer_poids.py` écrit "
-                         "pour partager les poids retire les chemins de la machine d'entraînement sans toucher aux "
-                         "tenseurs, et sa taille n'est pas celle de l'original." if memes else ""))
+            ailleurs_autrement.setdefault(nombre(_taille(ailleurs), 1), []).append((MOTEURS[autre]["nom"], memes))
+    for taille, bancs in ailleurs_autrement.items():      # une phrase par taille, même si plusieurs bancs la partagent
+        seul = len(bancs) == 1
+        noms = " et ".join(("d'" if nom[0] in "AEIOU" else "de ") + nom for nom, _ in bancs)
+        texte += (f" La référence PyTorch pèse {nombre(_taille(reference), 1)} Mo dans ce banc et {taille} Mo dans "
+                  f"{'celui' if seul else 'ceux'} {noms} : chaque banc pèse les fichiers de poids qu'il a lus sur sa "
+                  "machine."
+                  + ((" Ces deux fichiers" if seul else " Ces fichiers") + " donnent les mêmes mAP : la copie que "
+                     "`scripts/preparer_poids.py` écrit pour partager les poids retire les chemins de la machine "
+                     "d'entraînement sans toucher aux tenseurs, et sa taille n'est pas celle de l'original."
+                     if all(memes for _, memes in bancs) else ""))
     if all(v.get("latence") for v in (reference, fp32, int8)):
         a = int8["accord_avec_la_reference"]
         ms = [nombre(v["latence"]["chaine_sans_lecture"]["mediane"], 1) for v in (reference, fp32, int8)]

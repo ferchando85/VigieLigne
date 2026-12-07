@@ -151,7 +151,7 @@ Commits : protocole [`819b5c4`](https://github.com/ferchando85/VigieLigne/commit
 
 **Agir.** Hypothèse confirmée sur cette machine : exécutée par Core ML, la chaîne tient le budget de cadence, 95e centile compris, sans changer un verdict. Deux réserves, visibles dans le détail : en FP32, Core ML reste sur le processeur et va moins vite que la référence; et avec Core ML, le mAP50-95 de l'étape 1 baisse un peu, sans changer un verdict. La ligne « Cadence » du tableau change pour la machine de développement seulement : rien n'a été remesuré sur le GPU NVIDIA. Les poids publiés restent les fichiers PyTorch, et la commande du banc refait les modèles Core ML à partir d'eux. La mesure porte sur l'inférence et le recadrage, une image à la fois, avec des passages enregistrés : la chaîne n'est pas présentée comme temps réel.
 
-Commits : protocole [`9273e7c`](https://github.com/ferchando85/VigieLigne/commit/9273e7c), code [`8cf2c2b`](https://github.com/ferchando85/VigieLigne/commit/8cf2c2b). Détail : [Latence, quantification et TensorRT](resultats.md#latence-quantification-et-tensorrt).
+Commits : protocole [`9273e7c`](https://github.com/ferchando85/VigieLigne/commit/9273e7c), code [`8cf2c2b`](https://github.com/ferchando85/VigieLigne/commit/8cf2c2b), résultats [`5876f57`](https://github.com/ferchando85/VigieLigne/commit/5876f57). Détail : [Latence, quantification et TensorRT](resultats.md#latence-quantification-et-tensorrt).
 
 ## La suite
 

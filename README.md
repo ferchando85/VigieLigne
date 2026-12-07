@@ -14,7 +14,7 @@
 - **Des défauts petits, vus de près.** Un premier modèle trouve la pièce. Un second cherche le défaut sur un gros plan découpé dans l'image d'origine, là où les détails sont encore nets.
 - **Il sait dire qu'il n'a pas assez vu.** Si une caméra n'a pas suivi la pièce assez longtemps, le verdict est « non concluant » et la pièce part au contrôle manuel, au lieu d'être acceptée par défaut.
 - **Inspection en direct.** Les trois flux sont traités au fil des images, avec un journal, une file de révision et un poste d'inspection dans le navigateur.
-- **Inférence accélérée.** Export ONNX et TensorRT, quantification FP16 et INT8, latence mesurée image par image.
+- **Inférence accélérée.** Export ONNX, TensorRT et Core ML, quantification FP16 et INT8, latence mesurée image par image.
 - **Suivi du modèle après le déploiement.** Registre de modèles MLflow, porte de qualité, détection de dérive et retour arrière automatique, enchaînés par un flux Prefect et démontrés en laboratoire.
 - **Reproductible.** Une commande refait la chaîne publiée, des données à cette page ([Essayer le projet](#essayer-le-projet)).
 
@@ -168,7 +168,7 @@ Mesurés sur le jeu de test, réservé à la mesure : les modèles ne l'ont pas 
 | Pièces conformes acceptées | **4 sur 5** |
 | Suivi | pièce retrouvée dans 75 sur 75 vues, 0 identifiant en trop |
 | Inspection en direct, 3 caméras à 15 images/s, sur Apple M4 Pro (GPU Apple, MPS) | 2 422 images inspectées sur 2 422 livrées, latence médiane de bout en bout 45 ms; 25 sur 25 verdicts identiques au calcul hors ligne |
-| Latence médiane de la chaîne par image, sur Tesla T4 | PyTorch 32,0 ms (même exécution que TensorRT); TensorRT FP32 25,4 ms, FP16 19,3 ms, INT8 18,8 ms; mêmes verdicts que PyTorch dans les trois précisions. Budget de cadence (3 caméras à 15 images/s) : 22,2 ms par image, tenu à la médiane par FP16 et INT8, mais dépassé au 95e centile par toutes les variantes. |
+| Latence médiane de la chaîne par image | Sur Apple M4 Pro : Core ML INT8 14,4 ms (PyTorch 19,3 ms), mêmes verdicts; budget de cadence de 22,2 ms (3 caméras à 15 images/s) **tenu, 95e centile compris** (19,2 ms). Sur Tesla T4 : TensorRT INT8 18,8 ms (PyTorch 32,0 ms), mêmes verdicts; budget tenu à la médiane, dépassé au 95e centile. |
 <!-- fin:resume -->
 
 Toutes les mesures, avec leurs intervalles de confiance : [docs/resultats.md](docs/resultats.md). Leur évolution, étape par étape : [docs/amelioration_continue.md](docs/amelioration_continue.md).
@@ -256,7 +256,7 @@ Ce que le projet met en pratique :
 - **Décision.** Un verdict par pièce, la fusion de trois caméras, et un état « non concluant » quand le système n'a pas assez vu la pièce.
 - **Évaluation.** Mesures par pièce avec intervalles de confiance, ablations, comparaison de suiveurs, validation croisée, échecs montrés tels quels.
 - **Traitement en direct.** Trois flux, un tampon borné, un journal SQLite, une file de révision et un poste d'inspection dans le navigateur. La latence est mesurée et comparée à la cadence des caméras; la chaîne n'est pas présentée comme temps réel ([mesures](docs/resultats.md#latence-quantification-et-tensorrt)).
-- **Déploiement.** Export ONNX et TensorRT, quantification FP16 et INT8 avec une calibration qui ne lit que l'entraînement, latence mesurée.
+- **Déploiement.** Export ONNX, TensorRT et Core ML, quantification FP16 et INT8 avec une calibration qui ne lit que l'entraînement, latence mesurée.
 - **Après le déploiement.** Registre de modèles MLflow (champion, challenger, version précédente), porte de qualité avant toute promotion, vigilance du modèle en service avec et sans étiquettes, retour arrière automatique, demande de réentraînement, enchaînés par un flux Prefect et rejoués en laboratoire.
 - **Reproductibilité.** Une commande refait la chaîne publiée; dépendances figées, tests automatisés, intégration continue, image Docker, recherche de secrets avant chaque commit.
 
