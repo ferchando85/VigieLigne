@@ -6,7 +6,7 @@ La chaîne d'inspection rend un verdict par pièce. Cette page décrit ce qui se
 
 > **C'est un cycle MLOps démontré en laboratoire, avec une dérive simulée sur un jeu de données public. Ce n'est pas une vigilance en production.** Le « flux de production » est un tirage de passages de test de ConveyorAD. L'« inspecteur » est la vérité terrain du jeu de données, livrée avec retard. La dérive vient des conditions non nominales du jeu de données, puis de perturbations synthétiques déclarées.
 
-Aucun chiffre mesuré n'est écrit à la main dans cette page : les tableaux et les phrases chiffrées sont générés par `scripts/remplir_readme.py` à partir des fichiers de `resultats/<découpage>/cycle/`. Ce qui n'a pas été mesuré est écrit « à mesurer ».
+Aucun chiffre mesuré n'est écrit à la main dans cette page : les tableaux et les phrases chiffrées sont générés par `scripts/remplir_readme.py` à partir des fichiers de `resultats/<découpage>/cycle/` et, pour le second scénario, de `resultats/<découpage>/cycle_reentrainement/`. Ce qui n'a pas été mesuré est écrit « à mesurer ».
 
 1. [Le cycle en bref](#le-cycle-en-bref)
 2. [Le scénario rejoué](#le-scenario-rejoue)
@@ -19,11 +19,12 @@ Aucun chiffre mesuré n'est écrit à la main dans cette page : les tableaux et 
 9. [Le challenger qui n'était pas moins bon](#le-challenger-qui-netait-pas-moins-bon)
 10. [Le retour arrière, et ce que coûte le délai](#le-retour-arriere-et-ce-que-coute-le-delai)
 11. [La demande de réentraînement](#la-demande-de-reentrainement)
-12. [L'orchestration et le tableau de bord](#lorchestration-et-le-tableau-de-bord)
-13. [Dans une usine réelle](#dans-une-usine-reelle)
-14. [Limites](#limites)
-15. [Reproduire et consulter](#reproduire-et-consulter)
-16. [Fenêtre par fenêtre](#fenetre-par-fenetre)
+12. [Le second scénario : la demande suivie d'effet](#le-second-scenario-la-demande-suivie-deffet)
+13. [L'orchestration et le tableau de bord](#lorchestration-et-le-tableau-de-bord)
+14. [Dans une usine réelle](#dans-une-usine-reelle)
+15. [Limites](#limites)
+16. [Reproduire et consulter](#reproduire-et-consulter)
+17. [Fenêtre par fenêtre](#fenetre-par-fenetre)
 
 ## Le cycle en bref
 
@@ -351,9 +352,96 @@ Une demande s'ouvre dans deux cas : la dérive forte persiste, ou la condition d
 - **Demande 1**, ouverte le 2026-12-04 18:10:54 à la fin de la fenêtre 7, version 1 « publiée » en service. Motif : dérive forte pendant 3 fenêtres de suite : revenir à une version précédente ne corrigerait pas les images. Signaux en alarme : contraste, luminosité, netteté. L'épisode commence à la fenêtre 5 : 45 pièces nouvelles (volet fermé (peu de lumière) (11), volet à moitié fermé (3), convoyeur 1,55 fois plus rapide (16), objets parasites sur le convoyeur (15)), dont 14 déjà corrigées par l'inspecteur et 15 en attente d'étiquette.
 <!-- fin:cycle -->
 
-Aucun réentraînement n'est lancé ici, et c'est voulu : les pièces du flux sont des passages de test de ConveyorAD, et s'en servir pour entraîner fausserait toutes les mesures publiées. Le chemin, lui, existe et a servi : le challenger du scénario a été entraîné par `scripts/entrainer.py`, noté dans le registre, puis présenté à la porte de qualité par la même fonction qu'une version réentraînée emprunterait. Une version réentraînée ne contourne donc jamais la porte.
+Aucun réentraînement n'est lancé dans ce scénario, et c'est voulu : les pièces du flux sont des passages de test de ConveyorAD, et s'en servir pour entraîner fausserait toutes les mesures publiées. Le chemin, lui, existe et a servi : le challenger du scénario a été entraîné par `scripts/entrainer.py`, noté dans le registre, puis présenté à la porte de qualité par la même fonction qu'une version réentraînée emprunterait. Une version réentraînée ne contourne donc jamais la porte.
 
-Un second scénario est préparé pour fermer cette boucle sans toucher au test. Comme ConveyorAD est utilisé en entier, il n'y a pas de données nouvelles : des passages d'entraînement sont donc retenus, un modèle de départ est entraîné sans eux, puis ils arrivent dans le flux comme des pièces que l'inspecteur étiquette, et eux seuls peuvent entraîner. Son protocole est écrit dans [`configs/cycle_reentrainement.toml`](../configs/cycle_reentrainement.toml) et versionné avant tout entraînement, avec ce qui sera publié si la démonstration échoue. **Il n'a pas encore été exécuté** : rien, dans cette page, n'en vient.
+Un second scénario ferme cette boucle sans toucher au test : la section suivante le décrit.
+
+<a id="le-second-scenario-la-demande-suivie-deffet" name="le-second-scenario-la-demande-suivie-deffet"></a>
+
+## Le second scénario : la demande suivie d'effet
+
+Le premier scénario s'arrête à la demande. Celui-ci va au bout de la boucle : un type de défaut que le modèle en service n'a jamais vu arrive sur la ligne, les étiquettes tardives de l'inspecteur le montrent, le Gardien ouvre une demande, le cycle assemble le jeu de réentraînement et lance l'entraînement, puis la version produite passe par la porte de qualité, contre le champion.
+
+**Comment le temps est simulé.** ConveyorAD est utilisé en entier : il n'y a pas de données nouvelles. Des passages d'entraînement et de validation sont donc retenus, ceux des pièces à vis manquante. Un modèle de départ est entraîné sans eux, puis ils arrivent dans le flux comme des pièces de production que l'inspecteur étiquette. Eux seuls peuvent rejoindre un jeu de réentraînement : les passages de test du flux ne font que mesurer, et le code refuse d'en mettre un dans un entraînement. Ce n'est pas une collecte réelle.
+
+**Ce qui a été fixé d'avance.** Le protocole, [`configs/cycle_reentrainement.toml`](../configs/cycle_reentrainement.toml), et le découpage du modèle de départ, [`configs/decoupages_etapes/etapes_depart.json`](../configs/decoupages_etapes/etapes_depart.json), sont entrés dans le dépôt avant tout entraînement : `git log` le montre. Le protocole dit quel défaut arrive et pourquoi ce sens a été retenu. Il emprunte tous ses seuils au premier scénario, sans pouvoir les réécrire. Il nomme aussi ce qui serait publié si la démonstration échouait : un modèle de départ refusé par la porte, un défaut déjà détecté sans réentraînement, ou une version réentraînée refusée.
+
+**Trois règles de plus que dans le premier scénario**, écrites dans le protocole :
+
+- La validation grandit avec les données. La porte compare donc les deux versions sur la validation de la version réentraînée : le champion y est remesuré avec le seuil qu'il a en service, dans la même exécution que la version candidate.
+- Une version qui répond à une demande ouverte peut être promue pendant l'alarme, si elle passe la porte : c'est le remède que la demande attend. Le gel après un changement de version s'applique toujours.
+- Après cette promotion, la référence des signaux sans étiquette décrit un autre modèle. Une nouvelle période de rodage la refait. Pendant ce rodage, les signaux sans étiquette ne sont pas comparés; les mesures avec étiquettes le restent, et un retour arrière reste possible.
+
+### Ce qui s'est passé
+
+<!-- debut:reentrainement bref -->
+*À mesurer : le second scénario du cycle MLOps.* Commande qui produit le fichier manquant : `python scripts/cycle_mlops.py --scenario reentrainement --entrainer`
+<!-- fin:reentrainement -->
+
+<!-- debut:reentrainement figure -->
+*À mesurer : le second scénario du cycle MLOps.* Commande qui produit le fichier manquant : `python scripts/cycle_mlops.py --scenario reentrainement --entrainer`
+<!-- fin:reentrainement -->
+
+<!-- debut:reentrainement scenario -->
+*À mesurer : le second scénario du cycle MLOps.* Commande qui produit le fichier manquant : `python scripts/cycle_mlops.py --scenario reentrainement --entrainer`
+<!-- fin:reentrainement -->
+
+### Ce que devient chaque sorte de pièce
+
+Le flux mêle quatre sortes de pièces. Le tableau dit, pour chaque version en service, combien de pièces de chaque sorte reçoivent un verdict NOK.
+
+<!-- debut:reentrainement pieces -->
+*À mesurer : le second scénario du cycle MLOps.* Commande qui produit le fichier manquant : `python scripts/cycle_mlops.py --scenario reentrainement --entrainer`
+<!-- fin:reentrainement -->
+
+### Les versions et la porte de qualité
+
+<!-- debut:reentrainement versions -->
+*À mesurer : le second scénario du cycle MLOps.* Commande qui produit le fichier manquant : `python scripts/cycle_mlops.py --scenario reentrainement --entrainer`
+<!-- fin:reentrainement -->
+
+<!-- debut:reentrainement porte -->
+*À mesurer : le second scénario du cycle MLOps.* Commande qui produit le fichier manquant : `python scripts/cycle_mlops.py --scenario reentrainement --entrainer`
+<!-- fin:reentrainement -->
+
+### Le jeu de réentraînement
+
+Le cycle assemble lui-même ce jeu au moment où il réentraîne : l'entraînement et la validation du modèle de départ, plus les passages arrivés que l'inspecteur a déjà étiquetés. Il l'écrit dans `configs/decoupages_etapes/`, et un rejeu refuse de continuer si le jeu qu'il assemble n'est pas, passage pour passage, celui qui a entraîné la version enregistrée.
+
+<!-- debut:reentrainement jeu -->
+*À mesurer : le second scénario du cycle MLOps.* Commande qui produit le fichier manquant : `python scripts/cycle_mlops.py --scenario reentrainement --entrainer`
+<!-- fin:reentrainement -->
+
+### Sur les passages de test
+
+Les passages de test ne servent qu'ici, après coup. La dernière colonne rappelle ce que fait la chaîne publiée des mêmes passages : ses poids et ses mesures ne changent pas. Quand toutes les pièces retenues sont arrivées et étiquetées, la version réentraînée a les mêmes passages d'entraînement et de validation que la chaîne publiée, et la même recette : c'est un second entraînement de cette recette, lancé par le cycle, pas un modèle amélioré.
+
+<!-- debut:reentrainement test -->
+*À mesurer : le second scénario du cycle MLOps.* Commande qui produit le fichier manquant : `python scripts/cycle_mlops.py --scenario reentrainement --entrainer`
+<!-- fin:reentrainement -->
+
+### Ce que ce scénario ne montre pas
+
+- **L'arrivée est simulée.** Les pièces « nouvelles » sont des passages d'entraînement retenus, choisis d'avance. Dans une usine, personne ne sait quel défaut arrivera, ni s'il ressemblera à ceux du jeu de données.
+- **Un seul défaut, un seul sens, une seule graine.** Le scénario isole un mécanisme : un défaut qu'on peut apprendre, et qui arrive en condition nominale. Il ne dit rien d'un défaut absent de tout entraînement, comme la marque d'encre : le premier scénario et la page des résultats montrent que la chaîne ne le voit pas.
+- **Peu de pièces physiques.** Les mêmes passages reviennent plusieurs fois dans le flux, et chaque sorte de défaut tient à une ou deux pièces physiques. Les comptes par fenêtre ne sont pas ceux de pièces indépendantes.
+- **Une validation très petite.** La porte juge les deux versions sur quelques passages : un seul passage peut faire passer ou refuser une version.
+- **La durée de l'entraînement n'est pas simulée.** Le flux attend un nombre fixe de fenêtres entre la demande et la porte, quelle que soit la durée réelle, et la ligne n'avance pas pendant l'entraînement.
+- **Les latences comparées par la porte sont celles d'une seule exécution**, sur la machine qui a entraîné. Elles servent à comparer les deux versions entre elles, pas à qualifier la chaîne.
+
+### Le second scénario, fenêtre par fenêtre
+
+<!-- debut:reentrainement fenetres -->
+*À mesurer : le second scénario du cycle MLOps.* Commande qui produit le fichier manquant : `python scripts/cycle_mlops.py --scenario reentrainement --entrainer`
+<!-- fin:reentrainement -->
+
+<!-- debut:reentrainement journal -->
+*À mesurer : le second scénario du cycle MLOps.* Commande qui produit le fichier manquant : `python scripts/cycle_mlops.py --scenario reentrainement --entrainer`
+<!-- fin:reentrainement -->
+
+<!-- debut:reentrainement execution -->
+*À mesurer : le second scénario du cycle MLOps.* Commande qui produit le fichier manquant : `python scripts/cycle_mlops.py --scenario reentrainement --entrainer`
+<!-- fin:reentrainement -->
 
 ## L'orchestration et le tableau de bord
 
@@ -391,7 +479,7 @@ Le scénario est optimiste sur un point décisif : ici, l'inspecteur étiquette 
 - **Une dérive synthétique ne couvre pas tous les cas réels.** Quatre perturbations, aux paramètres fixes, appliquées d'un coup à toute l'image. Une vraie dérive est souvent lente, locale ou combinée : une lentille qui s'encrasse, une variante de la pièce, un fournisseur qui change. Un nouveau type de défaut, lui, peut ne déplacer aucun signal sans étiquette.
 - **Les seuils n'ont pas été éprouvés.** Ils viennent de conventions et tournent sur un seul scénario, avec une seule graine. Rien ne dit qu'ils conviendraient à une autre pièce ou à une autre ligne.
 - **L'inspecteur est parfait et voit tout.** La vérité terrain du jeu de données ne se trompe pas et couvre chaque pièce, ce qu'aucun contrôle manuel ne fait.
-- **Aucun réentraînement n'est lancé**, et aucun déploiement progressif n'existe : une version promue juge toutes les pièces dès la première.
+- **Le réentraînement n'est lancé que dans le second scénario**, sur une arrivée simulée de pièces, avec ses propres limites. Aucun déploiement progressif n'existe : une version promue juge toutes les pièces dès la première.
 - **Le cycle n'est pas branché sur l'inspection en direct.** Il rejoue des détections enregistrées. Le journal du direct a déjà la colonne de l'inspecteur et la file de révision, mais la vigilance ne lit pas encore ce journal au fil de l'eau.
 - **Une seule machine.** Le registre, le journal et l'orchestrateur sont locaux. Rien n'est prévu ici pour plusieurs lignes, pour la reprise après une panne ou pour les droits d'accès.
 
@@ -405,9 +493,22 @@ python scripts/tracer_cycle.py --sans-animation               # le graphique et 
 
 La première commande ne demande ni GPU ni jeu de données : elle rejoue les détections versionnées dans `resultats/<découpage>/cycle/brut/`. Seuls l'entraînement du challenger et l'inférence du flux (`scripts/inferer_derive.py`) demandent les données et les poids; `python reproduire.py` les lance à leur place, dans les étapes « entrainer » et « inferer ».
 
+Le second scénario se refait à part, parce qu'il entraîne deux fois la chaîne. Il demande le jeu de données et, pour une durée raisonnable, un GPU :
+
+```bash
+python scripts/conveyorad_vers_yolo.py --decoupages etapes_depart          # les images du modèle de départ
+python scripts/entrainer.py --jeu etape1 --decoupage etapes_depart         # le modèle de départ, étape 1
+python scripts/entrainer.py --jeu etape2_type --decoupage etapes_depart    # le modèle de départ, étape 2
+python scripts/inferer_derive.py --scenario reentrainement --version depart    # ses détections sur le flux
+python scripts/cycle_mlops.py --scenario reentrainement --entrainer        # le cycle; il réentraîne s'il ouvre une demande
+python scripts/tracer_cycle.py --scenario reentrainement                   # le graphique du second scénario
+```
+
+Sans `--entrainer`, `scripts/cycle_mlops.py --scenario reentrainement` rejoue le scénario à partir des détections déjà enregistrées, sans GPU ni jeu de données, et vérifie que le jeu de réentraînement qu'il assemble est bien celui qui a entraîné la version enregistrée.
+
 À la fin, `scripts/cycle_mlops.py` affiche la commande `mlflow ui` qui ouvre le registre du scénario, avec son adresse de base. L'interface n'écoute que sur `127.0.0.1` : versions, alias, mesures de chaque fenêtre et évènements s'y consultent en local. Le tableau de bord, lui, est le fichier `docs/medias/cycle/tableau_de_bord.html`, à ouvrir dans un navigateur.
 
-Les tests du cycle tournent sans données ni GPU : la porte de qualité (`tests/test_porte.py`), le calcul de dérive (`tests/test_derive.py`), la décision, le retour arrière et l'hystérésis (`tests/test_decision.py`), la vigilance (`tests/test_vigilance.py`), le registre (`tests/test_registre.py`), le cycle de bout en bout (`tests/test_cycle.py`) et les graphiques (`tests/test_tracer_cycle.py`).
+Les tests du cycle tournent sans données ni GPU : la porte de qualité (`tests/test_porte.py`), le calcul de dérive (`tests/test_derive.py`), la décision, le retour arrière et l'hystérésis (`tests/test_decision.py`), la vigilance (`tests/test_vigilance.py`), le registre (`tests/test_registre.py`), le cycle de bout en bout (`tests/test_cycle.py`), les graphiques (`tests/test_tracer_cycle.py`), et pour le second scénario les passages retenus (`tests/test_etapes.py`) et la boucle avec réentraînement, sur des modèles imités (`tests/test_reentrainement.py`).
 
 <a id="fenetre-par-fenetre" name="fenetre-par-fenetre"></a>
 

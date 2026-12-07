@@ -19,10 +19,11 @@ import numpy as np
 
 from .chaine import analyser_vue
 from .conveyorad import HAUTEUR_NATIVE, LARGEUR_NATIVE
-from .derive import (ALARME, AVERTISSEMENT, HAUSSE, bornes_des_classes, comparer_distribution, comparer_echantillon,
-                     comparer_proportion, effectifs, pire)
+from .derive import (ALARME, AVERTISSEMENT, HAUSSE, INCONNU, bornes_des_classes, comparer_distribution,
+                     comparer_echantillon, comparer_proportion, effectifs, pire)
 from .passage import NOK, NON_CONCLUANT, OK, verdict_piece
 
+RODAGE = "rodage"                     # « méthode » d'un signal qui n'est comparé à rien : la référence se constitue
 # signaux par image (comparés par PSI), rangés par famille
 FAMILLES = {"entree": ("luminosite", "contraste", "nettete"),
             "geometrie": ("aire_boite", "centre_x", "centre_y"),
@@ -112,6 +113,20 @@ def mesurer_fenetre(pieces, reference, niveaux):
     mesures[PART_NOK] = comparer_proportion(reference.verdicts[NOK], reference.pieces, verdicts[NOK], len(pieces), niveaux)
     mesures[PART_NON_CONCLUANT] = comparer_proportion(reference.verdicts[NON_CONCLUANT], reference.pieces,
                                                       verdicts[NON_CONCLUANT], len(pieces), niveaux, sens=HAUSSE)
+    return mesures
+
+
+def signaux_en_rodage(pieces):
+    """Les signaux sans étiquette d'une fenêtre jugée pendant qu'une nouvelle référence se constitue : ils ne sont
+    comparés à rien. Chaque signal est noté « rodage », sans valeur d'écart et avec un niveau inconnu; la médiane
+    des signaux d'image reste notée, pour les graphiques."""
+    signaux, scores, _ = _rassembler(pieces)
+    mesures = {nom: {"methode": RODAGE, "valeur": None, "mesures": len(signaux[nom]), "niveau": INCONNU,
+                     "mediane": round(float(np.median(signaux[nom])), 4) if len(signaux[nom]) else None}
+               for nom in SIGNAUX_IMAGE}
+    mesures[SCORE_PIECE] = {"methode": RODAGE, "valeur": None, "mesures": len(scores), "niveau": INCONNU}
+    for nom in (PART_NOK, PART_NON_CONCLUANT):
+        mesures[nom] = {"methode": RODAGE, "valeur": None, "mesures": len(pieces), "niveau": INCONNU}
     return mesures
 
 

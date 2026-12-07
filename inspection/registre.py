@@ -45,8 +45,9 @@ def preparer_environnement():
 
 def empreinte_donnees(decoupage):
     """SHA-256 de ce qui définit les données d'un entraînement : la révision figée de ConveyorAD et le contenu du
-    fichier de découpage (quels passages vont à l'entraînement, à la validation et au test)."""
-    contenu = json.loads(fichier_decoupage(decoupage).read_text())
+    fichier de découpage (quels passages vont à l'entraînement, à la validation et au test). `decoupage` : le nom
+    d'un découpage, ou son contenu déjà lu (un jeu de réentraînement que le cycle vient d'assembler)."""
+    contenu = decoupage if isinstance(decoupage, dict) else json.loads(fichier_decoupage(decoupage).read_text())
     canonique = json.dumps({"revision": REVISION, "decoupage": contenu}, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(canonique.encode("utf-8")).hexdigest()
 

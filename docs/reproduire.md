@@ -30,7 +30,7 @@ python -m pytest -q tests
 python reproduire.py
 ```
 
-Se font à part : TensorRT sans GPU NVIDIA (section [TensorRT sur un GPU T4 gratuit](#tensorrt-sur-un-gpu-t4-gratuit)), la validation croisée et les ablations avec entraînement (`--plis`, `--ablations`), et la vidéo de présentation, un montage.
+Se font à part : TensorRT sans GPU NVIDIA (section [TensorRT sur un GPU T4 gratuit](#tensorrt-sur-un-gpu-t4-gratuit)), la validation croisée et les ablations avec entraînement (`--plis`, `--ablations`), le second scénario du cycle MLOps, qui entraîne deux fois la chaîne ([Reproduire et consulter](cycle_mlops.md#reproduire-et-consulter)), et la vidéo de présentation, un montage.
 
 | Commande | Ce qu'elle fait |
 | --- | --- |
@@ -45,6 +45,7 @@ Se font à part : TensorRT sans GPU NVIDIA (section [TensorRT sur un GPU T4 grat
 | `python scripts/inspecter_en_direct.py --rejouer` | Rejoue le traitement en ligne sans modèle, à partir des détections brutes versionnées |
 | `python scripts/banc_onnxruntime.py` | Exporte les deux étapes en ONNX (FP32, FP16, INT8), puis mesure justesse et latence de chaque précision sur le processeur (machine au repos, jeu de données et poids requis) |
 | `python scripts/cycle_mlops.py --sans-prefect --sans-mlflow` | Rejoue le scénario du cycle MLOps en simple boucle Python, sans orchestrateur ni base MLflow |
+| `python scripts/cycle_mlops.py --scenario reentrainement --entrainer` | Joue le second scénario du cycle MLOps : un nouveau défaut arrive, et le cycle réentraîne s'il ouvre une demande (il faut le jeu de données, et le modèle de départ déjà entraîné) |
 | `python scripts/remplir_readme.py --verifier` | Vérifie que le README et les pages de `docs/` correspondent aux fichiers de mesures |
 
 <a id="avec-les-poids-publies" name="avec-les-poids-publies"></a>

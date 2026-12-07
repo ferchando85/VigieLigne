@@ -11,7 +11,8 @@ import pytest
 
 from scripts.evaluer_passages import construire_rapport
 from scripts.remplir_readme import (BLOC, BLOCS, DECIMALES_SCORE, IMAGES_ETAPES, PAGES, SECTIONS_CYCLE, SECTIONS_MEDIAS,
-                                    Mesures, cadence, nombre, pluriel, pourcent, remplir, score, sur)
+                                    SECTIONS_REENTRAINEMENT, Mesures, cadence, nombre, pluriel, pourcent, remplir, score,
+                                    sur)
 from tests.imitation import IMAGES, PASSAGES, vues_brutes
 
 META = {"poids": {"etape1": "etape1.pt", "etape2": "etape2_type.pt"}, "appareil": "machine d'imitation",
@@ -28,6 +29,7 @@ def gabarit():
     blocs += [f"<!-- debut:medias {section} -->\n<!-- fin:medias -->" for section in SECTIONS]
     blocs += [f"<!-- debut:etapes {section} -->\n<!-- fin:etapes -->" for section in SECTIONS_ETAPES]
     blocs += [f"<!-- debut:cycle {section} -->\n<!-- fin:cycle -->" for section in SECTIONS_CYCLE]
+    blocs += [f"<!-- debut:reentrainement {section} -->\n<!-- fin:reentrainement -->" for section in SECTIONS_REENTRAINEMENT]
     return "# Titre écrit à la main\n\n" + "\n\ntexte entre deux blocs\n\n".join(blocs) + "\n\nfin écrite à la main\n"
 
 
@@ -79,6 +81,9 @@ def test_les_blocs_reprennent_les_chiffres_des_fichiers_et_rien_d_autre(tmp_path
     for section in ("", *SECTIONS_CYCLE):                        # le cycle MLOps : aucun scénario dans ce dossier
         assert "à mesurer" in bloc(texte, "cycle", section).lower(), section
         assert "python reproduire.py --depuis cycle" in bloc(texte, "cycle", section), section
+    for section in ("", *SECTIONS_REENTRAINEMENT):               # le second scénario : aucune mesure dans ce dossier
+        assert "à mesurer" in bloc(texte, "reentrainement", section).lower(), section
+        assert "python scripts/cycle_mlops.py --scenario reentrainement --entrainer" in bloc(texte, "reentrainement", section)
     assert "à mesurer" in bloc(texte, "en_bref")                 # latence et TensorRT du résumé
     assert "| Inspection en direct | à mesurer |" in bloc(texte, "resume")
     assert "| Latence avec TensorRT (GPU NVIDIA) | à mesurer |" in bloc(texte, "resume")
@@ -426,6 +431,7 @@ def test_les_pages_publiees_utilisent_tous_les_blocs_et_correspondent_aux_fichie
     assert {argument for nom, argument in noms if nom == "medias"} == set(SECTIONS)
     assert {argument for nom, argument in noms if nom == "etapes"} == set(SECTIONS_ETAPES)
     assert {argument for nom, argument in noms if nom == "cycle"} == set(SECTIONS_CYCLE)
+    assert {argument for nom, argument in noms if nom == "reentrainement"} == set(SECTIONS_REENTRAINEMENT)
     if sans_videos():
         pytest.skip("copie du dépôt sans les vidéos (image Docker) : les blocs de médias ne peuvent pas être comparés")
     mesures = Mesures()

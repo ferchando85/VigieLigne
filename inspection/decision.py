@@ -15,6 +15,11 @@ Hystérésis, pour ne pas osciller :
   - après un changement de version, aucune promotion automatique pendant `fenetres_gel` fenêtres;
   - la version quittée par un retour arrière est écartée par le registre : il n'y a plus de version précédente,
     donc pas d'aller-retour possible entre deux versions.
+Second scénario (configs/cycle_reentrainement.toml), deux règles écrites avant de le lancer :
+  - une version réentraînée en réponse à une demande ouverte peut être promue pendant l'alarme, si la porte de
+    qualité l'accepte : c'est le remède que la demande attend. Le gel s'applique toujours;
+  - pendant qu'une nouvelle référence se constitue (nouveau rodage), une fenêtre ne compte pas comme calme : ses
+    signaux sans étiquette ne sont comparés à rien, et on ne lève pas une alarme sur des mesures qui manquent.
 """
 from dataclasses import dataclass
 
@@ -42,8 +47,12 @@ class Gardien:
         d'avant jugeaient une autre version) et le gel commence."""
         self.alarmes, self.derives, self.calmes, self.gel = 0, 0, 0, self.fenetres_gel
 
-    def promotion_permise(self):
-        """Pas de promotion automatique pendant un gel, ni tant que la ligne n'est pas revenue au calme."""
+    def promotion_permise(self, reponse_a_la_demande=False):
+        """Pas de promotion automatique pendant un gel, ni tant que la ligne n'est pas revenue au calme.
+        reponse_a_la_demande=True : la version a été réentraînée parce qu'une demande est ouverte; elle peut alors
+        être promue pendant l'alarme, mais pas pendant un gel. Sans demande ouverte, la règle ordinaire s'applique."""
+        if reponse_a_la_demande and self.demande_ouverte:
+            return self.gel == 0
         return self.gel == 0 and self.etat == NORMAL
 
     def examiner(self, constat, precedent_disponible):
@@ -52,7 +61,8 @@ class Gardien:
         derive = condition or constat["derive_forte"]
         self.alarmes = self.alarmes + 1 if condition else 0
         self.derives = self.derives + 1 if derive else 0
-        self.calmes = 0 if constat["avertissement"] else self.calmes + 1
+        # une fenêtre de rodage (nouvelle référence en cours) n'est pas une fenêtre calme : rien n'y est comparé
+        self.calmes = 0 if constat["avertissement"] or constat.get("rodage") else self.calmes + 1
         self.gel = max(0, self.gel - 1)
         actions = []
 

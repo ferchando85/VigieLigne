@@ -139,3 +139,31 @@ def test_pas_d_aller_retour_entre_deux_versions():
         faites += fenetre
     assert faites.count(RETOUR_ARRIERE) == 1 and faites.count(DEMANDE_REENTRAINEMENT) == 1
     assert faites.count(ALERTE) == 1
+
+
+def test_une_version_reentrainee_a_la_demande_peut_etre_promue_pendant_l_alarme():
+    g = Gardien(fenetres_alarme=2, fenetres_gel=3)
+    assert actions(g, [DEGRADEE, DEGRADEE], precedent=False) == [[AVIS], [ALERTE, DEMANDE_REENTRAINEMENT]]
+    assert g.etat == ALARME and g.demande_ouverte
+    assert not g.promotion_permise()                        # un challenger ordinaire attend le retour au calme
+    assert g.promotion_permise(reponse_a_la_demande=True)   # la version que la demande attend, elle, peut entrer
+    g.changement_de_version()                               # elle est promue : le gel commence
+    assert not g.promotion_permise(reponse_a_la_demande=True)        # le gel vaut pour tout le monde
+    sans_demande = Gardien(fenetres_alarme=2)
+    assert actions(sans_demande, [DEGRADEE, DEGRADEE]) == [[AVIS], [ALERTE, RETOUR_ARRIERE]]
+    sans_demande.gel = 0
+    assert sans_demande.etat == ALARME and not sans_demande.demande_ouverte
+    assert not sans_demande.promotion_permise(reponse_a_la_demande=True)   # sans demande ouverte : la règle ordinaire
+
+
+def test_une_fenetre_de_rodage_n_est_pas_une_fenetre_calme():
+    g = Gardien(fenetres_alarme=2, fenetres_calme=2)
+    actions(g, [DEGRADEE, DEGRADEE], precedent=False)
+    rodage = {**CALME, "rodage": True}
+    assert actions(g, [rodage] * 4, precedent=False) == [[], [], [], []] and g.etat == ALARME and g.calmes == 0
+    assert actions(g, [CALME, CALME], precedent=False) == [[], [RETOUR_AU_CALME]]
+    assert g.etat == NORMAL and not g.demande_ouverte
+    # une dégradation mesurée avec étiquettes pendant le rodage compte toujours
+    h = Gardien(fenetres_alarme=2)
+    degradee_en_rodage = {**DEGRADEE, "rodage": True}
+    assert actions(h, [degradee_en_rodage] * 2) == [[AVIS], [ALERTE, RETOUR_ARRIERE]]

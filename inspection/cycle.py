@@ -15,6 +15,17 @@ Déroulement (classe Cycle) :
   appliquer  : le registre déplace les alias, ou une demande de réentraînement est ouverte;
   conclure   : le rapport du scénario.
 Les réglages viennent de configs/cycle_mlops.toml, écrit et versionné avant de lancer le scénario.
+
+Second scénario (configs/cycle_reentrainement.toml, écrit avant tout entraînement) : un nouveau type de défaut
+arrive, et la boucle se ferme. Le flux vient de réservoirs de passages (inspection/arrivee.py) au lieu des
+conditions et des perturbations; une demande de réentraînement est suivie d'effet :
+  reentrainer : après l'attente fixée, le cycle assemble le jeu de réentraînement (les passages arrivés que
+                l'inspecteur a étiquetés, jamais un passage de test), le confie au « réentraîneur » qu'on lui a
+                donné, remesure le champion sur la validation de la nouvelle version, et présente celle-ci à la
+                porte de qualité;
+  nouveau rodage : si elle est promue, les pièces suivantes forment une nouvelle référence.
+Le réentraîneur est fourni par scripts/cycle_mlops.py : il lance l'entraînement pour de bon, ou relit celui
+qui a été fait et vérifie que le jeu assemblé est bien celui qui l'a entraîné.
 """
 import gzip
 import json
@@ -24,7 +35,9 @@ from pathlib import Path
 
 import numpy as np
 
+from .arrivee import jeu_de_reentrainement, passages_arrives, passages_du_reservoir
 from .chemins import RACINE, RESULTATS
+from .conveyorad import groupe_physique
 from .decision import DEMANDE_REENTRAINEMENT, RETOUR_ARRIERE, RETOUR_AU_CALME, Gardien
 from .derive import ALARME, AVERTISSEMENT, GRAVITE, HAUSSE, NORMAL, comparer_proportion
 from .passage import INFINI, NOK, NON_CONCLUANT, OK
@@ -33,33 +46,67 @@ from .porte import juger, mesurer_candidat
 from .registre import CHAMPION, PRECEDENT, commit_actuel, empreinte_donnees, maintenant
 from .vigilance import (NOK_ACCEPTEES, OK_REJETEES, PART_NOK, PART_NON_CONCLUANT, SCORE_PIECE, SIGNAUX_DE_DERIVE,
                         SIGNAUX_IMAGE, Reference, compter_etiquetees, constater, mesurer_etiquettes, mesurer_fenetre,
-                        mesurer_piece)
+                        mesurer_piece, signaux_en_rodage)
 
 REGLAGES = RACINE / "configs" / "cycle_mlops.toml"
+# les scénarios du dépôt : « mlops » (dérive, challenger refusé, retour arrière) et « reentrainement » (un nouveau
+# défaut arrive, le cycle réentraîne). Le second emprunte ses seuils au premier.
+SCENARIOS = {"mlops": REGLAGES, "reentrainement": RACINE / "configs" / "cycle_reentrainement.toml"}
+SECTIONS_DE_SEUILS = ("registre", "porte", "vigilance", "decision")
 DOSSIER_CYCLE = "cycle"                 # sous resultats/<découpage>/ : les mesures du cycle
 CONDITION_NOMINALE = "nominal"
 RODAGE = "rodage"
 SOURCES = ("nominal", "conditions", "perturbations")
+SOURCE_RESERVOIRS = "reservoirs"        # second scénario : chaque phase nomme ses réservoirs de passages
+REENTRAINEMENT = "reentrainement"       # évènement : le réentraînement qu'une demande a déclenché
 FICHIERS = {"scenario": "scenario.json", "fenetres": "fenetres.json", "pieces": "pieces.json.gz",
             "sensibilite": "sensibilite.json", "demandes": "demandes_reentrainement.json"}
 # les types d'évènements du journal, écrits en clair (graphiques, tableau de bord, pages)
 # le nom d'une version de configs/cycle_mlops.toml, tel qu'on l'écrit dans les pages et sur les graphiques
-LIBELLES_VERSION = {"publiee": "publiée", "ecourtee": "écourtée", "deregle": "déréglée"}
+LIBELLES_VERSION = {"publiee": "publiée", "ecourtee": "écourtée", "deregle": "déréglée",
+                    "depart": "de départ", "reentrainee": "réentraînée"}
 LIBELLES_EVENEMENT = {"promotion": "promotion", "attente": "promotion en attente", "reference": "référence fixée",
                       "avis": "avis", "alerte": "alerte",
                       "retour_au_calme": "retour au calme", "demande_reentrainement": "demande de réentraînement",
                       "refus": "refus de la porte de qualité", "promotion_forcee": "promotion forcée",
-                      "retour_arriere": "retour arrière automatique"}
+                      "retour_arriere": "retour arrière automatique", REENTRAINEMENT: "réentraînement lancé"}
+# Ces évènements ont lieu avant la première pièce de la fenêtre qu'ils portent; les autres, après sa dernière pièce.
+AVANT_LA_FENETRE = ("promotion", "promotion_forcee", "refus", "attente", "reference", REENTRAINEMENT)
+
+
+def avant_la_fenetre(evenement):
+    """L'évènement a-t-il lieu avant la première pièce de sa fenêtre ? La référence du rodage initial est fixée
+    avant la fenêtre 1; celle d'un nouveau rodage (second scénario) l'est après la dernière pièce de sa fenêtre."""
+    return evenement["type"] in AVANT_LA_FENETRE and not (evenement["type"] == "reference" and evenement["fenetre"] > 0)
 
 
 def charger_reglages(fichier=REGLAGES):
+    """Les réglages d'un scénario. Un scénario peut emprunter ses seuils à un autre fichier (« scenario.seuils ») :
+    les sections « registre », « porte », « vigilance » et « decision » viennent alors de ce fichier, telles
+    quelles, et le scénario n'a pas le droit de les réécrire."""
     with open(fichier, "rb") as f:
-        return tomllib.load(f)
+        reglages = tomllib.load(f)
+    emprunt = reglages.get("scenario", {}).get("seuils")
+    if emprunt:
+        reecrites = sorted(set(SECTIONS_DE_SEUILS) & set(reglages))
+        if reecrites:
+            raise ValueError(f"{Path(fichier).name} emprunte ses seuils à {emprunt} et ne peut pas réécrire : "
+                             + ", ".join(reecrites))
+        with open(Path(fichier).parent / emprunt, "rb") as f:
+            seuils = tomllib.load(f)
+        reglages.update({section: seuils[section] for section in SECTIONS_DE_SEUILS})
+        reglages.setdefault("perturbations", {})
+    return reglages
 
 
-def charger_brut_cycle(decoupage, version, lot, racine=RESULTATS):
-    """Relit resultats/<découpage>/cycle/brut/<version>_<lot>.json.gz (lot : « val » ou « flux »)."""
-    chemin = Path(racine) / decoupage / DOSSIER_CYCLE / "brut" / f"{version}_{lot}.json.gz"
+def dossier_du_scenario(reglages):
+    """Le dossier des mesures du scénario, sous resultats/<découpage>/."""
+    return reglages.get("scenario", {}).get("dossier", DOSSIER_CYCLE)
+
+
+def charger_brut_cycle(decoupage, version, lot, racine=RESULTATS, dossier=DOSSIER_CYCLE):
+    """Relit resultats/<découpage>/<dossier>/brut/<version>_<lot>.json.gz (lot : « val », « flux »...)."""
+    chemin = Path(racine) / decoupage / dossier / "brut" / f"{version}_{lot}.json.gz"
     with gzip.open(chemin, "rt", encoding="utf-8") as f:
         return json.load(f)
 
@@ -74,12 +121,13 @@ def versions_du_scenario(reglages):
 
 def charger_versions(reglages, decoupage, racine=RESULTATS):
     """{nom: VersionRejouee} pour les versions du scénario, à partir des détections enregistrées."""
-    versions, lus = {}, {}
+    versions, lus, dossier = {}, {}, dossier_du_scenario(reglages)
     for nom in versions_du_scenario(reglages):
         decrite = reglages["versions"][nom]
         source = decrite.get("detections", nom)
         if source not in lus:
-            lus[source] = (charger_brut_cycle(decoupage, source, "val", racine), charger_brut_cycle(decoupage, source, "flux", racine))
+            lus[source] = (charger_brut_cycle(decoupage, source, "val", racine, dossier),
+                           charger_brut_cycle(decoupage, source, "flux", racine, dossier))
         versions[nom] = VersionRejouee(nom, *lus[source], seuil=decrite.get("seuil"))
     return versions
 
@@ -123,8 +171,10 @@ class VersionRejouee:
 def fiche_version(nom, reglages, version, decoupage, resultats=RESULTATS):
     """La fiche d'une version, écrite dans le registre : poids, entraînements (réglages, mesures, empreinte des
     données, commit), seuil et mesures de validation. Un entraînement antérieur au registre n'a pas noté son
-    commit : la fiche le dit au lieu de l'inventer."""
+    commit : la fiche le dit au lieu de l'inventer. Une version du second scénario nomme le découpage qui l'a
+    entraînée (« decoupage ») : ses entraînements et l'empreinte de ses données sont lus là."""
     decrite = reglages["versions"][nom]
+    decoupage = decrite.get("decoupage", decoupage)
     try:
         empreinte = empreinte_donnees(decoupage)
     except OSError:                                             # découpage d'essai, sans fichier dans configs/
@@ -177,6 +227,38 @@ def planifier(reglages, nominaux, conditions):
     return rodage, fenetres
 
 
+def planifier_par_reservoirs(reglages, decoupage):
+    """Le flux du second scénario, tiré une fois pour toutes par la graine : la période de rodage, puis les
+    fenêtres de chaque phase. Chaque phase nomme ses réservoirs de passages (inspection/arrivee.py). Le tirage se
+    fait par permutations : les passages de la phase sont parcourus en entier dans un ordre tiré au hasard, puis de
+    nouveau dans un autre ordre. Tout passage d'une phase assez longue passe donc au moins une fois, et le jeu de
+    réentraînement ne dépend pas d'un coup de chance. Le plan ne dépend d'aucune décision."""
+    scenario = reglages["scenario"]
+    if scenario.get("tirage") != "permutations":
+        raise ValueError(f"tirage inconnu pour un flux par réservoirs : {scenario.get('tirage')!r}")
+    alea = np.random.default_rng(scenario["graine"])
+    taille = reglages["vigilance"]["taille_fenetre"]
+
+    def tirer(noms, nombre):
+        reservoir = [cle for nom in noms for cle in passages_du_reservoir(reglages["reservoirs"][nom], decoupage)]
+        if not reservoir:
+            raise ValueError(f"aucun passage dans les réservoirs {noms}")
+        tires = []
+        while len(tires) < nombre:
+            tires += [reservoir[int(i)] for i in alea.permutation(len(reservoir))]
+        return [(ORIGINE, cle) for cle in tires[:nombre]]
+
+    rodage = tirer(scenario["rodage"], reglages["vigilance"]["pieces_reference"])
+    fenetres = []
+    for phase in scenario["phases"]:
+        pieces = tirer(phase["reservoirs"], phase["fenetres"] * taille)
+        for rang in range(phase["fenetres"]):
+            fenetres.append({"numero": len(fenetres) + 1, "phase": phase["nom"], "source": SOURCE_RESERVOIRS,
+                             "variante": ORIGINE, "pieces": pieces[rang * taille:(rang + 1) * taille],
+                             "challenger": None, "promotion_forcee": None})
+    return rodage, fenetres
+
+
 def _mesures_a_plat(signaux, etiquettes=None, comptes=None):
     """Les mesures d'une fenêtre sous forme de nombres, pour accompagner un évènement dans le registre."""
     plat = {}
@@ -192,10 +274,21 @@ def _mesures_a_plat(signaux, etiquettes=None, comptes=None):
 
 class Cycle:
     """Le cycle complet sur un flux rejoué. `versions` : {nom: VersionRejouee}; `fiches` : {nom: fiche};
-    `registre` : RegistreMemoire ou Registre (MLflow); `journal` : JournalCycle (SQLite)."""
+    `registre` : RegistreMemoire ou Registre (MLflow); `journal` : JournalCycle (SQLite).
+    Second scénario : `decoupage` est le contenu du découpage dérivé (ses passages retenus sont les seuls
+    entraînables) et `reentraineur` la fonction qui entraîne, ou relit, la version qu'une demande réclame :
+    reentraineur(jeu, nom du champion) -> {"version": VersionRejouee, "fiche": {...}, "revalidation": détections
+    du champion sur la validation de la nouvelle version, "entrainement": {...}}."""
 
-    def __init__(self, reglages, versions, registre, journal, fiches=None, dire=print):
+    def __init__(self, reglages, versions, registre, journal, fiches=None, dire=print, decoupage=None,
+                 reentraineur=None):
         self.reglages, self.versions, self.registre, self.journal = reglages, versions, registre, journal
+        self.decoupage, self.reentraineur = decoupage, reentraineur
+        self.entrainables = set(passages_arrives(decoupage)) if decoupage and decoupage.get("arrivee") else set()
+        # second scénario : le réentraînement en attente, ceux qui ont eu lieu, le rodage d'une nouvelle
+        # référence, et la référence dont les étiquettes ne sont pas encore toutes arrivées
+        self.attente, self.reentrainements, self.rodage_en_cours, self.reference_a_etiqueter = None, [], None, None
+        self.references = []
         self.fiches = fiches or {nom: {"nom": nom, "description": reglages["versions"][nom]["description"]}
                                  for nom in versions}
         self.dire = dire
@@ -206,16 +299,28 @@ class Cycle:
         self.noms = {}                          # numéro de version dans le registre -> nom
         self.jugements, self.faites, self.demandes, self.pieces, self._verites = [], [], [], [], {}
         self.numero_piece, self.debut_version, self.debut_suivi, self.debut_episode = 0, 1, 1, None
-        self.reference, self.rodage, self.plan = None, [], []
+        self.reference, self.rodage, self.plan, self.arret = None, [], [], None
 
     # ---------------------------------------------------------------- préparation
 
     def preparer(self):
         """Champion initial par la porte de qualité, puis période de rodage : la référence."""
         initial = self.versions[self.reglages["scenario"]["champion_initial"]]
-        self.rodage, self.plan = planifier(self.reglages, initial.passages(nominal=True), initial.passages(nominal=False))
+        if "reservoirs" in self.reglages:
+            self.rodage, self.plan = planifier_par_reservoirs(self.reglages, self.decoupage)
+        else:
+            self.rodage, self.plan = planifier(self.reglages, initial.passages(nominal=True), initial.passages(nominal=False))
         self.proposer(initial.nom, fenetre=0)
         champion = self.registre.version(CHAMPION)
+        if champion is None and REENTRAINEMENT in self.reglages:
+            # second scénario, point 7 du protocole : le modèle de départ n'entre pas en service, le scénario s'arrête
+            # là, et c'est ce qui est publié. Aucune pièce n'est jugée : il n'y a ni rodage ni fenêtre.
+            self.arret = {"raison": "le modèle de départ n'a pas passé la porte de qualité du premier champion : "
+                                    "il n'entre pas en service et le scénario s'arrête avant la première pièce",
+                          "motifs": list(self.jugements[-1]["motifs"])}
+            self.plan = []
+            self.dire("scénario arrêté : " + " ; ".join(self.arret["motifs"]))
+            return self.plan
         if champion is None:
             raise RuntimeError("la version initiale n'a pas passé la porte de qualité : " +
                                " ; ".join(self.jugements[-1]["motifs"]))
@@ -225,6 +330,7 @@ class Cycle:
         self.reference = Reference([p["mesure"] for p in jugees], self.reglages["vigilance"]["classes_psi"])
         self.reference.etiquettes = compter_etiquetees(self.journal.etiquetees(champion, 1, len(jugees)))
         self.debut_suivi = self.debut_version = self.numero_piece + 1
+        self.references.append({"fenetre": 0, "version": champion, "pieces": [1, len(jugees)], "reference": self.reference})
         self.registre.noter("reference", f"période de rodage : {len(jugees)} pièces jugées par la version {champion}",
                             0, dict(self.reference.etiquettes), version=champion)
         self.dire(f"référence fixée sur {len(jugees)} pièces ({self.reference.images} images)")
@@ -232,10 +338,13 @@ class Cycle:
 
     # ---------------------------------------------------------------- versions
 
-    def proposer(self, nom, fenetre, forcee=False):
+    def proposer(self, nom, fenetre, forcee=False, reference=None, reponse=False):
         """Une version candidate : enregistrée (elle devient le challenger), jugée par la porte de qualité, puis
         promue ou refusée avec le motif. forcee=True : promue quoi qu'ait dit la porte; le scénario le fait une
-        fois, à dessein, et l'évènement le dit."""
+        fois, à dessein, et l'évènement le dit.
+        Second scénario. `reference` : les mesures du champion à comparer quand ce ne sont pas celles de sa propre
+        validation (le champion remesuré sur la validation, plus grande, de la version réentraînée). reponse=True :
+        la version répond à une demande de réentraînement; le Gardien peut la laisser entrer pendant l'alarme."""
         candidate, fiche = self.versions[nom], self.fiches[nom]
         entrainements = fiche.get("entrainements") or {}
         seuil = candidate.validation["seuil"]
@@ -249,13 +358,19 @@ class Cycle:
         numero = self.registre.enregistrer(nom, fiche, parametres, metriques)
         self.noms[numero] = nom
         tenant = self.registre.version(CHAMPION)
-        reference = None if tenant is None else self.versions[self.noms[tenant]].validation
+        remesure = tenant is not None and reference is not None
+        reference = None if tenant is None else reference or self.versions[self.noms[tenant]].validation
         jugement = {"version": numero, "nom": nom, "contre": tenant, "fenetre": fenetre,
                     "candidat": candidate.validation, "champion": reference,
                     **juger(candidate.validation, reference, self.reglages["porte"])}
+        if remesure:
+            jugement["champion_remesure"] = True
         mesures = {c: v for c, v in candidate.validation.items() if c not in ("passages", "seuil_impose")}
-        if jugement["accepte"] and (tenant is None or self.gardien.promotion_permise()):
+        permise = self.gardien.promotion_permise(reponse_a_la_demande=True) if reponse else self.gardien.promotion_permise()
+        if jugement["accepte"] and (tenant is None or permise):
             motif = "premier champion : minimums de la porte respectés" if tenant is None else "porte de qualité passée"
+            if reponse and tenant is not None:
+                motif += " par la version réentraînée que la demande attendait"
             self.registre.promouvoir(numero, motif, fenetre=fenetre, mesures=mesures)
             jugement["suite"] = "promue"
             self._changer_de_version(tenant)
@@ -280,11 +395,114 @@ class Cycle:
         """Au début d'une fenêtre : la version que le scénario présente à la porte de qualité, puis celle qu'il
         promeut de force. Renvoie les jugements de la porte."""
         jugements = []
+        if self.reentrainement_attendu(plan["numero"]):
+            jugement = self.reentrainer(plan["numero"])
+            jugements += [jugement] if jugement else []
         if plan.get("challenger"):
             jugements.append(self.proposer(plan["challenger"], plan["numero"]))
         if plan.get("promotion_forcee"):
             jugements.append(self.proposer(plan["promotion_forcee"], plan["numero"], forcee=True))
         return jugements
+
+    # ---------------- second scénario : le réentraînement qu'une demande a réclamé
+
+    def reentrainement_attendu(self, fenetre):
+        """Un réentraînement doit-il être lancé au début de cette fenêtre ?"""
+        return self.attente is not None and fenetre >= self.attente["presentation"]
+
+    def passages_arrives(self):
+        """Les passages entraînables déjà passés dans le flux : (tous, ceux que l'inspecteur a étiquetés)."""
+        arrives = {p["passage"] for p in self.pieces if p["passage"] in self.entrainables}
+        return arrives, {p["passage"] for p in self.pieces if p["passage"] in arrives and p["inspecteur"] is not None}
+
+    def reentrainer(self, fenetre):
+        """Le réentraînement réclamé par la demande en attente. Le cycle assemble le jeu de données (le découpage
+        de départ, plus les passages arrivés que l'inspecteur a étiquetés; un passage de test y est refusé), le
+        confie au réentraîneur, remesure le champion sur la validation de la nouvelle version avec le seuil qu'il a
+        en service, puis présente la nouvelle version à la porte de qualité. Renvoie le jugement de la porte, ou
+        None si aucun passage arrivé n'est étiqueté : il n'y aurait rien de nouveau à apprendre."""
+        regle, attente, self.attente = self.reglages[REENTRAINEMENT], self.attente, None
+        tenant = self.registre.version(CHAMPION)
+        champion = self.versions[self.noms[tenant]]
+        arrives, etiquetes = self.passages_arrives()
+        if not etiquetes:
+            self.registre.noter(REENTRAINEMENT, f"demande n° {attente['demande']} : aucun passage arrivé n'est étiqueté, "
+                                                "il n'y a rien de nouveau à apprendre; aucun entraînement n'est lancé",
+                                fenetre, {"passages_ajoutes": 0}, demande=attente["demande"], version=tenant)
+            self.dire(f"fenêtre {fenetre} : réentraînement sans objet, aucun passage arrivé n'est étiqueté")
+            return None
+        jeu = jeu_de_reentrainement(self.decoupage, etiquetes, regle["decoupage"])
+        nom = regle["version"]
+        self.dire(f"fenêtre {fenetre} : réentraînement, {len(etiquetes)} passages arrivés et étiquetés rejoignent "
+                  f"les données de la version {tenant}")
+        produit = self.reentraineur(jeu, champion.nom)
+        self.versions[nom], self.fiches[nom] = produit["version"], produit["fiche"]
+        remesure = mesurer_candidat(produit["revalidation"]["vues"], seuil=champion.seuil)
+        bilan = {"numero": len(self.reentrainements) + 1, "date": maintenant(), "demande": attente["demande"],
+                 "fenetre": fenetre, "version_en_service": {"numero": tenant, "nom": champion.nom},
+                 "decoupage": jeu["name"], "empreinte_donnees": empreinte_donnees(jeu),
+                 "passages": {p: len(jeu["splits"][p]) for p in ("train", "val", "test")},
+                 "passages_ajoutes": {p: [c for c in self.decoupage["arrivee"][p] if c in etiquetes]
+                                      for p in ("train", "val")},
+                 "passages_arrives_sans_etiquette": sorted(arrives - etiquetes),
+                 "passages_pas_encore_arrives": sorted(self.entrainables - arrives),
+                 "entrainement": produit.get("entrainement"), "champion_remesure": remesure}
+        self.registre.noter(REENTRAINEMENT, f"demande n° {attente['demande']} : version « {nom} » entraînée avec "
+                                            f"{len(etiquetes)} passages arrivés et étiquetés, en plus des données "
+                                            f"de la version {tenant}",
+                            fenetre, {"passages_ajoutes": len(etiquetes), "passages_entrainement": bilan["passages"]["train"],
+                                      "passages_validation": bilan["passages"]["val"]},
+                            demande=attente["demande"], version=tenant, decoupage=jeu["name"])
+        jugement = self.proposer(nom, fenetre, reference=remesure,
+                                 reponse=bool(regle.get("promotion_pendant_l_alarme")))
+        bilan["version"], bilan["suite"] = jugement["version"], jugement["suite"]
+        if self.registre.version(CHAMPION) == jugement["version"] and regle.get("nouveau_rodage"):
+            # la référence décrivait l'ancienne version : les pièces suivantes en forment une nouvelle
+            self.rodage_en_cours = {"premiere_piece": self.numero_piece + 1, "mesures": []}
+        self.reentrainements.append(bilan)
+        return jugement
+
+    def _avancer_le_rodage(self, fenetre, champion):
+        """À la fin d'une fenêtre de rodage : dès que la période est complète, la nouvelle référence est fixée. Ses
+        comptes avec étiquettes restent ceux de l'ancienne référence tant que les étiquettes des pièces de ce rodage
+        ne sont pas toutes arrivées."""
+        rodage, nombre = self.rodage_en_cours, self.reglages["vigilance"]["pieces_reference"]
+        if len(rodage["mesures"]) < nombre:
+            return
+        ancienne, debut = self.reference, rodage["premiere_piece"]
+        self.reference = Reference(rodage["mesures"][:nombre], self.reglages["vigilance"]["classes_psi"])
+        self.reference.etiquettes = ancienne.etiquettes
+        self.references.append({"fenetre": fenetre, "version": champion, "pieces": [debut, debut + nombre - 1],
+                                "reference": self.reference})
+        self.rodage_en_cours = None
+        self.reference_a_etiqueter = {"debut": debut, "fin": debut + nombre - 1, "version": champion}
+        self.registre.noter("reference", f"nouveau rodage : {nombre} pièces jugées par la version {champion}; les "
+                                         "signaux sans étiquette sont de nouveau comparés", fenetre, {}, version=champion,
+                            partie="signaux")
+        self.dire(f"fenêtre {fenetre} : nouvelle référence fixée sur {nombre} pièces de la version {champion}")
+
+    def _fixer_les_etiquettes_de_reference(self, fenetre):
+        """Les étiquettes des pièces du nouveau rodage sont-elles toutes arrivées ? Alors les comptes de pièces mal
+        jugées de la référence deviennent ceux de ce rodage."""
+        attente = self.reference_a_etiqueter
+        if attente is None:
+            return
+        pieces = self.pieces[attente["debut"] - 1:attente["fin"]]
+        if all(p["inspecteur"] is not None for p in pieces):
+            self.reference.etiquettes = compter_etiquetees([(p["verdict"], p["inspecteur"]) for p in pieces])
+            self.reference_a_etiqueter = None
+            self.registre.noter("reference", "étiquettes du nouveau rodage toutes arrivées : les comptes de pièces mal "
+                                             "jugées de la référence sont fixés", fenetre,
+                                dict(self.reference.etiquettes), version=attente["version"], partie="etiquettes")
+
+    def _reprendre_la_reference(self, version):
+        """Après un retour arrière : un rodage en cours est abandonné, et la référence redevient celle de la
+        version reprise."""
+        self.rodage_en_cours = self.reference_a_etiqueter = None
+        for ancienne in reversed(self.references):
+            if ancienne["version"] == version:
+                self.reference = ancienne["reference"]
+                return
 
     def _changer_de_version(self, ancien):
         """Les pièces suivantes sont jugées par une autre version : les mesures avec étiquettes repartent de là."""
@@ -306,7 +524,8 @@ class Cycle:
         self.pieces.append({"piece": numero, "fenetre": fenetre, "phase": phase, "version": champion,
                             "variante": variante, "passage": cle, "condition": version.condition(variante, cle),
                             "verdict": mesure["verdict"], "score": mesure["score"], "images": mesure["images"],
-                            "inspecteur": None, "etiquetee_a": None})
+                            "inspecteur": None, "etiquetee_a": None,
+                            **({"entrainable": cle in self.entrainables} if self.entrainables else {})})
         ancienne = numero - self.reglages["vigilance"]["etiquettes"]["retard_pieces"]
         if phase != RODAGE and ancienne >= self.debut_suivi:
             self._etiqueter(ancienne)
@@ -324,19 +543,29 @@ class Cycle:
         mesures réelles sur la fenêtre mobile des pièces étiquetées de cette version."""
         champion = self.registre.version(CHAMPION)
         jugees = [self._inspecter(variante, cle, plan["numero"], plan["phase"]) for variante, cle in plan["pieces"]]
-        signaux = mesurer_fenetre([p["mesure"] for p in jugees], self.reference, self.niveaux)
+        self._fixer_les_etiquettes_de_reference(plan["numero"])
+        en_rodage = self.rodage_en_cours is not None            # second scénario : une nouvelle référence se constitue
+        if en_rodage:
+            self.rodage_en_cours["mesures"] += [p["mesure"] for p in jugees]
+            signaux = signaux_en_rodage([p["mesure"] for p in jugees])
+        else:
+            signaux = mesurer_fenetre([p["mesure"] for p in jugees], self.reference, self.niveaux)
         tardives = self.reglages["vigilance"]["etiquettes"]
         comptes = compter_etiquetees(self.journal.etiquetees(champion, self.debut_version, tardives["fenetre_mobile"]))
         etiquettes = mesurer_etiquettes(comptes, self.reference.etiquettes, self.niveaux, tardives["minimum_pieces"])
         fiches = self.pieces[jugees[0]["numero"] - 1:jugees[-1]["numero"]]
-        return {"numero": plan["numero"], "phase": plan["phase"], "source": plan["source"], "variante": plan["variante"],
-                "version": champion, "nom_version": self.noms[champion],
-                "premiere_piece": jugees[0]["numero"], "derniere_piece": jugees[-1]["numero"],
-                "verdicts": {v: sum(p["mesure"]["verdict"] == v for p in jugees) for v in (OK, NOK, NON_CONCLUANT)},
-                "signaux": signaux, "etiquettes": etiquettes, "etiquetees": comptes,
-                # ce qui s'est vraiment passé dans cette fenêtre : connu ici parce que c'est un rejeu, pas en direct
-                "verite": compter_etiquetees([(f["verdict"], self._verites[f["piece"]]) for f in fiches]),
-                "constat": constater(signaux, etiquettes)}
+        mesure = {"numero": plan["numero"], "phase": plan["phase"], "source": plan["source"], "variante": plan["variante"],
+                  "version": champion, "nom_version": self.noms[champion],
+                  "premiere_piece": jugees[0]["numero"], "derniere_piece": jugees[-1]["numero"],
+                  "verdicts": {v: sum(p["mesure"]["verdict"] == v for p in jugees) for v in (OK, NOK, NON_CONCLUANT)},
+                  "signaux": signaux, "etiquettes": etiquettes, "etiquetees": comptes,
+                  # ce qui s'est vraiment passé dans cette fenêtre : connu ici parce que c'est un rejeu, pas en direct
+                  "verite": compter_etiquetees([(f["verdict"], self._verites[f["piece"]]) for f in fiches]),
+                  "constat": constater(signaux, etiquettes)}
+        if en_rodage:                           # le Gardien ne compte pas cette fenêtre comme calme
+            mesure["rodage"] = mesure["constat"]["rodage"] = True
+            self._avancer_le_rodage(plan["numero"], champion)
+        return mesure
 
     def decider(self, mesure):
         """Le Gardien examine le constat de la fenêtre -> liste d'actions."""
@@ -354,6 +583,7 @@ class Cycle:
                 quittee = self.registre.version(CHAMPION)
                 self.registre.revenir(action["motif"], fenetre, plat)
                 self.debut_version = self.numero_piece + 1
+                self._reprendre_la_reference(self.registre.version(CHAMPION))
                 self.dire(f"fenêtre {fenetre} : retour arrière, de la version {quittee} à la version "
                           f"{self.registre.version(CHAMPION)} ({action['motif']})")
             elif action["action"] == DEMANDE_REENTRAINEMENT:
@@ -390,6 +620,20 @@ class Cycle:
                             "porte de qualité (Cycle.proposer) : mêmes passages de validation, mêmes seuils",
                    "note": "aucun réentraînement n'est lancé ici : les pièces du flux sont des passages de TEST de "
                            "ConveyorAD, et s'en servir pour entraîner fausserait les mesures publiées"}
+        if self.entrainables:                   # second scénario : des passages retenus arrivent, eux seuls entraînent
+            arrives, etiquetes = self.passages_arrives()
+            demande["passages_entrainables"] = {"arrives_et_etiquetes": sorted(etiquetes),
+                                                "arrives_sans_etiquette": sorted(arrives - etiquetes),
+                                                "pas_encore_arrives": sorted(self.entrainables - arrives)}
+            demande["note"] = ("les pièces de test du flux n'entrent dans aucun entraînement : seuls les passages "
+                               "retenus (« arrivee »), une fois étiquetés par l'inspecteur, rejoignent le jeu de "
+                               "réentraînement")
+        if self.reentraineur is not None and REENTRAINEMENT in self.reglages:
+            presentation = mesure["numero"] + 1 + self.reglages[REENTRAINEMENT]["attente_fenetres"]
+            self.attente = {"demande": demande["numero"], "presentation": presentation}
+            demande["suite"] = (f"réentraînement au début de la fenêtre {presentation}, avec les passages arrivés que "
+                                "l'inspecteur aura étiquetés d'ici là; la version produite passe par la porte de "
+                                "qualité (Cycle.proposer), contre le champion remesuré sur les mêmes passages")
         self.demandes.append(demande)
         return demande
 
@@ -436,6 +680,19 @@ class Cycle:
 
     def conclure(self):
         """Le rapport du scénario : réglages, versions, jugements de la porte, référence, étapes, évènements."""
+        rapport = self._rapport()
+        if REENTRAINEMENT in self.reglages:     # second scénario : ce que la boucle fermée a fait
+            rapport["meta"]["note"] += ("; un réentraînement est lancé avant la première pièce de sa fenêtre, et la "
+                                        "référence d'un nouveau rodage est fixée après la dernière pièce de la sienne")
+            rapport["arret"] = self.arret
+            rapport["reentrainements"] = self.reentrainements
+            rapport["reentrainement_en_attente"] = self.attente
+            rapport["references"] = [{"fenetre": r["fenetre"], "version": r["version"],
+                                      "premiere_piece": r["pieces"][0], "derniere_piece": r["pieces"][1],
+                                      **r["reference"].resume()} for r in self.references]
+        return rapport
+
+    def _rapport(self):
         return {"meta": {"date": maintenant(), "code": commit_actuel(),
                          "note": "cycle démontré en laboratoire sur un flux rejoué; les promotions ont lieu avant la "
                                  "première pièce de la fenêtre indiquée, les autres évènements après sa dernière pièce"},
@@ -444,7 +701,8 @@ class Cycle:
                 "versions": {str(numero): {"nom": nom, "etat": self.registre.etat(numero),
                                            "fiche": {c: v for c, v in self.fiches[nom].items() if c != "poids_sha256"}}
                              for numero, nom in self.noms.items()},
-                "porte": self.jugements, "reference": self.reference.resume(),
+                "porte": self.jugements,
+                "reference": self.references[0]["reference"].resume() if self.references else None,
                 "flux": {"pieces": len(self.pieces), "pieces_de_rodage": self.debut_suivi - 1,
                          "fenetres": len(self.faites), "taille_fenetre": self.reglages["vigilance"]["taille_fenetre"],
                          "passages_distincts": len({(p["variante"], p["passage"]) for p in self.pieces}),
@@ -533,17 +791,39 @@ def sensibilite(versions, reference, reglages, tirages=200):
             "plus_petite_degradation": plus_petite_degradation(reference.etiquettes, niveaux, tardives["fenetre_mobile"])}
 
 
-def comparer_a_l_evaluation(version, decoupage, resultats=RESULTATS):
-    """Les verdicts rejoués par le cycle sont-ils ceux de l'évaluation publiée ? (mêmes poids, même seuil)"""
+def comparer_a_l_evaluation(version, decoupage, resultats=RESULTATS, detail=False):
+    """Les verdicts rejoués par le cycle sont-ils ceux de l'évaluation publiée ? (mêmes poids, même seuil)
+    detail=True (second scénario, où la version comparée est un autre entraînement) : les passages dont le verdict
+    diffère sont listés, et une version sans seuil est comparée quand même."""
     fichier = Path(resultats) / decoupage / "evaluation.json"
     if not fichier.exists():
         return None
     publiee = json.loads(fichier.read_text())
     lignes = {l["cle"]: l for l in publiee.get("passages_test", [])}
     communs = [cle for cle in version.passages() if cle in lignes]
-    return {"passages": len(communs), "seuil_publie": round(publiee["seuil"]["seuil"], 4),
-            "seuil_rejoue": round(version.validation["seuil"], 4),
-            "verdicts_identiques": sum(version.piece(ORIGINE, cle)["verdict"] == lignes[cle]["verdict"] for cle in communs)}
+    seuil = version.validation["seuil"]
+    bilan = {"passages": len(communs), "seuil_publie": round(publiee["seuil"]["seuil"], 4),
+             "seuil_rejoue": round(seuil, 4) if seuil is not None or not detail else None,
+             "verdicts_identiques": sum(version.piece(ORIGINE, cle)["verdict"] == lignes[cle]["verdict"] for cle in communs)}
+    if detail:
+        bilan["differences"] = [{"passage": cle, "verite": version.verite(ORIGINE, cle), "publiee": lignes[cle]["verdict"],
+                                 "version": version.piece(ORIGINE, cle)["verdict"]}
+                                for cle in communs if version.piece(ORIGINE, cle)["verdict"] != lignes[cle]["verdict"]]
+    return bilan
+
+
+def bilan_du_test(version, cles):
+    """Ce qu'une version fait des passages de test `cles`, par pièce physique : « conformes » pour les bonnes
+    pièces, puis chaque pièce défectueuse (7 et 8 sont le même connecteur). C'est ce qui montre, pour le modèle de
+    départ du second scénario, ce que devient un type de défaut qu'il n'a jamais vu."""
+    groupes = {}
+    for cle in cles:
+        verdict, defectueuse = version.piece(ORIGINE, cle)["verdict"], version.verite(ORIGINE, cle) == NOK
+        g = groupes.setdefault(groupe_physique(cle) if defectueuse else "conformes",
+                               {"passages": 0, "defectueuse": defectueuse, OK: 0, NOK: 0, NON_CONCLUANT: 0})
+        g["passages"] += 1
+        g[verdict] += 1
+    return dict(sorted(groupes.items()))
 
 
 def ecrire(dossier, rapport, cycle, sensibilites=None):

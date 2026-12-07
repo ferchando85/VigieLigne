@@ -2,6 +2,8 @@
 
   python scripts/tracer_cycle.py
 
+  python scripts/tracer_cycle.py --scenario reentrainement    # le graphique fixe du second scénario
+
 Lit resultats/<découpage>/cycle/scenario.json et fenetres.json (écrits par scripts/cycle_mlops.py). Aucun GPU,
 aucune donnée brute. Écrit dans docs/medias/cycle/ :
   - scenario.png et scenario_sombre.png : le scénario entier, fenêtre par fenêtre (fond clair et fond sombre);
@@ -11,6 +13,8 @@ aucune donnée brute. Écrit dans docs/medias/cycle/ :
   - tableau_de_bord.html : tableau de bord statique en un seul fichier (données, styles et script inclus, aucun
     appel réseau) : mesures par fenêtre, seuils, promotions et retours arrière, journal des évènements;
   - index.json : quel fichier de mesures alimente quel média.
+Second scénario (--scenario reentrainement) : lit resultats/<découpage>/cycle_reentrainement/ et n'écrit, dans
+docs/medias/cycle_reentrainement/, que scenario.png, scenario_sombre.png et index.json.
 Mêmes règles de dessin que scripts/tracer_graphiques.py : une couleur = un rôle, toujours doublée d'un texte ou
 d'une position; un seul axe par graphique; nombres à la française. Rien n'est tracé si les mesures manquent.
 """
@@ -32,7 +36,8 @@ from PIL import Image  # noqa: E402
 RACINE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RACINE))
 from inspection.chemins import DECOUPAGE_PAR_DEFAUT, MEDIAS, RESULTATS  # noqa: E402
-from inspection.cycle import DOSSIER_CYCLE, FICHIERS, LIBELLES_EVENEMENT, LIBELLES_VERSION  # noqa: E402
+from inspection.cycle import (AVANT_LA_FENETRE, DOSSIER_CYCLE, FICHIERS, LIBELLES_EVENEMENT, LIBELLES_VERSION,  # noqa: E402
+                              REENTRAINEMENT, SCENARIOS, avant_la_fenetre, charger_reglages, dossier_du_scenario)
 from inspection.derive import ALARME, AVERTISSEMENT, NORMAL  # noqa: E402
 from inspection.perturbations import LIBELLES_PERTURBATION, ORIGINE  # noqa: E402
 from inspection.porte import ecrire  # noqa: E402
@@ -52,7 +57,11 @@ LIBELLES_PHASE = {"nominal": ("a · nominal", "a"),
                   "derive_synthetique": ("b · dérive synthétique", "b · synthétique", "b"),
                   "retour_nominal": ("retour au nominal", "nominal"),
                   "challenger_refuse": ("challenger refusé", "refus"),
-                  "version_forcee": ("d · version déréglée", "d · déréglée", "d")}
+                  "version_forcee": ("d · version déréglée", "d · déréglée", "d"),
+                  # second scénario : un nouveau type de défaut arrive
+                  "defaut_connu": ("avant l'arrivée", "avant"),
+                  "nouveau_defaut": ("le nouveau défaut arrive", "le défaut arrive", "arrivée"),
+                  "apres_l_arrivee": ("le nouveau défaut reste dans le flux", "le nouveau défaut reste", "reste")}
 APRES_RETOUR = ("e · après le retour arrière", "e · après le retour", "e")
 PHASES_EN_CLAIR = {"nominal": "conditions nominales", "derive_reelle": "conditions non nominales du jeu de données",
                    "derive_synthetique": "perturbation synthétique déclarée", "retour_nominal": "retour aux conditions nominales",
@@ -62,7 +71,12 @@ PHASES_EN_CLAIR = {"nominal": "conditions nominales", "derive_reelle": "conditio
 # deux évènements tombent au même endroit, le dernier de cette liste donne le libellé.
 MARQUES = {"alerte": "c · alerte", "demande_reentrainement": "c · demande de réentraînement", "refus": "challenger refusé",
            "promotion": "promotion", "promotion_forcee": "d · promotion forcée", "retour_arriere": "d · retour arrière"}
-AVANT_LA_FENETRE = ("promotion", "promotion_forcee", "refus", "attente", "reference")
+# Second scénario : pas de lettres d'étape, et la référence d'un nouveau rodage est un évènement du graphique.
+MARQUES_REENTRAINEMENT = {"alerte": "alerte", "demande_reentrainement": "demande de réentraînement",
+                          "reference": "nouvelle référence", "retour_au_calme": "retour au calme",
+                          "refus": "version refusée", "attente": "promotion en attente", "retour_arriere": "retour arrière",
+                          REENTRAINEMENT: "réentraînement, puis porte de qualité",
+                          "promotion": "réentraînement, puis promotion"}
 PAUSES = {"alerte": 3.0, "demande_reentrainement": 3.0, "refus": 3.0, "promotion_forcee": 3.5, "retour_arriere": 4.5,
           "promotion": 3.0, "avis": 1.6, "retour_au_calme": 1.6}
 PAUSE, PAUSE_DEBUT, PAUSE_FIN, IPS = 0.8, 3.5, 6.0, 5
@@ -87,14 +101,18 @@ def resumer(scenario, fenetres):
     psi = [nom for nom in SIGNAUX_DE_DERIVE if nom != SCORE_PIECE]
     lignes = []
     for f in fenetres:
-        fort = max(psi, key=lambda nom: f["signaux"][nom]["valeur"])
+        if f.get("rodage"):                     # second scénario, nouveau rodage : aucun signal n'est comparé
+            fort = None
+        else:
+            fort = max(psi, key=lambda nom: f["signaux"][nom]["valeur"])
         etiquettes = f.get("etiquettes") or {}
         acceptees = etiquettes.get(NOK_ACCEPTEES) or {}
         lignes.append({
             "numero": f["numero"], "phase": f["phase"], "variante": f["variante"], "version": f["version"],
             "nom_version": nom_en_clair(f["nom_version"]), "pieces": [f["premiere_piece"], f["derniere_piece"]],
             "verdicts": f["verdicts"], "taille": sum(f["verdicts"].values()),
-            "psi_max": f["signaux"][fort]["valeur"], "signal_fort": fort,
+            "psi_max": f["signaux"][fort]["valeur"] if fort else None, "signal_fort": fort,
+            "rodage": bool(f.get("rodage")),
             "verite": f["verite"], "etiquetees": f["etiquetees"],
             "part_etiquetee": part(acceptees.get("cas"), acceptees.get("total")),
             "niveau_etiquettes": acceptees.get("niveau"), "niveau": f["constat"]["niveau"], "etat": f["etat"],
@@ -113,21 +131,26 @@ def resumer(scenario, fenetres):
             services[-1]["fenetres"][1] = e["fenetres"][1]
         else:
             services.append({"version": e["version"], "nom_version": e["nom_version"], "fenetres": list(e["fenetres"])})
-    evenements = [{**e, "x": e["fenetre"] + (-0.5 if e["type"] in AVANT_LA_FENETRE else 0.5)} for e in scenario["evenements"]]
+    evenements = [{**e, "x": e["fenetre"] + (-0.5 if avant_la_fenetre(e) else 0.5)} for e in scenario["evenements"]]
     initial = scenario["evenements"][0]["vers"] if scenario["evenements"] else None
+    # second scénario : une référence par rodage; chacune vaut à partir de la fenêtre qui suit celle où elle est fixée
+    references = scenario.get("references") or [{"fenetre": 0, **reference}]
     return {"fenetres": lignes, "etapes": etapes, "services": services, "evenements": evenements, "niveaux": niveaux,
-            "reference": reference, "version_initiale": initial, "flux": scenario["flux"],
+            "reference": reference, "references": references, "boucle_fermee": REENTRAINEMENT in scenario["reglages"],
+            "version_initiale": initial, "flux": scenario["flux"],
             "noms": {int(numero): nom_en_clair(v["nom"]) for numero, v in scenario["versions"].items()}}
 
 
 def marques(resume, jusqua):
     """Les évènements écrits sur le graphique jusqu'à la fenêtre `jusqua` : [(x, libellé)], un seul par endroit."""
-    places = {}
+    libelles, places = MARQUES_REENTRAINEMENT if resume.get("boucle_fermee") else MARQUES, {}
     for e in resume["evenements"]:
-        if e["type"] in MARQUES and 0 < e["fenetre"] <= jusqua:
-            rang = list(MARQUES).index(e["type"])
+        if e["type"] in libelles and 0 < e["fenetre"] <= jusqua:
+            if e["type"] == "reference" and e.get("partie") != "signaux":
+                continue                        # les comptes avec étiquettes de la référence : pas sur le graphique
+            rang = list(libelles).index(e["type"])
             if e["x"] not in places or rang > places[e["x"]][0]:
-                places[e["x"]] = (rang, MARQUES[e["type"]])
+                places[e["x"]] = (rang, libelles[e["type"]])
     return [(x, libelle) for x, (_, libelle) in sorted(places.items())]
 
 
@@ -148,8 +171,8 @@ def phrases(resume, numero):
         condition += f" : {LIBELLES_PERTURBATION.get(f['variante'], f['variante'])}"
     titre = (f"Fenêtre {numero} sur {len(resume['fenetres'])} · pièces {f['pieces'][0]} à {f['pieces'][1]} · "
              f"version {f['version']} « {f['nom_version']} » en service")
-    avant = [dire(e) for e in ici if e["type"] in AVANT_LA_FENETRE]
-    apres = [dire(e) for e in ici if e["type"] not in AVANT_LA_FENETRE]
+    avant = [dire(e) for e in ici if avant_la_fenetre(e)]
+    apres = [dire(e) for e in ici if not avant_la_fenetre(e)]
     if not apres:
         hors = [LIBELLES_SIGNAL.get(nom, nom) for nom in f["en_alarme"]]
         proches = [LIBELLES_SIGNAL.get(nom, nom) for nom in f["en_avertissement"]]
@@ -234,9 +257,16 @@ def graphique_scenario(resume, theme, jusqua=None, legende=None):
     t = p.t
     marque, bandes, derive, verdicts, etiquettes, gardien = p.axes
     taille, rodage = resume["flux"]["taille_fenetre"], resume["flux"]["pieces_de_rodage"]
-    p.titre(f"Cycle MLOps rejoué en laboratoire : {total} fenêtres de {taille} pièces",
-            "Flux rejoué à partir de ConveyorAD, avec une dérive simulée : ce n'est pas une vigilance en production.\n"
-            f"Référence : {rodage} pièces de rodage. Tous les seuils ont été fixés avant de lancer le scénario.")
+    boucle, references = resume.get("boucle_fermee"), resume["references"]
+    if boucle:
+        p.titre("Second scénario rejoué en laboratoire : un nouveau défaut arrive",
+                "Flux rejoué à partir de ConveyorAD, arrivée du défaut simulée : ce n'est pas une vigilance en production.\n"
+                f"{total} fenêtres de {taille} pièces; référence : {rodage} pièces de rodage. Protocole fixé avant tout "
+                "entraînement.")
+    else:
+        p.titre(f"Cycle MLOps rejoué en laboratoire : {total} fenêtres de {taille} pièces",
+                "Flux rejoué à partir de ConveyorAD, avec une dérive simulée : ce n'est pas une vigilance en production.\n"
+                f"Référence : {rodage} pièces de rodage. Tous les seuils ont été fixés avant de lancer le scénario.")
     p.fig.legend(handles=[
         Line2D([0], [0], color=t["series"][0], linewidth=2, marker="o", markersize=4.5, label="mesuré par le système"),
         p.pastille(t["retrait"], "vérité du rejeu"),
@@ -292,6 +322,22 @@ def graphique_scenario(resume, theme, jusqua=None, legende=None):
         ax.text(1.008, y, libelle, transform=ax.get_yaxis_transform(), ha="left", va="center", fontsize=7.6,
                 color=t["encre"])
 
+    def reperes_de_reference(ax, valeur):
+        """La référence, rodage par rodage : chacune vaut à partir de la fenêtre qui suit celle où elle est fixée."""
+        if len(references) == 1:
+            y = valeur(references[0])
+            return repere(ax, y, f"référence {fr(y, 0)} %", t["encre2"], (0, (1, 2)))
+        debuts = [r["fenetre"] + 0.5 for r in references]
+        for r, x0, x1 in zip(references, debuts, [*debuts[1:], total + 0.5]):
+            y = valeur(r)
+            if x0 < min(jusqua, total) + 0.5:
+                ax.plot([x0, x1], [y, y], color=t["encre2"], linewidth=1.1, linestyle=(0, (1, 2)), zorder=2)
+        y0, y1 = valeur(references[0]), valeur(references[-1])
+        ax.text(-0.008, y0, f"{fr(y0, 0)} %", transform=ax.get_yaxis_transform(), ha="right", va="center", fontsize=7.6,
+                color=t["encre2"]) if abs(y0 - y1) > 12 and min(abs(y0 - g) for g in (0, 50, 100)) > 12 else None
+        ax.text(1.008, y1, f"référence {fr(y1, 0)} %", transform=ax.get_yaxis_transform(), ha="left", va="center",
+                fontsize=7.6, color=t["encre"])
+
     # dérive sans étiquette : le PSI le plus élevé de la fenêtre
     panneau(derive, "Sans étiquette · dérive la plus forte de la fenêtre : indice de stabilité (PSI) des images, "
                     "des boîtes et des confiances")
@@ -302,9 +348,26 @@ def graphique_scenario(resume, theme, jusqua=None, legende=None):
     repere(derive, niveaux["psi_alarme"], f"alarme {fr(niveaux['psi_alarme'], 2)}", ETATS["critique"], (0, (4, 2)))
     repere(derive, niveaux["psi_avertissement"], f"avertissement {fr(niveaux['psi_avertissement'], 2)}",
            ETATS["attention"], (0, (4, 2)))
-    if vues:
+    if vues and not boucle:
         derive.plot(xs, [max(f["psi_max"], 0.009) for f in vues], color=t["series"][0], linewidth=2, marker="o",
                     markersize=5, markeredgecolor=t["fond"], markeredgewidth=1.0, zorder=4, solid_joinstyle="round")
+    elif vues:                                  # second scénario : pas de mesure pendant un nouveau rodage
+        suites, courante = [], []
+        for f in vues:
+            if f["rodage"]:
+                suites, courante = suites + [courante], []
+            else:
+                courante.append((f["numero"], max(f["psi_max"], 0.009)))
+        for suite in [*suites, courante]:
+            if suite:
+                derive.plot([x for x, _ in suite], [y for _, y in suite], color=t["series"][0], linewidth=2, marker="o",
+                            markersize=5, markeredgecolor=t["fond"], markeredgewidth=1.0, zorder=4, solid_joinstyle="round")
+        en_rodage = [f["numero"] for f in vues if f["rodage"]]
+        if en_rodage:
+            derive.axvspan(en_rodage[0] - 0.5, en_rodage[-1] + 0.5, color=t["grille"], alpha=0.55, linewidth=0, zorder=0)
+            ecrire_dans(derive, en_rodage[0] - 0.5, en_rodage[-1] + 0.5, 0.045,
+                        ("nouveau rodage :\nsignaux non comparés", "nouveau\nrodage", "rodage"), fontsize=7.6,
+                        color=t["encre2"], linespacing=1.4)
     derives = [f for f in lignes if f["variante"] != ORIGINE and f["numero"] <= jusqua]
     if derives:                                                     # quelles perturbations, écrites une fois
         noms = ", ".join(f"{LIBELLES_PERTURBATION.get(f['variante'], f['variante']).split(' (')[0]} ({f['numero']})"
@@ -317,8 +380,7 @@ def graphique_scenario(resume, theme, jusqua=None, legende=None):
     panneau(verdicts, "Sans étiquette · verdicts NOK, en % des pièces de la fenêtre")
     verdicts.set_ylim(0, 100)
     verdicts.set_yticks([0, 50, 100], ["0 %", "50 %", "100 %"])
-    attendu = 100 * reference["verdicts"]["NOK"] / reference["pieces"]
-    repere(verdicts, attendu, f"référence {fr(attendu, 0)} %", t["encre2"], (0, (1, 2)))
+    reperes_de_reference(verdicts, lambda r: 100 * r["verdicts"].get("NOK", 0) / r["pieces"])
     verdicts.bar(xs, [100 * f["verdicts"]["NOK"] / f["taille"] for f in vues], width=0.46, color=t["series"][0], zorder=3)
     nuls = [f["numero"] for f in vues if f["verdicts"]["NOK"] == 0]
     if nuls:
@@ -326,12 +388,10 @@ def graphique_scenario(resume, theme, jusqua=None, legende=None):
                       fontweight="bold")
 
     # avec étiquettes tardives : les pièces défectueuses acceptées
-    etq = reference["etiquettes"]
     panneau(etiquettes, "Avec étiquettes tardives · pièces défectueuses acceptées, en % des pièces défectueuses")
     etiquettes.set_ylim(0, 108)
     etiquettes.set_yticks([0, 50, 100], ["0 %", "50 %", "100 %"])
-    base = 100 * etq["nok_acceptees"] / etq["nok"]
-    repere(etiquettes, base, f"référence {fr(base, 0)} %", t["encre2"], (0, (1, 2)))
+    reperes_de_reference(etiquettes, lambda r: 100 * r["etiquettes"]["nok_acceptees"] / r["etiquettes"]["nok"])
     etiquettes.bar(xs, [100 * (part(f["verite"]["nok_acceptees"], f["verite"]["nok"]) or 0) for f in vues], width=0.46,
                    color=t["retrait"], zorder=2)
     troncons, courant = [], []
@@ -476,10 +536,13 @@ def tableau_de_bord(scenario, fenetres, gabarit=GABARIT):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--decoupage", default=DECOUPAGE_PAR_DEFAUT)
-    ap.add_argument("--sortie", default=str(MEDIAS / "cycle"))
+    ap.add_argument("--scenario", choices=sorted(SCENARIOS), default="mlops",
+                    help="« reentrainement » : le graphique du second scénario, dans docs/medias/cycle_reentrainement/")
+    ap.add_argument("--sortie", help="dossier des médias (défaut : docs/medias/<dossier du scénario>/)")
     ap.add_argument("--sans-animation", action="store_true", help="ne tracer que les images fixes et le tableau de bord")
     a = ap.parse_args()
-    source, sortie = RESULTATS / a.decoupage / DOSSIER_CYCLE, Path(a.sortie)
+    dossier = dossier_du_scenario(charger_reglages(SCENARIOS[a.scenario]))
+    source, sortie = RESULTATS / a.decoupage / dossier, Path(a.sortie) if a.sortie else MEDIAS / dossier
     scenario, fenetres = lire(source / FICHIERS["scenario"]), lire(source / FICHIERS["fenetres"])
     if not scenario or not fenetres:
         print(f"pas de {FICHIERS['scenario']} ou de {FICHIERS['fenetres']} dans {source} : rien n'est tracé "
@@ -487,6 +550,14 @@ def main():
         return
     sortie.mkdir(parents=True, exist_ok=True)
     resume = resumer(scenario, fenetres)
+    if dossier != DOSSIER_CYCLE:            # second scénario : le graphique fixe seulement, dans les deux thèmes
+        medias = [{"fichier": graphique_scenario(resume, theme).enregistrer(sortie, "scenario", theme), "theme": theme}
+                  for theme in THEMES]
+        (sortie / "index.json").write_text(json.dumps(
+            {"decoupage": a.decoupage, "source": [f"{dossier}/{FICHIERS[c]}" for c in ("scenario", "fenetres")],
+             "scenario_du": scenario["meta"]["date"], "medias": medias}, indent=1, ensure_ascii=False))
+        print(f"{len(medias)} fichiers -> {sortie}")
+        return
     medias = [{"fichier": graphique_scenario(resume, theme).enregistrer(sortie, "scenario", theme), "theme": theme}
               for theme in THEMES]
     if a.sans_animation:                    # les animations déjà faites restent notées, tant que leurs fichiers sont là
