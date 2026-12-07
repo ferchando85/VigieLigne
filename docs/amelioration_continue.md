@@ -139,7 +139,7 @@ Commits : protocole [`819b5c4`](https://github.com/ferchando85/VigieLigne/commit
 
 Les deux prochaines étapes sont choisies. Chacune entrera dans ce journal avec son protocole, avant d'être mesurée.
 
-- **Étape 5 : tenir le budget de cadence au 95e centile.** Sur la machine de développement, exécuter les mêmes poids avec Core ML, dans le banc qui a déjà mesuré ONNX Runtime et TensorRT. Les verdicts doivent rester ceux de la référence.
+- **Étape 5 : tenir le budget de cadence au 95e centile.** Sur la machine de développement, exécuter les mêmes poids avec Core ML, dans le banc qui a déjà mesuré ONNX Runtime et TensorRT. Les verdicts doivent rester ceux de la référence. Le protocole est dans le dépôt, avant la mesure : [`configs/latence_coreml.toml`](../configs/latence_coreml.toml).
 - **Étape 6 : le défaut jamais vu, seconde expérience.** Une autre méthode d'anomalies, Dinomaly, la mieux classée par l'auteur du jeu de données, avec la grille de lecture et les contrôles de l'étape 4.
 
 Les autres pistes : [Prochaines étapes](resultats.md#prochaines-etapes).

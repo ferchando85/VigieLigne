@@ -1,0 +1,111 @@
+# Étape 5 du journal (docs/amelioration_continue.md) : le budget de cadence au 95e centile, avec Core ML.
+#
+# La question. Depuis l'étape 0, la chaîne publiée tient le budget de cadence à la médiane et le dépasse au
+# 95e centile, sur les deux matériels mesurés (docs/resultats.md, « Latence, quantification et TensorRT »). Sur la
+# machine de développement, un Mac à puce Apple, les poids tournent avec PyTorch sur le GPU (MPS). Les mêmes
+# poids, exécutés par Core ML, le moteur d'inférence d'Apple, tiennent-ils le budget au 95e centile sans changer
+# un seul verdict?
+#
+# PROTOCOLE ÉCRIT ET VERSIONNÉ AVANT TOUTE MESURE. Ce fichier est entré dans le dépôt avant le code qui branche
+# Core ML sur le banc, et avant qu'une seule image soit passée par Core ML : `git log` le montre. À ce moment-là,
+# seul tests/test_latence_coreml.py le lit, pour vérifier qu'il se tient. Ce qui suit ne sera pas retouché pour
+# faire réussir la mesure; si un point doit changer, ce sera écrit ici, avec la raison et la date.
+#
+#  1. Ce qui change, et rien d'autre : le moteur qui exécute les deux détecteurs. Les poids sont ceux de la chaîne
+#     publiée (version poids-v1), sans aucun entraînement. Le recadrage, le suivi, le vote, la fusion des caméras
+#     et la règle qui choisit le seuil sur la validation ne changent pas.
+#  2. Le banc est celui qui a mesuré ONNX Runtime et TensorRT (inspection/quantification.py). Pour chaque variante,
+#     il exporte les deux étapes, mesure le mAP de chaque étape sur le test, repasse toute la chaîne sur la
+#     validation et le test, une image à la fois, et compare les verdicts, passage par passage, à une référence
+#     mesurée dans la même exécution : les poids PyTorch sur le GPU Apple (MPS), comme à l'étape 0.
+#  3. Les variantes, fixées d'avance : Core ML en FP32, en FP16 et en « INT8 ». Aucune autre ne sera essayée dans
+#     cette étape. Avec Core ML, l'« INT8 » d'Ultralytics n'est pas la quantification calibrée mesurée avec ONNX
+#     Runtime et TensorRT : les poids sont rangés sur 8 bits par palettisation (k-moyennes), les calculs restent
+#     en FP16, et aucune image n'est lue. Les pages le diront.
+#  4. Des formes d'entrée fixes. ONNX Runtime et TensorRT ont été mesurés avec des axes dynamiques. Core ML est
+#     mesuré avec des formes fixes, pour deux raisons connues d'avance : d'après la documentation de Core ML
+#     Tools, des dimensions libres peuvent écarter le moteur neuronal, et les caméras d'une ligne livrent toujours
+#     la même taille d'image. L'étape 1 est exportée à la forme que la référence PyTorch donne au modèle pour les
+#     images des caméras (leur plus grand côté ramené à 640 px, sans bande ajoutée) : elle reçoit donc la même
+#     image réduite. L'étape 2 reçoit le recadrage carré de 640 px, comme toujours. Le banc s'arrête si les images
+#     des caméras n'ont pas toutes la même taille.
+#  5. Les unités de calcul. Ultralytics charge un modèle Core ML avec le processeur et le moteur neuronal
+#     (CPU_AND_NE), et se rabat sur le processeur seul si ce chargement échoue : le banc note ce qui a été chargé.
+#     La répartition des opérations entre les deux est décidée par Core ML; le banc note celle que Core ML
+#     annonce, s'il la donne. Aucun autre choix d'unités de calcul n'est essayé.
+#  6. Les conditions. Machine au repos, sans entraînement ni autre calcul lourd en cours; la mémoire libre est
+#     regardée avant de lancer. Une seule exécution complète du banc est publiée. Un essai court (`--limite`) est
+#     permis avant, pour vérifier que le banc tourne : son rapport porte la marque de l'essai et n'est pas publié.
+#     Si l'exécution complète doit être refaite (panne, machine occupée), c'est écrit dans le journal, avec la
+#     raison.
+#  7. L'environnement. L'export Core ML d'Ultralytics 8.4.226 refuse numpy au-delà de 2.3.5, et les mesures
+#     publiées ont tourné avec numpy 2.5.5. Le banc Core ML tourne donc dans un environnement à part
+#     (requirements-coreml.txt), où sa référence PyTorch est remesurée : chaque variante se compare à la référence
+#     de sa propre exécution, et les versions sont écrites dans le rapport. L'environnement des mesures publiées
+#     n'est pas modifié.
+#  8. La grille de lecture, fixée d'avance (section « lecture »). Une variante « tient le budget » si le
+#     95e centile de la latence de la chaîne (étape 1, recadrage et étape 2; lecture du fichier exclue) ne dépasse
+#     pas le budget de cadence, ET si elle rend, pour chacun des 25 passages de test, le verdict de la référence.
+#     « Tenu » : au moins une variante tient le budget. « Non tenu » : aucune variante n'est sous le budget au
+#     95e centile. « Partagé » : une variante au moins est sous le budget au 95e centile, mais aucune de celles
+#     qui le sont ne rend tous les verdicts de la référence; la vitesse serait alors payée par des verdicts
+#     changés. Si plusieurs variantes tiennent le budget, le journal cite celle dont le 95e centile est le plus
+#     bas; le tableau détaillé les montre toutes.
+#  9. Ce qui sera publié, quoi qu'il arrive : toutes les variantes, y compris une variante plus lente que la
+#     référence, une variante qui change des verdicts ou un export qui échoue. Les mesures de l'étape 0 ne sont pas
+#     réécrites : le banc écrit un fichier de plus, à côté.
+# 10. Ce que la mesure ne dira pas, connu d'avance. Elle vaut pour cette machine et ce moteur : la ligne du GPU
+#     NVIDIA (TensorRT) ne change pas. La latence couvre l'inférence et le recadrage, une image à la fois, pas
+#     l'acquisition ni le décodage. L'inspection en direct, avec ses trois flux et ses lots, n'est pas rejouée avec
+#     Core ML : ce serait une autre étape. Quel que soit le résultat, la chaîne n'est pas présentée comme temps
+#     réel.
+# 11. Ce qui suivra la mesure. « Tenu » : le journal et les pages le disent pour cette machine, avec la variante
+#     citée; les poids publiés restent les fichiers PyTorch, et la commande du banc refait les modèles Core ML à
+#     partir d'eux. « Partagé » ou « non tenu » : l'hypothèse est écartée et reste écrite, avec sa mesure.
+
+[mesure]
+nom = "latence_coreml"
+etape_du_journal = 5
+decoupage = "supervised_all"
+banc = "inspection/quantification.py"
+commande = "python scripts/banc_coreml.py"
+rapport = "coreml.json"                # resultats/<découpage>/coreml.json, à côté des mesures de l'étape 0
+
+# ---------------------------------------------------------------- ce qui est mesuré
+[poids]
+version = "poids-v1"                   # configs/poids_publies.json : les poids de la chaîne publiée, inchangés
+etape1 = "etape1.pt"
+etape2 = "etape2_type.pt"
+
+[moteur]
+nom = "coreml"
+variantes = ["fp32", "fp16", "int8"]   # aucune autre dans cette étape
+formes = "fixes"
+taille_etape1 = 640                    # px, plus grand côté de l'image réduite; la forme vient des images des caméras
+taille_etape2 = 640                    # px, côté du recadrage carré
+unites_de_calcul = "CPU_AND_NE"        # celles qu'Ultralytics demande; repli sur CPU_ONLY si le chargement échoue
+int8 = "poids sur 8 bits par palettisation (k-moyennes), calculs en FP16, aucune image lue"
+
+[reference]
+moteur = "PyTorch"
+appareil = "mps"                       # le GPU Apple, comme à l'étape 0
+meme_execution = true                  # mesurée par le banc, juste avant les variantes
+
+[environnement]
+fichier = "requirements-coreml.txt"    # un environnement à part : celui des mesures publiées n'est pas modifié
+numpy_au_plus = "2.3.5"                # limite posée par l'export Core ML d'Ultralytics 8.4.226
+
+# ---------------------------------------------------------------- le budget et la grille de lecture
+[budget]
+cameras = 3
+images_par_seconde = 15
+ms_par_image = 22.2                    # 1000 / (3 x 15) : un seul accélérateur, les caméras traitées en série
+
+[lecture]
+centile = 95                           # le budget se lit au 95e centile de la latence de la chaîne, pas à la médiane
+passages_de_test = 25
+memes_verdicts_requis = 25             # tous : le verdict de la référence de la même exécution, passage par passage
+tenu = "au moins une variante sous le budget au 95e centile, avec tous les verdicts de la référence"
+partage = "au moins une variante sous le budget au 95e centile, mais aucune de celles-là avec tous les verdicts de la référence"
+non_tenu = "aucune variante sous le budget au 95e centile"
+variante_citee = "parmi celles qui tiennent le budget, le 95e centile le plus bas"
