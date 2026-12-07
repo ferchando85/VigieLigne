@@ -3,6 +3,8 @@
 ultralytics==8.4.226          # AGPL-3.0 : c'est elle qui impose la licence AGPL-3.0 de ce dépôt
 torch==2.15.0                 # BSD-3-Clause (composants Apache-2.0, MIT et autres licences permissives)
 torchvision==0.29.2           # BSD-3-Clause
+timm==1.0.31                  # Apache-2.0 : encodeur DINOv2 de la seconde expérience de la branche d'anomalies
+safetensors==0.8.0            # Apache-2.0 : lecture des poids de cet encodeur
 numpy==2.5.5                  # BSD-3-Clause
 opencv-python==5.1.0.95       # Apache-2.0
 albumentations==2.0.8         # MIT : dernière version sous MIT, ne pas monter (AlbumentationsX est AGPL/commerciale)

@@ -30,7 +30,7 @@ python -m pytest -q tests
 python reproduire.py
 ```
 
-Se font à part : TensorRT sans GPU NVIDIA (section [TensorRT sur un GPU T4 gratuit](#tensorrt-sur-un-gpu-t4-gratuit)), la validation croisée et les ablations avec entraînement (`--plis`, `--ablations`), le second scénario du cycle MLOps, qui entraîne deux fois la chaîne ([Reproduire et consulter](cycle_mlops.md#reproduire-et-consulter)), la branche d'anomalies, une expérience faite à part ([Exécution et reproduction](branche_anomalies.md#execution-et-reproduction)), la mesure avec Core ML, qui demande un Mac à puce Apple et un environnement à part (`requirements-coreml.txt`), et la vidéo de présentation, un montage.
+Se font à part : TensorRT sans GPU NVIDIA (section [TensorRT sur un GPU T4 gratuit](#tensorrt-sur-un-gpu-t4-gratuit)), la validation croisée et les ablations avec entraînement (`--plis`, `--ablations`), le second scénario du cycle MLOps, qui entraîne deux fois la chaîne ([Reproduire et consulter](cycle_mlops.md#reproduire-et-consulter)), la branche d'anomalies, une expérience faite à part ([Exécution et reproduction](branche_anomalies.md#execution-et-reproduction)), sa seconde expérience (Dinomaly), dont l'apprentissage dure des heures, la mesure avec Core ML, qui demande un Mac à puce Apple et un environnement à part (`requirements-coreml.txt`), et la vidéo de présentation, un montage.
 
 | Commande | Ce qu'elle fait |
 | --- | --- |
@@ -49,6 +49,7 @@ Se font à part : TensorRT sans GPU NVIDIA (section [TensorRT sur un GPU T4 grat
 | `python scripts/cycle_mlops.py --scenario reentrainement --entrainer` | Joue le second scénario du cycle MLOps : un nouveau défaut arrive, et le cycle réentraîne s'il ouvre une demande (il faut le jeu de données, et le modèle de départ déjà entraîné) |
 | `python scripts/branche_anomalies.py` | Mesure la [branche d'anomalies](branche_anomalies.md), une expérience à part : le découpage de base, les 4 plis, puis la conclusion (il faut le jeu de données et l'étape 1 de chaque découpage) |
 | `python scripts/branche_anomalies.py --conclure` | Relit les mesures de la branche d'anomalies et réécrit sa conclusion, sans GPU ni jeu de données |
+| `python scripts/branche_anomalies_dinomaly.py` | Mesure la seconde expérience de la branche d'anomalies (Dinomaly, étape 6 du [journal](amelioration_continue.md)) selon le protocole de `configs/branche_anomalies_dinomaly.toml` : le découpage principal, puis les plis s'ils peuvent encore changer la lecture. Un modèle par caméra, dont l'apprentissage dure des heures; `--essai 20` vérifie d'abord que tout tourne |
 | `python scripts/remplir_readme.py --verifier` | Vérifie que le README et les pages de `docs/` correspondent aux fichiers de mesures |
 
 <a id="avec-les-poids-publies" name="avec-les-poids-publies"></a>
@@ -163,6 +164,7 @@ inspection/                   la bibliothèque
   arrivee.py                    second scénario : passages retenus, réservoirs du flux, jeu de réentraînement
   anomalie.py                   branche d'anomalies : PatchCore, écrit pour le projet
   branche_anomalies.py          branche d'anomalies : passages, règles de la chaîne, grille de lecture du protocole
+  dinomaly.py                   branche d'anomalies, seconde expérience : Dinomaly, d'après le code de ses auteurs
 scripts/                      une étape de la chaîne de mesure par script
 scripts/gabarits/             gabarit du tableau de bord du cycle MLOps
 configs/decoupages_conveyorad/  découpages officiels de ConveyorAD (Apache-2.0)
@@ -170,6 +172,7 @@ configs/decoupages_etapes/    découpages dérivés : des passages d'entraîneme
 configs/cycle_mlops.toml      réglages du cycle MLOps : porte de qualité, vigilance, décision, scénario
 configs/cycle_reentrainement.toml  protocole du second scénario (un nouveau défaut arrive), écrit avant tout entraînement
 configs/branche_anomalies.toml  protocole de la branche d'anomalies, écrit avant toute mesure
+configs/branche_anomalies_dinomaly.toml  protocole de sa seconde expérience (Dinomaly, étape 6 du journal), écrit avant toute mesure
 configs/latence_coreml.toml   protocole de la mesure avec Core ML (étape 5 du journal), écrit avant toute mesure
 configs/poids_publies.json    poids entraînés publiés à part : versions, place, taille et empreinte de chaque fichier
 resultats/                    fichiers de mesures (JSON) : la source de chaque chiffre publié

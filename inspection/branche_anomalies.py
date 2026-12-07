@@ -201,3 +201,26 @@ def resumer(protocole, base, plis):
                                nom for nom in noms if nom not in plis)]})
         resume[analyse] = mesures
     return resume
+
+
+def resumer_dans_l_ordre(protocole, base, plis):
+    """Comme `resumer`, pour un protocole qui fixe l'ordre des mesures (section « ordre ») : le découpage principal
+    d'abord, les plis seulement s'ils peuvent encore changer la lecture.
+
+    Tous les plis mesurés : la grille se lit en entier. Sinon, la grille est lue sans eux, en leur supposant le
+    meilleur résultat possible : si la lecture n'est pas « voit la marque » même ainsi, aucun résultat des plis ne
+    peut la changer, et elle est rendue telle quelle, le contrôle des pièces conformes jamais vues étant dit non
+    mesuré. Si elle l'est, les trois conditions lisibles sur le découpage principal sont remplies : ce sont les
+    plis qui décident, et il n'y a pas encore de conclusion."""
+    resume = resumer(protocole, base, plis)
+    principale = resume[PRINCIPALE]
+    if principale["conclusion"] is not None:
+        principale.update(plis_mesures=True, plis_a_mesurer=False)
+        return resume
+    sans_les_plis = conclure(protocole, principale["interceptes"], principale["conformes_du_test_rejetees"], 0,
+                             principale["part_sur_l_encre"])
+    if sans_les_plis["conclusion"] == VOIT:
+        principale.update(plis_mesures=False, plis_a_mesurer=True)
+    else:
+        principale.update(sans_les_plis, plis_mesures=False, plis_a_mesurer=False, raison=protocole["ordre"]["sinon"])
+    return resume

@@ -49,6 +49,19 @@ retenus dans une liste à part; le test n'est pas touché. Ils restent sous Apac
 `configs/decoupages_etapes/NOTICE` dit ce qui a été modifié, comme la licence le demande. Ils ne font pas partie
 du banc d'essai de ConveyorAD et n'engagent pas son auteur.
 
+## Méthode Dinomaly
+
+`inspection/dinomaly.py` est une **œuvre dérivée** du code que les auteurs de Dinomaly publient
+(<https://github.com/guojiajeremy/Dinomaly>, « Copyright 2025 Jia Guo »), distribué sous licence **Apache-2.0**. La
+méthode vient de l'article de Guo et al., « Dinomaly: The Less Is More Philosophy in Multi-Class Unsupervised
+Anomaly Detection » (CVPR 2025). Le fichier ne copie aucun fichier de ce dépôt : il en récrit, pour le projet, le
+goulot, le décodeur à attention linéaire, la perte, l'optimiseur, le plan du pas et la carte d'anomalie, avec les
+réglages de leur script pour une classe apprise à part. Ce qui change est dit en tête du fichier et dans
+`configs/branche_anomalies_dinomaly.toml` : l'encodeur est chargé par timm, ses sorties sont calculées une fois par
+image, et la note d'une image ne compte que les points de la pièce. Ce fichier reste sous Apache-2.0, licence
+compatible avec l'AGPL-3.0 du dépôt; le texte de cette licence est dans `configs/decoupages_conveyorad/LICENSE`.
+Cette expérience n'engage pas les auteurs de la méthode.
+
 ## Poids de modèles
 
 Aucun fichier de poids n'est versionné (`*.pt`, `*.onnx`, `*.engine`, `*.mlpackage` sont dans `.gitignore`). Le registre de
@@ -63,6 +76,11 @@ travail.
   cette variable est définie); ils ne sont ni versionnés ni redistribués ici. torchvision précise que ses poids préentraînés peuvent être soumis aux conditions du jeu de
   données qui a servi à les entraîner, et qu'il revient à chacun de vérifier qu'il peut s'en servir pour son
   usage. ImageNet est mis à disposition pour la recherche et l'enseignement non commerciaux.
+- La seconde expérience de la branche d'anomalies utilise l'encodeur DINOv2 ViT-B/14 à registres
+  (`vit_base_patch14_reg4_dinov2.lvd142m`), publié par Meta sous licence Apache-2.0 et préentraîné sans
+  étiquettes sur le jeu LVD-142M. timm le télécharge à la première mesure, dans le dossier de travail
+  (`cache/huggingface/`, ou le dossier de `HF_HOME` si cette variable est définie); il n'est ni versionné ni
+  redistribué ici. Les décodeurs appris par l'expérience restent dans le dossier de travail.
 - Les poids entraînés par ce dépôt se régénèrent avec `python reproduire.py`. Ce sont des dérivés des poids
   ci-dessus et des données ConveyorAD : AGPL-3.0, avec attribution CC BY 4.0 pour les données.
 - Ces poids entraînés sont publiés à part, comme fichiers joints à deux versions du dépôt sur GitHub, sous les
@@ -84,12 +102,14 @@ métadonnées de chaque paquet installé, à la version indiquée.
 | `ultralytics==8.4.226` | AGPL-3.0 | YOLO26 : entraînement, inférence, export, suiveur ByteTrack |
 | `torch==2.15.0` | BSD-3-Clause, avec des composants Apache-2.0, BSD-2-Clause, BSL-1.0, ISC, MIT et Zlib | calcul |
 | `torchvision==0.29.2` | BSD (texte BSD-3-Clause) | opérations d'images; réseau gelé de la branche d'anomalies |
+| `timm==1.0.31` | Apache-2.0 | encodeur DINOv2 de la seconde expérience de la branche d'anomalies |
+| `safetensors==0.8.0` | Apache-2.0 | lecture des poids de cet encodeur |
 | `numpy==2.5.5` | BSD-3-Clause (avec composants 0BSD, MIT, Zlib, CC0-1.0) | calcul |
 | `opencv-python==5.1.0.95` | Apache-2.0 | lecture et redimensionnement d'images |
 | `albumentations==2.0.8` | MIT | augmentations utilisées par Ultralytics |
 | `albucore==0.0.24` | MIT | dépendance d'albumentations |
 | `lap==0.5.14` | BSD-2-Clause | association des pistes de ByteTrack |
-| `huggingface_hub==2.5.0` | Apache-2.0 | téléchargement de ConveyorAD |
+| `huggingface_hub==2.5.0` | Apache-2.0 | téléchargement de ConveyorAD et des poids de l'encodeur DINOv2 |
 | `matplotlib==3.11.2` | licence matplotlib (de type PSF) | graphiques |
 | `pillow==13.0.0` | MIT-CMU | dessin des annotations, affiches des vidéos |
 | `imageio==2.38.2` | BSD-2-Clause | écriture des vidéos |
