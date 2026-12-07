@@ -366,6 +366,9 @@ Dans le découpage de base, certains passages conformes du test viennent de conn
 | TensorRT FP32 | Tesla T4 | 9,4 | 6,9 | 8,8 | **25,4** | 31,8 | 39,3 | non |
 | TensorRT FP16 | Tesla T4 | 6,8 | 6,7 | 5,7 | **19,3** | 25,4 | 51,7 | non |
 | TensorRT INT8 | Tesla T4 | 6,7 | 6,6 | 5,3 | **18,8** | 25,1 | 53,1 | non |
+| Core ML FP32 | Mac à puce Apple | — | — | — | à mesurer | — | — | — |
+| Core ML FP16 | Mac à puce Apple | — | — | — | à mesurer | — | — | — |
+| Core ML INT8 | Mac à puce Apple | — | — | — | à mesurer | — | — | — |
 
 Budget de cadence : 22,2 ms par image. C'est le temps dont dispose un seul accélérateur pour suivre 3 caméras à 15 images/s traitées en série; une chaîne ne le tient que si son 95e centile reste dessous. Lot de 1, images déjà en mémoire, premières images d'échauffement exclues; une latence ne se compare que sur le même matériel. Les lignes PyTorch du tableau viennent du banc de latence (300 images par matériel). Chaque banc de quantification remesure les poids PyTorch dans sa propre exécution : 42,8 ms de médiane sur Apple M4 Pro (processeur), sur 2 417 images; 32,0 ms de médiane sur Tesla T4, sur 2 417 images. Ce sont deux exécutions distinctes : pour un même matériel, leurs médianes diffèrent, et chaque variante quantifiée se compare à la référence de son propre banc.
 
@@ -405,6 +408,12 @@ Matériel : Apple M4 Pro (processeur); ONNX Runtime 1.32.0, ONNX 1.23.2, Ultraly
 Matériel : Tesla T4; TensorRT 10.16.1.11 (paquet `tensorrt-cu12`), PyTorch 2.11.0+cu130, Ultralytics 8.4.226. Toutes les variantes sont mesurées dans la même exécution, sur les mêmes images; pour chacune, le seuil est choisi de nouveau sur la validation avec la même règle. Calibration INT8 : partition « train » seulement (50 % des images d'entraînement), aucune image de validation ni de test. Ultralytics enregistre les poids PyTorch en demi-précision : leur fichier est donc plus petit que l'export FP32. La référence PyTorch pèse 11,0 Mo dans ce banc et 10,9 Mo dans celui d'ONNX Runtime : chaque banc pèse les fichiers de poids qu'il a lus sur sa machine. Ces deux fichiers donnent les mêmes mAP : la copie que `scripts/preparer_poids.py` écrit pour partager les poids retire les chemins de la machine d'entraînement sans toucher aux tenseurs, et sa taille n'est pas celle de l'original.
 
 **Lecture.** Les mêmes poids, exécutés par TensorRT en FP32 plutôt que par PyTorch : la latence médiane de la chaîne passe de 32,0 à 25,4 ms par image, et le mAP50-95 ne change pas (0,981 à l'étape 1, 0,273 à l'étape 2). En FP16, la chaîne prend 19,3 ms par image et 25 sur 25 verdicts restent ceux de la référence. En INT8, les deux modèles sont 1,8 fois plus petits et la chaîne prend 18,8 ms par image; le mAP50-95 passe à 0,977 (étape 1) et à 0,260 (étape 2), et 25 sur 25 verdicts restent ceux de la référence (écart de score par pièce : 0,037 en moyenne, 0,130 au plus). Sur ce matériel, INT8 retire 26 % de la latence médiane de FP32. Budget de cadence de 22,2 ms par image, sur ce matériel : tenu à la médiane par FP16 et INT8, mais dépassé au 95e centile par toutes les variantes.
+<!-- fin:quantification -->
+
+**Core ML, sur la machine de développement.** C'est l'étape 5 du [journal](amelioration_continue.md) : les mêmes poids, exécutés par le moteur d'Apple, pour savoir si le budget de cadence tient au 95e centile sans changer un verdict. Le protocole est entré dans le dépôt avant la mesure (`configs/latence_coreml.toml`) : trois variantes et aucune autre, des formes d'entrée fixes, une référence PyTorch remesurée dans la même exécution, et une grille de lecture qui demande à la fois le 95e centile sous le budget et tous les verdicts de la référence. Le banc est celui des deux autres moteurs; il tourne dans un environnement à part (`requirements-coreml.txt`), parce que l'export Core ML demande une version de NumPy plus ancienne que celle des mesures publiées.
+
+<!-- debut:quantification coreml -->
+*À mesurer : la justesse et la latence de la chaîne avec Core ML, sur un Mac à puce Apple, dans l'environnement de `requirements-coreml.txt`.* Commande qui produit le fichier manquant : `python scripts/banc_coreml.py`
 <!-- fin:quantification -->
 
 ## Limites
@@ -451,6 +460,7 @@ Matériel : Tesla T4; TensorRT 10.16.1.11 (paquet `tensorrt-cu12`), PyTorch 2.11
 | `resultats/supervised_all/latence_cuda.json` | `python scripts/mesurer_latence.py --appareil 0` | 2026-12-04 13:50 |
 | `resultats/supervised_all/onnxruntime.json` | `python scripts/banc_onnxruntime.py` | 2026-12-04 05:09 |
 | `resultats/supervised_all/tensorrt.json` | `python scripts/banc_tensorrt.py` | 2026-12-04 13:50 |
+| `resultats/supervised_all/coreml.json` | `python scripts/banc_coreml.py` | à mesurer |
 | `resultats/supervised_all/mouvement.json` | `python scripts/mesurer_mouvement.py` | 2026-12-04 04:11 |
 | `resultats/supervised_all/en_ligne_rejoue.json` | `python scripts/inspecter_en_direct.py --rejouer` | 2026-12-04 12:48 |
 | `resultats/supervised_all/en_ligne.json` | `python scripts/inspecter_en_direct.py` | 2026-12-04 04:29 |

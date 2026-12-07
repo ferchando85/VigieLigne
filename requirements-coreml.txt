@@ -1,0 +1,11 @@
+# Mac à puce Apple seulement : export et inférence Core ML, pour scripts/banc_coreml.py (configs/latence_coreml.toml).
+# UN ENVIRONNEMENT À PART. L'export Core ML d'Ultralytics 8.4.226 refuse numpy au-delà de 2.3.5, et les mesures
+# publiées ont tourné avec numpy 2.5.5 (requirements.txt) : ne pas installer ce fichier dans l'environnement de ces
+# mesures. Dans un environnement neuf, Python 3.12 :
+#   pip install -r requirements.txt
+#   pip install -r requirements-coreml.txt       # ramène numpy à 2.3.5, dans cet environnement seulement
+# Le banc y remesure sa référence PyTorch, et écrit les versions réellement chargées dans
+# resultats/<découpage>/coreml.json. Licences vérifiées dans les métadonnées de chaque paquet; détail dans AVIS.md.
+coremltools==9.0              # BSD (texte BSD-3-Clause) : export des modèles et inférence Core ML (l'inférence, sous macOS seulement)
+numpy==2.3.5                  # BSD-3-Clause : la version la plus récente que l'export Core ML accepte
+scikit-learn==1.9.1           # BSD-3-Clause : k-moyennes de la palettisation des poids sur 8 bits (« INT8 » de Core ML)

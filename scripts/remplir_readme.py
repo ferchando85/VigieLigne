@@ -46,7 +46,7 @@ from inspection.derive import ALARME, AVERTISSEMENT, NORMAL  # noqa: E402
 from inspection.passage import NOK, NON_CONCLUANT, OK  # noqa: E402
 from inspection.perturbations import LIBELLES_PERTURBATION  # noqa: E402
 from inspection.porte import decimales as decimales_du_controle  # noqa: E402
-from inspection.quantification import MOTEURS, REFERENCE  # noqa: E402
+from inspection.quantification import MOTEURS, REFERENCE, lecture_du_budget  # noqa: E402
 from inspection.vigilance import LIBELLES_SIGNAL, lisible  # noqa: E402
 
 BLOC = re.compile(r"(<!-- debut:(\w+)(?: ([\w-]+))? -->)(.*?)(<!-- fin:\2 -->)", re.S)
@@ -784,6 +784,23 @@ def _ligne_latence(nom, appareil, l, budget):
             nombre(1000 / c["mediane"], 1), "oui" if c["p95"] <= budget else "non")
 
 
+def _banc(m, moteur):
+    """Le rapport d'un banc de quantification, ou None s'il manque ou s'il vient d'un essai rapide (`--limite`), qui
+    n'est pas une mesure à publier."""
+    banc = m.lire(f"{moteur}.json")
+    return None if not banc or banc.get("limite_vues") else banc
+
+
+def _variante(moteur, cle):
+    """« Core ML FP16 », « TensorRT INT8 » : le nom d'une variante tel qu'il s'écrit dans les pages."""
+    return f"{MOTEURS[moteur]['nom']} {cle.rsplit('_', 1)[-1].upper()}"
+
+
+def _materiel(banc, cle):
+    """Le matériel d'une variante : celui du moteur, ou celui de la référence PyTorch quand le banc en note un autre."""
+    return banc.get("materiel_de_la_reference", banc["materiel"]) if cle == REFERENCE else banc["materiel"]
+
+
 def bloc_latence(m, _=None):
     lignes, budget, images_du_banc = [], None, set()
     for nom in ("mps", "cpu", "cuda"):
@@ -798,25 +815,25 @@ def bloc_latence(m, _=None):
     deja = {ligne[1] for ligne in lignes}         # matériels dont la latence PyTorch est déjà dans le tableau
     remesures = []                                # références PyTorch des bancs, laissées hors du tableau
     for moteur, attendues, materiel in (("onnxruntime", ("fp32", "fp16", "int8"), "processeur"),
-                                        ("tensorrt", ("fp32", "fp16", "int8"), "GPU NVIDIA")):
-        banc, nom = m.lire(f"{moteur}.json"), MOTEURS[moteur]["nom"]
+                                        ("tensorrt", ("fp32", "fp16", "int8"), "GPU NVIDIA"),
+                                        ("coreml", ("fp32", "fp16", "int8"), "Mac à puce Apple")):
+        banc, nom = _banc(m, moteur), MOTEURS[moteur]["nom"]
         variantes = (banc or {}).get("variantes", {})
         if not variantes:
             lignes += [(f"{nom} {p.upper()}", materiel, *vide) for p in attendues]
             continue
         for cle, v in variantes.items():
-            libelle = "PyTorch FP32" if cle == REFERENCE else f"{nom} {cle.rsplit('_', 1)[-1].upper()}"
-            if cle == REFERENCE and banc["materiel"] in deja:
+            libelle, ou = "PyTorch FP32" if cle == REFERENCE else _variante(moteur, cle), _materiel(banc, cle)
+            if cle == REFERENCE and ou in deja:
                 if v.get("latence"):                   # même matériel que la ligne PyTorch, mais une autre exécution
-                    remesures.append((banc["materiel"], v["latence"]["chaine_sans_lecture"]["mediane"],
-                                      v["latence"].get("images")))
+                    remesures.append((ou, v["latence"]["chaine_sans_lecture"]["mediane"], v["latence"].get("images")))
                 continue
             if v.get("latence"):
                 budget = v["latence"]["budget_ms_par_image"]
-                lignes.append(_ligne_latence(libelle, banc["materiel"], v["latence"], budget))
+                lignes.append(_ligne_latence(libelle, ou, v["latence"], budget))
             else:
-                lignes.append((libelle, banc["materiel"], *[f"échec : {v.get('echec', '')[:80]}" if i == 3 else "—"
-                                                             for i in range(7)]))
+                lignes.append((libelle, ou, *[f"échec : {v.get('echec', '')[:80]}" if i == 3 else "—"
+                                              for i in range(7)]))
     rt = m.lire("tensorrt.json")
     entetes = ["Moteur", "Matériel", "Étape 1 (ms)", "Recadrage (ms)", "Étape 2 (ms)", "Chaîne, médiane (ms)",
                "Chaîne, p95 (ms)", "Images/s", f"Tient le budget au p95{INSECABLE}?"]
@@ -885,18 +902,65 @@ def _lecture_du_budget(banc, budget, debut=None):
                     else ", mais dépassé au 95e centile par toutes les variantes.")
 
 
+def _lecture_coreml(banc, lecture):
+    """La lecture de la mesure Core ML selon la grille fixée dans configs/latence_coreml.toml, en une phrase."""
+    def liste(cles):
+        noms = [_variante(banc["moteur"], cle) for cle in cles]
+        return noms[0] if len(noms) == 1 else ", ".join(noms[:-1]) + " et " + noms[-1]
+
+    if lecture["lecture"] == "tenu":
+        citee = banc["variantes"][lecture["variante_citee"]]
+        autres = [cle for cle in lecture["tiennent_le_budget"] if cle != lecture["variante_citee"]]
+        return (f"budget tenu. {_variante(banc['moteur'], lecture['variante_citee'])} reste sous le budget au 95e centile "
+                f"et rend le verdict de la référence pour chacun des {citee['accord_avec_la_reference']['passages']} "
+                "passages de test" + (f"; {liste(autres)} aussi" if autres else ""))
+    if lecture["lecture"] == "partagé":
+        cles = lecture["sous_le_budget_avec_d_autres_verdicts"]
+        return (f"résultat partagé. {liste(cles)} {'reste' if len(cles) == 1 else 'restent'} sous le budget au "
+                "95e centile, sans rendre tous les verdicts de la référence")
+    return "budget non tenu. Aucune variante n'est sous le budget au 95e centile"
+
+
+def _unites_coreml(banc):
+    """Ce que le banc a noté des unités de calcul de Core ML : avec quoi chaque modèle s'est chargé, et la part des
+    opérations que Core ML annonce sur le moteur neuronal. Rien n'est affirmé au-delà de ce qui est noté."""
+    notees = {cle: v["unites_de_calcul"] for cle, v in banc["variantes"].items() if v.get("unites_de_calcul")}
+    if not notees:
+        return ""
+    replis = [f"{_variante(banc['moteur'], cle)} ({etape.replace('etape', 'étape ')})" for cle, u in notees.items()
+              for etape, n in u.items() if n["chargement"] != "CPU_AND_NE"]
+    texte = (" Core ML a chargé chaque modèle avec le processeur et le moteur neuronal." if not replis else
+             " Core ML s'est rabattu sur le processeur seul pour : " + ", ".join(replis) + ".")
+    parts = []
+    for cle, u in notees.items():
+        etapes = [(etape, n["operations"]) for etape, n in u.items() if n.get("operations")]
+        if etapes:
+            parts.append(_variante(banc["moteur"], cle) + ", " + " et ".join(
+                f"{o.get('moteur_neuronal', 0)} sur {sum(o.values())} à l'{etape.replace('etape', 'étape ')}"
+                for etape, o in etapes))
+    if parts:
+        texte += (" Opérations que Core ML annonce sur le moteur neuronal, les autres allant au processeur : "
+                  + "; ".join(parts) + ". C'est une annonce de Core ML avant l'exécution, pas une mesure.")
+    else:
+        texte += " Core ML n'a pas donné la répartition des opérations entre les deux."
+    return texte
+
+
 def bloc_quantification(m, moteur=None):
     """Justesse et latence de chaque précision, côte à côte, pour un moteur du banc (inspection/quantification.py)."""
     moteur = moteur or "tensorrt"
-    banc, nom = m.lire(f"{moteur}.json"), MOTEURS[moteur]["nom"]
+    banc, nom = _banc(m, moteur), MOTEURS[moteur]["nom"]
     if not banc:
         if moteur == "tensorrt":
             return ("*À mesurer.* TensorRT, justesse et latence de chaque précision (FP32, FP16 et INT8) : "
                     "`python scripts/banc_tensorrt.py` sur un GPU NVIDIA, ou le notebook Kaggle T4.")
+        if moteur == "coreml":
+            return a_mesurer("python scripts/banc_coreml.py", "la justesse et la latence de la chaîne avec Core ML, sur "
+                             "un Mac à puce Apple, dans l'environnement de `requirements-coreml.txt`")
         return a_mesurer(f"python scripts/banc_{moteur}.py", f"la quantification avec {nom}")
     lignes = []
     for cle, v in banc["variantes"].items():
-        libelle = "PyTorch FP32 (référence)" if cle == REFERENCE else f"{nom} {cle.rsplit('_', 1)[-1].upper()}"
+        libelle = "PyTorch FP32 (référence)" if cle == REFERENCE else _variante(moteur, cle)
         if v.get("echec"):
             lignes.append((libelle, f"échec : {v['echec'][:100]}", "", "", "", "", "", "", ""))
             continue
@@ -909,21 +973,34 @@ def bloc_quantification(m, moteur=None):
                        f"{nombre(l['mediane'], 1)} / {nombre(l['p95'], 1)}", f"{nombre(_taille(v), 1)} Mo"))
     c, versions = banc["calibration_int8"], banc["versions"]
     moteurs = (f"ONNX Runtime {versions.get('onnxruntime')}, ONNX {versions.get('onnx')}" if moteur == "onnxruntime"
+               else f"Core ML Tools {versions.get('coremltools')}"
+               + (f", macOS {versions['macos']}" if versions.get("macos") else "")
+               + f", PyTorch {versions.get('torch')}, NumPy {versions.get('numpy')}" if moteur == "coreml"
                else f"TensorRT {versions.get('tensorrt')}"
                + (f" (paquet `{versions['paquet_tensorrt']}`)" if versions.get("paquet_tensorrt") else "")
                + f", PyTorch {versions.get('torch')}")
+    if c:
+        calibration = (f"Calibration INT8 : partition « {c['partition']} » seulement ({pourcent(c['fraction'])} des "
+                       "images d'entraînement), aucune image de validation ni de test.")
+    else:
+        formes = banc.get("formes_fixes") or {}
+        calibration = (f"« INT8 » désigne ici autre chose qu'avec les deux autres moteurs : {banc['int8']}."
+                       + (f" Formes d'entrée fixes : {formes['etape1'][0]} × {formes['etape1'][1]} px à l'étape 1, "
+                          f"{formes['etape2'][0]} × {formes['etape2'][1]} px à l'étape 2." if formes else "")
+                       + (f" La référence PyTorch tourne sur {banc['materiel_de_la_reference']}."
+                          if banc.get("materiel_de_la_reference") else "")
+                       + _unites_coreml(banc))
     texte = tableau(["Variante", "Étape 1 : mAP50 / mAP50-95", "Étape 2 : mAP50 / mAP50-95", "Seuil (validation)",
                      "Défectueuses détectées", "Conformes acceptées", "Mêmes verdicts que la référence",
                      "Chaîne : médiane / p95 (ms)", "Taille des deux modèles"], lignes, droite=tuple(range(1, 9)))
     texte += (f"\n\nMatériel : {banc['materiel']}; {moteurs}, Ultralytics {versions.get('ultralytics')}. Toutes les "
               "variantes sont mesurées dans la même exécution, sur les mêmes images; pour chacune, le seuil est choisi de "
-              f"nouveau sur la validation avec la même règle. Calibration INT8 : partition « {c['partition']} » seulement "
-              f"({pourcent(c['fraction'])} des images d'entraînement), aucune image de validation ni de test. Ultralytics "
+              f"nouveau sur la validation avec la même règle. {calibration} Ultralytics "
               "enregistre les poids PyTorch en demi-précision : leur fichier est donc plus petit que l'export FP32.")
     reference, fp32, int8 = [banc["variantes"].get(cle) or {} for cle in (REFERENCE, f"{moteur}_fp32", f"{moteur}_int8")]
     for autre in MOTEURS:
         # la même référence, pesée par deux bancs : si les deux tailles diffèrent, la page le dit au lieu de le laisser voir
-        ailleurs = ((m.lire(f"{autre}.json") or {}).get("variantes") or {}).get(REFERENCE) or {}
+        ailleurs = ((_banc(m, autre) or {}).get("variantes") or {}).get(REFERENCE) or {}
         if autre == moteur or not all(v.get(e, {}).get("taille_mo") for v in (reference, ailleurs) for e in ("etape1", "etape2")):
             continue
         if round(_taille(reference), 1) != round(_taille(ailleurs), 1):
@@ -963,6 +1040,9 @@ def bloc_quantification(m, moteur=None):
             texte += (" Sur ce matériel, INT8 n'accélère pas la chaîne par rapport à FP32 : ce qu'il apporte ici, c'est "
                       "la taille des modèles.")
         texte += _lecture_du_budget(banc, reference["latence"].get("budget_ms_par_image"))
+    if moteur == "coreml" and lecture_du_budget(banc):
+        texte += ("\n\n**Lecture selon le protocole** (`configs/latence_coreml.toml`, écrit avant la mesure) : "
+                  + _lecture_coreml(banc, lecture_du_budget(banc)) + ".")
     return texte
 
 
@@ -1257,6 +1337,7 @@ def bloc_provenance(m, _=None):
         ("latence_cuda.json", "scripts/mesurer_latence.py --appareil 0", False),
         ("onnxruntime.json", "scripts/banc_onnxruntime.py", False),
         ("tensorrt.json", "scripts/banc_tensorrt.py", False),
+        ("coreml.json", "scripts/banc_coreml.py", False),
         ("mouvement.json", "scripts/mesurer_mouvement.py", False),
         ("en_ligne_rejoue.json", "scripts/inspecter_en_direct.py --rejouer", False),
         ("en_ligne.json", "scripts/inspecter_en_direct.py", False),
@@ -2924,6 +3005,72 @@ def _jo_cadence(m):
     return mesures[0][4], commun, "; ".join(morceaux)
 
 
+def _jo_temps(v, court=False):
+    c = v["latence"]["chaine_sans_lecture"]
+    return (f"{nombre(c['mediane'], 1)} ms et {nombre(c['p95'], 1)} ms" if court else
+            f"{nombre(c['mediane'], 1)} ms à la médiane et {nombre(c['p95'], 1)} ms au 95e centile")
+
+
+def _jo_coreml(m):
+    """(rapport du banc Core ML, lecture selon la grille du protocole), ou (None, None) tant que rien n'est mesuré."""
+    banc = _banc(m, "coreml")
+    lecture = lecture_du_budget(banc) if banc else None
+    return (banc, lecture) if lecture else (None, None)
+
+
+def _jo_cadence_aujourd_hui(m, depart):
+    """La case « Aujourd'hui » de la cadence : ce que l'étape 5 (Core ML) a changé, ou « inchangé ». `depart` : les
+    latences du point de départ, pour dire quels autres matériels n'ont pas bougé."""
+    banc, lecture = _jo_coreml(m)
+    if not banc:
+        return INCHANGE, False
+    cle = (lecture["sous_le_budget_avec_d_autres_verdicts"][0] if lecture["lecture"] == "partagé"
+           else lecture["variante_citee"])
+    citee = banc["variantes"][cle]
+    nom, a = _variante(banc["moteur"], cle), citee.get("accord_avec_la_reference")
+    if lecture["lecture"] == "tenu":
+        ailleurs = [materiel for materiel, *_ in depart if not materiel.startswith(banc["materiel"].split(" (")[0])]
+        return (f"**tenu, 95e centile compris**, sur {banc['materiel']} avec {nom} : {_jo_temps(citee)}, et le verdict "
+                f"de la référence pour {sur(a['verdicts_identiques'], a['passages'])} passages"
+                + (f"; {INCHANGE} sur {' et '.join(ailleurs)}" if ailleurs else "")), True
+    if lecture["lecture"] == "partagé":
+        accord = (f"ne rend le verdict de la référence que pour {sur(a['verdicts_identiques'], a['passages'])} passages"
+                  if a else "n'a pas pu être comparée à la référence")
+        return (f"{INCHANGE} : {nom} passe sous le budget au 95e centile ({_jo_temps(citee)}) mais {accord}; cette "
+                "variante n'est pas retenue"), True
+    return (f"{INCHANGE} : avec Core ML, la variante la plus proche du budget au 95e centile ({nom}) reste au-dessus, "
+            f"à {_jo_temps(citee)} sur {banc['materiel']}"), True
+
+
+def _jo_latence_coreml(m):
+    """Étape 5 : ce que le banc a mesuré avec Core ML, et la lecture qu'en donne la grille fixée d'avance."""
+    banc, lecture = _jo_coreml(m)
+    if not banc:
+        return a_mesurer("python scripts/banc_coreml.py", "la latence et la justesse de la chaîne avec Core ML")
+    morceaux, budget = [], None
+    for cle, v in banc["variantes"].items():
+        if cle == REFERENCE:
+            continue
+        if not v.get("latence"):
+            morceaux.append(f"{_variante(banc['moteur'], cle)}, échec")
+            continue
+        a, budget = v.get("accord_avec_la_reference"), v["latence"]["budget_ms_par_image"]
+        morceaux.append(f"{_variante(banc['moteur'], cle)}, {_jo_temps(v, court=bool(morceaux))}"
+                        + (f", {sur(a['verdicts_identiques'], a['passages'])}"
+                           + ("" if len(morceaux) else " verdicts de la référence") if a else ""))
+    texte = (f"**Vérifier.** Sur {banc['materiel']}, pour un budget de {nombre(budget, 1)} ms par image : "
+             + "; ".join(morceaux) + ".")
+    reference = banc["variantes"].get(REFERENCE) or {}
+    if reference.get("latence"):
+        texte += (f" La référence PyTorch, remesurée dans la même exécution sur {_materiel(banc, REFERENCE)} : "
+                  f"{_jo_temps(reference)}.")
+    replis = [_variante(banc["moteur"], cle) for cle, v in banc["variantes"].items()
+              if any(n["chargement"] != "CPU_AND_NE" for n in (v.get("unites_de_calcul") or {}).values())]
+    if replis:
+        texte += f" Core ML s'est rabattu sur le processeur seul pour {' et '.join(replis)}."
+    return texte + f" Lecture, selon la grille fixée avant la mesure : {_lecture_coreml(banc, lecture)}."
+
+
 def _jo_surveillance(m):
     """Ce que le premier scénario du cycle a montré, en une phrase, ou None sans ses mesures."""
     s = m.lire(f"{DOSSIER_CYCLE}/{FICHIERS['scenario']}")
@@ -2983,8 +3130,10 @@ def _jo_tableau(m):
     cadence_ = _jo_cadence(m)
     if cadence_:
         budget, etat, detail = cadence_
+        aujourd_hui, mesure = _jo_cadence_aujourd_hui(m, _jo_latences(m))
         lignes.append((f"Cadence : budget de {nombre(budget, 1)} ms par image",
-                       f"**{etat}** : {detail}" if etat else detail, INCHANGE, "—"))
+                       f"**{etat}** : {detail}" if etat else detail, aujourd_hui,
+                       _jo_etape(5) if mesure and 5 in ETAPES_JOURNAL else "—"))
     else:
         lignes.append(("Cadence", "à mesurer", "—", "—"))
     surveillance, defaut = _jo_surveillance(m), _jo_defaut_nouveau(m)
@@ -3037,7 +3186,8 @@ def _jo_anomalies(m):
     return texte + f". Lecture, selon la grille fixée avant la mesure : {_an_lecture(protocole, principal)}."
 
 
-SECTIONS_JOURNAL = {"tableau": _jo_tableau, "depart": _jo_depart, "anomalies": _jo_anomalies}
+SECTIONS_JOURNAL = {"tableau": _jo_tableau, "depart": _jo_depart, "anomalies": _jo_anomalies,
+                    "coreml": _jo_latence_coreml}
 
 
 def bloc_journal(m, section=None):

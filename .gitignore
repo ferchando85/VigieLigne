@@ -19,6 +19,7 @@ mlflow.db
 *.pt
 *.engine
 *.onnx
+*.mlpackage
 *.cache
 
 # Secrets et documents personnels

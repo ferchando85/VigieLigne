@@ -14,6 +14,7 @@ mlflow.db
 *.pt
 *.engine
 *.onnx
+*.mlpackage
 docs/medias/*.mp4
 docs/medias/*.webp
 docs/medias/*.jpg

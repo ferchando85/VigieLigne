@@ -536,6 +536,126 @@ def test_le_journal_garde_ses_etapes_dans_l_ordre_et_un_protocole_precede_ses_re
             assert git("merge-base", "--is-ancestor", avant, apres).returncode == 0, (avant, apres)
 
 
+def test_core_ml_les_pages_lisent_le_rapport_du_banc_et_la_grille_du_protocole(tmp_path):
+    mesures, _ = mesures_imitation(tmp_path)
+    dossier = tmp_path / "resultats" / "imitation"
+    (dossier / "donnees.json").write_text(json.dumps({"types_de_defaut_absents_de_l_entrainement": []}))
+    modele = "\n\n".join(f"<!-- debut:{nom} -->\n<!-- fin:{nom.split()[0]} -->"
+                         for nom in ("quantification coreml", "latence", "journal tableau", "journal coreml"))
+
+    def cadence_du_journal(texte):
+        return next(ligne for ligne in bloc(texte, "journal", "tableau").split("\n") if ligne.startswith("| Cadence"))
+
+    def latence(mediane, p95):
+        etape = {"mediane": (mediane - 3) / 2, "p95": (mediane - 3) / 2 + 1}
+        return {"images": 40, "etape1": etape, "recadrage": {"mediane": 3.0, "p95": 3.0}, "etape2": etape,
+                "chaine_sans_lecture": {"mediane": mediane, "p95": p95}, "budget_ms_par_image": 22.2,
+                "tient_le_budget_p95": p95 <= 1000 / 45}
+
+    def variante(mediane, p95, identiques=None, taille=5.0, operations=None):
+        v = {"etape1": {"map50": 0.99, "map50_95": 0.98, "precision": 1, "rappel": 1, "taille_mo": taille},
+             "etape2": {"map50": 0.6, "map50_95": 0.3, "precision": 1, "rappel": 1, "taille_mo": taille},
+             "verdicts": {"seuil": 0.4, "nok": 2, "nok_detectees": 2, "ok": 1, "ok_acceptees": 1},
+             "latence": latence(mediane, p95)}
+        if identiques is not None:
+            v["accord_avec_la_reference"] = {"passages": 3, "verdicts_identiques": identiques,
+                                             "ecart_de_score_max": 0.02, "ecart_de_score_moyen": 0.01}
+            v["unites_de_calcul"] = {etape: {"chargement": "CPU_AND_NE", "operations": operations}
+                                     for etape in ("etape1", "etape2")}
+        return v
+
+    def ecrire(limite=None, **variantes):
+        rapport = {"moteur": "coreml", "materiel": "Mac d'imitation (processeur et moteur neuronal)",
+                   "materiel_de_la_reference": "Mac d'imitation (GPU Apple, MPS)", "date": "2000-01-01 00:00",
+                   "versions": {"ultralytics": "0", "torch": "2", "numpy": "2.3.5", "coremltools": "9.0", "macos": "27.1"},
+                   "formes_fixes": {"etape1": [480, 640], "etape2": [640, 640]}, "calibration_int8": None,
+                   "int8": "poids sur 8 bits par palettisation (k-moyennes), calculs en FP16, aucune image lue",
+                   "variantes": {REFERENCE: variante(21.0, 26.0), **{f"coreml_{nom}": v for nom, v in variantes.items()}}}
+        if limite:
+            rapport["limite_vues"] = limite
+        (dossier / "coreml.json").write_text(json.dumps(rapport))
+        return remplir(modele, mesures)
+
+    # le point de départ de la machine : les poids PyTorch, budget tenu à la médiane seulement
+    (dossier / "latence_mps.json").write_text(json.dumps(
+        {"appareil": "Mac d'imitation (GPU Apple, MPS)", "moteur": "PyTorch", "budget_ms_par_image": 22.2,
+         "latence_ms": latence(19.9, 26.6)}))
+    # avant la mesure : rien n'est dit, et la commande est nommée avec son environnement
+    vide = remplir(modele, mesures)
+    assert "à mesurer" in bloc(vide, "quantification", "coreml").lower()
+    assert "banc_coreml.py`" in bloc(vide, "quantification", "coreml") and "requirements-coreml.txt" in bloc(vide, "quantification", "coreml")
+    assert "| Core ML FP16 | Mac à puce Apple | — | — | — | à mesurer |" in bloc(vide, "latence")
+    assert "à mesurer" in bloc(vide, "journal", "coreml").lower() and "banc_coreml.py`" in bloc(vide, "journal", "coreml")
+    assert cadence_du_journal(vide).endswith("| inchangé | — |")
+    # un essai rapide du banc n'est pas une mesure : les pages ne changent pas
+    mesure = dict(fp32=variante(22.0, 27.0, 3, 10.0), fp16=variante(12.0, 16.0, 3, 5.0, {"moteur_neuronal": 90, "processeur": 10}),
+                  int8=variante(11.0, 15.0, 2, 2.5, {"moteur_neuronal": 80, "processeur": 20}))
+    assert ecrire(limite=6, **mesure) == vide
+
+    # tenu : FP16 passe au 95e centile avec tous les verdicts; INT8, plus rapide, en change un et n'est pas citée
+    tenu = ecrire(**mesure)
+    page = bloc(tenu, "quantification", "coreml")
+    assert "| Core ML FP16 | 0,990 / 0,980 | 0,600 / 0,300 | 0,40 | 2 sur 2 | 1 sur 1 | 3 sur 3 | 12,0 / 16,0 | 10,0 Mo |" in page
+    assert "| **Core ML INT8** |" in page and "| 2 sur 3 | 11,0 / 15,0 | 5,0 Mo |" in page
+    assert "Matériel : Mac d'imitation (processeur et moteur neuronal); Core ML Tools 9.0, macOS 27.1, PyTorch 2, NumPy 2.3.5, Ultralytics 0." in page
+    assert "« INT8 » désigne ici autre chose qu'avec les deux autres moteurs : poids sur 8 bits par palettisation" in page
+    assert "Calibration INT8" not in page
+    assert "Formes d'entrée fixes : 480 × 640 px à l'étape 1, 640 × 640 px à l'étape 2." in page
+    assert "La référence PyTorch tourne sur Mac d'imitation (GPU Apple, MPS)." in page
+    assert "Core ML a chargé chaque modèle avec le processeur et le moteur neuronal." in page
+    assert ("Core ML FP16, 90 sur 100 à l'étape 1 et 90 sur 100 à l'étape 2; Core ML INT8, 80 sur 100 à l'étape 1 et "
+            "80 sur 100 à l'étape 2. C'est une annonce de Core ML avant l'exécution, pas une mesure.") in page
+    assert ("**Lecture selon le protocole** (`configs/latence_coreml.toml`, écrit avant la mesure) : budget tenu. "
+            "Core ML FP16 reste sous le budget au 95e centile et rend le verdict de la référence pour chacun des 3 "
+            "passages de test.") in page
+    lignes = bloc(tenu, "latence")
+    assert "| Core ML FP16 | Mac d'imitation (processeur et moteur neuronal) | 4,5 | 3,0 | 4,5 | **12,0** | 16,0 | 83,3 | oui |" in lignes
+    assert "| Core ML FP32 | Mac d'imitation (processeur et moteur neuronal) |" in lignes and "| non |" in lignes
+    # la référence du banc tourne sur le matériel déjà mesuré au départ : elle est citée, sans ligne de plus
+    assert lignes.count("| PyTorch FP32 | Mac d'imitation (GPU Apple, MPS) |") == 1
+    assert "21,0 ms de médiane sur Mac d'imitation (GPU Apple, MPS), sur 40 images" in lignes
+    assert ("| **tenu, 95e centile compris**, sur Mac d'imitation (processeur et moteur neuronal) avec Core ML FP16 : "
+            "12,0 ms à la médiane et 16,0 ms au 95e centile, et le verdict de la référence pour 3 sur 3 passages |") in cadence_du_journal(tenu)
+    assert bloc(tenu, "journal", "coreml").strip() == (
+        "**Vérifier.** Sur Mac d'imitation (processeur et moteur neuronal), pour un budget de 22,2 ms par image : "
+        "Core ML FP32, 22,0 ms à la médiane et 27,0 ms au 95e centile, 3 sur 3 verdicts de la référence; Core ML FP16, "
+        "12,0 ms et 16,0 ms, 3 sur 3; Core ML INT8, 11,0 ms et 15,0 ms, 2 sur 3. La référence PyTorch, remesurée dans la "
+        "même exécution sur Mac d'imitation (GPU Apple, MPS) : 21,0 ms à la médiane et 26,0 ms au 95e centile. Lecture, "
+        "selon la grille fixée avant la mesure : budget tenu. Core ML FP16 reste sous le budget au 95e centile et rend "
+        "le verdict de la référence pour chacun des 3 passages de test.")
+    # un autre matériel mesuré au départ n'a pas bougé : la case le dit
+    (dossier / "tensorrt.json").write_text(json.dumps({"moteur": "tensorrt", "materiel": "GPU B", "variantes": {
+        REFERENCE: {"latence": latence(30.0, 36.0)}, "tensorrt_int8": {"latence": latence(18.8, 25.1)}}}))
+    assert "3 sur 3 passages; inchangé sur GPU B |" in cadence_du_journal(remplir(tenu, mesures))
+    (dossier / "tensorrt.json").unlink()
+
+    # partagé : la vitesse y est, pas les verdicts; la ligne du journal reste « inchangé » et dit pourquoi
+    partage = ecrire(fp32=variante(22.0, 27.0, 3, 10.0), fp16=variante(12.0, 16.0, 2), int8=variante(11.0, 15.0, 1))
+    assert ("résultat partagé. Core ML INT8 et Core ML FP16 restent sous le budget au 95e centile, sans rendre tous les "
+            "verdicts de la référence.") in bloc(partage, "quantification", "coreml")
+    assert ("| inchangé : Core ML INT8 passe sous le budget au 95e centile (11,0 ms à la médiane et 15,0 ms au "
+            "95e centile) mais ne rend le verdict de la référence que pour 1 sur 3 passages; cette variante n'est pas "
+            "retenue |") in cadence_du_journal(partage)
+    assert bloc(partage, "journal", "coreml").strip().endswith("Lecture, selon la grille fixée avant la mesure : résultat "
+                                                               "partagé. Core ML INT8 et Core ML FP16 restent sous le budget au "
+                                                               "95e centile, sans rendre tous les verdicts de la référence.")
+    # non tenu : aucune variante sous le budget au 95e centile, même si la médiane y est; un export qui échoue est dit
+    non = ecrire(fp32=variante(22.0, 27.0, 3), fp16=variante(15.0, 23.0, 3), int8={"echec": "RuntimeError: export impossible"})
+    assert "budget non tenu. Aucune variante n'est sous le budget au 95e centile." in bloc(non, "quantification", "coreml")
+    assert "| Core ML INT8 | échec : RuntimeError: export impossible |" in bloc(non, "quantification", "coreml")
+    assert ("| inchangé : avec Core ML, la variante la plus proche du budget au 95e centile (Core ML FP16) reste "
+            "au-dessus, à 15,0 ms à la médiane et 23,0 ms au 95e centile sur Mac d'imitation (processeur et moteur "
+            "neuronal) |") in cadence_du_journal(non)
+    assert "Core ML INT8, échec" in bloc(non, "journal", "coreml")
+    # si Core ML s'est rabattu sur le processeur seul, les pages le disent au lieu de nommer le moteur neuronal
+    repli = variante(12.0, 16.0, 3)
+    repli["unites_de_calcul"]["etape2"]["chargement"] = "CPU_ONLY"
+    seul = ecrire(fp16=repli)
+    assert "Core ML s'est rabattu sur le processeur seul pour : Core ML FP16 (étape 2)." in bloc(seul, "quantification", "coreml")
+    assert "Core ML n'a pas donné la répartition des opérations entre les deux." in bloc(seul, "quantification", "coreml")
+    assert "Core ML s'est rabattu sur le processeur seul pour Core ML FP16." in bloc(seul, "journal", "coreml")
+
+
 def test_un_seuil_de_decision_s_ecrit_partout_avec_la_meme_precision():
     """Le même seuil paraît dans les pages, dans les graphiques et sur les images des vidéos : il ne doit jamais s'y
     lire de deux façons. Partout, il est écrit comme sur les images, à deux décimales."""
@@ -580,7 +700,7 @@ def test_les_fichiers_et_les_ancres_cites_par_les_pages_existent():
                 assert fragment.isascii() and fragment in titres[vise], f"{fichier.name} : {cible}"
         # une commande qui nomme son fichier de sortie ne cite pas un fichier présent : scripts et fichiers du dépôt seulement
         for chemin in re.findall(r"`((?:scripts|inspection|tests|notebooks|crochets)/[\w./-]+\.(?:py|ipynb)|crochets/pre-commit"
-                                 r"|reproduire\.py|AVIS\.md|LICENSE|requirements(?:-gpu)?\.txt)`", texte):
+                                 r"|reproduire\.py|AVIS\.md|LICENSE|requirements(?:-gpu|-coreml)?\.txt)`", texte):
             assert (RACINE / chemin).exists(), f"{fichier.name} : {chemin}"
 
 

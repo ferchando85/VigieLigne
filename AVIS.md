@@ -51,7 +51,7 @@ du banc d'essai de ConveyorAD et n'engagent pas son auteur.
 
 ## Poids de modèles
 
-Aucun fichier de poids n'est versionné (`*.pt`, `*.onnx`, `*.engine` sont dans `.gitignore`). Le registre de
+Aucun fichier de poids n'est versionné (`*.pt`, `*.onnx`, `*.engine`, `*.mlpackage` sont dans `.gitignore`). Le registre de
 modèles du cycle MLOps ne contient pas de poids non plus : il note leur nom et leur empreinte, dans le dossier de
 travail.
 
@@ -114,6 +114,10 @@ Points d'attention :
 - **TensorRT** (GPU NVIDIA seulement, [`requirements-gpu.txt`](requirements-gpu.txt)) : `tensorrt-cu12` est sous
   licence propriétaire NVIDIA. Il est installé sur la machine qui fait la mesure, jamais redistribué ici.
   `onnxruntime-gpu` (MIT), que l'export d'Ultralytics demande sur une machine à GPU, vient du même fichier.
+- **Core ML** (Mac à puce Apple seulement, [`requirements-coreml.txt`](requirements-coreml.txt)) : `coremltools`
+  (BSD, texte BSD-3-Clause) exporte les modèles et lance leur inférence, et `scikit-learn` (BSD-3-Clause) range les
+  poids sur 8 bits. Ils s'installent dans un environnement à part, avec une version plus ancienne de `numpy`
+  (BSD-3-Clause) que celle des mesures publiées. Core ML lui-même fait partie de macOS : rien n'en est copié ici.
 - **ONNX Runtime** installe avec lui `protobuf` (BSD-3-Clause), `flatbuffers` (Apache-2.0) et, par `onnx`,
   `ml-dtypes` (Apache-2.0) : toutes des licences permissives.
 - **MLflow et Prefect** tournent en local seulement : une base SQLite et un serveur temporaire sur `127.0.0.1`,

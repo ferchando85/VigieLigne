@@ -59,13 +59,17 @@ def test_la_calibration_int8_ne_lit_que_l_entrainement(tmp_path):
     donnees = yaml.safe_load(fichier.read_text())
     assert donnees["train"] == donnees["val"] == donnees["test"] == "etape1_train.txt" and images == 3
     assert donnees["names"] == {0: "connecteur"}
-    # les deux moteurs reçoivent ce fichier et la partition d'entraînement; hors INT8, aucune donnée n'est lue
-    for moteur in quantification.MOTEURS:
+    # les moteurs qui calibrent reçoivent ce fichier et la partition d'entraînement; hors INT8, aucune donnée n'est lue
+    for moteur, regles in quantification.MOTEURS.items():
         int8 = quantification.options_export(moteur, "int8", 640, fichier, 0.5, "cpu")
-        assert int8["data"] == str(fichier) and int8["split"] == "train" and int8["quantize"] == 8
-        assert int8["format"] == quantification.MOTEURS[moteur]["format"]
+        assert int8["format"] == regles["format"] and int8["quantize"] == 8
+        if regles.get("calibration", True):
+            assert int8["data"] == str(fichier) and int8["split"] == "train"
+        else:                                  # Core ML : des poids sur 8 bits, sans calibration, donc sans image
+            assert not {"data", "split", "fraction"} & set(int8) and "aucune image" in regles["int8"]
         for precision in ("fp32", "fp16"):
             assert "data" not in quantification.options_export(moteur, precision, 640, fichier, 0.5, "cpu")
+    assert [m for m, regles in quantification.MOTEURS.items() if not regles.get("calibration", True)] == ["coreml"]
 
 
 def test_le_banc_compare_chaque_variante_a_la_reference_passage_par_passage():
@@ -119,6 +123,12 @@ def test_les_dependances_sont_figees():
     # les paquets GPU sont figés eux aussi, aux versions qui ont tourné sur le GPU de la mesure
     gpu = [x.split("#")[0].strip() for x in (RACINE / "requirements-gpu.txt").read_text().splitlines()]
     assert [x for x in gpu if x] and all("==" in x for x in gpu if x)
+    # ceux de Core ML aussi; leur numpy est plus ancien que celui des mesures publiées, d'où l'environnement à part
+    coreml = [x.split("#")[0].strip() for x in (RACINE / "requirements-coreml.txt").read_text().splitlines()]
+    assert [x for x in coreml if x] and all("==" in x for x in coreml if x)
+    numpy = {nom: x.split("==")[1] for nom, lot in (("publie", paquets), ("coreml", coreml)) for x in lot
+             if x.startswith("numpy==")}
+    assert numpy["coreml"] != numpy["publie"] and "numpy==" + numpy["coreml"] not in paquets
 
 
 def test_le_detecteur_de_secrets_voit_ce_qu_il_doit_voir():

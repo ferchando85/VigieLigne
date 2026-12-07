@@ -139,7 +139,13 @@ Commits : protocole [`819b5c4`](https://github.com/ferchando85/VigieLigne/commit
 
 Les deux prochaines étapes sont choisies. Chacune entrera dans ce journal avec son protocole, avant d'être mesurée.
 
-- **Étape 5 : tenir le budget de cadence au 95e centile.** Sur la machine de développement, exécuter les mêmes poids avec Core ML, dans le banc qui a déjà mesuré ONNX Runtime et TensorRT. Les verdicts doivent rester ceux de la référence. Le protocole est dans le dépôt, avant la mesure : [`configs/latence_coreml.toml`](../configs/latence_coreml.toml).
+- **Étape 5 : tenir le budget de cadence au 95e centile.** Sur la machine de développement, exécuter les mêmes poids avec Core ML, dans le banc qui a déjà mesuré ONNX Runtime et TensorRT. Les verdicts doivent rester ceux de la référence. Le protocole est dans le dépôt, avant la mesure : [`configs/latence_coreml.toml`](../configs/latence_coreml.toml). Le banc et la lecture du résultat sont écrits, eux aussi, avant la mesure.
 - **Étape 6 : le défaut jamais vu, seconde expérience.** Une autre méthode d'anomalies, Dinomaly, la mieux classée par l'auteur du jeu de données, avec la grille de lecture et les contrôles de l'étape 4.
+
+Où en est l'étape 5 :
+
+<!-- debut:journal coreml -->
+*À mesurer : la latence et la justesse de la chaîne avec Core ML.* Commande qui produit le fichier manquant : `python scripts/banc_coreml.py`
+<!-- fin:journal -->
 
 Les autres pistes : [Prochaines étapes](resultats.md#prochaines-etapes).

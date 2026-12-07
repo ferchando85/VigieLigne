@@ -50,8 +50,9 @@ def appareil_auto(demande="auto"):
     return "cpu"
 
 
-def nom_appareil(appareil):
-    """Nom lisible du matériel, écrit dans chaque fichier de mesures (une latence ne se compare que sur le même)."""
+def nom_appareil(appareil, unites=None):
+    """Nom lisible du matériel, écrit dans chaque fichier de mesures (une latence ne se compare que sur le même).
+    `unites` : ce qui calcule, quand le moteur le choisit lui-même au lieu de suivre `appareil` (Core ML)."""
     import platform
 
     import torch
@@ -65,7 +66,7 @@ def nom_appareil(appareil):
                                         text=True, check=True).stdout.strip() or processeur
         except (OSError, subprocess.CalledProcessError):
             pass
-    return f"{processeur} ({'GPU Apple, MPS' if appareil == 'mps' else 'processeur'})"
+    return f"{processeur} ({unites or ('GPU Apple, MPS' if appareil == 'mps' else 'processeur')})"
 
 
 def versions():

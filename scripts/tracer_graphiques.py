@@ -394,20 +394,23 @@ def graphique_entrainement(courbes, theme, dossier):
 
 def mesures_de_latence(dossier):
     """Toutes les latences disponibles : PyTorch sur cette machine, puis chaque moteur du banc de quantification
-    (ONNX Runtime, TensorRT) s'il a tourné."""
+    (ONNX Runtime, TensorRT, Core ML) s'il a tourné. Un essai rapide du banc (`--limite`) n'est pas tracé."""
     mesures, materiels = [], set()
     for fichier in sorted(dossier.glob("latence_*.json")):
         r = json.loads(fichier.read_text())
         mesures.append((f"PyTorch FP32 · {r['appareil']}", r["latence_ms"], fichier.name))
         materiels.add(r["appareil"])
-    for moteur, nom in (("onnxruntime", "ONNX Runtime"), ("tensorrt", "TensorRT")):
+    for moteur, nom in (("onnxruntime", "ONNX Runtime"), ("tensorrt", "TensorRT"), ("coreml", "Core ML")):
         banc = lire(dossier / f"{moteur}.json")
+        if (banc or {}).get("limite_vues"):
+            continue
         for cle, v in (banc or {}).get("variantes", {}).items():
             reference = cle.startswith("pytorch_")
-            if not v.get("latence") or (reference and banc["materiel"] in materiels):
+            materiel = banc.get("materiel_de_la_reference", banc["materiel"]) if reference else banc["materiel"]
+            if not v.get("latence") or (reference and materiel in materiels):
                 continue                               # la latence PyTorch de ce matériel est déjà tracée
-            libelle = f"PyTorch FP32 · {banc['materiel']}" if reference else \
-                f"{nom} {cle.rsplit('_', 1)[-1].upper()} · {banc['materiel']}"
+            libelle = f"PyTorch FP32 · {materiel}" if reference else \
+                f"{nom} {cle.rsplit('_', 1)[-1].upper()} · {materiel}"
             mesures.append((libelle, v["latence"], f"{moteur}.json"))
     return sorted(mesures, key=lambda m: m[1]["chaine_sans_lecture"]["mediane"])
 

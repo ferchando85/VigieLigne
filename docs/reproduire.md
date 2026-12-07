@@ -30,7 +30,7 @@ python -m pytest -q tests
 python reproduire.py
 ```
 
-Se font à part : TensorRT sans GPU NVIDIA (section [TensorRT sur un GPU T4 gratuit](#tensorrt-sur-un-gpu-t4-gratuit)), la validation croisée et les ablations avec entraînement (`--plis`, `--ablations`), le second scénario du cycle MLOps, qui entraîne deux fois la chaîne ([Reproduire et consulter](cycle_mlops.md#reproduire-et-consulter)), la branche d'anomalies, une expérience faite à part ([Exécution et reproduction](branche_anomalies.md#execution-et-reproduction)), et la vidéo de présentation, un montage.
+Se font à part : TensorRT sans GPU NVIDIA (section [TensorRT sur un GPU T4 gratuit](#tensorrt-sur-un-gpu-t4-gratuit)), la validation croisée et les ablations avec entraînement (`--plis`, `--ablations`), le second scénario du cycle MLOps, qui entraîne deux fois la chaîne ([Reproduire et consulter](cycle_mlops.md#reproduire-et-consulter)), la branche d'anomalies, une expérience faite à part ([Exécution et reproduction](branche_anomalies.md#execution-et-reproduction)), la mesure avec Core ML, qui demande un Mac à puce Apple et un environnement à part (`requirements-coreml.txt`), et la vidéo de présentation, un montage.
 
 | Commande | Ce qu'elle fait |
 | --- | --- |
@@ -44,6 +44,7 @@ Se font à part : TensorRT sans GPU NVIDIA (section [TensorRT sur un GPU T4 grat
 | `python scripts/inspecter_en_direct.py --afficher` | Lance l'inspection en direct sur les passages de test et ouvre le poste d'inspection sur `http://127.0.0.1:8765` (il faut le jeu de données et les poids) |
 | `python scripts/inspecter_en_direct.py --rejouer` | Rejoue le traitement en ligne sans modèle, à partir des détections brutes versionnées |
 | `python scripts/banc_onnxruntime.py` | Exporte les deux étapes en ONNX (FP32, FP16, INT8), puis mesure justesse et latence de chaque précision sur le processeur (machine au repos, jeu de données et poids requis) |
+| `python scripts/banc_coreml.py` | Exporte les deux étapes en Core ML (FP32, FP16 et poids sur 8 bits), puis mesure justesse et latence de chaque variante selon le protocole de `configs/latence_coreml.toml` (Mac à puce Apple au repos, environnement de `requirements-coreml.txt`, jeu de données et poids requis) |
 | `python scripts/cycle_mlops.py --sans-prefect --sans-mlflow` | Rejoue le scénario du cycle MLOps en simple boucle Python, sans orchestrateur ni base MLflow |
 | `python scripts/cycle_mlops.py --scenario reentrainement --entrainer` | Joue le second scénario du cycle MLOps : un nouveau défaut arrive, et le cycle réentraîne s'il ouvre une demande (il faut le jeu de données, et le modèle de départ déjà entraîné) |
 | `python scripts/branche_anomalies.py` | Mesure la [branche d'anomalies](branche_anomalies.md), une expérience à part : le découpage de base, les 4 plis, puis la conclusion (il faut le jeu de données et l'étape 1 de chaque découpage) |
@@ -120,7 +121,7 @@ inspection/                   la bibliothèque
   passage.py                    score d'une vue, fusion des caméras, verdict, choix du seuil
   evaluation.py, metriques.py   mesures par pièce, par vue, par image, suivi
   en_ligne.py                   traitement en direct : tampon borné, arrêt de ligne, verdict à la sortie de la pièce
-  quantification.py             banc de quantification (FP32, FP16, INT8) commun à ONNX Runtime et à TensorRT
+  quantification.py             banc de quantification (FP32, FP16, INT8) commun à ONNX Runtime, à TensorRT et à Core ML
   journal.py                    journal SQLite des pièces, file de révision, étiquettes tardives de l'inspecteur
   affichage.py                  poste d'inspection local (flux annoté, corrections)
   dessin.py, montage.py         rendu des vidéos et de l'écran du poste
@@ -141,6 +142,7 @@ configs/decoupages_etapes/    découpages dérivés : des passages d'entraîneme
 configs/cycle_mlops.toml      réglages du cycle MLOps : porte de qualité, vigilance, décision, scénario
 configs/cycle_reentrainement.toml  protocole du second scénario (un nouveau défaut arrive), écrit avant tout entraînement
 configs/branche_anomalies.toml  protocole de la branche d'anomalies, écrit avant toute mesure
+configs/latence_coreml.toml   protocole de la mesure avec Core ML (étape 5 du journal), écrit avant toute mesure
 configs/poids_publies.json    poids entraînés publiés à part : version, taille et empreinte de chaque fichier
 resultats/                    fichiers de mesures (JSON) : la source de chaque chiffre publié
 docs/                         pages détaillées : fonctionnement, résultats, cycle MLOps, branche d'anomalies, reproduire
