@@ -57,6 +57,12 @@ travail.
 
 - Les poids de départ `yolo26n.pt` (préentraînés sur COCO) sont téléchargés par Ultralytics au premier
   entraînement. Ils sont distribués par Ultralytics sous AGPL-3.0.
+- La branche d'anomalies, une expérience faite à part ([docs/branche_anomalies.md](docs/branche_anomalies.md)), utilise le réseau
+  `wide_resnet50_2` de torchvision avec ses poids `IMAGENET1K_V1`, préentraînés sur ImageNet. torchvision les
+  télécharge à la première mesure, dans le dossier de travail (`cache/torch/`); ils ne sont ni versionnés ni
+  redistribués ici. torchvision précise que ses poids préentraînés peuvent être soumis aux conditions du jeu de
+  données qui a servi à les entraîner, et qu'il revient à chacun de vérifier qu'il peut s'en servir pour son
+  usage. ImageNet est mis à disposition pour la recherche et l'enseignement non commerciaux.
 - Les poids entraînés par ce dépôt se régénèrent avec `python reproduire.py`. Ce sont des dérivés des poids
   ci-dessus et des données ConveyorAD : AGPL-3.0, avec attribution CC BY 4.0 pour les données.
 - Ces poids entraînés sont publiés à part, comme fichiers joints à la version `poids-v1` du dépôt sur GitHub
@@ -74,7 +80,7 @@ métadonnées de chaque paquet installé, à la version indiquée.
 |---|---|---|
 | `ultralytics==8.4.226` | AGPL-3.0 | YOLO26 : entraînement, inférence, export, suiveur ByteTrack |
 | `torch==2.15.0` | BSD-3-Clause, avec des composants Apache-2.0, BSD-2-Clause, BSL-1.0, ISC, MIT et Zlib | calcul |
-| `torchvision==0.29.2` | BSD (texte BSD-3-Clause) | opérations d'images |
+| `torchvision==0.29.2` | BSD (texte BSD-3-Clause) | opérations d'images; réseau gelé de la branche d'anomalies |
 | `numpy==2.5.5` | BSD-3-Clause (avec composants 0BSD, MIT, Zlib, CC0-1.0) | calcul |
 | `opencv-python==5.1.0.95` | Apache-2.0 | lecture et redimensionnement d'images |
 | `albumentations==2.0.8` | MIT | augmentations utilisées par Ultralytics |

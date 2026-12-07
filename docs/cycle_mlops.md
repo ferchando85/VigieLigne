@@ -1,6 +1,6 @@
 # VigieLigne : le cycle MLOps après le déploiement
 
-[← README](../README.md) · [Fonctionnement](fonctionnement.md) · [Résultats](resultats.md) · **Cycle MLOps** · [Reproduire](reproduire.md)
+[← README](../README.md) · [Fonctionnement](fonctionnement.md) · [Résultats](resultats.md) · **Cycle MLOps** · [Branche d'anomalies](branche_anomalies.md) · [Reproduire](reproduire.md)
 
 La chaîne d'inspection rend un verdict par pièce. Cette page décrit ce qui se passe après son déploiement : savoir si le modèle en service se dégrade, ne promouvoir une nouvelle version que si elle le mérite, et revenir seul à la version précédente quand la nouvelle fait moins bien. Chaque choix y est expliqué : pourquoi ces signaux, pourquoi ces seuils, pourquoi N fenêtres, et ce que le retard des étiquettes changerait dans une usine.
 

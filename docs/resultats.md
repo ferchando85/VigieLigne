@@ -1,6 +1,6 @@
 # VigieLigne : résultats détaillés
 
-[← README](../README.md) · [Fonctionnement](fonctionnement.md) · **Résultats** · [Cycle MLOps](cycle_mlops.md) · [Reproduire](reproduire.md)
+[← README](../README.md) · [Fonctionnement](fonctionnement.md) · **Résultats** · [Cycle MLOps](cycle_mlops.md) · [Branche d'anomalies](branche_anomalies.md) · [Reproduire](reproduire.md)
 
 Toutes les mesures du projet, leurs limites et leur provenance. Aucun chiffre mesuré n'est écrit à la main dans cette page : les tableaux sont générés par `scripts/remplir_readme.py` à partir des fichiers de `resultats/`. Ce qui n'a pas été mesuré est écrit « à mesurer ».
 
@@ -411,7 +411,7 @@ Matériel : Tesla T4; TensorRT 10.16.1.11 (paquet `tensorrt-cu12`), PyTorch 2.11
 
 <!-- debut:limites -->
 - **Très peu de pièces défectueuses.** ConveyorAD ne contient que 6 pièces physiques défectueuses, dont 3 dans le test (20 passages). Les passages d'une même pièce ne sont pas indépendants : les intervalles de confiance, calculés par passage, sont donc optimistes, et aucun résultat d'ici ne se généralise à une ligne de production.
-- **Un type de défaut n'est jamais montré à l'entraînement.** Dans les découpages officiels, « marque d'encre » n'existe que dans le test. Un détecteur supervisé ne peut pas apprendre ce qu'il n'a jamais vu : ici, aucun de ces 6 passages n'est détecté. C'est la limite la plus importante de l'approche, et c'est aussi une question réelle quand un système passe d'une usine à une autre.
+- **Un type de défaut n'est jamais montré à l'entraînement.** Dans les découpages officiels, « marque d'encre » n'existe que dans le test. Un détecteur supervisé ne peut pas apprendre ce qu'il n'a jamais vu : ici, aucun de ces 6 passages n'est détecté. C'est la limite la plus importante de l'approche, et une question réelle quand un système passe d'une usine à une autre.
 - **Le seuil repose sur 4 passages de validation**, dont les pièces défectueuses (1, 4) sont aussi dans l'entraînement (ce sont d'autres passages des mêmes pièces). Le seuil est donc probablement optimiste; une usine le réglerait sur beaucoup plus de pièces.
 <!-- fin:limites -->
 - **Dans le découpage de base, des connecteurs conformes du test ont été vus à l'entraînement.** La validation croisée sur les 4 plis corrige ce point, avec des entraînements plus courts.
@@ -428,9 +428,9 @@ Matériel : Tesla T4; TensorRT 10.16.1.11 (paquet `tensorrt-cu12`), PyTorch 2.11
 ## Prochaines étapes
 
 1. **Rejouer l'inspection en direct sur un GPU NVIDIA** avec les moteurs TensorRT : les trois flux, le tampon et le poste d'inspection, et pas seulement la latence image par image. Déplacer aussi le recadrage sur le GPU, puisque c'est aujourd'hui le processeur qui le fait.
-2. **Détecter les défauts jamais vus.** Ajouter une branche de détection d'anomalies entraînée sur les seules pièces conformes (ConveyorAD fournit des découpages « one class » pour ça), et fusionner son score avec celui du détecteur supervisé.
+2. **Détecter les défauts jamais vus.** Une première expérience, déclarée avant toute mesure, essaie une branche de détection d'anomalies qui n'apprend que des pièces conformes : [branche d'anomalies](branche_anomalies.md). Elle n'est pas ajoutée à la chaîne : fusionner son score avec celui du détecteur supervisé serait une autre décision, à prendre sur d'autres pièces que celles de ce test.
 3. **Caméras réelles.** Remplacer les fils qui rejouent le disque par une acquisition industrielle (caméras GigE Vision, déclenchement et horodatage matériels), et mesurer la latence capture comprise.
-4. **Fermer la boucle de données.** Le [cycle MLOps](cycle_mlops.md) a maintenant la porte de qualité et la demande de réentraînement, mais aucun réentraînement n'y est lancé. Il reste à réentraîner pour de bon à partir de la file de révision corrigée par l'inspecteur, avec des pièces qui ne sont pas des passages de test.
+4. **Fermer la boucle de données.** Le second scénario du [cycle MLOps](cycle_mlops.md) réentraîne pour de bon, mais avec des passages d'entraînement retenus d'avance, qui arrivent comme des pièces de production. Il reste à réentraîner à partir de la file de révision corrigée par l'inspecteur, avec des pièces réellement nouvelles.
 5. **Plusieurs pièces à la fois.** Éprouver le suiveur sur des scènes avec croisements et occlusions, et régler ByteTrack pour une comparaison à armes égales.
 6. **Suivi des modèles en service.** Le registre, la vigilance et le retour arrière sont démontrés en laboratoire, sur un flux rejoué ([cycle MLOps](cycle_mlops.md)). Il reste à les brancher sur le journal de l'inspection en direct, avec de vraies étiquettes tardives, un échantillon d'audit des pièces acceptées et un déploiement progressif.
 

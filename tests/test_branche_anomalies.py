@@ -108,3 +108,99 @@ def test_la_grille_de_lecture_rend_une_conclusion_dans_chaque_cas(protocole):
     assert len(conclure(protocole, 3, 2, 14, None)["manque"]) == 4
     grille = protocole["lecture"]
     assert grille["n_intercepte_pas_au_plus"] < grille["voit_au_moins"] <= 6
+
+
+# ---------------------------------------------------------------- des images notées aux verdicts (vues fabriquées)
+from inspection.branche_anomalies import (CONFORMES, PRINCIPALE, SECONDAIRE, bilan, juger, mediane,  # noqa: E402
+                                          mesure_de_l_encre, resumer)
+
+CAMERAS = ("camera_0", "camera_1", "camera_2")
+
+
+def vue(cle, camera, partition, notes, encre=None):
+    """Une vue notée : une note par image suivie. `encre` : {numéro d'image: (touche, auroc)} pour les images où
+    de l'encre est visible."""
+    images = []
+    for n, note in enumerate(notes):
+        visible = encre is not None and n in encre
+        images.append({"n": n, "score": note, "zone": [0, 0], "rectangle": [0, 0, 10, 10],
+                       "encre": None if encre is None else {"visible": visible, "touche": visible and encre[n][0],
+                                                            "auroc": encre[n][1] if visible else None}})
+    return {"cle": cle, "camera": camera, "etiquette": cle.split("/")[1], "condition": cle.split("/")[2],
+            "piece": cle.split("/")[3], "partition": partition, "images": images}
+
+
+def passage_fabrique(cle, partition, par_camera, encre=None):
+    return [vue(cle, camera, partition, notes, (encre or {}).get(camera) if cle.split("/")[1] == "NOK" else None)
+            for camera, notes in zip(CAMERAS, par_camera)]
+
+
+def vues_fabriquees():
+    calme, fort = [1.0] * 6, [1.0, 1.0, 1.0, 3.0, 3.0, 3.0]
+    vues = passage_fabrique("connector/OK/nominal/-/val_ok", "val", [calme] * 3)
+    vues += passage_fabrique("connector/NOK/nominal/1/val_nok", "val", [calme, fort, calme])       # seuil : 2,0
+    vues += passage_fabrique("connector/OK/nominal/-/ok_a", "test", [calme] * 3)
+    vues += passage_fabrique("connector/OK/nominal/-/ok_b", "test", [calme, [1.0, 1.0, 1.0, 2.4, 2.4, 2.4], calme])
+    vues += passage_fabrique("connector/OK/nominal/-/ok_c", "test", [calme, calme, [1.0] * 4])      # caméra trop courte
+    vues += passage_fabrique("connector/NOK/nominal/2/vis", "test", [fort, fort, fort])
+    # pièce 7 : rejetée, et la zone la plus anormale est sur l'encre pour 2 des 3 images qui font le score
+    vues += passage_fabrique("connector/NOK/nominal/7/p7", "test", [calme, [1.0, 1.0, 1.0, 2.6, 2.5, 2.4], calme],
+                             {"camera_1": {3: (True, 0.9), 4: (True, 0.8), 5: (False, 0.6), 0: (False, 0.5)}})
+    # pièce 8 : acceptée; l'encre est visible mais ne fait pas le score
+    vues += passage_fabrique("connector/NOK/nominal/8/p8", "test", [[1.2] * 6, calme, calme],
+                             {"camera_0": {0: (False, 0.7)}, "camera_1": {1: (True, 0.4)}})
+    return vues
+
+
+def test_le_seuil_vient_de_la_validation_et_les_verdicts_suivent_les_regles_de_la_chaine(protocole):
+    juge = juger(protocole, vues_fabriquees())
+    assert juge["seuil"]["seuil"] == pytest.approx(2.0) and len(juge["passages_val"]) == 2
+    verdicts = {p["cle"].split("/")[-1]: p["verdict"] for p in juge["passages_test"]}
+    assert verdicts == {"ok_a": "OK", "ok_b": "NOK", "ok_c": "NON_CONCLUANT", "vis": "NOK", "p7": "NOK", "p8": "OK"}
+    p7 = next(p for p in juge["passages_test"] if p["cle"].endswith("p7"))
+    assert p7["camera_decisive"] == "camera_1" and p7["score"] == pytest.approx(2.5) and p7["groupe"] == "7+8"
+    assert juge["bilan"] == {"2": {"passages": 1, "rejetes": 1, "acceptes": 0, "non_concluants": 0},
+                             "7+8": {"passages": 2, "rejetes": 1, "acceptes": 1, "non_concluants": 0},
+                             CONFORMES: {"passages": 3, "rejetes": 1, "acceptes": 1, "non_concluants": 1}}
+    assert bilan([]) == {}
+
+
+def test_l_analyse_secondaire_prend_la_moyenne_des_images_puis_des_cameras(protocole):
+    juge = juger(protocole, vues_fabriquees(), SECONDAIRE)
+    # validation : la pièce défectueuse a (1 + 2 + 1) / 3, la pièce conforme 1 -> seuil au milieu
+    assert juge["seuil"]["seuil"] == pytest.approx((4 / 3 + 1) / 2)
+    verdicts = {p["cle"].split("/")[-1]: p["verdict"] for p in juge["passages_test"]}
+    assert verdicts["vis"] == "NOK" and verdicts["ok_a"] == "OK" and verdicts["ok_c"] == "NON_CONCLUANT"
+    assert verdicts["ok_b"] == "NOK"                    # (1 + 1,7 + 1) / 3 = 1,23 : au-dessus du seuil 1,17
+
+
+def test_le_controle_de_l_encre_regarde_les_images_qui_font_le_score(protocole):
+    vues = vues_fabriquees()
+    encre = mesure_de_l_encre(protocole, juger(protocole, vues)["passages_test"], vues)
+    assert [p["cle"].split("/")[-1] for p in encre["passages"]] == ["p7", "p8"]
+    p7, p8 = encre["passages"]
+    assert [image["n"] for image in p7["images"]] == [3, 4, 5] and [i["sur_l_encre"] for i in p7["images"]] == [True, True, False]
+    assert p8["camera_decisive"] == "camera_0" and [i["sur_l_encre"] for i in p8["images"]] == [False] * 3
+    assert encre["images"] == 6 and encre["sur_l_encre"] == 2 and encre["part_sur_l_encre"] == pytest.approx(1 / 3)
+    assert encre["auroc_des_pixels"]["camera_1"] == {"images": 5, "mediane": 0.6}      # 0,9 0,8 0,6 0,5 et 0,4
+    assert encre["auroc_des_pixels"]["camera_0"] == {"images": 1, "mediane": 0.7}
+    assert encre["auroc_des_pixels"]["camera_2"] == {"images": 0, "mediane": None}
+    assert mediane([]) is None and mediane([3, 1]) == 2
+
+
+def test_la_conclusion_demande_tous_les_plis(protocole):
+    def mesures(vues):
+        juges = {analyse: juger(protocole, vues, analyse) for analyse in (PRINCIPALE, SECONDAIRE)}
+        return {**juges, "encre": mesure_de_l_encre(protocole, juges[PRINCIPALE]["passages_test"], vues)}
+    base = mesures(vues_fabriquees())
+    plis = {nom: mesures(vues_fabriquees()) for nom in protocole["branche"]["plis"]}
+    resume = resumer(protocole, base, plis)
+    principale = resume[PRINCIPALE]
+    assert principale["interceptes"] == 1 and principale["passages_de_la_piece"] == 2
+    assert principale["conformes_du_test_rejetees"] == 1 and principale["conformes_du_test"] == 3
+    assert principale["conformes_jamais_vus"] == 12 and principale["conformes_jamais_vues_rejetees"] == 4
+    assert principale["part_sur_l_encre"] == pytest.approx(1 / 3) and principale["conclusion"] == N_INTERCEPTE_PAS
+    assert "conclusion" not in resume[SECONDAIRE] and resume[SECONDAIRE]["part_sur_l_encre"] is None
+    incomplet = resumer(protocole, base, {nom: plis[nom] for nom in protocole["branche"]["plis"][:2]})
+    assert incomplet[PRINCIPALE]["conclusion"] is None and incomplet[PRINCIPALE]["conformes_jamais_vues_rejetees"] is None
+    assert incomplet[PRINCIPALE]["manque"] == ["plis non mesurés : supervised_all_fold2, supervised_all_fold3"]

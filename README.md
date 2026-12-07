@@ -56,7 +56,7 @@ Autour de la pièce suivie, le système découpe un carré 1,25 fois plus grand 
 
 ### 4. Chercher le défaut
 
-Un second modèle YOLO26n examine ce gros plan. Il dit quel défaut il voit, où, et avec quelle confiance. Sur l'image réduite que regarde le premier modèle, le même défaut ne ferait que quelques pixels : c'est ce qui a motivé, au départ, les deux modèles en cascade.
+Un second modèle YOLO26n examine ce gros plan. Il dit quel défaut il voit, où, et avec quelle confiance. Sur l'image réduite que regarde le premier modèle, le même défaut ne ferait que quelques pixels : d'où, au départ, les deux modèles en cascade.
 
 <!-- debut:ablations cascade -->
 Mesuré ensuite sur le test ([ablations](docs/resultats.md#ce-que-rapporte-chaque-choix-de-conception)) : la cascade, 14 sur 20 pièces défectueuses détectées et 1 sur 5 conforme rejetée à tort; un seul détecteur (« une étape : défaut sur l'image complète à 1280 px »), 14 sur 20 pièces défectueuses détectées et 0 sur 5 conforme rejetée à tort. Sur ce test, la cascade ne fait donc pas mieux par pièce. Elle reste la chaîne publiée : la changer après coup reviendrait à régler le système sur le test.
@@ -68,7 +68,7 @@ Mesuré ensuite sur le test ([ablations](docs/resultats.md#ce-que-rapporte-chaqu
 
 ### 5. Réunir les trois caméras
 
-Chaque caméra donne un score à la pièce : la moyenne de ses 3 images les plus suspectes, pour qu'une seule image douteuse ne suffise pas. Le score de la pièce est le plus élevé des trois, parce que chaque caméra regarde une face différente et qu'un défaut vu par une seule suffit.
+Chaque caméra donne un score à la pièce : la moyenne de ses 3 images les plus suspectes, pour qu'une seule image douteuse ne suffise pas. Le score de la pièce est le plus élevé des trois : chaque caméra regarde une face différente, et un défaut vu par une seule suffit.
 
 <!-- debut:etapes fusion -->
 ![Pour chaque caméra, son image la plus parlante et son score; en bas, le score de la pièce, le plus élevé des trois](docs/medias/etapes/5_fusion.jpg)
@@ -88,7 +88,7 @@ La même chaîne tourne hors ligne, pour mesurer chaque maillon, et en direct su
 
 ## Voir le système fonctionner
 
-Les animations défilent lentement et tournent en boucle. Elles s'arrêtent sur image quand un défaut dépasse le seuil, puis sur le verdict. Sous chacune : les pièces montrées, le verdict rendu, et la même séquence en vidéo. À l'écran, « étape 1 » désigne le premier modèle et « étape 2 » le second. La légende des cadres et des couleurs est dans [docs/fonctionnement.md](docs/fonctionnement.md#comment-lire-les-videos).
+Les animations défilent lentement, en boucle. Elles s'arrêtent sur image quand un défaut dépasse le seuil, puis sur le verdict. Sous chacune : les pièces montrées, le verdict rendu, et la même séquence en vidéo. À l'écran, « étape 1 » désigne le premier modèle et « étape 2 » le second. Légende des cadres et des couleurs : [docs/fonctionnement.md](docs/fonctionnement.md#comment-lire-les-videos).
 
 ### Une pièce défectueuse, puis une pièce conforme
 
@@ -219,7 +219,7 @@ pip install -r requirements.txt
 python reproduire.py
 ```
 
-La dernière commande télécharge les données, entraîne, mesure, fabrique les vidéos et remplit cette page. Se font à part : TensorRT (GPU NVIDIA, ou le notebook sur un T4), la validation croisée et les ablations avec entraînement (`--plis`, `--ablations`), les entraînements du second scénario, et la vidéo de présentation, un montage. Les détections brutes sont versionnées : `python reproduire.py --depuis evaluer --jusqua evaluer` recalcule les mesures par pièce sans GPU ni jeu de données, `python reproduire.py --depuis cycle` rejoue le cycle MLOps de la même façon, et `docker build -t vigieligne . && docker run --rm vigieligne` refait les mesures par pièce sans rien installer. Pour ne pas entraîner, `python scripts/telecharger_poids.py` récupère les [poids publiés](https://github.com/ferchando85/VigieLigne/releases/tag/poids-v1) et vérifie leur empreinte. Toutes les commandes : [docs/reproduire.md](docs/reproduire.md).
+La dernière commande télécharge les données, entraîne, mesure, fabrique les vidéos et remplit cette page. Se font à part : TensorRT (GPU NVIDIA, ou le notebook sur un T4), la validation croisée et les ablations avec entraînement (`--plis`, `--ablations`), les entraînements du second scénario, la branche d'anomalies, et la vidéo de présentation, un montage. Les détections brutes sont versionnées : `python reproduire.py --depuis evaluer --jusqua evaluer` recalcule les mesures par pièce sans GPU ni jeu de données, `docker build -t vigieligne . && docker run --rm vigieligne` les refait sans rien installer, et `python reproduire.py --depuis cycle` rejoue de même le cycle MLOps. Pour ne pas entraîner, `python scripts/telecharger_poids.py` récupère les [poids publiés](https://github.com/ferchando85/VigieLigne/releases/tag/poids-v1) et vérifie leur empreinte. Toutes les commandes : [docs/reproduire.md](docs/reproduire.md).
 
 ## Documentation
 
@@ -228,6 +228,7 @@ La dernière commande télécharge les données, entraîne, mesure, fabrique les
 | [docs/fonctionnement.md](docs/fonctionnement.md) | La chaîne étape par étape, l'architecture, les données, l'inspection en direct |
 | [docs/resultats.md](docs/resultats.md) | Toutes les mesures : verdicts, suivi, ablations, validation croisée, latence, quantification, limites, provenance des chiffres |
 | [docs/cycle_mlops.md](docs/cycle_mlops.md) | Le cycle MLOps après le déploiement : registre, porte de qualité, vigilance, retour arrière, scénario rejoué, limites |
+| [docs/branche_anomalies.md](docs/branche_anomalies.md) | Expérience déclarée : branche d'anomalies pour le défaut jamais vu |
 | [docs/reproduire.md](docs/reproduire.md) | Installation, commandes, Docker, notebook TensorRT, organisation du dépôt |
 | [AVIS.md](AVIS.md) | Licences du code, des données et des dépendances |
 
@@ -235,11 +236,11 @@ La dernière commande télécharge les données, entraîne, mesure, fabrique les
 
 <!-- debut:limites -->
 - **Très peu de pièces défectueuses.** ConveyorAD ne contient que 6 pièces physiques défectueuses, dont 3 dans le test (20 passages). Les passages d'une même pièce ne sont pas indépendants : les intervalles de confiance, calculés par passage, sont donc optimistes, et aucun résultat d'ici ne se généralise à une ligne de production.
-- **Un type de défaut n'est jamais montré à l'entraînement.** Dans les découpages officiels, « marque d'encre » n'existe que dans le test. Un détecteur supervisé ne peut pas apprendre ce qu'il n'a jamais vu : ici, aucun de ces 6 passages n'est détecté. C'est la limite la plus importante de l'approche, et c'est aussi une question réelle quand un système passe d'une usine à une autre.
+- **Un type de défaut n'est jamais montré à l'entraînement.** Dans les découpages officiels, « marque d'encre » n'existe que dans le test. Un détecteur supervisé ne peut pas apprendre ce qu'il n'a jamais vu : ici, aucun de ces 6 passages n'est détecté. C'est la limite la plus importante de l'approche, et une question réelle quand un système passe d'une usine à une autre.
 - **Le seuil repose sur 4 passages de validation**, dont les pièces défectueuses (1, 4) sont aussi dans l'entraînement (ce sont d'autres passages des mêmes pièces). Le seuil est donc probablement optimiste; une usine le réglerait sur beaucoup plus de pièces.
 <!-- fin:limites -->
 
-La liste complète des limites et les prochaines étapes : [docs/resultats.md](docs/resultats.md#limites). Celles du cycle MLOps : [docs/cycle_mlops.md](docs/cycle_mlops.md#limites).
+Toutes les limites et les prochaines étapes : [docs/resultats.md](docs/resultats.md#limites). Celles du cycle MLOps : [docs/cycle_mlops.md](docs/cycle_mlops.md#limites).
 
 ## À propos du projet
 
@@ -253,16 +254,16 @@ Ce que le projet met en pratique :
 - **Modèles.** Deux détecteurs YOLO26n en cascade (la pièce, puis le défaut sur un gros plan pris dans l'image native) et un suiveur IoU écrit pour le projet.
 - **Décision.** Un verdict par pièce, la fusion de trois caméras, et un état « non concluant » quand le système n'a pas assez vu la pièce.
 - **Évaluation.** Mesures par pièce avec intervalles de confiance, ablations, comparaison de suiveurs, validation croisée, échecs montrés tels quels.
-- **Traitement en direct.** Trois flux traités en direct avec un tampon borné, un journal SQLite, une file de révision et un poste d'inspection dans le navigateur. La latence est mesurée et comparée à la cadence des caméras; la chaîne n'est pas présentée comme temps réel ([mesures](docs/resultats.md#latence-quantification-et-tensorrt)).
+- **Traitement en direct.** Trois flux, un tampon borné, un journal SQLite, une file de révision et un poste d'inspection dans le navigateur. La latence est mesurée et comparée à la cadence des caméras; la chaîne n'est pas présentée comme temps réel ([mesures](docs/resultats.md#latence-quantification-et-tensorrt)).
 - **Déploiement.** Export ONNX et TensorRT, quantification FP16 et INT8 avec une calibration qui ne lit que l'entraînement, latence mesurée.
-- **Après le déploiement.** Registre de modèles MLflow (champion, challenger, version précédente), porte de qualité avant toute promotion, vigilance du modèle en service avec et sans étiquettes, retour arrière automatique, demande de réentraînement, le tout enchaîné par un flux Prefect et rejoué en laboratoire.
+- **Après le déploiement.** Registre de modèles MLflow (champion, challenger, version précédente), porte de qualité avant toute promotion, vigilance du modèle en service avec et sans étiquettes, retour arrière automatique, demande de réentraînement, enchaînés par un flux Prefect et rejoués en laboratoire.
 - **Reproductibilité.** Une commande refait la chaîne publiée; dépendances figées, tests automatisés, intégration continue, image Docker, recherche de secrets avant chaque commit.
 
 ## Licences
 
 - **Code : AGPL-3.0** (voir `LICENSE`), parce qu'il utilise Ultralytics YOLO, distribué sous AGPL-3.0.
 - **Jeu de données : ConveyorAD**, par son auteur, sous licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.fr). Il n'est pas redistribué ici. Les images des vidéos et les images d'étape en sont des extraits, modifiés par l'ajout de boîtes, d'étiquettes et de bandeaux.
-- **Poids entraînés : AGPL-3.0**, publiés à part ([`poids-v1`](https://github.com/ferchando85/VigieLigne/releases/tag/poids-v1)); `python reproduire.py` les régénère. Les moteurs TensorRT ne sont pas publiés : ils se refont sur une machine qui a un GPU NVIDIA.
+- **Poids entraînés : AGPL-3.0**, publiés à part ([`poids-v1`](https://github.com/ferchando85/VigieLigne/releases/tag/poids-v1)); `python reproduire.py` les régénère. Les moteurs TensorRT ne sont pas publiés : ils se refont sur une machine à GPU NVIDIA.
 
 Merci à l'auteur de ConveyorAD d'avoir publié un jeu de données industriel multi-caméra avec des découpages par pièce physique.
 

@@ -10,6 +10,7 @@ conveyorad_data/
 donnees/
 executions/
 poids/
+cache/
 runs/
 registre/
 orchestration/

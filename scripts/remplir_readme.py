@@ -24,6 +24,7 @@ mène au fichier du dépôt.
 """
 import argparse
 import gzip
+import hashlib
 import json
 import os
 import re
@@ -34,6 +35,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from inspection.chemins import DECOUPAGE_PAR_DEFAUT, JEU_ETAPE2, MEDIAS, RACINE, RESULTATS  # noqa: E402
 from inspection.conveyorad import LIBELLES_CONDITION, LIBELLES_DEFAUT  # noqa: E402
 from inspection.arrivee import passages_arrives, passages_du_reservoir  # noqa: E402
+from inspection.branche_anomalies import (CONFORMES, N_INTERCEPTE_PAS, PARTAGE, PRINCIPALE, PROTOCOLE,  # noqa: E402
+                                          SECONDAIRE, VOIT, charger_protocole, lire_decoupage,
+                                          passages_de_la_banque, passages_de_la_piece)
 from inspection.chemins import fichier_decoupage  # noqa: E402
 from inspection.conveyorad import decomposer_cle, groupe_physique  # noqa: E402
 from inspection.cycle import (DOSSIER_CYCLE, FICHIERS, LIBELLES_EVENEMENT, LIBELLES_VERSION, REENTRAINEMENT,  # noqa: E402
@@ -46,7 +50,8 @@ from inspection.quantification import MOTEURS, REFERENCE  # noqa: E402
 from inspection.vigilance import LIBELLES_SIGNAL, lisible  # noqa: E402
 
 BLOC = re.compile(r"(<!-- debut:(\w+)(?: ([\w-]+))? -->)(.*?)(<!-- fin:\2 -->)", re.S)
-PAGES = ("README.md", "docs/fonctionnement.md", "docs/resultats.md", "docs/cycle_mlops.md", "docs/reproduire.md")
+PAGES = ("README.md", "docs/fonctionnement.md", "docs/resultats.md", "docs/cycle_mlops.md",
+         "docs/branche_anomalies.md", "docs/reproduire.md")
 INSECABLE, FINE = " ", " "
 LIBELLES_CLASSE = {"fente_brisee": "fente de borne brisée", "vis_manquante": "vis manquante",
                    "marque_encre": "marque d'encre", "defaut": "défaut", "connecteur": "connecteur"}
@@ -1299,13 +1304,15 @@ def bloc_limites(m, _=None):
         phrase = (f"- **Un type de défaut n'est jamais montré à l'entraînement.** Dans les découpages officiels, "
                   f"« {libelle_types(absents)} » n'existe que dans le test. Un détecteur supervisé ne peut pas apprendre ce "
                   "qu'il n'a jamais vu")
+        essai = ""
         if e:
             trouves = sum(e["test_par_type_de_defaut"][t]["nok_detectees"] for t in absents if t in e["test_par_type_de_defaut"])
             total = sum(e["test_par_type_de_defaut"][t]["nok"] for t in absents if t in e["test_par_type_de_defaut"])
             phrase += (f" : ici, aucun de ces {total} passages n'est détecté" if not trouves else
                        f" : ici, {trouves} de ces {total} passages sont détectés")
-        lignes.append(phrase + ". C'est la limite la plus importante de l'approche, et c'est aussi une question réelle "
-                               "quand un système passe d'une usine à une autre.")
+            essai = phrase_anomalies(m)             # « en » y reprend « ces passages » : la phrase suit le compte
+        lignes.append(phrase + "." + essai + " C'est la limite la plus importante de l'approche, et une question réelle "
+                                             "quand un système passe d'une usine à une autre.")
     communs = d["pieces_defectueuses_communes"]["train_val"]
     phrase = f"- **Le seuil repose sur {p['val']['passages']} passages de validation**"
     if communs:
@@ -2554,6 +2561,291 @@ def bloc_reentrainement(m, section=None):
     return SECTIONS_REENTRAINEMENT[section or "bref"](m, s)
 
 
+# ------------------------------------------------------------------ branche d'anomalies (expérience déclarée)
+
+COMMANDE_ANOMALIES = "python scripts/branche_anomalies.py"
+PAGE_ANOMALIES = "docs/branche_anomalies.md"
+LIBELLES_LECTURE = {N_INTERCEPTE_PAS: "la branche n'intercepte pas la marque d'encre",
+                    VOIT: "la branche voit la marque d'encre", PARTAGE: "résultat partagé"}
+
+
+def _an_lire(m):
+    """(protocole, mesures du découpage de base, conclusion, {pli: mesures}). Ce qui manque vaut None, ou n'est pas
+    dans le dictionnaire des plis."""
+    protocole = charger_protocole()
+    dossier, base = protocole["branche"]["dossier"], protocole["branche"]["decoupage"]
+    plis = {nom: m.lire(f"{nom}/{dossier}/branche.json", commun=True) for nom in protocole["branche"]["plis"]}
+    return (protocole, m.lire(f"{base}/{dossier}/branche.json", commun=True),
+            m.lire(f"{base}/{dossier}/conclusion.json", commun=True), {nom: p for nom, p in plis.items() if p})
+
+
+def _an_piece(p):
+    """(nom de la pièce visée, libellé de son défaut)."""
+    c = p["controles"]
+    return c["piece"], LIBELLES_DEFAUT.get(c["classe"], c["classe"])
+
+
+def _an_case(bilan, groupe):
+    g = (bilan or {}).get(groupe)
+    if not g:
+        return "à mesurer" if bilan is None else "—"
+    indecises = f" (+ {pluriel(g['non_concluants'], 'non concluant')})" if g["non_concluants"] else ""
+    return sur(g["rejetes"], g["passages"]) + indecises
+
+
+def _an_somme(bilan, conformes):
+    """(passages rejetés, passages) des pièces conformes, ou de toutes les pièces défectueuses."""
+    groupes = [g for nom, g in (bilan or {}).items() if (nom == CONFORMES) == conformes]
+    return sum(g["rejetes"] for g in groupes), sum(g["passages"] for g in groupes)
+
+
+def _an_protocole(m, p, base, conclusion, plis):
+    b, f, d, s, g, c = p["branche"], p["fenetre"], p["description"], p["score"], p["lecture"], p["controles"]
+    piece, classe = _an_piece(p)
+    decoupage = lire_decoupage(b["decoupage"])
+    n_piece, n_banque = len(passages_de_la_piece(p, decoupage)), len(passages_de_la_banque(p, decoupage))
+    jamais = c["conformes_jamais_vus"]
+    conformes = ("aucune pièce conforme du test rejetée" if not g["conformes_du_test_rejetees_au_plus"] else
+                 f"au plus {g['conformes_du_test_rejetees_au_plus']} pièces conformes du test rejetées")
+    lignes = [
+        ("Ce que la branche apprend",
+         f"Les {n_banque} passages conformes d'entraînement du découpage `{b['decoupage']}`. Aucune pièce défectueuse, "
+         "aucun passage de validation, aucun passage de test."),
+        ("La méthode",
+         f"PatchCore, écrit pour le projet : le réseau `{d['reseau']}` de torchvision (poids `{d['poids']}`, gelé), "
+         f"couches {' et '.join(f'`{nom}`' for nom in d['couches'])}; une banque par caméra, qui garde "
+         f"{pourcent(p['sous_echantillon']['part'])} des zones vues. Aucun entraînement, aucun réglage par essais."),
+        ("Où elle regarde",
+         "La pièce est repérée et suivie par l'étape 1 et le suiveur de la chaîne. Autour d'elle, une fenêtre carrée de "
+         f"côté fixe par caméra (centile {f['centile']} du plus grand côté des boîtes, fois {cadence(f['marge'])}), "
+         f"réduite à {f['cote_reduit']} px. Seules les zones situées dans la boîte de la pièce sont notées."),
+        ("De l'image au verdict",
+         "Les règles de la chaîne, sans en changer une. Score d'une image : sa zone la plus anormale. Score d'une "
+         f"caméra : moyenne des {s['images_retenues']} images les plus suspectes, si la pièce est suivie sur au moins "
+         f"{s['images_minimum']} images. Score de la pièce : le plus élevé des caméras. Seuil : choisi sur la "
+         "validation par la règle de la chaîne, sans le test."),
+        ("La seule analyse secondaire",
+         "Moyenne de toutes les images, puis moyenne des caméras : la règle que recommande l'auteur du jeu de données. "
+         "Elle est rapportée à côté et ne remplace pas l'analyse principale."),
+        ("Contrôle a : des pièces conformes jamais vues",
+         f"Dans chacun des {len(b['plis'])} plis officiels, la banque, l'étape 1 et le seuil sont ceux du pli. On compte "
+         f"les passages conformes de test que la branche rejette ({jamais} passages, dont le connecteur n'est ni dans "
+         "l'entraînement ni dans la validation du pli)."),
+        ("Contrôle b : ce qui fait le verdict",
+         f"Sur les images qui font le score de la pièce {piece} : la zone la plus anormale touche-t-elle le masque "
+         "d'encre de l'auteur? Et, dans une image, les pixels d'encre sont-ils classés au-dessus du reste de la pièce "
+         "(AUROC des pixels)? Les masques ne servent qu'à cela."),
+        ("Contrôle c", "La pièce 7 et la pièce 8 à part : c'est le même connecteur."),
+        ("Lecture « n'intercepte pas »",
+         f"Au plus {g['n_intercepte_pas_au_plus']} des {n_piece} passages de test de la pièce {piece} ({classe}) rejetés."),
+        ("Lecture « voit la marque d'encre »",
+         f"Au moins {g['voit_au_moins']} de ces {n_piece} passages rejetés, {conformes}, au plus "
+         f"{g['conformes_jamais_vues_rejetees_au_plus']} des {jamais} passages conformes jamais vus rejetés, et la zone la "
+         f"plus anormale sur l'encre dans au moins {pourcent(g['part_des_images_sur_l_encre_au_moins'])} des images qui "
+         "font le score."),
+        ("Lecture « partagé »",
+         "Tout autre cas, avec la condition qui manque. Rejeter la pièce sans que la zone la plus anormale soit sur "
+         "l'encre, c'est reconnaître une pièce inconnue."),
+    ]
+    return (tableau(["Point du protocole", "Ce qui est fixé avant la mesure"], lignes)
+            + f"\n\nCe tableau est écrit à partir du fichier du protocole, "
+              f"[`configs/branche_anomalies.toml`]({m.lien('configs/branche_anomalies.toml')}), qui dit aussi pourquoi.")
+
+
+def _an_lecture(p, principal):
+    """La grille de lecture en une phrase, ou ce qui empêche de la lire."""
+    if principal["conclusion"] is None:
+        return "à lire quand tous les plis seront mesurés (" + "; ".join(principal["manque"]) + ")"
+    texte = LIBELLES_LECTURE[principal["conclusion"]]
+    if principal["conclusion"] == PARTAGE:
+        texte += ". Ce qui manque pour dire qu'elle voit la marque : " + ", ".join(principal["manque"])
+    return texte
+
+
+def _an_bref(m, p, base, conclusion, plis):
+    piece, classe = _an_piece(p)
+    principal, secondaire = conclusion[PRINCIPALE], conclusion[SECONDAIRE]
+    puces = [f"- **Sur le test.** La branche rejette {principal['interceptes']} des "
+             f"{principal['passages_de_la_piece']} passages de la pièce {piece} ({classe}), et "
+             f"{principal['conformes_du_test_rejetees']} des {principal['conformes_du_test']} passages conformes."]
+    complet = principal["conformes_jamais_vues_rejetees"] is not None
+    if complet:
+        rejetee = sum(x["piece_rejetee"] for x in principal["plis"].values())
+        passages = sum(x["passages_de_la_piece"] for x in principal["plis"].values())
+        puces.append(f"- **Des pièces conformes jamais vues (contrôle a).** Dans les {len(principal['plis'])} plis, la "
+                     f"branche rejette {principal['conformes_jamais_vues_rejetees']} des "
+                     f"{principal['conformes_jamais_vus']} passages conformes dont elle n'a jamais vu le connecteur. "
+                     f"Dans ces mêmes plis, elle rejette la pièce {piece} {rejetee} fois sur {passages}.")
+    else:
+        puces.append("- **Des pièces conformes jamais vues (contrôle a).** "
+                     + a_mesurer(COMMANDE_ANOMALIES, "les plis qui manquent"))
+    e = base["encre"]
+    combien = f"{e['sur_l_encre']} d'entre elles" if e["sur_l_encre"] else "aucune"
+    puces.append(f"- **Ce qui fait le verdict (contrôle b).** Sur les {e['images']} images qui font le score de la "
+                 f"pièce {piece}, la zone la plus anormale touche l'encre dans {combien}." if e["images"] else
+                 "- **Ce qui fait le verdict (contrôle b).** Aucune image de la pièce visée n'a pu être lue.")
+    puces.append(f"- **Lecture, selon la grille fixée avant la mesure : {_an_lecture(p, principal)}.**")
+    jamais = (f", {secondaire['conformes_jamais_vues_rejetees']} des {secondaire['conformes_jamais_vus']} passages "
+              "conformes jamais vus" if secondaire["conformes_jamais_vues_rejetees"] is not None else "")
+    puces.append(f"- **Analyse secondaire** (moyenne des images, puis des caméras). Rejetés : {secondaire['interceptes']} "
+                 f"des {secondaire['passages_de_la_piece']} passages de la pièce {piece}, "
+                 f"{secondaire['conformes_du_test_rejetees']} des {secondaire['conformes_du_test']} passages conformes du "
+                 f"test{jamais}. Elle ne remplace pas l'analyse principale.")
+    ensemble = base.get("avec_la_chaine")
+    if ensemble:
+        (nok_c, nok), (ok_c, ok) = (_an_somme(ensemble["chaine_seule"], conformes) for conformes in (False, True))
+        (nok_e, _), (ok_e, _) = (_an_somme(ensemble["ensemble"], conformes) for conformes in (False, True))
+        puces.append(f"- **À côté de la chaîne publiée.** La chaîne seule intercepte {nok_c} des {nok} passages "
+                     f"défectueux du test et rejette {ok_c} des {ok} passages conformes. Si une pièce était rejetée dès que "
+                     f"la chaîne ou la branche dit NOK, ce seraient {nok_e} sur {nok} et {ok_e} sur {ok}. Les résultats "
+                     "publiés de la chaîne ne changent pas : ajouter la branche serait une autre décision.")
+    return "\n".join(puces)
+
+
+def _an_test(m, p, base, conclusion, plis):
+    ensemble = base.get("avec_la_chaine") or {}
+    bilans = [base[PRINCIPALE]["bilan"], base[SECONDAIRE]["bilan"], ensemble.get("chaine_seule"), ensemble.get("ensemble")]
+    groupes = sorted({g for bilan in bilans if bilan for g in bilan}, key=lambda g: (g != CONFORMES, g))
+    _, types = _bilan_publie(m, {x["cle"] for x in base[PRINCIPALE]["passages_test"]})
+    lignes = [("Pièces conformes" if g == CONFORMES else f"Pièce {g}" + (f" : {types[g]}" if g in types else ""),
+               *(_an_case(bilan, g) for bilan in bilans)) for g in groupes]
+    seuils = base[PRINCIPALE]["seuil"], base[SECONDAIRE]["seuil"]
+    return (tableau(["Passages de test, par pièce physique", "Branche d'anomalies", "Analyse secondaire",
+                     "Chaîne publiée", "Chaîne ou branche"], lignes)
+            + "\n\nChaque case : passages rejetés (verdict NOK) sur le nombre de passages. Pour une pièce défectueuse, "
+              "un rejet est une interception; pour les pièces conformes, c'est un rejet à tort. « Chaîne ou branche » : "
+              "NOK dès que l'une des deux dit NOK."
+            + f"\n\nSeuil de la branche, choisi sur la validation : {nombre(seuils[0]['seuil'], 2)} (entre le score le plus "
+              f"bas d'une pièce défectueuse, {nombre(seuils[0]['plus_basse_nok'], 2)}, et le plus haut d'une pièce conforme "
+              f"sous lui, {nombre(seuils[0]['plus_haute_ok_dessous'], 2)}); la validation compte "
+              f"{pluriel(seuils[0]['passages_nok'], 'passage défectueux', 'passages défectueux')} et "
+              f"{pluriel(seuils[0]['passages_ok'], 'passage conforme', 'passages conformes')}, dont "
+              f"{seuils[0]['ok_au_dessus_du_seuil']} au-dessus du seuil. Analyse secondaire : "
+              f"{nombre(seuils[1]['seuil'], 2)}, {seuils[1]['ok_au_dessus_du_seuil']} au-dessus. Ces scores sont des "
+              "distances dans l'espace du réseau : ils ne se comparent pas aux scores de la chaîne.")
+
+
+def _an_plis(m, p, base, conclusion, plis):
+    piece, _ = _an_piece(p)
+    lignes = []
+    for nom in p["branche"]["plis"]:
+        mesures = plis.get(nom)
+        if not mesures:
+            lignes.append((f"`{nom}`",) + ("à mesurer",) * 5)
+            continue
+        principal, secondaire = mesures[PRINCIPALE]["bilan"], mesures[SECONDAIRE]["bilan"]
+        lignes.append((f"`{nom}`", len(mesures["banque"]["passages"]), _an_case(principal, CONFORMES),
+                       _an_case(principal, piece), _an_case(secondaire, CONFORMES), _an_case(secondaire, piece)))
+    principal = conclusion[PRINCIPALE]
+    if principal["conformes_jamais_vues_rejetees"] is not None:
+        secondaire = conclusion[SECONDAIRE]
+        somme = lambda a, cle: sum(x[cle] for x in a["plis"].values())      # noqa: E731
+        lignes.append(("**Les plis réunis**", "—",
+                       f"**{sur(principal['conformes_jamais_vues_rejetees'], principal['conformes_jamais_vus'])}**",
+                       f"**{sur(somme(principal, 'piece_rejetee'), somme(principal, 'passages_de_la_piece'))}**",
+                       sur(secondaire["conformes_jamais_vues_rejetees"], secondaire["conformes_jamais_vus"]),
+                       sur(somme(secondaire, "piece_rejetee"), somme(secondaire, "passages_de_la_piece"))))
+    return (tableau(["Pli", "Passages conformes dans la banque", "Passages conformes jamais vus rejetés",
+                     f"Pièce {piece} rejetée", "Analyse secondaire : conformes jamais vus rejetés",
+                     f"Analyse secondaire : pièce {piece} rejetée"], lignes)
+            + "\n\nDans chaque pli, la banque, l'étape 1 qui repère la pièce et le seuil sont ceux du pli : les "
+              "connecteurs conformes de son test n'ont servi à rien d'autre.")
+
+
+def _an_encre(m, p, base, conclusion, plis):
+    piece, classe = _an_piece(p)
+    e, seuil = base["encre"], base[PRINCIPALE]["seuil"]["seuil"]
+    scores = {x["cle"]: x for x in base[PRINCIPALE]["passages_test"]}
+    lignes, par_piece = [], {}
+    for x in e["passages"]:
+        compte = par_piece.setdefault(x["piece"], {"passages": 0, "rejetes": 0, "images": 0, "sur_l_encre": 0})
+        compte["passages"] += 1
+        compte["rejetes"] += x["verdict"] == NOK
+        compte["images"] += len(x["images"])
+        compte["sur_l_encre"] += sum(image["sur_l_encre"] for image in x["images"])
+        lignes.append((f"`{x['cle']}`", x["piece"], LIBELLES_CONDITION.get(x["condition"], x["condition"]),
+                       LIBELLES_VERDICT.get(x["verdict"], x["verdict"]), nombre(scores[x["cle"]]["score"], 2),
+                       libelle_camera(x["camera_decisive"]) if x["camera_decisive"] else "—",
+                       sur(sum(image["sur_l_encre"] for image in x["images"]), len(x["images"])) if x["images"] else "—"))
+    texte = (tableau(["Passage de test", "Pièce", "Condition", "Verdict de la branche", "Score de la pièce",
+                      "Caméra décisive", "Images qui font le score : zone la plus anormale sur l'encre"], lignes)
+             + f"\n\nSeuil de la branche : {nombre(seuil, 2)}. Les images qui font le score sont les plus suspectes de la "
+               "caméra décisive : c'est leur moyenne qui décide du verdict.")
+    if par_piece:
+        texte += ("\n\n**La pièce 7 et la pièce 8 à part (contrôle c).** "
+                  + "; ".join(f"pièce {numero} : {sur(c['rejetes'], c['passages'])} passages rejetés, zone la plus anormale "
+                              f"sur l'encre dans {sur(c['sur_l_encre'], c['images'])} images qui font le score"
+                              for numero, c in sorted(par_piece.items())) + ".")
+    aurocs = [f"{libelle_camera(camera)} : {nombre(a['mediane'], 2)} (médiane de {pluriel(a['images'], 'image')})"
+              for camera, a in sorted(e["auroc_des_pixels"].items()) if a["images"]]
+    if aurocs:
+        texte += (f"\n\n**Dans une image, l'encre est-elle classée au-dessus du reste de la pièce?** AUROC des pixels "
+                  f"« {classe} » contre les autres pixels de la pièce, sur les images de la pièce {piece} où de l'encre est "
+                  "visible : " + "; ".join(aurocs) + ". 0,50 : l'encre n'est pas distinguée; 1,00 : toutes les zones "
+                  "d'encre sont plus anormales que le reste.")
+    return texte
+
+
+def _an_execution(m, p, base, conclusion, plis):
+    meta, banque = base["meta"], base["banque"]
+    lignes = [(libelle_camera(camera), f"{c['cote_de_fenetre']} px", c["images"], nombre(c["zones_vues"]),
+               nombre(c["zones_gardees"])) for camera, c in sorted(banque["cameras"].items())]
+    texte = tableau(["Banque de la caméra", "Côté de la fenêtre", "Images conformes décrites", "Zones vues",
+                     "Zones gardées"], lignes, droite=(2, 3, 4))
+    code = meta["code"]
+    texte += (f"\n\nDécoupage `{meta['decoupage']}` mesuré le {meta['date']} sur {meta['appareil']}, en "
+              f"{nombre(meta['duree_min'], 1)} min, code au commit `{(code.get('commit') or 'inconnu')[:7]}`"
+              + (" (avec des modifications non enregistrées)" if code.get("modifie") else "")
+              + f"; torch {meta['versions']['torch']}, torchvision {meta['versions']['torchvision']}. La pièce est "
+                f"repérée par l'étape 1 de ce découpage (`{meta['etape1']['poids']}`).")
+    latence = base.get("latence")
+    if latence:
+        texte += (f" Temps de la branche seule, par image : médiane {nombre(latence['mediane'], 1)} ms, 95e centile "
+                  f"{nombre(latence['p95'], 1)} ms sur {nombre(latence['images'])} images (découpe de la fenêtre, "
+                  "description et distance à la banque; lecture du fichier et étape 1 exclues). Ce temps s'ajouterait à "
+                  "celui de la chaîne : la branche n'y est pas intégrée.")
+    autres = [f"`{nom}` le {x['meta']['date']} ({nombre(x['meta']['duree_min'], 1)} min)" for nom, x in plis.items()]
+    if autres:
+        texte += " Plis : " + ", ".join(autres) + "."
+    actuel = hashlib.sha256(PROTOCOLE.read_bytes()).hexdigest()
+    empreintes = {meta["protocole_sha256"], conclusion["protocole_sha256"], *(x["meta"]["protocole_sha256"] for x in plis.values())}
+    texte += (f"\n\nEmpreinte du protocole au moment des mesures : `{meta['protocole_sha256'][:12]}`. "
+              + ("C'est celle du fichier versionné : le protocole n'a pas changé depuis." if empreintes == {actuel} else
+                 "**Elle n'est pas celle du fichier versionné pour toutes les mesures : le protocole a changé depuis, ou "
+                 "entre deux mesures.**"))
+    return texte
+
+
+def phrase_anomalies(m):
+    """Une phrase pour la liste des limites, à la suite du compte des passages que la chaîne ne détecte pas : ce que
+    la branche d'anomalies en a fait, ou rien tant que la grille de lecture ne peut pas être lue."""
+    protocole, base, conclusion, _ = _an_lire(m)
+    principal = (conclusion or {}).get(PRINCIPALE)
+    if not base or not principal or principal["conclusion"] is None:
+        return ""
+    lien, rejetes = f"([détail]({m.lien(PAGE_ANOMALIES)}))", principal["interceptes"]
+    if principal["conclusion"] == N_INTERCEPTE_PAS:
+        return (f" Une branche d'anomalies essayée à part n'en rejette {'aucun' if not rejetes else f'que {rejetes}'} "
+                f"{lien}.")
+    suite = "en voyant l'encre" if principal["conclusion"] == VOIT else "sans que ce soit concluant"
+    return f" Une branche d'anomalies essayée à part en rejette {rejetes}, {suite} {lien}."
+
+
+SECTIONS_ANOMALIES = {"bref": _an_bref, "test": _an_test, "plis": _an_plis, "encre": _an_encre,
+                      "execution": _an_execution}
+
+
+def bloc_anomalies(m, section=None):
+    """La branche d'anomalies, expérience déclarée (« bref » par défaut). Le bloc « protocole » se lit dans le
+    fichier du protocole; les autres, dans resultats/<découpage>/branche_anomalies/."""
+    protocole, base, conclusion, plis = _an_lire(m)
+    if section == "protocole":
+        return _an_protocole(m, protocole, base, conclusion, plis)
+    if not base or not conclusion:
+        return a_mesurer(COMMANDE_ANOMALIES, "la branche d'anomalies")
+    return SECTIONS_ANOMALIES[section or "bref"](m, protocole, base, conclusion, plis)
+
+
 def _lire_index(self):
     fichier = self.medias / "index.json"
     return json.loads(fichier.read_text()) if fichier.exists() else None
@@ -2565,6 +2857,7 @@ BLOCS = {"resume": bloc_resume, "en_bref": bloc_en_bref, "donnees": bloc_donnees
          "verdicts": bloc_verdicts, "vues_images": bloc_vues_images, "suivi": bloc_suivi, "suiveurs": bloc_suiveurs,
          "ablations": bloc_ablations, "plis": bloc_plis, "latence": bloc_latence, "quantification": bloc_quantification,
          "en_ligne": bloc_en_ligne, "cycle": bloc_cycle, "reentrainement": bloc_reentrainement,
+         "anomalies": bloc_anomalies,
          "medias": bloc_medias, "etapes": bloc_etapes, "provenance": bloc_provenance, "limites": bloc_limites}
 
 
