@@ -856,7 +856,9 @@ def bloc_latence(m, _=None):
                       + "; ".join(f"{nombre(mediane, 1)} ms de médiane sur {materiel}"
                                   + (f", sur {nombre(images)} images" if images else "")
                                   for materiel, mediane, images in remesures)
-                      + ". Ce sont deux exécutions distinctes : pour un même matériel, leurs médianes diffèrent, et "
+                      + (". Ce sont deux exécutions distinctes" if len(remesures) == 1 else
+                         ". Le banc de latence et chaque banc de quantification sont des exécutions distinctes")
+                      + " : pour un même matériel, leurs médianes diffèrent, et "
                         "chaque variante quantifiée se compare à la référence de son propre banc.")
         direct = m.lire("en_ligne.json")
         if direct and direct["lots"]["inference_ms"]:
@@ -3138,7 +3140,8 @@ ETAPES_JOURNAL = {0: "etape-0-le-point-de-depart",
                   1: "etape-1-le-modele-est-surveille-apres-le-deploiement",
                   2: "etape-2-des-chiffres-que-chacun-peut-verifier",
                   3: "etape-3-le-cycle-reentraine-pour-de-bon",
-                  4: "etape-4-une-branche-danomalies-pour-le-defaut-jamais-vu"}
+                  4: "etape-4-une-branche-danomalies-pour-le-defaut-jamais-vu",
+                  5: "etape-5-le-budget-de-cadence-avec-core-ml"}
 
 
 def _jo_etape(numero):

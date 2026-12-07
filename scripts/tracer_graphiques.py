@@ -327,7 +327,9 @@ def graphique_suiveurs(suiveurs, theme, dossier):
 def graphique_latence(mesures, budget, theme, dossier):
     """mesures : [(« moteur · matériel », {etape1, recadrage, etape2, chaine_sans_lecture})], du plus rapide au
     plus lent. Le libellé est écrit sur deux lignes : le moteur, puis le matériel en plus discret."""
-    p = Planche(theme, 2.15 + 0.50 * len(mesures), gauche=0.27, haut_po=1.45)
+    # la marge de gauche suit le plus long nom de matériel, pour qu'aucun libellé ne sorte de la figure
+    plus_long = max(len(nom.partition(" · ")[2]) for nom, _ in mesures)
+    p = Planche(theme, 2.15 + 0.50 * len(mesures), gauche=max(0.27, 0.0075 * plus_long), haut_po=1.45)
     ax = p.axes[0]
     p.titre("Latence de la chaîne par image, lot de 1",
             f"Médiane de chaque étape; le trait marque le 95e centile. Budget : {fr(budget)} ms (3 caméras à 15 images/s).")
@@ -346,7 +348,8 @@ def graphique_latence(mesures, budget, theme, dossier):
         p95 = m["chaine_sans_lecture"]["p95"]
         ax.plot([p95, p95], [y - 0.26, y + 0.26], color=p.t["encre"], linewidth=1.6, solid_capstyle="round")
         ax.text(max(total, p95) + maxi * 0.015, y, f"{fr(m['chaine_sans_lecture']['mediane'])} ms", va="center",
-                fontsize=9, color=p.t["encre"])
+                fontsize=9, color=p.t["encre"],              # sur un fond plein : le trait du budget ne barre pas le nombre
+                bbox={"facecolor": p.t["fond"], "edgecolor": "none", "pad": 1.5})
     ax.axvline(budget, color=ETATS["critique"], linewidth=1.2)
     ax.text(budget, -0.66, f"budget {fr(budget)} ms", ha="center", va="bottom", fontsize=8.5, color=p.t["encre"])
     ax.set_xlabel("millisecondes par image", color=p.t["encre2"], fontsize=9)

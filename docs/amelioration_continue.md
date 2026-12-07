@@ -30,7 +30,7 @@ Aucun chiffre mesuré n'est écrit à la main dans cette page : le tableau et le
 | Pièces défectueuses interceptées, défaut d'un type vu à l'entraînement | **14 sur 14** | inchangé | — |
 | Pièces défectueuses interceptées, défaut d'un type jamais vu (marque d'encre) | **0 sur 6** | inchangé : une branche d'anomalies essayée à part rejette 6 de ces 6 passages, et 3 des 5 passages conformes du test; elle n'est pas ajoutée à la chaîne | [étape 4](#etape-4-une-branche-danomalies-pour-le-defaut-jamais-vu) |
 | Pièces conformes acceptées | **4 sur 5** | inchangé | — |
-| Cadence : budget de 22,2 ms par image | **tenu à la médiane, dépassé au 95e centile** : 19,9 ms à la médiane et 26,6 ms au 95e centile sur Apple M4 Pro (GPU Apple, MPS) avec PyTorch; 18,8 ms et 25,1 ms sur Tesla T4 avec TensorRT INT8 | inchangé | — |
+| Cadence : budget de 22,2 ms par image | **tenu à la médiane, dépassé au 95e centile** : 19,9 ms à la médiane et 26,6 ms au 95e centile sur Apple M4 Pro (GPU Apple, MPS) avec PyTorch; 18,8 ms et 25,1 ms sur Tesla T4 avec TensorRT INT8 | **tenu, 95e centile compris**, sur Apple M4 Pro (processeur et moteur neuronal) avec Core ML INT8 : 14,4 ms à la médiane et 19,2 ms au 95e centile, et le verdict de la référence pour 25 sur 25 passages; inchangé sur Tesla T4 | [étape 5](#etape-5-le-budget-de-cadence-avec-core-ml) |
 | Un modèle qui se dégrade en service | aucune vigilance | dérive des images repérée sans étiquette, version insuffisante refusée par la porte de qualité, version dégradée retirée sans intervention (en laboratoire) | [étape 1](#etape-1-le-modele-est-surveille-apres-le-deploiement) |
 | Un type de défaut nouveau qui arrive en service | aucun réentraînement | le modèle de départ accepte 27 des 29 pièces qui le portent; le cycle réentraîne, et la version promue en accepte 0 sur 55 (en laboratoire) | [étape 3](#etape-3-le-cycle-reentraine-pour-de-bon) |
 <!-- fin:journal -->
@@ -135,18 +135,29 @@ Commits : protocole [`0f36e1a`](https://github.com/ferchando85/VigieLigne/commit
 
 Commits : protocole [`819b5c4`](https://github.com/ferchando85/VigieLigne/commit/819b5c4), code [`d10ac95`](https://github.com/ferchando85/VigieLigne/commit/d10ac95), résultats [`0759639`](https://github.com/ferchando85/VigieLigne/commit/0759639). Détail : [Branche d'anomalies](branche_anomalies.md).
 
-## La suite
+<a id="etape-5-le-budget-de-cadence-avec-core-ml" name="etape-5-le-budget-de-cadence-avec-core-ml"></a>
 
-Les deux prochaines étapes sont choisies. Chacune entrera dans ce journal avec son protocole, avant d'être mesurée.
+### Étape 5 : le budget de cadence avec Core ML
 
-- **Étape 5 : tenir le budget de cadence au 95e centile.** Sur la machine de développement, exécuter les mêmes poids avec Core ML, dans le banc qui a déjà mesuré ONNX Runtime et TensorRT. Les verdicts doivent rester ceux de la référence. Le protocole est dans le dépôt, avant la mesure : [`configs/latence_coreml.toml`](../configs/latence_coreml.toml). Le banc et la lecture du résultat sont écrits, eux aussi, avant la mesure.
-- **Étape 6 : le défaut jamais vu, seconde expérience.** Une autre méthode d'anomalies, Dinomaly, la mieux classée par l'auteur du jeu de données, avec la grille de lecture et les contrôles de l'étape 4. Le protocole est dans le dépôt, avant le code et avant la mesure : [`configs/branche_anomalies_dinomaly.toml`](../configs/branche_anomalies_dinomaly.toml). L'apprentissage est long : le découpage principal passe d'abord, et les plis ne sont mesurés que s'ils peuvent encore changer la lecture. Le code est écrit, lui aussi, avant la mesure : `inspection/dinomaly.py`, comparé au code des auteurs, et la commande `python scripts/branche_anomalies_dinomaly.py`. Les pages qui liront le résultat sont écrites avant lui : [Seconde expérience : Dinomaly](branche_anomalies.md#seconde-experience-dinomaly).
+*7 décembre 2026*
 
-Où en est l'étape 5 :
+**Planifier.** Depuis l'étape 0, la chaîne tient le budget de cadence à la médiane et le dépasse au 95e centile, sur les deux matériels mesurés. L'hypothèse : sur la machine de développement, les mêmes poids, exécutés par Core ML, tiennent le budget au 95e centile sans changer un seul verdict. Écrits avant la mesure : les trois variantes et aucune autre, les conditions, et une grille à trois lectures, où une variante ne compte que si elle rend le verdict de la référence pour chaque passage de test.
+
+**Réaliser.** Les poids publiés, exportés vers Core ML sans aucun entraînement, dans le banc qui a déjà mesuré ONNX Runtime et TensorRT. La référence PyTorch est remesurée dans la même exécution, et une seule exécution complète est publiée.
 
 <!-- debut:journal coreml -->
-*À mesurer : la latence et la justesse de la chaîne avec Core ML.* Commande qui produit le fichier manquant : `python scripts/banc_coreml.py`
+**Vérifier.** Sur Apple M4 Pro (processeur et moteur neuronal), pour un budget de 22,2 ms par image : Core ML FP32, 34,3 ms à la médiane et 39,1 ms au 95e centile, 25 sur 25 verdicts de la référence; Core ML FP16, 14,4 ms et 19,5 ms, 25 sur 25; Core ML INT8, 14,4 ms et 19,2 ms, 25 sur 25. La référence PyTorch, remesurée dans la même exécution sur Apple M4 Pro (GPU Apple, MPS) : 19,3 ms à la médiane et 26,0 ms au 95e centile. Lecture, selon la grille fixée avant la mesure : budget tenu. Core ML INT8 reste sous le budget au 95e centile et rend le verdict de la référence pour chacun des 25 passages de test; Core ML FP16 aussi.
 <!-- fin:journal -->
+
+**Agir.** Hypothèse confirmée sur cette machine : exécutée par Core ML, la chaîne tient le budget de cadence, 95e centile compris, sans changer un verdict. Deux réserves, visibles dans le détail : en FP32, Core ML reste sur le processeur et va moins vite que la référence; et avec Core ML, le mAP50-95 de l'étape 1 baisse un peu, sans changer un verdict. La ligne « Cadence » du tableau change pour la machine de développement seulement : rien n'a été remesuré sur le GPU NVIDIA. Les poids publiés restent les fichiers PyTorch, et la commande du banc refait les modèles Core ML à partir d'eux. La mesure porte sur l'inférence et le recadrage, une image à la fois, avec des passages enregistrés : la chaîne n'est pas présentée comme temps réel.
+
+Commits : protocole [`9273e7c`](https://github.com/ferchando85/VigieLigne/commit/9273e7c), code [`8cf2c2b`](https://github.com/ferchando85/VigieLigne/commit/8cf2c2b). Détail : [Latence, quantification et TensorRT](resultats.md#latence-quantification-et-tensorrt).
+
+## La suite
+
+La prochaine étape est choisie. Son protocole et son code sont dans le dépôt, avant sa mesure.
+
+- **Étape 6 : le défaut jamais vu, seconde expérience.** Une autre méthode d'anomalies, Dinomaly, la mieux classée par l'auteur du jeu de données, avec la grille de lecture et les contrôles de l'étape 4. Le protocole est dans le dépôt, avant le code et avant la mesure : [`configs/branche_anomalies_dinomaly.toml`](../configs/branche_anomalies_dinomaly.toml). L'apprentissage est long : le découpage principal passe d'abord, et les plis ne sont mesurés que s'ils peuvent encore changer la lecture. Le code est écrit, lui aussi, avant la mesure : `inspection/dinomaly.py`, comparé au code des auteurs, et la commande `python scripts/branche_anomalies_dinomaly.py`. Les pages qui liront le résultat sont écrites avant lui : [Seconde expérience : Dinomaly](branche_anomalies.md#seconde-experience-dinomaly).
 
 Où en est l'étape 6 :
 

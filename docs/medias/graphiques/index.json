@@ -30,6 +30,7 @@
    "fichier": "latence.png",
    "theme": "clair",
    "source": [
+    "coreml.json",
     "latence_cpu.json",
     "latence_cuda.json",
     "latence_mps.json",
@@ -74,6 +75,7 @@
    "fichier": "latence_sombre.png",
    "theme": "sombre",
    "source": [
+    "coreml.json",
     "latence_cpu.json",
     "latence_cuda.json",
     "latence_mps.json",

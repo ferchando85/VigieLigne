@@ -1,0 +1,351 @@
+{
+ "decoupage": "supervised_all",
+ "moteur": "coreml",
+ "materiel": "Apple M4 Pro (processeur et moteur neuronal)",
+ "date": "2026-12-07 17:57",
+ "versions": {
+  "ultralytics": "8.4.226",
+  "torch": "2.15.0",
+  "numpy": "2.3.5",
+  "coremltools": "9.0",
+  "scikit-learn": "1.9.1",
+  "macos": "26.6.2"
+ },
+ "materiel_de_la_reference": "Apple M4 Pro (GPU Apple, MPS)",
+ "formes_fixes": {
+  "images_des_cameras": [
+   [
+    1842,
+    2456
+   ]
+  ],
+  "images_du_jeu_de_l_etape1": [
+   [
+    960,
+    1280
+   ]
+  ],
+  "etape1": [
+   480,
+   640
+  ],
+  "etape2": [
+   640,
+   640
+  ]
+ },
+ "calibration_int8": null,
+ "int8": "poids sur 8 bits par palettisation (k-moyennes), calculs en FP16, aucune image lue",
+ "variantes": {
+  "pytorch_fp32": {
+   "etape1": {
+    "map50": 0.9901,
+    "map50_95": 0.9807,
+    "precision": 0.9954,
+    "rappel": 0.9968,
+    "taille_mo": 5.4
+   },
+   "etape2": {
+    "map50": 0.5529,
+    "map50_95": 0.2732,
+    "precision": 0.6127,
+    "rappel": 0.5345,
+    "taille_mo": 5.5
+   },
+   "verdicts": {
+    "seuil": 0.4275,
+    "ok_validation_rejetees": 0,
+    "nok": 20,
+    "nok_detectees": 14,
+    "nok_acceptees": 6,
+    "nok_non_concluantes": 0,
+    "ok": 5,
+    "ok_acceptees": 4,
+    "ok_rejetees": 1,
+    "ok_non_concluantes": 0,
+    "auroc": 0.86
+   },
+   "latence": {
+    "images": 2417,
+    "lecture": {
+     "moyenne": 10.14,
+     "mediane": 10.13,
+     "p95": 10.57
+    },
+    "etape1": {
+     "moyenne": 8.18,
+     "mediane": 8.26,
+     "p95": 10.65
+    },
+    "recadrage": {
+     "moyenne": 3.17,
+     "mediane": 2.93,
+     "p95": 7.81
+    },
+    "etape2": {
+     "moyenne": 7.96,
+     "mediane": 8.1,
+     "p95": 10.57
+    },
+    "chaine_sans_lecture": {
+     "moyenne": 19.32,
+     "mediane": 19.32,
+     "p95": 26.03
+    },
+    "budget_ms_par_image": 22.2,
+    "tient_le_budget_p95": false,
+    "images_par_seconde_mediane": 51.8
+   }
+  },
+  "coreml_fp32": {
+   "export_etape1_s": 1.3,
+   "etape1": {
+    "map50": 0.9901,
+    "map50_95": 0.9638,
+    "precision": 0.9983,
+    "rappel": 0.9948,
+    "taille_mo": 9.8
+   },
+   "export_etape2_s": 1.2,
+   "etape2": {
+    "map50": 0.5515,
+    "map50_95": 0.2727,
+    "precision": 0.6142,
+    "rappel": 0.5348,
+    "taille_mo": 9.8
+   },
+   "unites_de_calcul": {
+    "etape1": {
+     "chargement": "CPU_AND_NE",
+     "operations": {
+      "processeur": 279
+     }
+    },
+    "etape2": {
+     "chargement": "CPU_AND_NE",
+     "operations": {
+      "processeur": 279
+     }
+    }
+   },
+   "verdicts": {
+    "seuil": 0.4276,
+    "ok_validation_rejetees": 0,
+    "nok": 20,
+    "nok_detectees": 14,
+    "nok_acceptees": 6,
+    "nok_non_concluantes": 0,
+    "ok": 5,
+    "ok_acceptees": 4,
+    "ok_rejetees": 1,
+    "ok_non_concluantes": 0,
+    "auroc": 0.86
+   },
+   "latence": {
+    "images": 2417,
+    "lecture": {
+     "moyenne": 10.14,
+     "mediane": 10.17,
+     "p95": 10.5
+    },
+    "etape1": {
+     "moyenne": 14.35,
+     "mediane": 14.3,
+     "p95": 14.83
+    },
+    "recadrage": {
+     "moyenne": 3.19,
+     "mediane": 2.94,
+     "p95": 7.81
+    },
+    "etape2": {
+     "moyenne": 16.82,
+     "mediane": 16.83,
+     "p95": 17.5
+    },
+    "chaine_sans_lecture": {
+     "moyenne": 34.36,
+     "mediane": 34.31,
+     "p95": 39.15
+    },
+    "budget_ms_par_image": 22.2,
+    "tient_le_budget_p95": false,
+    "images_par_seconde_mediane": 29.1
+   },
+   "accord_avec_la_reference": {
+    "passages": 25,
+    "verdicts_identiques": 25,
+    "ecart_de_score_max": 0.0,
+    "ecart_de_score_moyen": 0.0
+   }
+  },
+  "coreml_fp16": {
+   "export_etape1_s": 1.5,
+   "etape1": {
+    "map50": 0.9901,
+    "map50_95": 0.961,
+    "precision": 0.9981,
+    "rappel": 0.9946,
+    "taille_mo": 5.0
+   },
+   "export_etape2_s": 1.4,
+   "etape2": {
+    "map50": 0.5506,
+    "map50_95": 0.272,
+    "precision": 0.6089,
+    "rappel": 0.5349,
+    "taille_mo": 5.0
+   },
+   "unites_de_calcul": {
+    "etape1": {
+     "chargement": "CPU_AND_NE",
+     "operations": {
+      "moteur_neuronal": 279,
+      "processeur": 2
+     }
+    },
+    "etape2": {
+     "chargement": "CPU_AND_NE",
+     "operations": {
+      "moteur_neuronal": 279,
+      "processeur": 2
+     }
+    }
+   },
+   "verdicts": {
+    "seuil": 0.4205,
+    "ok_validation_rejetees": 0,
+    "nok": 20,
+    "nok_detectees": 14,
+    "nok_acceptees": 6,
+    "nok_non_concluantes": 0,
+    "ok": 5,
+    "ok_acceptees": 4,
+    "ok_rejetees": 1,
+    "ok_non_concluantes": 0,
+    "auroc": 0.88
+   },
+   "latence": {
+    "images": 2417,
+    "lecture": {
+     "moyenne": 10.06,
+     "mediane": 10.06,
+     "p95": 10.38
+    },
+    "etape1": {
+     "moyenne": 5.42,
+     "mediane": 5.34,
+     "p95": 5.96
+    },
+    "recadrage": {
+     "moyenne": 3.2,
+     "mediane": 2.95,
+     "p95": 7.91
+    },
+    "etape2": {
+     "moyenne": 5.96,
+     "mediane": 5.87,
+     "p95": 6.67
+    },
+    "chaine_sans_lecture": {
+     "moyenne": 14.59,
+     "mediane": 14.42,
+     "p95": 19.47
+    },
+    "budget_ms_par_image": 22.2,
+    "tient_le_budget_p95": true,
+    "images_par_seconde_mediane": 69.3
+   },
+   "accord_avec_la_reference": {
+    "passages": 25,
+    "verdicts_identiques": 25,
+    "ecart_de_score_max": 0.0329,
+    "ecart_de_score_moyen": 0.007
+   }
+  },
+  "coreml_int8": {
+   "export_etape1_s": 17.9,
+   "etape1": {
+    "map50": 0.9901,
+    "map50_95": 0.9611,
+    "precision": 0.998,
+    "rappel": 0.9942,
+    "taille_mo": 2.7
+   },
+   "export_etape2_s": 17.2,
+   "etape2": {
+    "map50": 0.5529,
+    "map50_95": 0.2753,
+    "precision": 0.6136,
+    "rappel": 0.5356,
+    "taille_mo": 2.7
+   },
+   "unites_de_calcul": {
+    "etape1": {
+     "chargement": "CPU_AND_NE",
+     "operations": {
+      "moteur_neuronal": 279,
+      "processeur": 2
+     }
+    },
+    "etape2": {
+     "chargement": "CPU_AND_NE",
+     "operations": {
+      "moteur_neuronal": 279,
+      "processeur": 2
+     }
+    }
+   },
+   "verdicts": {
+    "seuil": 0.4331,
+    "ok_validation_rejetees": 0,
+    "nok": 20,
+    "nok_detectees": 14,
+    "nok_acceptees": 6,
+    "nok_non_concluantes": 0,
+    "ok": 5,
+    "ok_acceptees": 4,
+    "ok_rejetees": 1,
+    "ok_non_concluantes": 0,
+    "auroc": 0.88
+   },
+   "latence": {
+    "images": 2417,
+    "lecture": {
+     "moyenne": 10.01,
+     "mediane": 10.02,
+     "p95": 10.35
+    },
+    "etape1": {
+     "moyenne": 5.43,
+     "mediane": 5.36,
+     "p95": 5.95
+    },
+    "recadrage": {
+     "moyenne": 3.19,
+     "mediane": 2.93,
+     "p95": 7.79
+    },
+    "etape2": {
+     "moyenne": 5.97,
+     "mediane": 5.87,
+     "p95": 6.65
+    },
+    "chaine_sans_lecture": {
+     "moyenne": 14.59,
+     "mediane": 14.44,
+     "p95": 19.23
+    },
+    "budget_ms_par_image": 22.2,
+    "tient_le_budget_p95": true,
+    "images_par_seconde_mediane": 69.3
+   },
+   "accord_avec_la_reference": {
+    "passages": 25,
+    "verdicts_identiques": 25,
+    "ecart_de_score_max": 0.0398,
+    "ecart_de_score_moyen": 0.0117
+   }
+  }
+ }
+}
