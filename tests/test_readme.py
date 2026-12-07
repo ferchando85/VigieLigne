@@ -124,12 +124,14 @@ def test_le_resume_dit_ou_en_est_le_budget_de_cadence_sur_chaque_materiel(tmp_pa
     def ecrire(moteur, materiel, limite=None, **variantes):
         rapport = {"moteur": moteur, "materiel": materiel,
                    "variantes": {REFERENCE: variante(30.0, 36.0), **{f"{moteur}_{nom}": v for nom, v in variantes.items()}}}
+        if moteur == "coreml":                     # ce banc note ce que « INT8 » y désigne, et le résumé le répète
+            rapport["int8"] = "poids sur 8 bits par palettisation (k-moyennes), calculs en FP16, aucune image lue"
         (dossier / f"{moteur}.json").write_text(json.dumps(dict(rapport, limite_vues=limite) if limite else rapport))
         return [ligne for ligne in bloc(remplir(modele, mesures), "resume").split("\n") if ligne.startswith("| Latence")]
 
-    budget = "budget de cadence de 22,2 ms (3 caméras à 15 images/s)"
+    budget = "budget de 22,2 ms (3 caméras, 15 images/s)"
     # un seul banc, qui dépasse le budget au 95e centile : la variante dont le 95e centile est le plus bas est citée
-    gpu = ("Sur GPU B : TensorRT INT8 18,0 ms (PyTorch 30,0 ms), mêmes verdicts; {} tenu à la médiane, dépassé au 95e "
+    gpu = ("GPU B : TensorRT INT8 18,0 ms (PyTorch 30,0 ms), mêmes verdicts; {} tenu à la médiane, dépassé au 95e "
            "centile.")
     assert ecrire("tensorrt", "GPU B", fp32=variante(25.0, 31.0, 3), fp16=variante(17.5, 26.0, 3), int8=variante(18.0, 25.0, 3)) == [
         f"| Latence médiane de la chaîne par image | {gpu.format(budget)} |"]
@@ -139,12 +141,12 @@ def test_le_resume_dit_ou_en_est_le_budget_de_cadence_sur_chaque_materiel(tmp_pa
         f"| Latence médiane de la chaîne par image | {gpu.format(budget)} |"]
     # budget tenu avec les verdicts de la référence : en gras, devant, et le budget n'est défini qu'une fois
     assert ecrire("coreml", "Mac d'imitation (processeur et moteur neuronal)", **tenu) == [
-        "| Latence médiane de la chaîne par image | Sur Mac d'imitation : Core ML INT8 14,5 ms (PyTorch 30,0 ms), mêmes "
+        "| Latence médiane de la chaîne par image | Mac d'imitation : Core ML INT8 (poids 8 bits, calculs FP16) 14,5 ms (PyTorch 30,0 ms), mêmes "
         f"verdicts; {budget} **tenu, 95e centile compris** (19,2 ms). {gpu.format('budget')} |"]
     # sous le budget, mais avec d'autres verdicts : ni gras, ni première place, et la page le dit
     autres_verdicts = dict(fp16=variante(14.4, 19.5, 2), int8=variante(14.5, 19.2, 2))
     assert ecrire("coreml", "Mac d'imitation (processeur et moteur neuronal)", **autres_verdicts) == [
-        f"| Latence médiane de la chaîne par image | {gpu.format(budget)} Sur Mac d'imitation : Core ML INT8 14,5 ms "
+        f"| Latence médiane de la chaîne par image | {gpu.format(budget)} Mac d'imitation : Core ML INT8 (poids 8 bits, calculs FP16) 14,5 ms "
         "(PyTorch 30,0 ms), 2 sur 3 verdicts identiques; budget tenu au 95e centile (19,2 ms), mais pas avec les "
         "verdicts de PyTorch. |"]
     # une variante qui rend les verdicts de la référence passe avant une plus rapide qui ne les rend pas
@@ -153,7 +155,7 @@ def test_le_resume_dit_ou_en_est_le_budget_de_cadence_sur_chaque_materiel(tmp_pa
     # sans TensorRT, sa ligne « à mesurer » reste à côté de celle de Core ML; au-dessus du budget, même à la médiane
     (dossier / "tensorrt.json").unlink()
     assert ecrire("coreml", "Mac d'imitation", fp32=variante(34.0, 39.0)) == [
-        f"| Latence médiane de la chaîne par image | Sur Mac d'imitation : Core ML FP32 34,0 ms (PyTorch 30,0 ms), "
+        f"| Latence médiane de la chaîne par image | Mac d'imitation : Core ML FP32 34,0 ms (PyTorch 30,0 ms), "
         f"verdicts non comparés; {budget} dépassé, même à la médiane. |",
         "| Latence avec TensorRT (GPU NVIDIA) | à mesurer |"]
 

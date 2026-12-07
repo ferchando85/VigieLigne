@@ -168,7 +168,7 @@ Mesurés sur le jeu de test, réservé à la mesure : les modèles ne l'ont pas 
 | Pièces conformes acceptées | **4 sur 5** |
 | Suivi | pièce retrouvée dans 75 sur 75 vues, 0 identifiant en trop |
 | Inspection en direct, 3 caméras à 15 images/s, sur Apple M4 Pro (GPU Apple, MPS) | 2 422 images inspectées sur 2 422 livrées, latence médiane de bout en bout 45 ms; 25 sur 25 verdicts identiques au calcul hors ligne |
-| Latence médiane de la chaîne par image | Sur Apple M4 Pro : Core ML INT8 14,4 ms (PyTorch 19,3 ms), mêmes verdicts; budget de cadence de 22,2 ms (3 caméras à 15 images/s) **tenu, 95e centile compris** (19,2 ms). Sur Tesla T4 : TensorRT INT8 18,8 ms (PyTorch 32,0 ms), mêmes verdicts; budget tenu à la médiane, dépassé au 95e centile. |
+| Latence médiane de la chaîne par image | Apple M4 Pro : Core ML INT8 (poids 8 bits, calculs FP16) 14,4 ms (PyTorch 19,3 ms), mêmes verdicts; budget de 22,2 ms (3 caméras, 15 images/s) **tenu, 95e centile compris** (19,2 ms). Tesla T4 : TensorRT INT8 18,8 ms (PyTorch 32,0 ms), mêmes verdicts; budget tenu à la médiane, dépassé au 95e centile. |
 <!-- fin:resume -->
 
 Toutes les mesures, avec leurs intervalles de confiance : [docs/resultats.md](docs/resultats.md). Leur évolution, étape par étape : [docs/amelioration_continue.md](docs/amelioration_continue.md).

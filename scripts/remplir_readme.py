@@ -355,7 +355,9 @@ def _resume_cadence(m, moteur):
     etat = (f"**tenu, 95e centile compris** ({nombre(c['p95'], 1)} ms)" if tenu else
             f"tenu au 95e centile ({nombre(c['p95'], 1)} ms), mais pas avec les verdicts de PyTorch" if p95(cle) <= budget
             else "tenu à la médiane, dépassé au 95e centile" if c["mediane"] <= budget else "dépassé, même à la médiane")
-    return tenu, budget, (f"Sur {banc['materiel'].split(' (')[0]} : {_variante(banc['moteur'], cle)} "
+    # avec Core ML, « INT8 » ne désigne pas la quantification des autres moteurs : le résumé le dit en quatre mots
+    autrement = " (poids 8 bits, calculs FP16)" if cle.endswith("_int8") and "FP16" in banc.get("int8", "") else ""
+    return tenu, budget, (f"{banc['materiel'].split(' (')[0]} : {_variante(banc['moteur'], cle)}{autrement} "
                           f"{nombre(c['mediane'], 1)} ms (PyTorch "
                           f"{nombre(reference['chaine_sans_lecture']['mediane'], 1)} ms), {verdicts}; budget"), etat
 
@@ -394,7 +396,7 @@ def bloc_resume(m, _=None):
     if mesurees:
         phrases, dit = [], None
         for _, budget, debut, etat in mesurees:              # le budget n'est défini qu'une fois, à sa première mention
-            definition = "" if budget == dit else f" de cadence de {nombre(budget, 1)} ms (3 caméras à 15 images/s)"
+            definition = "" if budget == dit else f" de {nombre(budget, 1)} ms (3 caméras, 15 images/s)"
             phrases.append(f"{debut}{definition} {etat}.")
             dit = budget
         lignes.append(("Latence médiane de la chaîne par image", " ".join(phrases)))
