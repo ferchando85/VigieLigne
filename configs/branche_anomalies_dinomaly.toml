@@ -1,0 +1,214 @@
+# Branche d'anomalies de VigieLigne, seconde expérience : Dinomaly. Une expérience déclarée, à côté de la chaîne publiée.
+#
+# D'où l'on part. La chaîne publiée accepte les 6 passages de test de la pièce 7+8 (marque d'encre) : ce type de
+# défaut n'est dans aucun passage d'entraînement. La première expérience (configs/branche_anomalies.toml, PatchCore)
+# a été lue « partagé » : la branche rejette la pièce, mais aussi des pièces conformes, et sa zone la plus anormale
+# n'est presque jamais sur l'encre. Elle reconnaît une pièce qu'elle ne connaît pas; elle ne voit pas la marque.
+#
+# La question, la même. Une branche qui n'apprend que des pièces conformes intercepte-t-elle ces pièces, et est-ce
+# la marque d'encre qu'elle voit? L'hypothèse de cette seconde expérience : une méthode plus récente, qui redonne
+# les descriptions d'un encodeur plus fin, sépare mieux la marque du reste de la pièce.
+#
+# PROTOCOLE ÉCRIT ET VERSIONNÉ AVANT TOUTE MESURE. Ce fichier entre dans le dépôt avant le code de l'expérience, et
+# avant qu'une seule image ait été notée par elle : `git log` le montre. À ce moment-là, seul
+# tests/test_branche_dinomaly.py le lit, pour vérifier qu'il se tient. Ce qui suit ne sera pas retouché pour faire
+# réussir l'expérience; si un point doit changer, ce sera écrit ici, avec la raison et la date.
+#
+#  1. Ce qui change par rapport à la première expérience, et rien d'autre : la méthode (points 2 et 3), la taille
+#     de l'image qu'elle reçoit et l'ordre des mesures (point 9). Les données apprises, la fenêtre, les règles du
+#     verdict, le choix du seuil, les trois contrôles, l'analyse secondaire et la grille de lecture sont ceux de
+#     configs/branche_anomalies.toml, recopiés ici tels quels : un test vérifie qu'ils sont identiques.
+#  2. La méthode, fixée d'avance. Dinomaly (Guo et al., CVPR 2025), écrite pour le projet d'après le code publié par
+#     ses auteurs (licence Apache-2.0). Un encodeur gelé, DINOv2 ViT-B/14 à registres, décrit chaque zone de la
+#     pièce; un décodeur apprend, sur des pièces conformes seulement, à redonner ces descriptions à partir d'une
+#     version brouillée; une zone est d'autant plus anormale que sa description est mal redonnée. Cette méthode est
+#     retenue pour deux raisons qui ne dépendent d'aucun résultat de VigieLigne : c'est la plus récente des quatre
+#     méthodes de référence que l'auteur du jeu de données a mesurées, et celle qui arrive en tête de ses mesures
+#     principales.
+#  3. Ses réglages : ceux du script que ses auteurs publient pour une classe apprise à part
+#     (dinomaly_mvtec_sep.py), sans en changer un (sections « encodeur », « decodeur », « apprentissage » et
+#     « carte »). Aucun réglage n'est choisi par essais, et aucun autre ne sera essayé ici : ce serait une autre
+#     expérience, déclarée à son tour. Trois écarts avec ce script, décidés d'avance :
+#     a) pas de recadrage central. Le script réduit l'image à 448 px puis en garde le centre, 392 px. Ici la
+#        fenêtre est déjà centrée sur la pièce, avec sa marge : elle est réduite directement à 392 px, pour ne pas
+#        couper la pièce;
+#     b) l'encodeur est chargé par timm, avec les poids publiés par Meta, les mêmes que ceux du script;
+#     c) les sorties de l'encodeur sont calculées une fois par image et gardées en mémoire, au lieu d'être
+#        recalculées à chaque itération. L'encodeur est gelé et le script n'applique aucune augmentation : le
+#        décodeur reçoit les mêmes valeurs, et l'apprentissage est plus court d'un tiers environ.
+#  4. Ce que la branche apprend. Rien que des pièces conformes : les passages OK de l'entraînement du découpage
+#     supervised_all (7 passages). Aucune pièce défectueuse, aucun passage de validation, aucun passage de test.
+#     Un modèle par caméra, comme la banque de la première expérience : celle-ci a compté de 222 à 281 images
+#     conformes par caméra. Une seule graine, un seul entraînement par modèle : l'écart entre deux graines n'est
+#     pas mesuré (point 12).
+#  5. Où la branche regarde : comme dans la première expérience. La pièce est repérée et suivie par l'étape 1 et le
+#     suiveur de la chaîne. Autour d'elle, la même fenêtre carrée de côté fixe par caméra. Seuls les points de la
+#     carte situés dans la boîte de la pièce sont notés. Aucun masque et aucune annotation n'entrent dans
+#     l'inférence.
+#  6. De l'image au verdict. Score d'une image : celui de la méthode telle que ses auteurs la publient, la moyenne du
+#     1 % des points les plus anormaux de la carte, parmi ceux de la boîte de la pièce. C'est la seule règle qui
+#     diffère de la première expérience, où le score d'une image était sa zone la plus anormale. Ensuite, les
+#     règles de la chaîne, sans en changer une (inspection/passage.py) : score d'une caméra, moyenne des 3 images
+#     les plus suspectes si la pièce a été suivie sur au moins 5 images; score de la pièce, le plus élevé des trois
+#     caméras; seuil choisi sur la validation de supervised_all par la règle de la chaîne (choisir_seuil), sans le
+#     test.
+#  7. Le test ne sert qu'à mesurer, une seule fois, après que les modèles et le seuil sont fixés. Aucun passage de
+#     test n'entre dans l'apprentissage, dans le choix du seuil ou dans le choix d'un réglage. Aucune mesure sur le
+#     test n'est faite pendant l'apprentissage.
+#  8. Les contrôles : les trois de la première expérience.
+#     a) Des pièces conformes jamais vues, si l'ordre des mesures y mène (point 9). Dans chacun des 4 plis
+#        supervised_all_fold0 à fold3, les modèles sont appris de nouveau avec les passages conformes
+#        d'entraînement du pli, la pièce est repérée par l'étape 1 de ce pli, et le seuil est choisi sur la
+#        validation du pli. On compte les passages conformes jamais vus que la branche rejette (14 passages sur
+#        les 4 plis), à côté des passages de la pièce 7+8 qu'elle rejette dans les mêmes plis.
+#     b) Ce qui fait le verdict. Pour chaque passage de la pièce 7+8, sur les images qui font le score (les 3 plus
+#        suspectes de la caméra décisive) : le point le plus anormal de la carte est-il dans une zone qui touche le
+#        masque d'encre de l'auteur? Une zone est un carré de la grille de l'encodeur (28 × 28 dans la fenêtre), à
+#        l'échelle de celles de la première expérience (32 × 32). Et, sur toutes les images où de l'encre est
+#        visible : dans l'image, les points d'encre sont-ils classés au-dessus du reste de la pièce (AUROC des
+#        pixels)? Ces mesures se lisent à l'intérieur d'une image : la position de la pièce sur le convoyeur ne
+#        peut pas les déplacer. Les masques ne servent qu'à cela.
+#        Une mesure de plus, rapportée à côté et hors de la grille de lecture, parce que le score d'une image est
+#        ici une moyenne et non un maximum : parmi les points qui font le score de ces images (le 1 %), la part de
+#        ceux qui sont dans une zone qui touche l'encre.
+#     c) La pièce 7 et la pièce 8 à part : c'est le même connecteur, et la 8 porte deux points d'encre de plus.
+#  9. L'ordre des mesures, fixé d'avance, parce que l'apprentissage est long. Avant d'écrire ce protocole, une
+#     seule chose a été mesurée : la durée d'une itération d'apprentissage sur la machine de développement, avec
+#     des tableaux aléatoires et un encodeur aux poids tirés au hasard (aucune image lue, rien d'appris). Un modèle
+#     demande un peu moins de deux heures : il en faut trois pour le découpage principal, et douze de plus pour
+#     les plis. La mesure se fait donc en deux temps.
+#     D'abord le découpage principal (supervised_all). Trois des quatre mesures de la grille s'y lisent : les
+#     passages de la pièce 7+8 rejetés, les pièces conformes du test rejetées, et la part des images qui font le
+#     score où le point le plus anormal est sur l'encre.
+#     Ensuite les plis (contrôle a), seulement si ces trois mesures remplissent leur condition. C'est le seul cas
+#     où les plis peuvent changer la lecture : dès qu'une de ces conditions manque, la lecture est « partagé » ou
+#     « n'intercepte pas », quel que soit le résultat des plis (un test le vérifie sur toute la grille). Le
+#     contrôle a est alors écrit « non mesuré », avec cette raison. Sans les plis, la lecture ne peut pas être
+#     « voit la marque d'encre ».
+# 10. Une seule analyse secondaire, la même : la règle que l'auteur du jeu de données recommande (moyenne de toutes
+#     les images, puis moyenne des caméras), avec un seuil choisi de la même façon. Elle est rapportée à côté, et ne
+#     remplace pas l'analyse principale quel que soit son résultat.
+# 11. La grille de lecture : celle de la première expérience, aux mêmes seuils (section « lecture »). « N'intercepte
+#     pas » : au plus 2 des 6 passages de la pièce 7+8 rejetés sur le test. « Voit la marque d'encre » : au moins 5
+#     sur 6 rejetés sur le test, aucune pièce conforme du test rejetée par la branche, au plus 2 des 14 passages
+#     conformes jamais vus rejetés dans les plis, et le point le plus anormal sur l'encre dans au moins la moitié
+#     des images qui font le score. Tout autre cas est dit « partagé », avec la condition qui manque.
+#     C'est la deuxième méthode essayée sur ce même test. Plus on en essaie, plus une réussite peut tenir à la
+#     chance : c'est pourquoi la grille ne bouge pas, et pourquoi une lecture « voit la marque d'encre » demande
+#     les plis en plus du test.
+# 12. Ce que l'on sait d'avance, et ce que l'on attend. L'auteur du jeu de données a mesuré Dinomaly sur ses
+#     découpages à une classe (README de ConveyorAD, « Object novelty versus the defect ») : dans une image, la
+#     carte classe bien les points d'encre de la pièce 8 au-dessus du reste de la pièce (AUROC des pixels de 0,87 à
+#     0,97 selon la caméra), mais son point le plus chaud n'est sur l'encre que dans 8 à 32 % des images. La
+#     dernière condition de la grille est donc la plus difficile, et une seconde lecture « partagé » est le
+#     résultat le plus probable. Il mesure aussi 59 ms par image sur sa carte graphique : au-delà du budget de
+#     cadence de la chaîne (22,2 ms par image). Le chronométrage à blanc du point 9 donne le même ordre de
+#     grandeur sur la machine de développement. La durée par image sera mesurée et publiée.
+#     Les limites de la première expérience valent encore : la pièce 7+8 est un seul connecteur, vu 6 fois; le
+#     test compte 5 passages conformes; aucun passage conforme n'existe sous la condition « volet à demi fermé ».
+#     S'y ajoutent : une seule graine; peu d'images par caméra pour un décodeur qui apprend (l'auteur le signale);
+#     et des réglages de carte et de score que les auteurs de la méthode ont fixés sur d'autres jeux de données.
+# 13. Ce qui sera publié, quoi qu'il arrive : tous les chiffres ci-dessus, à côté de ceux de la première
+#     expérience, y compris si la branche rejette des pièces conformes ou laisse passer la marque d'encre; si
+#     les plis ne sont pas mesurés, c'est écrit avec la raison. Les résultats publiés de la chaîne ne changent
+#     pas. Si la lecture est « voit la marque d'encre », la suite sera une autre expérience, déclarée à son tour :
+#     comment l'ajouter à la chaîne, et à quelle cadence. Sinon, l'hypothèse est écartée sous cette forme et la
+#     branche n'entre pas dans la chaîne.
+
+[branche]
+nom = "anomalies_dinomaly"
+etape_du_journal = 6
+dossier = "branche_anomalies_dinomaly"     # mesures dans resultats/<découpage>/branche_anomalies_dinomaly/
+premiere_experience = "configs/branche_anomalies.toml"
+decoupage = "supervised_all"
+plis = ["supervised_all_fold0", "supervised_all_fold1", "supervised_all_fold2", "supervised_all_fold3"]
+graine = 0
+
+# ---------------------------------------------------------------- ce que la branche apprend
+[banque]
+partition = "train"                    # les passages de cette partition...
+etiquette = "OK"                       # ... dont l'étiquette est celle-ci, et aucun autre
+une_par_camera = true                  # un modèle par caméra
+zones = "dans la boîte de la pièce"    # seuls ces points de la carte sont notés
+
+# ---------------------------------------------------------------- où la branche regarde
+[fenetre]
+# Côté de la fenêtre carrée, par caméra : centile 95 du plus grand côté des boîtes de la pièce sur les passages
+# appris, multiplié par la marge. Centrée sur la boîte, complétée par du noir hors de l'image, puis réduite.
+centile = 95
+marge = 1.25
+cote_reduit = 392                      # px : la taille d'entrée du script des auteurs, sans recadrage central
+
+# ---------------------------------------------------------------- la méthode : réglages du script des auteurs
+[encodeur]
+modele = "vit_base_patch14_reg4_dinov2.lvd142m"    # timm : DINOv2 ViT-B/14 à 4 registres, poids de Meta, gelé
+couches = [2, 3, 4, 5, 6, 7, 8, 9]     # couches redonnées par le décodeur, comptées de 0
+groupes = [[0, 1, 2, 3], [4, 5, 6, 7]] # elles sont comparées par groupes (moyenne du groupe), pas une à une
+moyenne = [0.485, 0.456, 0.406]        # normalisation de l'image
+ecart_type = [0.229, 0.224, 0.225]
+
+[decodeur]
+abandon_du_goulot = 0.2                # le brouillage : part des valeurs mises à zéro avant le décodeur
+blocs = 8                              # blocs à attention linéaire
+
+[apprentissage]
+iterations = 5000
+lot = 16
+augmentation = "aucune"
+sorties_de_l_encodeur = "calculées une fois par image"    # encodeur gelé, aucune augmentation : mêmes valeurs
+pas = 2e-3                             # AdamW stable (variante AMSGrad)
+pas_final = 2e-4                       # descente en cosinus...
+echauffement = 100                     # ... après une montée linéaire sur ces itérations
+betas = [0.9, 0.999]
+recul_des_poids = 1e-4
+epsilon = 1e-8
+norme_maximale_du_gradient = 0.1
+# Perte : distance cosinus par groupe de couches. Les zones déjà bien redonnées voient leur gradient atténué.
+part_des_zones_faciles = 0.9           # part atteinte...
+montee = 1000                          # ... après une montée linéaire sur ces itérations
+facteur_des_zones_faciles = 0.1        # leur gradient est multiplié par ce facteur
+
+[carte]
+cote = 256                             # la carte d'anomalie est ramenée à cette taille...
+noyau = 5                              # ... puis lissée par un noyau gaussien de ce côté...
+ecart_type = 4                         # ... et de cet écart-type
+grille_des_zones = 28                  # 392 / 14 : la grille de l'encodeur, pour le contrôle b
+
+# ---------------------------------------------------------------- de la carte au verdict
+[score]
+image = "moyenne du 1 % des points les plus anormaux"
+part_des_points = 0.01
+images_retenues = 3                    # score d'une caméra : moyenne des 3 images les plus suspectes (chaîne)
+images_minimum = 5                     # en dessous, la caméra n'est pas concluante (chaîne)
+cameras = "max"                        # score de la pièce : le plus élevé des trois caméras (chaîne)
+cameras_requises = 3
+
+[seuil]
+partition = "val"                      # choisi sur la validation, jamais sur le test
+regle = "choisir_seuil"                # inspection/passage.py : la règle de la chaîne publiée
+
+[secondaire]
+# La seule analyse secondaire : la règle recommandée par l'auteur du jeu de données. Seuil choisi de la même façon.
+image = "moyenne du 1 % des points les plus anormaux"
+vue = "moyenne de toutes les images"
+cameras = "moyenne"
+
+# ---------------------------------------------------------------- l'ordre des mesures, les contrôles et la grille
+[ordre]
+d_abord = "supervised_all"
+# les plis (contrôle a) ne sont mesurés que si ces trois conditions sont remplies sur le découpage principal
+plis_seulement_si = ["passages interceptés", "pièces conformes du test rejetées",
+                     "zone la plus anormale sur l'encre"]
+sinon = "contrôle a non mesuré : il ne peut plus changer la lecture"
+
+[controles]
+piece = "7+8"                          # la pièce que la chaîne publiée accepte : 6 passages de test
+classe = "ink_mark"                    # la classe du masque de l'auteur qui sert au contrôle b
+conformes_jamais_vus = 14              # passages conformes de test sur les 4 plis : chaque connecteur une fois
+
+[lecture]
+n_intercepte_pas_au_plus = 2           # passages de la pièce 7+8 rejetés sur le test, sur 6
+voit_au_moins = 5                      # idem
+conformes_du_test_rejetees_au_plus = 0
+conformes_jamais_vues_rejetees_au_plus = 2     # sur 14, dans les plis
+part_des_images_sur_l_encre_au_moins = 0.5     # images qui font le score, pièce 7+8, sur le test
