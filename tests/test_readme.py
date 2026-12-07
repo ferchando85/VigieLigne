@@ -14,7 +14,7 @@ from scripts.evaluer_passages import construire_rapport
 from scripts.generer_medias import POIDS_MAX_ANIMATION_MO
 from inspection.quantification import REFERENCE
 from scripts.remplir_readme import (BLOC, BLOCS, DECIMALES_SCORE, ETAPES_JOURNAL, IMAGES_ETAPES, PAGES,
-                                    SECTIONS_ANOMALIES, SECTIONS_CYCLE, SECTIONS_JOURNAL, SECTIONS_MEDIAS,
+                                    SECTIONS_ANOMALIES, SECTIONS_CYCLE, SECTIONS_DINOMALY, SECTIONS_JOURNAL, SECTIONS_MEDIAS,
                                     SECTIONS_REENTRAINEMENT, Mesures, cadence, nombre, pluriel, pourcent, remplir, score,
                                     sur)
 from tests.imitation import IMAGES, PASSAGES, vues_brutes
@@ -32,6 +32,7 @@ def gabarit():
     """Un README minimal qui contient chaque bloc une fois (et chaque section de médias)."""
     blocs = [f"<!-- debut:{nom} -->\n<!-- fin:{nom} -->" for nom in BLOCS if nom not in ("medias", "etapes")]
     blocs += [f"<!-- debut:anomalies {section} -->\n<!-- fin:anomalies -->" for section in SECTIONS_BRANCHE]
+    blocs += [f"<!-- debut:dinomaly {section} -->\n<!-- fin:dinomaly -->" for section in SECTIONS_DINOMALY]
     blocs += [f"<!-- debut:journal {section} -->\n<!-- fin:journal -->" for section in SECTIONS_JOURNAL]
     blocs += [f"<!-- debut:medias {section} -->\n<!-- fin:medias -->" for section in SECTIONS]
     blocs += [f"<!-- debut:etapes {section} -->\n<!-- fin:etapes -->" for section in SECTIONS_ETAPES]
@@ -95,6 +96,9 @@ def test_les_blocs_reprennent_les_chiffres_des_fichiers_et_rien_d_autre(tmp_path
         assert "à mesurer" in bloc(texte, "anomalies", section).lower(), section
         assert "python scripts/branche_anomalies.py" in bloc(texte, "anomalies", section), section
     assert "à mesurer" not in bloc(texte, "anomalies", "protocole").lower()      # le protocole se lit dans son fichier
+    for section in ("", *SECTIONS_DINOMALY):                     # sa seconde expérience non plus
+        assert "à mesurer" in bloc(texte, "dinomaly", section).lower(), section
+        assert "python scripts/branche_anomalies_dinomaly.py" in bloc(texte, "dinomaly", section), section
     for section in ("", *SECTIONS_JOURNAL):                      # le journal : sans mesures, aucune ligne n'est inventée
         assert "à mesurer" in bloc(texte, "journal", section).lower(), section
     assert "essayée à part" not in bloc(texte, "limites")        # et les limites n'en disent rien avant la mesure
@@ -447,6 +451,8 @@ def test_les_pages_publiees_utilisent_tous_les_blocs_et_correspondent_aux_fichie
     assert {argument for nom, argument in noms if nom == "cycle"} == set(SECTIONS_CYCLE)
     assert {argument for nom, argument in noms if nom == "reentrainement"} == set(SECTIONS_REENTRAINEMENT)
     assert {argument for nom, argument in noms if nom == "anomalies"} == set(SECTIONS_BRANCHE)
+    assert {argument for nom, argument in noms if nom == "dinomaly"} == set(SECTIONS_DINOMALY)
+    assert {argument for nom, argument in noms if nom == "journal"} == set(SECTIONS_JOURNAL)
     assert {argument for nom, argument in noms if nom == "journal"} == set(SECTIONS_JOURNAL)
     if sans_videos():
         pytest.skip("copie du dépôt sans les vidéos (image Docker) : les blocs de médias ne peuvent pas être comparés")

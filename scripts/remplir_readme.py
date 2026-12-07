@@ -2749,6 +2749,8 @@ def _an_lecture(p, principal):
     if principal["conclusion"] == PARTAGE:
         texte += (". Conditions non remplies pour dire qu'elle voit la marque : "
                   + "; ".join(LIBELLES_MANQUE.get(x, x) for x in principal["manque"]))
+    if principal.get("plis_mesures") is False:       # protocole qui fixe l'ordre des mesures (seconde expérience)
+        texte += ". Les plis ne sont pas mesurés : aucun de leurs résultats ne pouvait plus changer cette lecture"
     return texte
 
 
@@ -2802,7 +2804,11 @@ def _an_bref(m, p, base, conclusion, plis):
     return "\n".join(puces)
 
 
-def _an_test(m, p, base, conclusion, plis):
+SCORES_PATCHCORE = ("Ces scores sont des distances dans l'espace du réseau : ils ne se comparent pas aux scores de la "
+                    "chaîne.")
+
+
+def _an_test(m, p, base, conclusion, plis, nom="Branche d'anomalies", scores=SCORES_PATCHCORE):
     ensemble = base.get("avec_la_chaine") or {}
     bilans = [base[PRINCIPALE]["bilan"], base[SECONDAIRE]["bilan"], ensemble.get("chaine_seule"), ensemble.get("ensemble")]
     groupes = sorted({g for bilan in bilans if bilan for g in bilan}, key=lambda g: (g != CONFORMES, g))
@@ -2810,7 +2816,7 @@ def _an_test(m, p, base, conclusion, plis):
     lignes = [("Pièces conformes" if g == CONFORMES else f"Pièce {g}" + (f" : {types[g]}" if g in types else ""),
                *(_an_case(bilan, g) for bilan in bilans)) for g in groupes]
     seuils = base[PRINCIPALE]["seuil"], base[SECONDAIRE]["seuil"]
-    return (tableau(["Passages de test, par pièce physique", "Branche d'anomalies", "Analyse secondaire",
+    return (tableau(["Passages de test, par pièce physique", nom, "Analyse secondaire",
                      "Chaîne publiée", "Chaîne ou branche"], lignes)
             + "\n\nChaque case : passages rejetés (verdict NOK) sur le nombre de passages. Pour une pièce défectueuse, "
               "un rejet est une interception; pour les pièces conformes, c'est un rejet à tort. « Chaîne ou branche » : "
@@ -2821,11 +2827,13 @@ def _an_test(m, p, base, conclusion, plis):
               f"{pluriel(seuils[0]['passages_nok'], 'passage défectueux', 'passages défectueux')} et "
               f"{pluriel(seuils[0]['passages_ok'], 'passage conforme', 'passages conformes')}, dont "
               f"{seuils[0]['ok_au_dessus_du_seuil']} au-dessus du seuil. Analyse secondaire : "
-              f"{nombre(seuils[1]['seuil'], 2)}, {seuils[1]['ok_au_dessus_du_seuil']} au-dessus. Ces scores sont des "
-              "distances dans l'espace du réseau : ils ne se comparent pas aux scores de la chaîne.")
+              f"{nombre(seuils[1]['seuil'], 2)}, {seuils[1]['ok_au_dessus_du_seuil']} au-dessus. " + scores)
 
 
-def _an_plis(m, p, base, conclusion, plis):
+PLIS_PATCHCORE = ("Passages conformes dans la banque", "la banque")
+
+
+def _an_plis(m, p, base, conclusion, plis, appris=PLIS_PATCHCORE):
     piece, _ = _an_piece(p)
     lignes = []
     for nom in p["branche"]["plis"]:
@@ -2845,10 +2853,10 @@ def _an_plis(m, p, base, conclusion, plis):
                        f"**{sur(somme(principal, 'piece_rejetee'), somme(principal, 'passages_de_la_piece'))}**",
                        sur(secondaire["conformes_jamais_vues_rejetees"], secondaire["conformes_jamais_vus"]),
                        sur(somme(secondaire, "piece_rejetee"), somme(secondaire, "passages_de_la_piece"))))
-    return (tableau(["Pli", "Passages conformes dans la banque", "Passages conformes jamais vus rejetés",
+    return (tableau(["Pli", appris[0], "Passages conformes jamais vus rejetés",
                      f"Pièce {piece} rejetée", "Analyse secondaire : conformes jamais vus rejetés",
                      f"Analyse secondaire : pièce {piece} rejetée"], lignes)
-            + "\n\nDans chaque pli, la banque, l'étape 1 qui repère la pièce et le seuil sont ceux du pli : les "
+            + f"\n\nDans chaque pli, {appris[1]}, l'étape 1 qui repère la pièce et le seuil sont ceux du pli : les "
               "connecteurs conformes de son test n'ont servi à rien d'autre.")
 
 
@@ -2946,6 +2954,177 @@ def bloc_anomalies(m, section=None):
     if not base or not conclusion:
         return a_mesurer(COMMANDE_ANOMALIES, "la branche d'anomalies")
     return SECTIONS_ANOMALIES[section or "bref"](m, protocole, base, conclusion, plis)
+
+
+# ------------------------------------------------------------------ branche d'anomalies, seconde expérience (Dinomaly)
+
+PROTOCOLE_DINOMALY = RACINE / "configs" / "branche_anomalies_dinomaly.toml"
+COMMANDE_DINOMALY = "python scripts/branche_anomalies_dinomaly.py"
+SCORES_DINOMALY = ("Ces scores sont des écarts entre ce que l'encodeur décrit et ce que le décodeur redonne : ils ne se "
+                   "comparent ni aux scores de la chaîne ni à ceux de la première expérience.")
+PLIS_DINOMALY = ("Passages conformes appris", "les modèles appris")
+
+
+def _dn_lire(m):
+    """Comme `_an_lire`, pour la seconde expérience. Un essai rapide (`--essai`) n'est pas une mesure : il n'est pas lu."""
+    protocole = charger_protocole(PROTOCOLE_DINOMALY)
+    dossier, base = protocole["branche"]["dossier"], protocole["branche"]["decoupage"]
+
+    def lire(chemin):
+        mesures = m.lire(chemin, commun=True)
+        essai = mesures and (mesures.get("essai") or (mesures.get("meta") or {}).get("essai"))
+        return None if essai else mesures
+    plis = {nom: lire(f"{nom}/{dossier}/branche.json") for nom in protocole["branche"]["plis"]}
+    return (protocole, lire(f"{base}/{dossier}/branche.json"), lire(f"{base}/{dossier}/conclusion.json"),
+            {nom: x for nom, x in plis.items() if x})
+
+
+def _dn_plis_en_bref(p, principal):
+    """Le contrôle a, selon l'ordre des mesures que fixe le protocole : mesuré, à mesurer, ou non mesuré avec la raison."""
+    piece, _ = _an_piece(p)
+    if principal["conformes_jamais_vues_rejetees"] is not None:
+        rejetee = sum(x["piece_rejetee"] for x in principal["plis"].values())
+        passages = sum(x["passages_de_la_piece"] for x in principal["plis"].values())
+        return (f"Dans les {len(principal['plis'])} plis, Dinomaly rejette {principal['conformes_jamais_vues_rejetees']} "
+                f"des {principal['conformes_jamais_vus']} passages conformes dont il n'a jamais vu le connecteur. Dans ces "
+                f"mêmes plis, il rejette la pièce {piece} {rejetee} fois sur {passages}.")
+    if principal["plis_a_mesurer"]:
+        return ("Les trois conditions lisibles sur le découpage principal sont remplies : ce sont les plis qui "
+                "décident. " + a_mesurer(COMMANDE_DINOMALY, "les plis"))
+    return ("Non mesuré. Le protocole fixe l'ordre des mesures : les plis ne sont mesurés que s'ils peuvent encore "
+            "changer la lecture, et ici aucun de leurs résultats ne le pouvait.")
+
+
+def _dn_encre_en_bref(p, base):
+    """Le contrôle b en une phrase, et la mesure rapportée à côté de la grille : la part des points du score sur l'encre."""
+    piece, _ = _an_piece(p)
+    e = base["encre"]
+    if not e["images"]:
+        return "Aucune image de la pièce visée n'a pu être lue."
+    combien = f"{e['sur_l_encre']} d'entre elles" if e["sur_l_encre"] else "aucune"
+    texte = (f"Sur les {e['images']} images qui font le score de la pièce {piece}, la zone la plus anormale touche "
+             f"l'encre dans {combien}.")
+    part = e.get("part_des_points_du_score_sur_l_encre")
+    if part is not None:
+        texte += (f" À côté de la grille : en moyenne, {pourcent(part)} des points qui font la note de ces images sont "
+                  "dans une zone qui touche l'encre.")
+    return texte
+
+
+def _dn_premiere_experience(m, p):
+    """Ce que la première expérience (PatchCore) avait mesuré sur les mêmes passages, ou "" si elle n'est pas lisible."""
+    _, base, conclusion, _ = _an_lire(m)
+    principal = (conclusion or {}).get(PRINCIPALE)
+    if not base or not principal:
+        return ""
+    piece, e = _an_piece(p)[0], base["encre"]
+    return (f"PatchCore rejetait {principal['interceptes']} des {principal['passages_de_la_piece']} passages de la pièce "
+            f"{piece} et {principal['conformes_du_test_rejetees']} des {principal['conformes_du_test']} passages conformes "
+            f"du test; sa zone la plus anormale touchait l'encre dans {sur(e['sur_l_encre'], e['images'])} images qui "
+            "font le score.")
+
+
+def _dn_bref(m, p, base, conclusion, plis):
+    piece, classe = _an_piece(p)
+    principal, secondaire = conclusion[PRINCIPALE], conclusion[SECONDAIRE]
+    puces = [f"- **Sur le test.** Dinomaly rejette {principal['interceptes']} des {principal['passages_de_la_piece']} "
+             f"passages de la pièce {piece} ({classe}), et {principal['conformes_du_test_rejetees']} des "
+             f"{principal['conformes_du_test']} passages conformes.",
+             "- **Des pièces conformes jamais vues (contrôle a).** " + _dn_plis_en_bref(p, principal),
+             "- **Ce qui fait le verdict (contrôle b).** " + _dn_encre_en_bref(p, base),
+             f"- **Lecture, selon la grille fixée avant la mesure : {_an_lecture(p, principal)}.**"
+             + _an_piece_inconnue(principal)]
+    jamais = (f", {secondaire['conformes_jamais_vues_rejetees']} des {secondaire['conformes_jamais_vus']} passages "
+              "conformes jamais vus" if secondaire["conformes_jamais_vues_rejetees"] is not None else "")
+    puces.append(f"- **Analyse secondaire** (moyenne des images, puis des caméras). Rejetés : {secondaire['interceptes']} "
+                 f"des {secondaire['passages_de_la_piece']} passages de la pièce {piece}, "
+                 f"{secondaire['conformes_du_test_rejetees']} des {secondaire['conformes_du_test']} passages conformes du "
+                 f"test{jamais}. Elle ne remplace pas l'analyse principale.")
+    premiere = _dn_premiere_experience(m, p)
+    if premiere:
+        puces.append("- **À côté de la première expérience.** " + premiere + " Les deux méthodes sont lues avec la même "
+                     "grille; aucune n'est ajoutée à la chaîne.")
+    ensemble = base.get("avec_la_chaine")
+    if ensemble:
+        (nok_c, nok), (ok_c, ok) = (_an_somme(ensemble["chaine_seule"], conformes) for conformes in (False, True))
+        (nok_e, _), (ok_e, _) = (_an_somme(ensemble["ensemble"], conformes) for conformes in (False, True))
+        puces.append(f"- **À côté de la chaîne publiée.** La chaîne seule intercepte {nok_c} des {nok} passages "
+                     f"défectueux du test et rejette {ok_c} des {ok} passages conformes. Si une pièce était rejetée dès que "
+                     f"la chaîne ou Dinomaly dit NOK, ce seraient {nok_e} sur {nok} et {ok_e} sur {ok}. Les résultats "
+                     "publiés de la chaîne ne changent pas.")
+    return "\n".join(puces)
+
+
+def _dn_test(m, p, base, conclusion, plis):
+    return _an_test(m, p, base, conclusion, plis, nom="Dinomaly", scores=SCORES_DINOMALY)
+
+
+def _dn_plis(m, p, base, conclusion, plis):
+    if not plis:
+        return _dn_plis_en_bref(p, conclusion[PRINCIPALE])
+    return _an_plis(m, p, base, conclusion, plis, appris=PLIS_DINOMALY)
+
+
+def _dn_encre(m, p, base, conclusion, plis):
+    texte = _an_encre(m, p, base, conclusion, plis)
+    part = base["encre"].get("part_des_points_du_score_sur_l_encre")
+    if part is not None:
+        texte += (f"\n\n**La part des points du score sur l'encre.** La note d'une image est la moyenne de ses points les "
+                  f"plus anormaux. Sur les images qui font le score de la pièce, {pourcent(part)} de ces points, en "
+                  "moyenne, sont dans une zone qui touche l'encre. Cette mesure est rapportée à côté de la grille : elle "
+                  "n'entre pas dans la lecture.")
+    return texte
+
+
+def _dn_execution(m, p, base, conclusion, plis):
+    meta, cameras = base["meta"], base["banque"]["cameras"]
+    lignes = []
+    for camera, c in sorted(cameras.items()):
+        a = c["apprentissage"]
+        lignes.append((libelle_camera(camera), f"{c['cote_de_fenetre']} px", c["images"], nombre(a["iterations"]),
+                       f"{nombre(a['perte_des_100_premieres'], 3)} → {nombre(a['perte_des_100_dernieres'], 3)}",
+                       f"{nombre(a['duree_min'], 1)} min"))
+    texte = tableau(["Modèle de la caméra", "Côté de la fenêtre", "Images conformes apprises", "Itérations",
+                     "Perte : 100 premières → 100 dernières itérations", "Apprentissage"], lignes, droite=(2, 3))
+    code, versions = meta["code"], meta["versions"]
+    texte += (f"\n\nDécoupage `{meta['decoupage']}` mesuré le {meta['date']} sur {meta['appareil']}, en "
+              f"{nombre(meta['duree_min'], 1)} min, code au commit `{(code.get('commit') or 'inconnu')[:7]}`"
+              + (" (avec des modifications non enregistrées)" if code.get("modifie") else "")
+              + f"; torch {versions['torch']}, timm {versions['timm']}. Encodeur gelé : `{meta['encodeur']}`. La pièce est "
+                f"repérée par l'étape 1 de ce découpage (`{meta['etape1']['poids']}`).")
+    latence = base.get("latence")
+    if latence:
+        texte += (f" Temps de Dinomaly seul, par image : médiane {nombre(latence['mediane'], 1)} ms, 95e centile "
+                  f"{nombre(latence['p95'], 1)} ms sur {nombre(latence['images'])} images (découpe de la fenêtre, "
+                  "encodeur, décodeur, carte et score; lecture du fichier et étape 1 exclues).")
+        budget = (m.lire("latence_mps.json") or {}).get("budget_ms_par_image")
+        if budget and latence["mediane"] > budget:
+            texte += (f" À lui seul, ce temps dépasse le budget de cadence de {nombre(budget, 1)} ms par image : le "
+                      "protocole le disait d'avance.")
+        texte += " Ce temps s'ajouterait à celui de la chaîne : Dinomaly n'y est pas intégré."
+    autres = [f"`{nom}` le {x['meta']['date']} ({nombre(x['meta']['duree_min'], 1)} min)" for nom, x in plis.items()]
+    if autres:
+        texte += " Plis : " + ", ".join(autres) + "."
+    actuel = hashlib.sha256(PROTOCOLE_DINOMALY.read_bytes()).hexdigest()
+    empreintes = {meta["protocole_sha256"], conclusion["protocole_sha256"], *(x["meta"]["protocole_sha256"] for x in plis.values())}
+    texte += (f"\n\nEmpreinte du protocole au moment des mesures : `{meta['protocole_sha256'][:12]}`. "
+              + ("C'est celle du fichier versionné : le protocole n'a pas changé depuis." if empreintes == {actuel} else
+                 "**Elle n'est pas celle du fichier versionné pour toutes les mesures : le protocole a changé depuis, ou "
+                 "entre deux mesures.**"))
+    return texte
+
+
+SECTIONS_DINOMALY = {"bref": _dn_bref, "test": _dn_test, "plis": _dn_plis, "encre": _dn_encre,
+                     "execution": _dn_execution}
+
+
+def bloc_dinomaly(m, section=None):
+    """La seconde expérience de la branche d'anomalies (« bref » par défaut), lue dans
+    resultats/<découpage>/branche_anomalies_dinomaly/. Tant que le découpage principal n'est pas mesuré : « à mesurer »."""
+    protocole, base, conclusion, plis = _dn_lire(m)
+    if not base or not conclusion:
+        return a_mesurer(COMMANDE_DINOMALY, "la seconde expérience de la branche d'anomalies (Dinomaly)")
+    return SECTIONS_DINOMALY[section or "bref"](m, protocole, base, conclusion, plis)
 
 
 # ------------------------------------------------------------------ amélioration continue (le journal du projet)
@@ -3100,16 +3279,18 @@ def _jo_defaut_nouveau(m):
             f"version promue en accepte {sur(*apres)} ({EN_LABORATOIRE})")
 
 
-def _jo_essai_anomalies(m):
+def _jo_essai_anomalies(m, seule=True):
     """Ce que la branche d'anomalies, essayée à part, a fait du défaut jamais vu, ou "" tant que sa grille de lecture
-    ne peut pas être lue. Le protocole le fixe d'avance : quel que soit le résultat, elle n'est pas ajoutée à la chaîne."""
+    ne peut pas être lue. Le protocole le fixe d'avance : quel que soit le résultat, elle n'est pas ajoutée à la chaîne.
+    `seule` : aucune autre méthode n'est citée à sa suite."""
     _, base, conclusion, _ = _an_lire(m)
     principal = (conclusion or {}).get(PRINCIPALE)
     if not base or not principal or principal["conclusion"] is None:
         return ""
     return (f"une branche d'anomalies essayée à part rejette {principal['interceptes']} de ces "
             f"{principal['passages_de_la_piece']} passages, et {principal['conformes_du_test_rejetees']} des "
-            f"{principal['conformes_du_test']} passages conformes du test; elle n'est pas ajoutée à la chaîne")
+            f"{principal['conformes_du_test']} passages conformes du test"
+            + ("; elle n'est pas ajoutée à la chaîne" if seule else ""))
 
 
 def _jo_tableau(m):
@@ -3122,10 +3303,14 @@ def _jo_tableau(m):
     vus, nouveaux, jamais_vus = vus_et_jamais_vus(e, donnees)
     lignes = [("Pièces défectueuses interceptées, défaut d'un type vu à l'entraînement", f"**{sur(*vus)}**", INCHANGE, "—")]
     if nouveaux[1]:
-        essai = _jo_essai_anomalies(m)
+        second = _jo_essai_dinomaly(m) if _jo_essai_anomalies(m) else ""
+        essai = _jo_essai_anomalies(m, seule=not second)
+        if second:                            # deux méthodes essayées à part : aucune n'entre dans la chaîne
+            essai += f"; {second}; aucune n'est ajoutée à la chaîne"
+        etapes = [_jo_etape(n) for n, lu in ((4, essai), (6, second)) if lu and n in ETAPES_JOURNAL]
         lignes.append((f"Pièces défectueuses interceptées, défaut d'un type jamais vu ({libelle_types(sorted(jamais_vus))})",
                        f"**{sur(*nouveaux)}**", INCHANGE + (" : " + essai if essai else ""),
-                       _jo_etape(4) if essai else "—"))
+                       ", ".join(etapes) if etapes else "—"))
     lignes.append(("Pièces conformes acceptées", f"**{sur(mc[OK][OK], t['ok'])}**", INCHANGE, "—"))
     cadence_ = _jo_cadence(m)
     if cadence_:
@@ -3165,6 +3350,38 @@ def _jo_depart(m):
     return texte
 
 
+def _jo_essai_dinomaly(m):
+    """Ce que la seconde méthode, essayée à part elle aussi, a fait du défaut jamais vu, ou "" tant que sa grille de
+    lecture ne peut pas être lue."""
+    _, base, conclusion, _ = _dn_lire(m)
+    principal = (conclusion or {}).get(PRINCIPALE)
+    if not base or not principal or principal["conclusion"] is None:
+        return ""
+    return (f"une seconde méthode, Dinomaly, en rejette {principal['interceptes']}, et "
+            f"{principal['conformes_du_test_rejetees']} des {principal['conformes_du_test']} passages conformes du test")
+
+
+def _jo_dinomaly(m):
+    """Étape 6 : ce que Dinomaly a mesuré, et la lecture qu'en donne la grille fixée d'avance."""
+    protocole, base, conclusion, _ = _dn_lire(m)
+    principal = (conclusion or {}).get(PRINCIPALE)
+    if not base or not principal:
+        return a_mesurer(COMMANDE_DINOMALY, "la seconde expérience de la branche d'anomalies (Dinomaly)")
+    piece, classe = _an_piece(protocole)
+    texte = (f"**Vérifier.** Dinomaly rejette {principal['interceptes']} des {principal['passages_de_la_piece']} "
+             f"passages de la pièce {piece} ({classe}), et {principal['conformes_du_test_rejetees']} des "
+             f"{principal['conformes_du_test']} passages conformes du test")
+    if principal["conformes_jamais_vues_rejetees"] is not None:
+        texte += (f"; dans les plis, {principal['conformes_jamais_vues_rejetees']} des "
+                  f"{principal['conformes_jamais_vus']} passages conformes dont il n'a jamais vu le connecteur")
+    e = base["encre"]
+    if e["images"]:
+        combien = f"{e['sur_l_encre']} d'entre elles" if e["sur_l_encre"] else "aucune"
+        texte += (f". Sur les {e['images']} images qui font le score de la pièce, la zone la plus anormale touche "
+                  f"l'encre dans {combien}")
+    return texte + f". Lecture, selon la grille fixée avant la mesure : {_an_lecture(protocole, principal)}."
+
+
 def _jo_anomalies(m):
     """Étape 4 : ce que la branche d'anomalies a mesuré, et la lecture qu'en donne la grille fixée d'avance."""
     protocole, base, conclusion, _ = _an_lire(m)
@@ -3187,7 +3404,7 @@ def _jo_anomalies(m):
 
 
 SECTIONS_JOURNAL = {"tableau": _jo_tableau, "depart": _jo_depart, "anomalies": _jo_anomalies,
-                    "coreml": _jo_latence_coreml}
+                    "coreml": _jo_latence_coreml, "dinomaly": _jo_dinomaly}
 
 
 def bloc_journal(m, section=None):
@@ -3207,7 +3424,7 @@ BLOCS = {"resume": bloc_resume, "en_bref": bloc_en_bref, "donnees": bloc_donnees
          "verdicts": bloc_verdicts, "vues_images": bloc_vues_images, "suivi": bloc_suivi, "suiveurs": bloc_suiveurs,
          "ablations": bloc_ablations, "plis": bloc_plis, "latence": bloc_latence, "quantification": bloc_quantification,
          "en_ligne": bloc_en_ligne, "cycle": bloc_cycle, "reentrainement": bloc_reentrainement,
-         "anomalies": bloc_anomalies, "journal": bloc_journal,
+         "anomalies": bloc_anomalies, "dinomaly": bloc_dinomaly, "journal": bloc_journal,
          "medias": bloc_medias, "etapes": bloc_etapes, "provenance": bloc_provenance, "limites": bloc_limites}
 
 

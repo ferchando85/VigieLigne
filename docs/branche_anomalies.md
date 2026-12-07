@@ -4,9 +4,9 @@
 
 La chaîne publiée est supervisée : elle ne signale que les défauts qu'on lui a montrés. La marque d'encre n'est dans aucun passage d'entraînement de ConveyorAD, et la chaîne accepte tous les passages de test qui la portent ([Limites](resultats.md#limites)). Cette page rapporte une expérience faite à part : une branche qui n'apprend que des pièces conformes, et qui signale ce qui s'en écarte, intercepte-t-elle ces pièces? Et si oui, est-ce la marque d'encre qu'elle voit, ou seulement une pièce qu'elle ne connaît pas?
 
-> **C'est une expérience déclarée, pas une amélioration de la chaîne.** Le protocole est entré dans le dépôt avant le code qui mesure, et avant qu'une seule image soit notée : `git log` le montre. Il fixe la méthode, les réglages, les contrôles et la grille de lecture. Aucune autre méthode et aucun autre réglage n'ont été essayés. Les résultats publiés de la chaîne ne changent pas : la branche n'y est pas ajoutée, et ce qui est mesuré ici est publié quel qu'en soit le sens.
+> **C'est une expérience déclarée, pas une amélioration de la chaîne.** Le protocole est entré dans le dépôt avant le code qui mesure, et avant qu'une seule image soit notée : `git log` le montre. Il fixe la méthode, les réglages, les contrôles et la grille de lecture. Dans cette expérience, aucune autre méthode et aucun autre réglage n'ont été essayés. Une seconde méthode a été déclarée ensuite, avec son propre protocole et la même grille : [Seconde expérience : Dinomaly](#seconde-experience-dinomaly). Les résultats publiés de la chaîne ne changent pas : la branche n'y est pas ajoutée, et ce qui est mesuré ici est publié quel qu'en soit le sens.
 
-Aucun chiffre mesuré n'est écrit à la main dans cette page : les tableaux et les phrases chiffrées sont générés par `scripts/remplir_readme.py` à partir des fichiers de `resultats/<découpage>/branche_anomalies/`, et le tableau du protocole à partir du fichier du protocole. Ce qui n'a pas été mesuré est écrit « à mesurer ».
+Aucun chiffre mesuré n'est écrit à la main dans cette page : les tableaux et les phrases chiffrées sont générés par `scripts/remplir_readme.py` à partir des fichiers de `resultats/<découpage>/branche_anomalies/` (et de `resultats/<découpage>/branche_anomalies_dinomaly/` pour la seconde expérience), et le tableau du protocole à partir du fichier du protocole. Ce qui n'a pas été mesuré est écrit « à mesurer ».
 
 1. [En bref](#en-bref)
 2. [Pourquoi des contrôles](#pourquoi-des-controles)
@@ -17,6 +17,7 @@ Aucun chiffre mesuré n'est écrit à la main dans cette page : les tableaux et 
 7. [Ce qui fait le verdict](#ce-qui-fait-le-verdict)
 8. [Ce que cette expérience ne montre pas](#ce-que-cette-experience-ne-montre-pas)
 9. [Exécution et reproduction](#execution-et-reproduction)
+10. [Seconde expérience : Dinomaly](#seconde-experience-dinomaly)
 
 ## En bref
 
@@ -138,7 +139,7 @@ Seuil de la branche : 2,21. Les images qui font le score sont les plus suspectes
 - **Une seule pièce physique porte la marque d'encre.** Elle est vue plusieurs fois, sous plusieurs conditions : ces passages ne sont pas indépendants. Ce que la branche fait d'elle ne dit pas ce qu'elle ferait d'une autre pièce tachée.
 - **Très peu de pièces conformes.** Le test en compte une poignée, et les plis n'ajoutent que quelques connecteurs jamais vus. Un seul passage change le compte.
 - **Une condition sans pièce conforme.** Aucun passage conforme n'existe avec le volet à moitié fermé : sous cette condition, un score d'anomalie ne se compare à rien.
-- **Une méthode, un réglage, une graine.** Rien n'a été réglé, et c'est voulu : régler sur ce test serait s'y ajuster. Une autre méthode ferait peut-être autrement; ce serait une autre expérience, déclarée à son tour.
+- **Une méthode, un réglage, une graine.** Rien n'a été réglé, et c'est voulu : régler sur ce test serait s'y ajuster. Une autre méthode ferait peut-être autrement; ce serait une autre expérience, déclarée à son tour : c'est l'objet de la [seconde expérience](#seconde-experience-dinomaly).
 - **Le même petit jeu de validation que la chaîne.** Le seuil de la branche est choisi sur les quelques passages de validation du découpage.
 - **La branche n'est pas dans la chaîne.** Elle n'a tourné ni en direct ni dans le cycle MLOps, et son temps par image s'ajouterait à celui de la chaîne.
 
@@ -164,3 +165,61 @@ python scripts/branche_anomalies.py --conclure   # relit les mesures et réécri
 ```
 
 La première commande demande le jeu de données et l'étape 1 de chaque découpage : celle du découpage de base est publiée avec les poids, celles des plis se refont avec `python reproduire.py --plis`. À la première mesure, torchvision télécharge les poids ImageNet du réseau dans le dossier de travail (`cache/torch/`), ou dans le dossier que désigne la variable `TORCH_HOME` si elle est déjà définie. Aucun réglage n'est une option de la commande : ils sont tous lus dans le fichier du protocole. `tests/test_branche_bout_en_bout.py` fait tourner la commande entière sur un petit jeu fabriqué, sans GPU.
+
+<a id="seconde-experience-dinomaly" name="seconde-experience-dinomaly"></a>
+
+## Seconde expérience : Dinomaly
+
+La première expérience ne permet pas de dire que la branche voit la marque d'encre. La question reste entière, et elle est posée ici à une autre méthode : Dinomaly (Guo et al., CVPR 2025), celle qui arrive en tête des mesures principales de l'auteur de ConveyorAD. C'est l'étape 6 du [journal](amelioration_continue.md).
+
+> **Une seconde expérience déclarée, avec son propre protocole.** [`configs/branche_anomalies_dinomaly.toml`](../configs/branche_anomalies_dinomaly.toml) est entré dans le dépôt avant le code, et le code avant toute mesure : `git log` le montre. Seuls changent la méthode, la taille de l'image qu'elle reçoit et l'ordre des mesures. Les passages appris, la fenêtre, les règles du verdict, le choix du seuil, les trois contrôles, l'analyse secondaire et la grille de lecture sont ceux de la première expérience. Le résultat est publié quel qu'en soit le sens, et la chaîne publiée ne change pas.
+
+**La méthode.** Un encodeur d'images préentraîné sans étiquettes (DINOv2) reste gelé. Pour chaque caméra, un décodeur apprend, avec les seuls passages conformes d'entraînement, à redonner ce que l'encodeur décrit. Devant une nouvelle image, une zone est d'autant plus anormale que le décodeur redonne mal sa description. Les réglages sont ceux du script que les auteurs publient pour une classe apprise à part, sans en changer un; les écarts sont dits dans le protocole. Le code est écrit pour le projet d'après le leur, dans `inspection/dinomaly.py`, et comparé au leur avant toute mesure ([AVIS.md](../AVIS.md)). La note d'une image est celle de la méthode, telle que ses auteurs la publient : la moyenne des points les plus anormaux de la carte, parmi ceux de la boîte de la pièce. De cette note au verdict, les règles sont celles de la chaîne. Aucun réglage n'a été choisi par essais, et aucun masque n'entre dans l'inférence.
+
+**L'ordre des mesures.** L'apprentissage est long : un modèle par caméra, des heures pour un seul découpage. Le protocole fixe donc un ordre. Le découpage principal passe d'abord. Les plis, qui servent au contrôle des pièces conformes jamais vues, ne sont mesurés que si les trois conditions lisibles sur le découpage principal sont remplies : c'est le seul cas où ils peuvent encore changer la lecture. Sinon, ce contrôle est écrit « non mesuré », avec la raison. `tests/test_branche_dinomaly.py` vérifie, sur toute la grille, que cet ordre ne change la lecture dans aucun cas.
+
+### Dinomaly, en bref
+
+<!-- debut:dinomaly bref -->
+*À mesurer : la seconde expérience de la branche d'anomalies (Dinomaly).* Commande qui produit le fichier manquant : `python scripts/branche_anomalies_dinomaly.py`
+<!-- fin:dinomaly -->
+
+### Dinomaly sur le test
+
+Comme dans la première expérience, le test n'est noté qu'une fois, après que les modèles et le seuil sont fixés.
+
+<!-- debut:dinomaly test -->
+*À mesurer : la seconde expérience de la branche d'anomalies (Dinomaly).* Commande qui produit le fichier manquant : `python scripts/branche_anomalies_dinomaly.py`
+<!-- fin:dinomaly -->
+
+<a id="dinomaly-et-les-pieces-conformes-jamais-vues" name="dinomaly-et-les-pieces-conformes-jamais-vues"></a>
+
+### Dinomaly et les pièces conformes jamais vues
+
+<!-- debut:dinomaly plis -->
+*À mesurer : la seconde expérience de la branche d'anomalies (Dinomaly).* Commande qui produit le fichier manquant : `python scripts/branche_anomalies_dinomaly.py`
+<!-- fin:dinomaly -->
+
+### Ce qui fait le verdict de Dinomaly
+
+Dinomaly rend une carte d'anomalie, un point par pixel de la fenêtre réduite. Pour ce contrôle, la fenêtre est découpée selon la grille de l'encodeur, et la zone la plus anormale est celle où se trouve le point le plus anormal de la carte. Les masques de l'auteur du jeu de données ne servent qu'ici, après coup.
+
+<!-- debut:dinomaly encre -->
+*À mesurer : la seconde expérience de la branche d'anomalies (Dinomaly).* Commande qui produit le fichier manquant : `python scripts/branche_anomalies_dinomaly.py`
+<!-- fin:dinomaly -->
+
+<a id="execution-de-la-seconde-experience" name="execution-de-la-seconde-experience"></a>
+
+### Exécution de la seconde expérience
+
+<!-- debut:dinomaly execution -->
+*À mesurer : la seconde expérience de la branche d'anomalies (Dinomaly).* Commande qui produit le fichier manquant : `python scripts/branche_anomalies_dinomaly.py`
+<!-- fin:dinomaly -->
+
+```bash
+python scripts/branche_anomalies_dinomaly.py             # le découpage principal, les plis si le protocole y mène, puis la conclusion
+python scripts/branche_anomalies_dinomaly.py --conclure  # relit les mesures et réécrit la conclusion, sans GPU
+python scripts/branche_anomalies_dinomaly.py --essai 20  # essai rapide, à ne pas publier : les pages ne le lisent pas
+```
+
+La première commande demande le jeu de données, l'étape 1 de chaque découpage mesuré et les paquets de `requirements.txt`. À la première mesure, timm télécharge les poids de l'encodeur dans le dossier de travail (`cache/huggingface/`), ou dans le dossier que désigne la variable `HF_HOME` si elle est déjà définie. Les modèles appris restent dans le dossier de travail : une commande interrompue reprend après le dernier modèle terminé. `tests/test_dinomaly.py` vérifie la méthode avec un petit encodeur aux poids tirés au hasard, sans téléchargement.
