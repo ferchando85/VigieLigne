@@ -1,0 +1,1213 @@
+{
+ "meta": {
+  "date": "2026-12-07 00:30:21",
+  "code": {
+   "commit": "b1fda615f9d5cd0778717a3988c9b8ae6a7f3941",
+   "modifie": false
+  },
+  "note": "cycle démontré en laboratoire sur un flux rejoué; les promotions ont lieu avant la première pièce de la fenêtre indiquée, les autres évènements après sa dernière pièce; un réentraînement est lancé avant la première pièce de sa fenêtre, et la référence d'un nouveau rodage est fixée après la dernière pièce de la sienne",
+  "decoupage": "supervised_all",
+  "orchestrateur": "Prefect",
+  "registre": "MLflow (SQLite, local)",
+  "contre_la_chaine_publiee": {
+   "depart": {
+    "passages": 25,
+    "seuil_publie": 0.4275,
+    "seuil_rejoue": 0.4419,
+    "verdicts_identiques": 18,
+    "differences": [
+     {
+      "passage": "connector/NOK/closed_shutter/2/exp_20250812_154632",
+      "verite": "NOK",
+      "publiee": "NOK",
+      "version": "OK"
+     },
+     {
+      "passage": "connector/NOK/nominal/2/exp_20250812_153602",
+      "verite": "NOK",
+      "publiee": "NOK",
+      "version": "OK"
+     },
+     {
+      "passage": "connector/NOK/nominal/2/exp_20250812_153620",
+      "verite": "NOK",
+      "publiee": "NOK",
+      "version": "OK"
+     },
+     {
+      "passage": "connector/NOK/nominal/2/exp_20250812_153636",
+      "verite": "NOK",
+      "publiee": "NOK",
+      "version": "OK"
+     },
+     {
+      "passage": "connector/NOK/nominal/2/exp_20250812_153653",
+      "verite": "NOK",
+      "publiee": "NOK",
+      "version": "OK"
+     },
+     {
+      "passage": "connector/OK/closed_shutter/-/exp_20250812_154348",
+      "verite": "OK",
+      "publiee": "OK",
+      "version": "NOK"
+     },
+     {
+      "passage": "connector/OK/with_background_objects/-/exp_20250812_152527",
+      "verite": "OK",
+      "publiee": "NOK",
+      "version": "OK"
+     }
+    ]
+   },
+   "reentrainee": {
+    "passages": 25,
+    "seuil_publie": 0.4275,
+    "seuil_rejoue": 0.4275,
+    "verdicts_identiques": 25,
+    "differences": []
+   }
+  }
+ },
+ "reglages": {
+  "scenario": {
+   "nom": "reentrainement",
+   "dossier": "cycle_reentrainement",
+   "seuils": "cycle_mlops.toml",
+   "graine": 0,
+   "champion_initial": "depart",
+   "tirage": "permutations",
+   "rodage": [
+    "conformes",
+    "defaut_connu"
+   ],
+   "phases": [
+    {
+     "nom": "defaut_connu",
+     "fenetres": 4,
+     "reservoirs": [
+      "conformes",
+      "defaut_connu"
+     ]
+    },
+    {
+     "nom": "nouveau_defaut",
+     "fenetres": 2,
+     "reservoirs": [
+      "conformes",
+      "defaut_connu",
+      "defaut_nouveau",
+      "arrivee"
+     ]
+    },
+    {
+     "nom": "apres_l_arrivee",
+     "fenetres": 12,
+     "reservoirs": [
+      "conformes",
+      "defaut_connu",
+      "defaut_nouveau"
+     ]
+    }
+   ]
+  },
+  "versions": {
+   "depart": {
+    "decoupage": "etapes_depart",
+    "etape1": "etape1",
+    "etape2": "etape2_type",
+    "description": "Modèle de départ : étape 1 et étape 2 entraînées sans aucun passage des pièces 1 et 5 (vis manquante)"
+   },
+   "reentrainee": {
+    "decoupage": "etapes_reentrainement",
+    "etape1": "etape1",
+    "etape2": "etape2_type",
+    "description": "Version réentraînée à la demande du cycle : données du modèle de départ, plus les pièces arrivées et étiquetées"
+   }
+  },
+  "reservoirs": {
+   "conformes": {
+    "source": "test",
+    "etiquette": "OK",
+    "conditions": [
+     "nominal"
+    ]
+   },
+   "defaut_connu": {
+    "source": "test",
+    "pieces": [
+     "3"
+    ],
+    "conditions": [
+     "nominal"
+    ]
+   },
+   "defaut_nouveau": {
+    "source": "test",
+    "pieces": [
+     "2"
+    ],
+    "conditions": [
+     "nominal"
+    ]
+   },
+   "arrivee": {
+    "source": "arrivee"
+   }
+  },
+  "reentrainement": {
+   "version": "reentrainee",
+   "decoupage": "etapes_reentrainement",
+   "attente_fenetres": 1,
+   "promotion_pendant_l_alarme": true,
+   "nouveau_rodage": true
+  },
+  "registre": {
+   "modele": "vigieligne-chaine"
+  },
+  "porte": {
+   "tolerance_auroc": 0.0,
+   "tolerance_marge": 0.05,
+   "hausse_latence_max": 0.1,
+   "budget_latence_p95_ms": 66.7,
+   "premier_champion": {
+    "marge_minimale": 0.2,
+    "auroc_minimal": 1.0
+   }
+  },
+  "vigilance": {
+   "taille_fenetre": 15,
+   "pieces_reference": 60,
+   "classes_psi": 10,
+   "niveaux": {
+    "psi_avertissement": 0.1,
+    "psi_alarme": 0.25,
+    "p_avertissement": 0.05,
+    "p_alarme": 0.01
+   },
+   "etiquettes": {
+    "retard_pieces": 15,
+    "fenetre_mobile": 30,
+    "minimum_pieces": 15
+   }
+  },
+  "decision": {
+   "fenetres_alarme": 2,
+   "fenetres_calme": 2,
+   "fenetres_gel": 3,
+   "fenetres_derive_persistante": 3
+  },
+  "perturbations": {}
+ },
+ "versions": {
+  "1": {
+   "nom": "depart",
+   "etat": "gardee",
+   "fiche": {
+    "nom": "depart",
+    "description": "Modèle de départ : étape 1 et étape 2 entraînées sans aucun passage des pièces 1 et 5 (vis manquante)",
+    "decoupage": "etapes_depart",
+    "poids": {
+     "etape1": "etape1.pt",
+     "etape2": "etape2_type.pt"
+    },
+    "entrainements": {
+     "etape1": {
+      "poids": "etape1.pt",
+      "epoques_demandees": 30,
+      "epoques_faites": 30,
+      "taille": 640,
+      "graine": 0,
+      "appareil": "Apple M4 Pro (GPU Apple, MPS)",
+      "date": "2026-12-06 19:56",
+      "validation_map50": 0.9995,
+      "test_map50": 0.99,
+      "empreinte_donnees": "9dbeddd928d747b985335cc00ec01977950bb7463e81d034605d4471d97c0eda",
+      "commit": "0f36e1ae33d9bbe0a89659eff7d0b0c934f9591c"
+     },
+     "etape2": {
+      "poids": "etape2_type.pt",
+      "epoques_demandees": 80,
+      "epoques_faites": 80,
+      "taille": 640,
+      "graine": 0,
+      "appareil": "Apple M4 Pro (GPU Apple, MPS)",
+      "date": "2026-12-06 21:08",
+      "validation_map50": 0.9516,
+      "test_map50": 0.3001,
+      "empreinte_donnees": "9dbeddd928d747b985335cc00ec01977950bb7463e81d034605d4471d97c0eda",
+      "commit": "0f36e1ae33d9bbe0a89659eff7d0b0c934f9591c"
+     }
+    },
+    "empreinte_donnees": "9dbeddd928d747b985335cc00ec01977950bb7463e81d034605d4471d97c0eda",
+    "code": {
+     "commit": "b1fda615f9d5cd0778717a3988c9b8ae6a7f3941",
+     "modifie": false
+    },
+    "inference": {
+     "appareil": "Apple M4 Pro (GPU Apple, MPS)",
+     "date": "2026-12-06 22:55",
+     "versions": {
+      "ultralytics": "8.4.226",
+      "torch": "2.15.0",
+      "numpy": "2.5.5"
+     }
+    },
+    "seuil": 0.44189999999999996,
+    "validation": {
+     "passages": [
+      "connector/NOK/nominal/4/exp_20250812_152744",
+      "connector/OK/nominal/-/exp_20250812_152200",
+      "connector/OK/nominal/-/exp_20250812_152310"
+     ],
+     "seuil": 0.44189999999999996,
+     "seuil_impose": false,
+     "marge": 0.8651,
+     "auroc": 1.0,
+     "nok_acceptees": 0,
+     "ok_rejetees": 0,
+     "non_concluantes": 0,
+     "latence_mediane_ms": 19.58,
+     "latence_p95_ms": 26.57
+    }
+   }
+  },
+  "2": {
+   "nom": "reentrainee",
+   "etat": "en_service",
+   "fiche": {
+    "nom": "reentrainee",
+    "description": "Version réentraînée à la demande du cycle : données du modèle de départ, plus les pièces arrivées et étiquetées",
+    "decoupage": "etapes_reentrainement",
+    "poids": {
+     "etape1": "etape1.pt",
+     "etape2": "etape2_type.pt"
+    },
+    "entrainements": {
+     "etape1": {
+      "poids": "etape1.pt",
+      "epoques_demandees": 30,
+      "epoques_faites": 30,
+      "taille": 640,
+      "graine": 0,
+      "appareil": "Apple M4 Pro (GPU Apple, MPS)",
+      "date": "2026-12-06 23:21",
+      "validation_map50": 0.9901,
+      "test_map50": 0.9901,
+      "empreinte_donnees": "3072441ccbbd30c649094f9d3134da1cce61254bb6c8d861fcffc2c02daa863e",
+      "commit": "b1fda615f9d5cd0778717a3988c9b8ae6a7f3941"
+     },
+     "etape2": {
+      "poids": "etape2_type.pt",
+      "epoques_demandees": 80,
+      "epoques_faites": 80,
+      "taille": 640,
+      "graine": 0,
+      "appareil": "Apple M4 Pro (GPU Apple, MPS)",
+      "date": "2026-12-07 00:28",
+      "validation_map50": 0.9711,
+      "test_map50": 0.5529,
+      "empreinte_donnees": "3072441ccbbd30c649094f9d3134da1cce61254bb6c8d861fcffc2c02daa863e",
+      "commit": "b1fda615f9d5cd0778717a3988c9b8ae6a7f3941"
+     }
+    },
+    "empreinte_donnees": "3072441ccbbd30c649094f9d3134da1cce61254bb6c8d861fcffc2c02daa863e",
+    "code": {
+     "commit": "b1fda615f9d5cd0778717a3988c9b8ae6a7f3941",
+     "modifie": false
+    },
+    "inference": {
+     "appareil": "Apple M4 Pro (GPU Apple, MPS)",
+     "date": "2026-12-07 00:30",
+     "versions": {
+      "ultralytics": "8.4.226",
+      "torch": "2.15.0",
+      "numpy": "2.5.5"
+     }
+    },
+    "seuil": 0.42755,
+    "validation": {
+     "passages": [
+      "connector/NOK/nominal/1/exp_20250812_152917",
+      "connector/NOK/nominal/4/exp_20250812_152744",
+      "connector/OK/nominal/-/exp_20250812_152200",
+      "connector/OK/nominal/-/exp_20250812_152310"
+     ],
+     "seuil": 0.42755,
+     "seuil_impose": false,
+     "marge": 0.6907,
+     "auroc": 1.0,
+     "nok_acceptees": 0,
+     "ok_rejetees": 0,
+     "non_concluantes": 0,
+     "latence_mediane_ms": 21.84,
+     "latence_p95_ms": 29.5
+    }
+   }
+  }
+ },
+ "porte": [
+  {
+   "version": 1,
+   "nom": "depart",
+   "contre": null,
+   "fenetre": 0,
+   "candidat": {
+    "passages": [
+     "connector/NOK/nominal/4/exp_20250812_152744",
+     "connector/OK/nominal/-/exp_20250812_152200",
+     "connector/OK/nominal/-/exp_20250812_152310"
+    ],
+    "seuil": 0.44189999999999996,
+    "seuil_impose": false,
+    "marge": 0.8651,
+    "auroc": 1.0,
+    "nok_acceptees": 0,
+    "ok_rejetees": 0,
+    "non_concluantes": 0,
+    "latence_mediane_ms": 19.58,
+    "latence_p95_ms": 26.57
+   },
+   "champion": null,
+   "accepte": true,
+   "controles": [
+    {
+     "nom": "pièces défectueuses acceptées",
+     "valeur": 0,
+     "limite": 0,
+     "sens": "au plus",
+     "regle": "aucune sur la validation",
+     "passe": true
+    },
+    {
+     "nom": "pièces non concluantes",
+     "valeur": 0,
+     "limite": 0,
+     "sens": "au plus",
+     "regle": "aucune sur la validation",
+     "passe": true
+    },
+    {
+     "nom": "AUROC par pièce",
+     "valeur": 1.0,
+     "limite": 1.0,
+     "sens": "au moins",
+     "regle": "minimum absolu",
+     "passe": true
+    },
+    {
+     "nom": "marge de séparation",
+     "valeur": 0.8651,
+     "limite": 0.2,
+     "sens": "au moins",
+     "regle": "minimum absolu",
+     "passe": true
+    },
+    {
+     "nom": "latence au 95e centile par image (ms)",
+     "valeur": 26.57,
+     "limite": 66.7,
+     "sens": "au plus",
+     "regle": "budget de latence",
+     "passe": true
+    }
+   ],
+   "motifs": [],
+   "suite": "promue"
+  },
+  {
+   "version": 2,
+   "nom": "reentrainee",
+   "contre": 1,
+   "fenetre": 9,
+   "candidat": {
+    "passages": [
+     "connector/NOK/nominal/1/exp_20250812_152917",
+     "connector/NOK/nominal/4/exp_20250812_152744",
+     "connector/OK/nominal/-/exp_20250812_152200",
+     "connector/OK/nominal/-/exp_20250812_152310"
+    ],
+    "seuil": 0.42755,
+    "seuil_impose": false,
+    "marge": 0.6907,
+    "auroc": 1.0,
+    "nok_acceptees": 0,
+    "ok_rejetees": 0,
+    "non_concluantes": 0,
+    "latence_mediane_ms": 21.84,
+    "latence_p95_ms": 29.5
+   },
+   "champion": {
+    "passages": [
+     "connector/NOK/nominal/1/exp_20250812_152917",
+     "connector/NOK/nominal/4/exp_20250812_152744",
+     "connector/OK/nominal/-/exp_20250812_152200",
+     "connector/OK/nominal/-/exp_20250812_152310"
+    ],
+    "seuil": 0.44189999999999996,
+    "seuil_impose": true,
+    "marge": 0.165,
+    "auroc": 1.0,
+    "nok_acceptees": 1,
+    "ok_rejetees": 0,
+    "non_concluantes": 0,
+    "latence_mediane_ms": 22.02,
+    "latence_p95_ms": 28.57
+   },
+   "accepte": true,
+   "controles": [
+    {
+     "nom": "pièces défectueuses acceptées",
+     "valeur": 0,
+     "limite": 1,
+     "sens": "au plus",
+     "regle": "pas plus que le champion",
+     "passe": true
+    },
+    {
+     "nom": "bonnes pièces rejetées",
+     "valeur": 0,
+     "limite": 0,
+     "sens": "au plus",
+     "regle": "pas plus que le champion",
+     "passe": true
+    },
+    {
+     "nom": "pièces non concluantes",
+     "valeur": 0,
+     "limite": 0,
+     "sens": "au plus",
+     "regle": "pas plus que le champion",
+     "passe": true
+    },
+    {
+     "nom": "AUROC par pièce",
+     "valeur": 1.0,
+     "limite": 1.0,
+     "sens": "au moins",
+     "regle": "celui du champion, moins la tolérance",
+     "passe": true
+    },
+    {
+     "nom": "marge de séparation",
+     "valeur": 0.6907,
+     "limite": 0.115,
+     "sens": "au moins",
+     "regle": "celle du champion, moins la tolérance",
+     "passe": true
+    },
+    {
+     "nom": "latence médiane par image (ms)",
+     "valeur": 21.84,
+     "limite": 24.22,
+     "sens": "au plus",
+     "regle": "celle du champion, plus la hausse permise",
+     "passe": true
+    },
+    {
+     "nom": "latence au 95e centile par image (ms)",
+     "valeur": 29.5,
+     "limite": 66.7,
+     "sens": "au plus",
+     "regle": "budget de latence",
+     "passe": true
+    }
+   ],
+   "motifs": [],
+   "champion_remesure": true,
+   "suite": "promue"
+  }
+ ],
+ "reference": {
+  "pieces": 60,
+  "images": 5815,
+  "verdicts": {
+   "NOK": 43,
+   "OK": 17
+  },
+  "medianes": {
+   "luminosite": 67.12,
+   "contraste": 55.56,
+   "nettete": 221.34,
+   "aire_boite": 0.0361,
+   "centre_x": 0.5029,
+   "centre_y": 0.6445,
+   "confiance_piece": 0.9573,
+   "confiance_defaut": 0.5712,
+   "latence_ms": 19.72
+  },
+  "classes": {
+   "luminosite": 10,
+   "contraste": 10,
+   "nettete": 10,
+   "aire_boite": 10,
+   "centre_x": 10,
+   "centre_y": 10,
+   "confiance_piece": 10,
+   "confiance_defaut": 7,
+   "latence_ms": 10
+  },
+  "etiquettes": {
+   "pieces": 60,
+   "nok": 43,
+   "nok_acceptees": 0,
+   "nok_non_concluantes": 0,
+   "ok": 17,
+   "ok_rejetees": 0,
+   "ok_non_concluantes": 0
+  }
+ },
+ "flux": {
+  "pieces": 330,
+  "pieces_de_rodage": 60,
+  "fenetres": 18,
+  "taille_fenetre": 15,
+  "passages_distincts": 17,
+  "images": 31813
+ },
+ "etapes": [
+  {
+   "phase": "defaut_connu",
+   "version": 1,
+   "nom_version": "depart",
+   "fenetres": [
+    1,
+    4
+   ],
+   "pieces": 60,
+   "variantes": [
+    "origine"
+   ],
+   "verdicts": {
+    "OK": 18,
+    "NOK": 42,
+    "NON_CONCLUANT": 0
+   },
+   "verite": {
+    "pieces": 60,
+    "nok": 42,
+    "nok_acceptees": 0,
+    "nok_non_concluantes": 0,
+    "ok": 18,
+    "ok_rejetees": 0,
+    "ok_non_concluantes": 0
+   },
+   "niveaux": {
+    "normal": 4,
+    "avertissement": 0,
+    "alarme": 0
+   },
+   "derive_forte": 0,
+   "signaux_en_alarme": {},
+   "actions": [],
+   "etiquetees_a_la_fin": {
+    "pieces": 30,
+    "nok": 22,
+    "nok_acceptees": 0,
+    "nok_non_concluantes": 0,
+    "ok": 8,
+    "ok_rejetees": 0,
+    "ok_non_concluantes": 0
+   }
+  },
+  {
+   "phase": "nouveau_defaut",
+   "version": 1,
+   "nom_version": "depart",
+   "fenetres": [
+    5,
+    6
+   ],
+   "pieces": 30,
+   "variantes": [
+    "origine"
+   ],
+   "verdicts": {
+    "OK": 20,
+    "NOK": 10,
+    "NON_CONCLUANT": 0
+   },
+   "verite": {
+    "pieces": 30,
+    "nok": 26,
+    "nok_acceptees": 16,
+    "nok_non_concluantes": 0,
+    "ok": 4,
+    "ok_rejetees": 0,
+    "ok_non_concluantes": 0
+   },
+   "niveaux": {
+    "normal": 0,
+    "avertissement": 0,
+    "alarme": 2
+   },
+   "derive_forte": 2,
+   "signaux_en_alarme": {
+    "confiance_defaut": 2,
+    "nok_acceptees": 1
+   },
+   "actions": [
+    {
+     "fenetre": 5,
+     "action": "avis",
+     "motif": "signaux hors de la référence : confiance_defaut, part_nok, score_piece"
+    },
+    {
+     "fenetre": 6,
+     "action": "alerte",
+     "motif": "alarme pendant 2 fenêtres de suite : confiance_defaut, nok_acceptees"
+    }
+   ],
+   "etiquetees_a_la_fin": {
+    "pieces": 30,
+    "nok": 22,
+    "nok_acceptees": 8,
+    "nok_non_concluantes": 0,
+    "ok": 8,
+    "ok_rejetees": 0,
+    "ok_non_concluantes": 0
+   }
+  },
+  {
+   "phase": "apres_l_arrivee",
+   "version": 1,
+   "nom_version": "depart",
+   "fenetres": [
+    7,
+    8
+   ],
+   "pieces": 30,
+   "variantes": [
+    "origine"
+   ],
+   "verdicts": {
+    "OK": 16,
+    "NOK": 14,
+    "NON_CONCLUANT": 0
+   },
+   "verite": {
+    "pieces": 30,
+    "nok": 25,
+    "nok_acceptees": 11,
+    "nok_non_concluantes": 0,
+    "ok": 5,
+    "ok_rejetees": 0,
+    "ok_non_concluantes": 0
+   },
+   "niveaux": {
+    "normal": 0,
+    "avertissement": 0,
+    "alarme": 2
+   },
+   "derive_forte": 0,
+   "signaux_en_alarme": {
+    "nok_acceptees": 2
+   },
+   "actions": [
+    {
+     "fenetre": 7,
+     "action": "demande_reentrainement",
+     "motif": "dégradation mesurée avec étiquettes pendant 2 fenêtres de suite, sans version précédente vers laquelle revenir"
+    }
+   ],
+   "etiquetees_a_la_fin": {
+    "pieces": 30,
+    "nok": 25,
+    "nok_acceptees": 13,
+    "nok_non_concluantes": 0,
+    "ok": 5,
+    "ok_rejetees": 0,
+    "ok_non_concluantes": 0
+   }
+  },
+  {
+   "phase": "apres_l_arrivee",
+   "version": 2,
+   "nom_version": "reentrainee",
+   "fenetres": [
+    9,
+    18
+   ],
+   "pieces": 150,
+   "variantes": [
+    "origine"
+   ],
+   "verdicts": {
+    "OK": 27,
+    "NOK": 123,
+    "NON_CONCLUANT": 0
+   },
+   "verite": {
+    "pieces": 150,
+    "nok": 123,
+    "nok_acceptees": 0,
+    "nok_non_concluantes": 0,
+    "ok": 27,
+    "ok_rejetees": 0,
+    "ok_non_concluantes": 0
+   },
+   "niveaux": {
+    "normal": 10,
+    "avertissement": 0,
+    "alarme": 0
+   },
+   "derive_forte": 0,
+   "signaux_en_alarme": {},
+   "actions": [
+    {
+     "fenetre": 14,
+     "action": "retour_au_calme",
+     "motif": "aucun avertissement pendant 2 fenêtres de suite"
+    }
+   ],
+   "etiquetees_a_la_fin": {
+    "pieces": 30,
+    "nok": 24,
+    "nok_acceptees": 0,
+    "nok_non_concluantes": 0,
+    "ok": 6,
+    "ok_rejetees": 0,
+    "ok_non_concluantes": 0
+   }
+  }
+ ],
+ "evenements": [
+  {
+   "type": "promotion",
+   "date": "2026-12-06 22:55:35",
+   "fenetre": 0,
+   "motif": "premier champion : minimums de la porte respectés",
+   "de": null,
+   "vers": 1,
+   "mesures": {
+    "seuil": 0.44189999999999996,
+    "marge": 0.8651,
+    "auroc": 1.0,
+    "nok_acceptees": 0,
+    "ok_rejetees": 0,
+    "non_concluantes": 0,
+    "latence_mediane_ms": 19.58,
+    "latence_p95_ms": 26.57
+   }
+  },
+  {
+   "type": "reference",
+   "date": "2026-12-06 22:55:36",
+   "fenetre": 0,
+   "motif": "période de rodage : 60 pièces jugées par la version 1",
+   "version": 1,
+   "mesures": {
+    "pieces": 60,
+    "nok": 43,
+    "nok_acceptees": 0,
+    "nok_non_concluantes": 0,
+    "ok": 17,
+    "ok_rejetees": 0,
+    "ok_non_concluantes": 0
+   }
+  },
+  {
+   "type": "avis",
+   "date": "2026-12-06 22:55:36",
+   "fenetre": 5,
+   "motif": "signaux hors de la référence : confiance_defaut, part_nok, score_piece",
+   "version": 1,
+   "mesures": {
+    "psi_luminosite": 0.067,
+    "psi_contraste": 0.0782,
+    "psi_nettete": 0.0288,
+    "psi_aire_boite": 0.0285,
+    "psi_centre_x": 0.091,
+    "psi_centre_y": 0.0051,
+    "psi_confiance_piece": 0.0139,
+    "psi_confiance_defaut": 0.4899,
+    "psi_latence_ms": 0.0099,
+    "ks_score_piece": 0.45,
+    "fisher_part_nok": 0.3333,
+    "fisher_part_non_concluant": 0.0,
+    "nok_acceptees": 0,
+    "nok_acceptees_sur": 20,
+    "ok_rejetees": 0,
+    "ok_rejetees_sur": 10,
+    "pieces_etiquetees": 30
+   }
+  },
+  {
+   "type": "alerte",
+   "date": "2026-12-06 22:55:37",
+   "fenetre": 6,
+   "motif": "alarme pendant 2 fenêtres de suite : confiance_defaut, nok_acceptees",
+   "version": 1,
+   "mesures": {
+    "psi_luminosite": 0.055,
+    "psi_contraste": 0.0555,
+    "psi_nettete": 0.0136,
+    "psi_aire_boite": 0.0217,
+    "psi_centre_x": 0.0791,
+    "psi_centre_y": 0.0038,
+    "psi_confiance_piece": 0.0209,
+    "psi_confiance_defaut": 0.5153,
+    "psi_latence_ms": 0.0091,
+    "ks_score_piece": 0.45,
+    "fisher_part_nok": 0.3333,
+    "fisher_part_non_concluant": 0.0,
+    "nok_acceptees": 8,
+    "nok_acceptees_sur": 22,
+    "ok_rejetees": 0,
+    "ok_rejetees_sur": 8,
+    "pieces_etiquetees": 30
+   }
+  },
+  {
+   "type": "demande_reentrainement",
+   "date": "2026-12-06 22:55:37",
+   "fenetre": 7,
+   "motif": "dégradation mesurée avec étiquettes pendant 2 fenêtres de suite, sans version précédente vers laquelle revenir",
+   "demande": 1,
+   "version": 1,
+   "mesures": {
+    "psi_luminosite": 0.0188,
+    "psi_contraste": 0.0231,
+    "psi_nettete": 0.0105,
+    "psi_aire_boite": 0.0267,
+    "psi_centre_x": 0.0241,
+    "psi_centre_y": 0.0032,
+    "psi_confiance_piece": 0.0077,
+    "psi_confiance_defaut": 0.1249,
+    "psi_latence_ms": 0.0047,
+    "ks_score_piece": 0.25,
+    "fisher_part_nok": 0.4667,
+    "fisher_part_non_concluant": 0.0,
+    "nok_acceptees": 16,
+    "nok_acceptees_sur": 26,
+    "ok_rejetees": 0,
+    "ok_rejetees_sur": 4,
+    "pieces_etiquetees": 30
+   }
+  },
+  {
+   "type": "reentrainement",
+   "date": "2026-12-07 00:30:21",
+   "fenetre": 9,
+   "motif": "demande n° 1 : version « reentrainee » entraînée avec 6 passages arrivés et étiquetés, en plus des données de la version 1",
+   "demande": 1,
+   "version": 1,
+   "decoupage": "etapes_reentrainement",
+   "mesures": {
+    "passages_ajoutes": 6,
+    "passages_entrainement": 17,
+    "passages_validation": 4
+   }
+  },
+  {
+   "type": "promotion",
+   "date": "2026-12-07 00:30:21",
+   "fenetre": 9,
+   "motif": "porte de qualité passée par la version réentraînée que la demande attendait",
+   "de": 1,
+   "vers": 2,
+   "mesures": {
+    "seuil": 0.42755,
+    "marge": 0.6907,
+    "auroc": 1.0,
+    "nok_acceptees": 0,
+    "ok_rejetees": 0,
+    "non_concluantes": 0,
+    "latence_mediane_ms": 21.84,
+    "latence_p95_ms": 29.5
+   }
+  },
+  {
+   "type": "reference",
+   "date": "2026-12-07 00:30:21",
+   "fenetre": 12,
+   "motif": "nouveau rodage : 60 pièces jugées par la version 2; les signaux sans étiquette sont de nouveau comparés",
+   "version": 2,
+   "partie": "signaux",
+   "mesures": {}
+  },
+  {
+   "type": "reference",
+   "date": "2026-12-07 00:30:21",
+   "fenetre": 13,
+   "motif": "étiquettes du nouveau rodage toutes arrivées : les comptes de pièces mal jugées de la référence sont fixés",
+   "version": 2,
+   "partie": "etiquettes",
+   "mesures": {
+    "pieces": 60,
+    "nok": 48,
+    "nok_acceptees": 0,
+    "nok_non_concluantes": 0,
+    "ok": 12,
+    "ok_rejetees": 0,
+    "ok_non_concluantes": 0
+   }
+  },
+  {
+   "type": "retour_au_calme",
+   "date": "2026-12-07 00:30:21",
+   "fenetre": 14,
+   "motif": "aucun avertissement pendant 2 fenêtres de suite",
+   "version": 2,
+   "mesures": {
+    "psi_luminosite": 0.0089,
+    "psi_contraste": 0.0008,
+    "psi_nettete": 0.0018,
+    "psi_aire_boite": 0.0112,
+    "psi_centre_x": 0.0179,
+    "psi_centre_y": 0.0013,
+    "psi_confiance_piece": 0.0032,
+    "psi_confiance_defaut": 0.0132,
+    "psi_latence_ms": 0.0012,
+    "ks_score_piece": 0.1,
+    "fisher_part_nok": 0.8,
+    "fisher_part_non_concluant": 0.0,
+    "nok_acceptees": 0,
+    "nok_acceptees_sur": 25,
+    "ok_rejetees": 0,
+    "ok_rejetees_sur": 5,
+    "pieces_etiquetees": 30
+   }
+  }
+ ],
+ "demandes": 1,
+ "alias": {
+  "champion": 2,
+  "challenger": null,
+  "precedent": 1
+ },
+ "etiquettes": {
+  "corrections": 27,
+  "en_attente": 15,
+  "etiquetees": 255
+ },
+ "arret": null,
+ "reentrainements": [
+  {
+   "numero": 1,
+   "date": "2026-12-07 00:30:21",
+   "demande": 1,
+   "fenetre": 9,
+   "version_en_service": {
+    "numero": 1,
+    "nom": "depart"
+   },
+   "decoupage": "etapes_reentrainement",
+   "empreinte_donnees": "3072441ccbbd30c649094f9d3134da1cce61254bb6c8d861fcffc2c02daa863e",
+   "passages": {
+    "train": 17,
+    "val": 4,
+    "test": 25
+   },
+   "passages_ajoutes": {
+    "train": [
+     "connector/NOK/nominal/1/exp_20250812_152819",
+     "connector/NOK/nominal/1/exp_20250812_152838",
+     "connector/NOK/nominal/1/exp_20250812_152858",
+     "connector/NOK/nominal/5/exp_20250812_153210",
+     "connector/NOK/nominal/5/exp_20250812_153435"
+    ],
+    "val": [
+     "connector/NOK/nominal/1/exp_20250812_152917"
+    ]
+   },
+   "passages_arrives_sans_etiquette": [],
+   "passages_pas_encore_arrives": [],
+   "entrainement": {
+    "mode": "lancé par le cycle",
+    "lance_le": "2026-12-06 22:55",
+    "duree_totale_min": 94.7,
+    "etapes": {
+     "etape1": {
+      "jeu": "etape1",
+      "epoques_demandees": 30,
+      "epoques_faites": 30,
+      "duree_min": 25.6,
+      "appareil": "Apple M4 Pro (GPU Apple, MPS)",
+      "date": "2026-12-06 23:21",
+      "commit": "b1fda615f9d5cd0778717a3988c9b8ae6a7f3941"
+     },
+     "etape2": {
+      "jeu": "etape2_type",
+      "epoques_demandees": 80,
+      "epoques_faites": 80,
+      "duree_min": 66.0,
+      "appareil": "Apple M4 Pro (GPU Apple, MPS)",
+      "date": "2026-12-07 00:28",
+      "commit": "b1fda615f9d5cd0778717a3988c9b8ae6a7f3941"
+     }
+    }
+   },
+   "champion_remesure": {
+    "passages": [
+     "connector/NOK/nominal/1/exp_20250812_152917",
+     "connector/NOK/nominal/4/exp_20250812_152744",
+     "connector/OK/nominal/-/exp_20250812_152200",
+     "connector/OK/nominal/-/exp_20250812_152310"
+    ],
+    "seuil": 0.44189999999999996,
+    "seuil_impose": true,
+    "marge": 0.165,
+    "auroc": 1.0,
+    "nok_acceptees": 1,
+    "ok_rejetees": 0,
+    "non_concluantes": 0,
+    "latence_mediane_ms": 22.02,
+    "latence_p95_ms": 28.57
+   },
+   "version": 2,
+   "suite": "promue"
+  }
+ ],
+ "reentrainement_en_attente": null,
+ "references": [
+  {
+   "fenetre": 0,
+   "version": 1,
+   "premiere_piece": 1,
+   "derniere_piece": 60,
+   "pieces": 60,
+   "images": 5815,
+   "verdicts": {
+    "NOK": 43,
+    "OK": 17
+   },
+   "medianes": {
+    "luminosite": 67.12,
+    "contraste": 55.56,
+    "nettete": 221.34,
+    "aire_boite": 0.0361,
+    "centre_x": 0.5029,
+    "centre_y": 0.6445,
+    "confiance_piece": 0.9573,
+    "confiance_defaut": 0.5712,
+    "latence_ms": 19.72
+   },
+   "classes": {
+    "luminosite": 10,
+    "contraste": 10,
+    "nettete": 10,
+    "aire_boite": 10,
+    "centre_x": 10,
+    "centre_y": 10,
+    "confiance_piece": 10,
+    "confiance_defaut": 7,
+    "latence_ms": 10
+   },
+   "etiquettes": {
+    "pieces": 60,
+    "nok": 43,
+    "nok_acceptees": 0,
+    "nok_non_concluantes": 0,
+    "ok": 17,
+    "ok_rejetees": 0,
+    "ok_non_concluantes": 0
+   }
+  },
+  {
+   "fenetre": 12,
+   "version": 2,
+   "premiere_piece": 181,
+   "derniere_piece": 240,
+   "pieces": 60,
+   "images": 5749,
+   "verdicts": {
+    "OK": 12,
+    "NOK": 48
+   },
+   "medianes": {
+    "luminosite": 67.03,
+    "contraste": 55.51,
+    "nettete": 220.4,
+    "aire_boite": 0.0365,
+    "centre_x": 0.5006,
+    "centre_y": 0.6524,
+    "confiance_piece": 0.9719,
+    "confiance_defaut": 0.3558,
+    "latence_ms": 22.44
+   },
+   "classes": {
+    "luminosite": 10,
+    "contraste": 10,
+    "nettete": 10,
+    "aire_boite": 10,
+    "centre_x": 10,
+    "centre_y": 10,
+    "confiance_piece": 10,
+    "confiance_defaut": 7,
+    "latence_ms": 10
+   },
+   "etiquettes": {
+    "pieces": 60,
+    "nok": 48,
+    "nok_acceptees": 0,
+    "nok_non_concluantes": 0,
+    "ok": 12,
+    "ok_rejetees": 0,
+    "ok_non_concluantes": 0
+   }
+  }
+ ],
+ "test": {
+  "depart": {
+   "2": {
+    "passages": 6,
+    "defectueuse": true,
+    "OK": 5,
+    "NOK": 1,
+    "NON_CONCLUANT": 0
+   },
+   "3": {
+    "passages": 8,
+    "defectueuse": true,
+    "OK": 0,
+    "NOK": 8,
+    "NON_CONCLUANT": 0
+   },
+   "7+8": {
+    "passages": 6,
+    "defectueuse": true,
+    "OK": 6,
+    "NOK": 0,
+    "NON_CONCLUANT": 0
+   },
+   "conformes": {
+    "passages": 5,
+    "defectueuse": false,
+    "OK": 4,
+    "NOK": 1,
+    "NON_CONCLUANT": 0
+   }
+  },
+  "reentrainee": {
+   "2": {
+    "passages": 6,
+    "defectueuse": true,
+    "OK": 0,
+    "NOK": 6,
+    "NON_CONCLUANT": 0
+   },
+   "3": {
+    "passages": 8,
+    "defectueuse": true,
+    "OK": 0,
+    "NOK": 8,
+    "NON_CONCLUANT": 0
+   },
+   "7+8": {
+    "passages": 6,
+    "defectueuse": true,
+    "OK": 6,
+    "NOK": 0,
+    "NON_CONCLUANT": 0
+   },
+   "conformes": {
+    "passages": 5,
+    "defectueuse": false,
+    "OK": 4,
+    "NOK": 1,
+    "NON_CONCLUANT": 0
+   }
+  }
+ }
+}

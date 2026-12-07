@@ -39,7 +39,7 @@ Se font à part : TensorRT sans GPU NVIDIA (section [TensorRT sur un GPU T4 grat
 | `python reproduire.py --ablations` | Ajoute les 2 variantes qui demandent un entraînement (étape 2 à une classe, détecteur direct) |
 | `python reproduire.py --depuis evaluer --jusqua evaluer` | Recalcule les mesures par pièce et rejoue le traitement en ligne à partir des détections brutes versionnées, sans GPU ni jeu de données |
 | `python reproduire.py --depuis medias` | Refait les vidéos, leurs animations, les images d'étape, les graphiques, le README et les pages de `docs/` (il faut le jeu de données et les poids : l'écran du poste d'inspection est enregistré pendant une exécution en direct) |
-| `python reproduire.py --depuis cycle` | Rejoue le [cycle MLOps](cycle_mlops.md) de laboratoire à partir des détections brutes versionnées, retrace son graphique, son animation et son tableau de bord, puis remplit les pages, sans GPU ni jeu de données |
+| `python reproduire.py --depuis cycle` | Rejoue le [cycle MLOps](cycle_mlops.md) de laboratoire à partir des détections brutes versionnées, retrace son graphique, son animation et son tableau de bord, rejoue aussi le second scénario et retrace son graphique, puis remplit les pages, sans GPU ni jeu de données |
 | `python reproduire.py --simuler` | Affiche les commandes sans rien lancer |
 | `python scripts/inspecter_en_direct.py --afficher` | Lance l'inspection en direct sur les passages de test et ouvre le poste d'inspection sur `http://127.0.0.1:8765` (il faut le jeu de données et les poids) |
 | `python scripts/inspecter_en_direct.py --rejouer` | Rejoue le traitement en ligne sans modèle, à partir des détections brutes versionnées |
@@ -144,6 +144,7 @@ docs/medias/                  vidéos, animations GIF, affiches et graphiques g�
 docs/medias/presentation.*    vidéo de présentation, son affiche et sa fiche : un montage fait à part
 docs/medias/etapes/           une image par étape de la chaîne : la même pièce, maillon après maillon
 docs/medias/cycle/            graphique, animation et tableau de bord du cycle MLOps
+docs/medias/cycle_reentrainement/  graphique du second scénario du cycle MLOps
 notebooks/                    notebook Kaggle T4 pour TensorRT
 tests/                        tests automatisés, sans données ni GPU
 crochets/pre-commit           recherche de secrets avant chaque commit

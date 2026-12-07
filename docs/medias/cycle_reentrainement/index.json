@@ -1,0 +1,18 @@
+{
+ "decoupage": "supervised_all",
+ "source": [
+  "cycle_reentrainement/scenario.json",
+  "cycle_reentrainement/fenetres.json"
+ ],
+ "scenario_du": "2026-12-07 00:30:21",
+ "medias": [
+  {
+   "fichier": "scenario.png",
+   "theme": "clair"
+  },
+  {
+   "fichier": "scenario_sombre.png",
+   "theme": "sombre"
+  }
+ ]
+}

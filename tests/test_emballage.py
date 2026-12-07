@@ -36,7 +36,13 @@ def test_la_commande_unique_enchaine_toutes_les_etapes_et_ses_scripts_existent()
     assert scripts.index("scripts/inferer_derive.py") < scripts.index("scripts/cycle_mlops.py") \
         < scripts.index("scripts/tracer_cycle.py") < scripts.index("scripts/remplir_readme.py")
     apres = [c[0] for etape in reproduire.ETAPES[reproduire.ETAPES.index("cycle"):] for c in reproduire.commandes(etape, options)]
-    assert apres == ["scripts/cycle_mlops.py", "scripts/tracer_cycle.py", "scripts/remplir_readme.py"]
+    assert apres == ["scripts/cycle_mlops.py", "scripts/tracer_cycle.py"] * 2 + ["scripts/remplir_readme.py"]
+    # le second scénario est rejoué, jamais réentraîné, par la commande unique : aucun de ses entraînements n'y figure
+    second = [c for c in reproduire.commandes("cycle", options) if "--scenario" in c]
+    assert [c[0] for c in second] == ["scripts/cycle_mlops.py", "scripts/tracer_cycle.py"]
+    assert all(c[c.index("--scenario") + 1] == "reentrainement" and "--entrainer" not in c for c in second)
+    toutes = [c for etape in reproduire.ETAPES for c in reproduire.commandes(etape, options)]
+    assert not any("etapes_depart" in c or "etapes_reentrainement" in c for c in toutes)
     # le challenger du scénario est entraîné avec les poids que configs/cycle_mlops.toml attend
     from inspection.cycle import charger_reglages
     entrainements = [c for c in reproduire.commandes("entrainer", options) if "--suffixe" in c]

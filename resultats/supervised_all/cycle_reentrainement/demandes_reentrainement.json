@@ -1,0 +1,181 @@
+[
+ {
+  "numero": 1,
+  "date": "2026-12-06 22:55:37",
+  "fenetre": 7,
+  "episode_depuis_la_fenetre": 5,
+  "version_en_service": {
+   "numero": 1,
+   "nom": "depart"
+  },
+  "motif": "dégradation mesurée avec étiquettes pendant 2 fenêtres de suite, sans version précédente vers laquelle revenir",
+  "signaux_en_alarme": [
+   "nok_acceptees"
+  ],
+  "pieces_de_l_episode": 45,
+  "sources": {
+   "nominal": 45
+  },
+  "corrections": [
+   {
+    "piece": 121,
+    "fenetre": 5,
+    "version": 1,
+    "variante": "origine",
+    "passage": "connector/NOK/nominal/5/exp_20250812_153435",
+    "verdict": "OK",
+    "verdict_inspecteur": "NOK"
+   },
+   {
+    "piece": 126,
+    "fenetre": 5,
+    "version": 1,
+    "variante": "origine",
+    "passage": "connector/NOK/nominal/1/exp_20250812_152838",
+    "verdict": "OK",
+    "verdict_inspecteur": "NOK"
+   },
+   {
+    "piece": 128,
+    "fenetre": 5,
+    "version": 1,
+    "variante": "origine",
+    "passage": "connector/NOK/nominal/2/exp_20250812_153636",
+    "verdict": "OK",
+    "verdict_inspecteur": "NOK"
+   },
+   {
+    "piece": 129,
+    "fenetre": 5,
+    "version": 1,
+    "variante": "origine",
+    "passage": "connector/NOK/nominal/1/exp_20250812_152819",
+    "verdict": "OK",
+    "verdict_inspecteur": "NOK"
+   },
+   {
+    "piece": 130,
+    "fenetre": 5,
+    "version": 1,
+    "variante": "origine",
+    "passage": "connector/NOK/nominal/2/exp_20250812_153653",
+    "verdict": "OK",
+    "verdict_inspecteur": "NOK"
+   },
+   {
+    "piece": 131,
+    "fenetre": 5,
+    "version": 1,
+    "variante": "origine",
+    "passage": "connector/NOK/nominal/2/exp_20250812_153602",
+    "verdict": "OK",
+    "verdict_inspecteur": "NOK"
+   },
+   {
+    "piece": 132,
+    "fenetre": 5,
+    "version": 1,
+    "variante": "origine",
+    "passage": "connector/NOK/nominal/2/exp_20250812_153620",
+    "verdict": "OK",
+    "verdict_inspecteur": "NOK"
+   },
+   {
+    "piece": 133,
+    "fenetre": 5,
+    "version": 1,
+    "variante": "origine",
+    "passage": "connector/NOK/nominal/1/exp_20250812_152917",
+    "verdict": "OK",
+    "verdict_inspecteur": "NOK"
+   },
+   {
+    "piece": 137,
+    "fenetre": 6,
+    "version": 1,
+    "variante": "origine",
+    "passage": "connector/NOK/nominal/5/exp_20250812_153210",
+    "verdict": "OK",
+    "verdict_inspecteur": "NOK"
+   },
+   {
+    "piece": 141,
+    "fenetre": 6,
+    "version": 1,
+    "variante": "origine",
+    "passage": "connector/NOK/nominal/2/exp_20250812_153602",
+    "verdict": "OK",
+    "verdict_inspecteur": "NOK"
+   },
+   {
+    "piece": 143,
+    "fenetre": 6,
+    "version": 1,
+    "variante": "origine",
+    "passage": "connector/NOK/nominal/2/exp_20250812_153636",
+    "verdict": "OK",
+    "verdict_inspecteur": "NOK"
+   },
+   {
+    "piece": 144,
+    "fenetre": 6,
+    "version": 1,
+    "variante": "origine",
+    "passage": "connector/NOK/nominal/1/exp_20250812_152819",
+    "verdict": "OK",
+    "verdict_inspecteur": "NOK"
+   },
+   {
+    "piece": 146,
+    "fenetre": 6,
+    "version": 1,
+    "variante": "origine",
+    "passage": "connector/NOK/nominal/2/exp_20250812_153653",
+    "verdict": "OK",
+    "verdict_inspecteur": "NOK"
+   },
+   {
+    "piece": 147,
+    "fenetre": 6,
+    "version": 1,
+    "variante": "origine",
+    "passage": "connector/NOK/nominal/5/exp_20250812_153210",
+    "verdict": "OK",
+    "verdict_inspecteur": "NOK"
+   },
+   {
+    "piece": 148,
+    "fenetre": 6,
+    "version": 1,
+    "variante": "origine",
+    "passage": "connector/NOK/nominal/1/exp_20250812_152917",
+    "verdict": "OK",
+    "verdict_inspecteur": "NOK"
+   },
+   {
+    "piece": 149,
+    "fenetre": 6,
+    "version": 1,
+    "variante": "origine",
+    "passage": "connector/NOK/nominal/5/exp_20250812_153435",
+    "verdict": "OK",
+    "verdict_inspecteur": "NOK"
+   }
+  ],
+  "etiquettes_en_attente": 15,
+  "suite": "réentraînement au début de la fenêtre 9, avec les passages arrivés que l'inspecteur aura étiquetés d'ici là; la version produite passe par la porte de qualité (Cycle.proposer), contre le champion remesuré sur les mêmes passages",
+  "note": "les pièces de test du flux n'entrent dans aucun entraînement : seuls les passages retenus (« arrivee »), une fois étiquetés par l'inspecteur, rejoignent le jeu de réentraînement",
+  "passages_entrainables": {
+   "arrives_et_etiquetes": [
+    "connector/NOK/nominal/1/exp_20250812_152819",
+    "connector/NOK/nominal/1/exp_20250812_152838",
+    "connector/NOK/nominal/1/exp_20250812_152858",
+    "connector/NOK/nominal/1/exp_20250812_152917",
+    "connector/NOK/nominal/5/exp_20250812_153210",
+    "connector/NOK/nominal/5/exp_20250812_153435"
+   ],
+   "arrives_sans_etiquette": [],
+   "pas_encore_arrives": []
+  }
+ }
+]

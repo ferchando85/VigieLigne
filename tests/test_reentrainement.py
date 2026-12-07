@@ -299,12 +299,20 @@ def test_les_pages_et_le_graphique_disent_ce_que_la_boucle_a_fait(cycle_reel, tm
     assert "17 passages d'entraînement et 4 de validation, dont 5 et 1 viennent des pièces arrivées" in bref
     assert "version en service à la fin : 2 « réentraînée »" in bref and "**normal**" in bref
     assert "parmi les pièces à vis manquante, 0 sur" in bref                        # la version réentraînée les intercepte
+    ligne = textes["readme"]                                                        # la ligne du README : même issue
+    assert ligne.startswith("- **Second scénario : un défaut jamais vu arrive (vis manquante).** Le modèle de départ accepte ")
+    assert " pièces qui le portent; le cycle réentraîne, et la version promue en accepte 0 sur " in ligne
+    assert ligne.endswith("([détail](docs/cycle_mlops.md#le-second-scenario-la-demande-suivie-deffet)).") and "\n" not in ligne
     assert f"**réentraînement lancé** (avant la fenêtre {promotion})" in textes["scenario"]
     assert "nouvelle référence fixée (fin de la fenêtre" in textes["scenario"]
     assert "Vis manquante : pièces 1 et 5, retenues puis arrivées" in textes["pieces"]
     assert "Vis manquante : pièce 2 (test)" in textes["pieces"] and "Fente de borne brisée : pièce 3 (test)" in textes["pieces"]
     assert "Le champion (version 1) est remesuré sur ces 4 passages" in textes["porte"]
     assert textes["jeu"].count("| entraînement |") == 5 and textes["jeu"].count("| validation |") == 1
+    # la date de l'évènement est celle du retour de la version entraînée : la page ne la donne pas pour un lancement
+    assert f"**Réentraînement 1**, lancé avant la fenêtre {promotion}, en réponse à la demande 1" in textes["jeu"]
+    assert "lancé le" not in textes["jeu"] and "| Terminé le |" in textes["jeu"]
+    assert "La date notée pour un réentraînement est celle où le cycle a reçu la version entraînée" in textes["journal"]
     assert "| Pièce 2 | 0 sur 6 | 6 sur 6 | à mesurer |" in textes["test"]          # pas d'évaluation publiée ici
     assert "non comparés (nouveau rodage)" in textes["fenetres"] and f"avant la {promotion}" in textes["journal"]
     assert "à mesurer" in textes["figure"].lower()
@@ -321,6 +329,29 @@ def test_les_pages_et_le_graphique_disent_ce_que_la_boucle_a_fait(cycle_reel, tm
     assert "scenario_sombre.png" in bloc_reentrainement(m, "figure")
 
 
+def test_le_jeu_de_reentrainement_se_compare_a_la_chaine_publiee(tmp_path):
+    from scripts.remplir_readme import Mesures, _re_comme_la_chaine_publiee
+    m = Mesures("supervised_all", tmp_path, tmp_path / "medias")
+    r = {"decoupage": "jeu_inconnu",
+         "entrainement": {"etapes": {"etape1": {"jeu": "etape1"}, "etape2": {"jeu": "etape2_type"}}}}
+    assert _re_comme_la_chaine_publiee(m, r) == ""                                  # aucun fichier : aucune phrase
+    mesures = {"validation": {"map50": 0.9}, "test": {"map50": 0.5}}
+    for dossier in ("supervised_all", "jeu_inconnu"):
+        (tmp_path / dossier).mkdir()
+        for jeu in ("etape1", "etape2_type"):                                       # la durée diffère, pas les mesures
+            (tmp_path / dossier / f"entrainement_{jeu}.json").write_text(json.dumps({**mesures, "duree_min": len(dossier)}))
+    assert _re_comme_la_chaine_publiee(m, r) == ("Les mesures de validation et de test des deux entraînements sont, à "
+                                                 "toutes les décimales notées, celles des entraînements de la chaîne publiée.")
+    (tmp_path / "jeu_inconnu" / "entrainement_etape2_type.json").write_text(json.dumps({**mesures, "test": {"map50": 0.4}}))
+    assert "ne sont pas toutes celles des entraînements de la chaîne publiée" in _re_comme_la_chaine_publiee(m, r)
+    # les listes de passages : le découpage publié lui-même, puis un découpage du dépôt qui n'a pas les mêmes
+    phrase = _re_comme_la_chaine_publiee(m, {**r, "decoupage": "supervised_all"})
+    assert "sont celles du découpage `supervised_all` de la chaîne publiée, dans le même ordre." in phrase
+    phrase = _re_comme_la_chaine_publiee(m, {**r, "decoupage": "etapes_depart"})
+    assert phrase == ("Les listes de passages du jeu `etapes_depart` (entraînement, validation, test) ne sont pas celles "
+                      "du découpage `supervised_all` de la chaîne publiée.")
+
+
 def test_les_pages_disent_aussi_les_issues_sans_reentrainement(cycle_reel, tmp_path):
     from scripts.remplir_readme import SECTIONS_REENTRAINEMENT, bloc_reentrainement
     # le modèle de départ voit déjà le défaut : aucune demande
@@ -329,6 +360,7 @@ def test_les_pages_disent_aussi_les_issues_sans_reentrainement(cycle_reel, tmp_p
     textes = {section: bloc_reentrainement(m, section) for section in SECTIONS_REENTRAINEMENT}
     assert "**Aucune demande de réentraînement ne s'ouvre**" in textes["bref"]
     assert textes["jeu"] == "Aucun réentraînement n'a été lancé dans ce scénario."
+    assert "accepte 0 des " in textes["readme"] and "aucune demande ne s'ouvre, aucun réentraînement n'a lieu" in textes["readme"]
     assert "version en service à la fin : 1 « de départ »" in textes["bref"]
     # la version réentraînée ne fait pas mieux : refusée, le modèle de départ reste
     cycle = cycle_reel(Reentraineur(voit_la_vis=False))
@@ -336,6 +368,7 @@ def test_les_pages_disent_aussi_les_issues_sans_reentrainement(cycle_reel, tmp_p
     textes = {section: bloc_reentrainement(m, section) for section in SECTIONS_REENTRAINEMENT}
     assert "Verdict : **refusée** (" in textes["bref"] and "version en service à la fin : 1 « de départ »" in textes["bref"]
     assert "**refus de la porte de qualité pour la version 2**" in textes["scenario"]
+    assert "le cycle réentraîne, mais la version produite est refusée : le modèle de départ reste" in textes["readme"]
     assert "| Version 1 « de départ » | Version 2 « réentraînée » |" in textes["test"]
 
 
@@ -353,6 +386,7 @@ def test_les_pages_disent_que_le_scenario_s_est_arrete(tmp_path):
     textes = {section: bloc_reentrainement(m, section) for section in SECTIONS_REENTRAINEMENT}
     assert "Porte de qualité du premier champion : **refusée** (" in textes["bref"]
     assert "**Le scénario s'arrête là.**" in textes["bref"] and "c'est ce qui est publié" in textes["bref"]
+    assert "Le modèle de départ ne passe pas la porte de qualité : le scénario s'arrête là" in textes["readme"]
     for section in ("scenario", "pieces", "fenetres"):
         assert textes[section] == "Sans objet : le scénario s'est arrêté avant la première pièce."
     assert "**échoue**" in textes["porte"] and "refus de la porte de qualité" in textes["journal"]

@@ -1,0 +1,112 @@
+{
+ "decoupage": "etapes_depart",
+ "source": "ConveyorAD (CC BY 4.0)",
+ "tailles": {
+  "etape1": 1280,
+  "etape2": 640,
+  "echelle_recadrage": 1.25
+ },
+ "connecteurs_ok": {},
+ "partitions": {
+  "train": {
+   "passages": 12,
+   "ok": 7,
+   "nok": 5,
+   "vues": 36,
+   "images": 1269,
+   "images_avec_defaut": 487,
+   "pieces_defectueuses": {
+    "4": 5
+   },
+   "types_de_defaut": {
+    "broken_terminal_slot": 5
+   },
+   "conditions": {
+    "closed_shutter": {
+     "ok": 1,
+     "nok": 2
+    },
+    "nominal": {
+     "ok": 5,
+     "nok": 3
+    },
+    "with_background_objects": {
+     "ok": 1,
+     "nok": 0
+    }
+   }
+  },
+  "val": {
+   "passages": 3,
+   "ok": 2,
+   "nok": 1,
+   "vues": 9,
+   "images": 316,
+   "images_avec_defaut": 94,
+   "pieces_defectueuses": {
+    "4": 1
+   },
+   "types_de_defaut": {
+    "broken_terminal_slot": 1
+   },
+   "conditions": {
+    "nominal": {
+     "ok": 2,
+     "nok": 1
+    }
+   }
+  },
+  "test": {
+   "passages": 25,
+   "ok": 5,
+   "nok": 20,
+   "vues": 75,
+   "images": 2422,
+   "images_avec_defaut": 1378,
+   "pieces_defectueuses": {
+    "2": 6,
+    "3": 8,
+    "7+8": 6
+   },
+   "types_de_defaut": {
+    "missing_screw": 6,
+    "broken_terminal_slot": 8,
+    "ink_mark": 6
+   },
+   "conditions": {
+    "closed_shutter": {
+     "ok": 1,
+     "nok": 2
+    },
+    "half_closed_shutter": {
+     "ok": 0,
+     "nok": 2
+    },
+    "inc_speed": {
+     "ok": 1,
+     "nok": 2
+    },
+    "nominal": {
+     "ok": 2,
+     "nok": 13
+    },
+    "with_background_objects": {
+     "ok": 1,
+     "nok": 1
+    }
+   }
+  }
+ },
+ "pieces_defectueuses_communes": {
+  "train_val": [
+   "4"
+  ],
+  "train_test": [],
+  "val_test": []
+ },
+ "types_de_defaut_absents_de_l_entrainement": [
+  "ink_mark",
+  "missing_screw"
+ ],
+ "note": "passages.json (dossier de travail) garde l'inventaire par vue; ce fichier n'en est que le résumé"
+}

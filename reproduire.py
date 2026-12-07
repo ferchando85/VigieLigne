@@ -21,7 +21,9 @@ gratuit). L'étape « medias » fabrique les vidéos ralenties et leurs animatio
 d'inspection pendant une courte exécution en direct. L'étape « cycle » rejoue le cycle MLOps de laboratoire (vigilance, porte de qualité,
 promotion, retour arrière) à partir des détections enregistrées, avec un flux Prefect et un registre MLflow locaux,
 puis trace le scénario et écrit le tableau de bord; l'étape « entrainer » y ajoute le challenger écourté et l'étape
-« inferer », les détections du flux de vigilance. L'étape « readme » remplit le README et les pages de docs/.
+« inferer », les détections du flux de vigilance. Elle rejoue aussi le second scénario (un nouveau défaut arrive,
+le cycle réentraîne) à partir de ses détections et de ses entraînements versionnés : ses deux entraînements se
+refont à part (docs/cycle_mlops.md). L'étape « readme » remplit le README et les pages de docs/.
 """
 import argparse
 import shlex
@@ -41,6 +43,9 @@ PLIS = [f"{DECOUPAGE_PAR_DEFAUT}_fold{i}" for i in range(4)]
 EPOQUES_PLIS = {"etape1": 15, JEU_ETAPE2: 40}
 # Cycle MLOps : le challenger sous-entraîné du scénario (configs/cycle_mlops.toml, version « ecourtee »).
 CHALLENGER = {"epoques": 2, "suffixe": "_ecourte"}
+# Second scénario du cycle MLOps (configs/cycle_reentrainement.toml) : l'étape « cycle » le rejoue seulement. Le
+# refaire pour de bon demande deux entraînements complets de plus : les commandes sont dans docs/cycle_mlops.md.
+SECOND_SCENARIO = "reentrainement"
 # Enregistrement de l'écran du poste d'inspection : 4 passages que les vidéos courtes ne montrent pas déjà, une pièce
 # défectueuse puis une conforme. Il se fait à l'étape « medias », après les vidéos courtes, et demande les poids.
 ECRAN = ("--limite 4 --ordre alterne --pause 1.5 --suffixe _ecran --hors-index docs/medias/index.json "
@@ -110,6 +115,9 @@ def commandes(etape, a):
     elif etape == "cycle":
         c.append(["scripts/cycle_mlops.py", "--decoupage", base])
         c.append(["scripts/tracer_cycle.py", "--decoupage", base])
+        # le second scénario : rejoué à partir des détections et des entraînements versionnés, sans rien entraîner
+        c.append(["scripts/cycle_mlops.py", "--scenario", SECOND_SCENARIO, "--decoupage", base])
+        c.append(["scripts/tracer_cycle.py", "--scenario", SECOND_SCENARIO, "--decoupage", base])
     elif etape == "readme":
         c.append(["scripts/remplir_readme.py"])
     return c

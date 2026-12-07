@@ -40,7 +40,7 @@ Un premier modèle de détection, YOLO26n, regarde l'image de chaque caméra, r�
 
 ### 2. La suivre d'une image à l'autre
 
-Un suiveur relie les détections d'une image à la suivante. La pièce reçoit un identifiant qu'elle garde pendant tout son passage : c'est ce qui permet de juger une pièce, et non une suite d'images sans lien.
+Un suiveur relie les détections d'une image à la suivante. La pièce reçoit un identifiant qu'elle garde pendant tout son passage : c'est ce qui permet de juger une pièce.
 
 <!-- debut:etapes suivi -->
 ![La même caméra au début, au milieu et à la fin du passage : la pièce garde son identifiant, et un trait montre sa trajectoire](docs/medias/etapes/2_suivi.jpg)
@@ -48,7 +48,7 @@ Un suiveur relie les détections d'une image à la suivante. La pièce reçoit u
 
 ### 3. Découper un gros plan
 
-Autour de la pièce suivie, le système découpe un carré 1,25 fois plus grand qu'elle. Il le prend dans l'image d'origine, en pleine résolution, et non dans l'image réduite.
+Autour de la pièce suivie, le système découpe un carré 1,25 fois plus grand qu'elle. Il le prend dans l'image d'origine, en pleine résolution.
 
 <!-- debut:etapes gros_plan -->
 ![À gauche, l'image entière et le carré découpé autour de la pièce; à droite, ce gros plan, pris dans l'image d'origine](docs/medias/etapes/3_gros_plan.jpg)
@@ -76,7 +76,7 @@ Chaque caméra donne un score à la pièce : la moyenne de ses 3 images les plus
 
 ### 6. Rendre un verdict
 
-Le score de la pièce est comparé à un seuil, choisi une fois pour toutes sur des pièces de validation. **NOK** si le score atteint le seuil. **OK** si le score reste sous le seuil et que les trois caméras ont assez vu la pièce. Sinon, **non concluant** : la pièce part au contrôle manuel.
+Le score de la pièce est comparé à un seuil, choisi une fois pour toutes sur des pièces de validation. **NOK** si le score atteint le seuil. **OK** s'il reste dessous et que les trois caméras ont assez vu la pièce. Sinon, **non concluant** : la pièce part au contrôle manuel.
 
 <!-- debut:etapes verdict -->
 ![Une ligne par pièce : l'image la plus parlante de chaque caméra et le verdict rendu, NOK en rouge, OK en vert](docs/medias/etapes/6_verdict.jpg)
@@ -88,7 +88,7 @@ La même chaîne tourne hors ligne, pour mesurer chaque maillon, et en direct su
 
 ## Voir le système fonctionner
 
-Les animations défilent lentement et tournent en boucle. Elles s'arrêtent sur image quand un défaut dépasse le seuil, puis sur le verdict, le temps de tout lire. Sous chacune : les pièces montrées, dans l'ordre, le verdict rendu, et la même séquence en vidéo, qu'on peut mettre en pause. À l'écran, « étape 1 » désigne le premier modèle et « étape 2 » le second. La légende des cadres et des couleurs est dans [docs/fonctionnement.md](docs/fonctionnement.md#comment-lire-les-videos).
+Les animations défilent lentement et tournent en boucle. Elles s'arrêtent sur image quand un défaut dépasse le seuil, puis sur le verdict. Sous chacune : les pièces montrées, le verdict rendu, et la même séquence en vidéo. À l'écran, « étape 1 » désigne le premier modèle et « étape 2 » le second. La légende des cadres et des couleurs est dans [docs/fonctionnement.md](docs/fonctionnement.md#comment-lire-les-videos).
 
 ### Une pièce défectueuse, puis une pièce conforme
 
@@ -177,7 +177,7 @@ Toutes les mesures, avec leurs intervalles de confiance : [docs/resultats.md](do
 
 ## Après le déploiement : le cycle MLOps
 
-Un modèle en service peut se dégrader sans bruit : l'éclairage change, une caméra bouge, une nouvelle version fait moins bien que l'ancienne. VigieLigne surveille le modèle en service, détecte la dégradation, ne promeut une version que si elle passe une porte de qualité, et revient seul à la version précédente.
+Un modèle en service peut se dégrader sans bruit : l'éclairage change, une caméra bouge, une nouvelle version fait moins bien que l'ancienne. VigieLigne le surveille, détecte la dégradation, ne promeut une version que si elle passe une porte de qualité, et revient seul à la version précédente.
 
 C'est un cycle MLOps démontré en laboratoire, avec une dérive simulée sur un jeu de données public. Ce n'est pas une vigilance en production.
 
@@ -185,7 +185,7 @@ C'est un cycle MLOps démontré en laboratoire, avec une dérive simulée sur un
 | :---: | :---: | :---: | :---: |
 | MLflow : champion, challenger et version précédente | un challenger est comparé au champion sur les mêmes passages de validation, puis accepté ou refusé, avec le motif | chaque fenêtre de pièces est mesurée, sans étiquette puis avec les étiquettes tardives, et comparée à une référence fixe | avis, alerte, retour arrière automatique ou demande de réentraînement |
 
-Un flux Prefect enchaîne ces étapes, et `python reproduire.py --depuis cycle` rejoue le scénario ci-dessous sans GPU ni jeu de données. Les seuils sont dans `configs/cycle_mlops.toml`, écrits avant de lancer le scénario.
+Un flux Prefect enchaîne ces étapes. Les seuils sont dans `configs/cycle_mlops.toml`, écrits avant de lancer le scénario.
 
 <!-- debut:cycle animation -->
 <picture>
@@ -205,8 +205,11 @@ Ce que le scénario montre :
 - **Une version qui ne passe pas la porte de qualité n'entre pas en service** : la version 2 « écourtée » est refusée avant la fenêtre 16.
 - **Une version dégradée est retirée sans intervention** : la version 3 « déréglée », promue à dessein avant la fenêtre 18, est remplacée par la version 1 à la fin de la fenêtre 20.
 <!-- fin:cycle -->
+<!-- debut:reentrainement readme -->
+- **Second scénario : un défaut jamais vu arrive (vis manquante).** Le modèle de départ accepte 27 des 29 pièces qui le portent; le cycle réentraîne, et la version promue en accepte 0 sur 55 ([détail](docs/cycle_mlops.md#le-second-scenario-la-demande-suivie-deffet)).
+<!-- fin:reentrainement -->
 
-Le scénario complet, fenêtre par fenêtre, les seuils et les limites du cycle : [docs/cycle_mlops.md](docs/cycle_mlops.md).
+Les deux scénarios fenêtre par fenêtre, les seuils et les limites : [docs/cycle_mlops.md](docs/cycle_mlops.md).
 
 ## Essayer le projet
 
@@ -216,7 +219,7 @@ pip install -r requirements.txt
 python reproduire.py
 ```
 
-La dernière commande télécharge les données, entraîne, mesure, fabrique les vidéos et remplit cette page. Se font à part : TensorRT (GPU NVIDIA, ou le notebook sur un T4), la validation croisée et les ablations avec entraînement (`--plis`, `--ablations`), et la vidéo de présentation, un montage. Les détections brutes sont versionnées : `python reproduire.py --depuis evaluer --jusqua evaluer` recalcule les mesures par pièce sans GPU ni jeu de données, `python reproduire.py --depuis cycle` rejoue le cycle MLOps de la même façon, et `docker build -t vigieligne . && docker run --rm vigieligne` refait les mesures par pièce sans rien installer. Pour ne pas entraîner, `python scripts/telecharger_poids.py` récupère les [poids publiés](https://github.com/ferchando85/VigieLigne/releases/tag/poids-v1) et vérifie leur empreinte. Toutes les commandes : [docs/reproduire.md](docs/reproduire.md).
+La dernière commande télécharge les données, entraîne, mesure, fabrique les vidéos et remplit cette page. Se font à part : TensorRT (GPU NVIDIA, ou le notebook sur un T4), la validation croisée et les ablations avec entraînement (`--plis`, `--ablations`), les entraînements du second scénario, et la vidéo de présentation, un montage. Les détections brutes sont versionnées : `python reproduire.py --depuis evaluer --jusqua evaluer` recalcule les mesures par pièce sans GPU ni jeu de données, `python reproduire.py --depuis cycle` rejoue le cycle MLOps de la même façon, et `docker build -t vigieligne . && docker run --rm vigieligne` refait les mesures par pièce sans rien installer. Pour ne pas entraîner, `python scripts/telecharger_poids.py` récupère les [poids publiés](https://github.com/ferchando85/VigieLigne/releases/tag/poids-v1) et vérifie leur empreinte. Toutes les commandes : [docs/reproduire.md](docs/reproduire.md).
 
 ## Documentation
 

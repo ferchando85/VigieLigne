@@ -2058,6 +2058,19 @@ def _re_sortes(s):
     return sortes
 
 
+def _re_au_nouveau_defaut(m, s):
+    """Les pièces du flux qui portent le défaut qui arrive (pièces de test et pièces retenues), ou [] sans fichier."""
+    sortes = _re_sortes(s)
+    cles = {cle for nom in ("defaut_nouveau", "arrivee") for cle in sortes.get(nom, ("", []))[1]}
+    return [p for p in _re_pieces(m) or [] if p["passage"] in cles]
+
+
+def _re_acceptees(pieces, version, debut=0, fin=None):
+    """(acceptées, total) parmi les pièces `pieces` jugées par la version entre deux fenêtres."""
+    vues = [p for p in pieces if p["version"] == version and debut <= p["fenetre"] and (fin is None or p["fenetre"] <= fin)]
+    return sum(p["verdict"] == OK for p in vues), len(vues)
+
+
 def _fenetres(debut, fin):
     return f"fenêtre {debut}" if debut == fin else f"fenêtres {debut} à {fin}"
 
@@ -2102,9 +2115,7 @@ def _re_bref(m, s):
 
     etapes, evenements = s["etapes"], s["evenements"]
     phases = [p["nom"] for p in g["scenario"]["phases"]]
-    pieces, sortes = _re_pieces(m) or [], _re_sortes(s)
-    sorte_de = {cle: nom for nom, (_, cles) in sortes.items() for cle in cles}
-    nouvelles = [p for p in pieces if sorte_de.get(p["passage"]) in ("defaut_nouveau", "arrivee")]
+    pieces, nouvelles = _re_pieces(m) or [], _re_au_nouveau_defaut(m, s)
 
     def verite(lignes):
         total = {c: sum(e["verite"][c] for e in lignes) for c in ("nok", "nok_acceptees", "ok", "ok_rejetees")}
@@ -2113,8 +2124,7 @@ def _re_bref(m, s):
 
     def du_nouveau(version, debut, fin):
         """Ce que la version fait des pièces au nouveau défaut entre deux fenêtres : (acceptées, total)."""
-        vues = [p for p in nouvelles if p["version"] == version and debut <= p["fenetre"] <= fin]
-        return sum(p["verdict"] == OK for p in vues), len(vues)
+        return _re_acceptees(nouvelles, version, debut, fin)
 
     avant = [e for e in etapes if e["phase"] == phases[0]]
     if avant:
@@ -2322,7 +2332,7 @@ def _re_jeu(m, s):
     for r in s["reentrainements"]:
         en_service = r["version_en_service"]
         texte = (
-            f"**Réentraînement {r['numero']}**, lancé le {r['date']} avant la fenêtre {r['fenetre']}, en réponse à la "
+            f"**Réentraînement {r['numero']}**, lancé avant la fenêtre {r['fenetre']}, en réponse à la "
             f"demande {r['demande']}; version {_version(en_service['numero'], en_service['nom'])} en service. Jeu "
             f"`{r['decoupage']}` : {r['passages']['train']} passages d'entraînement, {r['passages']['val']} de "
             f"validation, {r['passages']['test']} de test; empreinte des données `{r['empreinte_donnees'][:12]}`. "
@@ -2337,7 +2347,8 @@ def _re_jeu(m, s):
         lignes = [(LIBELLES_MODELE.get(e["jeu"], e["jeu"]), f"{e['epoques_faites']} sur {e['epoques_demandees']}",
                    f"{nombre(e['duree_min'], 1)} min", e["appareil"], e["date"],
                    f"`{e['commit'][:7]}`" if e.get("commit") else "—") for e in etapes.values()]
-        texte += "\n\n" + tableau(["Entraînement", "Époques faites", "Durée", "Appareil", "Date", "Code au commit"], lignes)
+        texte += "\n\n" + tableau(["Entraînement", "Époques faites", "Durée", "Appareil", "Terminé le", "Code au commit"],
+                                  lignes)
         total, quand = r["entrainement"].get("duree_totale_min"), r["entrainement"].get("lance_le")
         texte += f"\n\nMode : {r['entrainement']['mode']}."
         if total is not None:
@@ -2346,8 +2357,33 @@ def _re_jeu(m, s):
                       f"durée n'est pas simulée dans le flux : le scénario attend "
                       f"{pluriel(s['reglages'][REENTRAINEMENT]['attente_fenetres'], 'fenêtre')} entre la demande et la "
                       "porte.")
-        morceaux.append(texte)
+        comparaison = _re_comme_la_chaine_publiee(m, r)
+        morceaux.append(texte + (f"\n\n{comparaison}" if comparaison else ""))
     return "\n\n".join(morceaux)
+
+
+def _re_comme_la_chaine_publiee(m, r):
+    """Deux phrases tirées des fichiers du dépôt : le jeu assemblé a-t-il les passages du découpage de la chaîne
+    publiée, et ses entraînements redonnent-ils les mesures des entraînements publiés? Une phrase manque quand ses
+    fichiers manquent."""
+    phrases = []
+    assemble, publie = fichier_decoupage(r["decoupage"]), fichier_decoupage(m.decoupage)
+    if assemble.exists() and publie.exists():
+        a, b = (json.loads(fichier.read_text())["splits"] for fichier in (assemble, publie))
+        memes = all(a.get(liste) == b.get(liste) for liste in ("train", "val", "test"))
+        phrases.append(f"Les listes de passages du jeu `{r['decoupage']}` (entraînement, validation, test) "
+                       + (f"sont celles du découpage `{m.decoupage}` de la chaîne publiée, dans le même ordre." if memes
+                          else f"ne sont pas celles du découpage `{m.decoupage}` de la chaîne publiée."))
+    paires = [(m.lire(f"entrainement_{e['jeu']}.json"),
+               m.lire(f"{r['decoupage']}/entrainement_{e['jeu']}.json", commun=True))
+              for e in r["entrainement"]["etapes"].values()]
+    if paires and all(publiee and refaite for publiee, refaite in paires):
+        memes = all(publiee.get(partie) == refaite.get(partie) for publiee, refaite in paires
+                    for partie in ("validation", "test"))
+        phrases.append("Les mesures de validation et de test des deux entraînements "
+                       + ("sont, à toutes les décimales notées, celles des entraînements de la chaîne publiée." if memes
+                          else "ne sont pas toutes celles des entraînements de la chaîne publiée."))
+    return " ".join(phrases)
 
 
 def _bilan_publie(m, cles):
@@ -2441,7 +2477,11 @@ def _re_fenetres(m, s):
 
 
 def _re_journal(m, s):
-    return _cycle_journal(m, s)
+    texte = _cycle_journal(m, s)
+    if s["reentrainements"]:
+        texte += (" La date notée pour un réentraînement est celle où le cycle a reçu la version entraînée; l'heure de "
+                  "son lancement et sa durée sont sous « Le jeu de réentraînement ».")
+    return texte
 
 
 def _re_medias(m, s):
@@ -2475,7 +2515,31 @@ def _re_execution(m, s):
     return texte
 
 
-SECTIONS_REENTRAINEMENT = {"bref": _re_bref, "figure": _re_figure, "scenario": _re_scenario,
+def _re_readme(m, s):
+    """La ligne du README : ce que le second scénario a donné, quelle qu'en soit l'issue, et le lien vers le détail."""
+    _, nouveau = _re_classes(s)
+    lien = f"([détail]({m.lien('docs/cycle_mlops.md')}#le-second-scenario-la-demande-suivie-deffet))"
+    debut = f"- **Second scénario : un défaut jamais vu arrive ({nouveau}).** "
+    if s.get("arret"):
+        return debut + f"Le modèle de départ ne passe pas la porte de qualité : le scénario s'arrête là {lien}."
+    nouvelles, numero0 = _re_au_nouveau_defaut(m, s), s["porte"][0]["version"]
+    if not nouvelles:
+        return a_mesurer(COMMANDE_REENTRAINEMENT, "ce que devient le défaut qui arrive")
+    acceptees, total = _re_acceptees(nouvelles, numero0)
+    texte = debut + f"Le modèle de départ accepte {acceptees} des {total} pièces qui le portent"
+    if not s["demandes"]:
+        return texte + f" : aucune demande ne s'ouvre, aucun réentraînement n'a lieu {lien}."
+    if not s["reentrainements"]:
+        return texte + f"; une demande de réentraînement s'ouvre, sans réentraînement {lien}."
+    r = s["reentrainements"][-1]
+    if r["suite"].startswith("promue"):
+        retour = any(e["type"] == "retour_arriere" for e in s["evenements"])
+        return (texte + f"; le cycle réentraîne, et la version promue en accepte {sur(*_re_acceptees(nouvelles, r['version']))}"
+                + ("; un retour arrière la retire ensuite" if retour else "") + f" {lien}.")
+    return texte + f"; le cycle réentraîne, mais la version produite est {r['suite']} : le modèle de départ reste {lien}."
+
+
+SECTIONS_REENTRAINEMENT = {"bref": _re_bref, "readme": _re_readme, "figure": _re_figure, "scenario": _re_scenario,
                            "pieces": _re_sortes_de_pieces, "versions": _re_versions, "porte": _re_porte, "jeu": _re_jeu,
                            "test": _re_test, "fenetres": _re_fenetres, "journal": _re_journal,
                            "execution": _re_execution}

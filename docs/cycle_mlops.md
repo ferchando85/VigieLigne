@@ -375,15 +375,34 @@ Le premier scénario s'arrête à la demande. Celui-ci va au bout de la boucle :
 ### Ce qui s'est passé
 
 <!-- debut:reentrainement bref -->
-*À mesurer : le second scénario du cycle MLOps.* Commande qui produit le fichier manquant : `python scripts/cycle_mlops.py --scenario reentrainement --entrainer`
+- **Le modèle de départ.** La version 1 « de départ » est entraînée sur 12 passages et validée sur 3, sans aucune pièce à vis manquante : 6 passages sont retenus. Porte de qualité du premier champion : **promue**. Seuil de décision choisi sur sa validation : 0,44; marge de séparation : 0,865.
+- **Avant l'arrivée (fenêtres 1 à 4).** Le flux ne contient que des pièces conformes et des pièces à fente de borne brisée. Vérité du rejeu : 0 sur 42 pièces défectueuses acceptées, 0 sur 18 bonnes pièces rejetées. Fenêtres normales / en avertissement / en alarme : 4 / 0 / 0.
+- **Le nouveau défaut arrive (à partir de la fenêtre 5).** Des pièces à vis manquante entrent dans le flux. Tant que la version 1 « de départ » est en service (fenêtres 5 à 8), elle accepte 27 sur 29 de ces pièces (vérité du rejeu).
+- **Ce que la vigilance voit.** Avis à la fin de la fenêtre 5 : signaux hors de la référence : confiance du défaut (étape 2), part de pièces NOK, score de la pièce. Alerte à la fin de la fenêtre 6 : alarme pendant 2 fenêtres de suite : confiance du défaut (étape 2), pièces défectueuses acceptées.
+- **La demande de réentraînement 1.** Ouverte à la fin de la fenêtre 7 : dégradation mesurée avec étiquettes pendant 2 fenêtres de suite, sans version précédente vers laquelle revenir. À ce moment, 6 passages retenus sont arrivés et étiquetés, 0 attendent leur étiquette et 0 ne sont pas encore passés.
+- **Le réentraînement 1.** Lancé avant la fenêtre 9, en réponse à la demande 1. Le cycle assemble le jeu `etapes_reentrainement` : 17 passages d'entraînement et 4 de validation, dont 5 et 1 viennent des pièces arrivées; le test ne change pas (25 passages). Étape 1 et étape 2 entraînées en 91,6 min (lancé par le cycle).
+- **La porte de qualité.** Sur les 4 passages de la nouvelle validation, le champion, remesuré avec son seuil en service (0,44), accepte 1 sur 2 pièces défectueuses; la version 2 « réentraînée » en accepte 0 sur 2, avec un seuil de 0,43. Verdict : **promue**.
+- **Après la promotion (fenêtres 9 à 18).** Vérité du rejeu : 0 sur 123 pièces défectueuses acceptées, 0 sur 27 bonnes pièces rejetées; parmi les pièces à vis manquante, 0 sur 55 sont acceptées.
+- **La suite.** Nouvelle référence fixée à la fin de la fenêtre 12; retour au calme à la fin de la fenêtre 14; état du Gardien à la fin du scénario (fenêtre 18) : **normal**; version en service à la fin : 2 « réentraînée ».
 <!-- fin:reentrainement -->
 
 <!-- debut:reentrainement figure -->
-*À mesurer : le second scénario du cycle MLOps.* Commande qui produit le fichier manquant : `python scripts/cycle_mlops.py --scenario reentrainement --entrainer`
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="medias/cycle_reentrainement/scenario_sombre.png">
+  <img alt="Le second scénario du cycle MLOps : évènements, version en service, verdicts NOK, pièces défectueuses acceptées et état du Gardien" src="medias/cycle_reentrainement/scenario.png" width="860">
+</picture>
 <!-- fin:reentrainement -->
 
 <!-- debut:reentrainement scenario -->
-*À mesurer : le second scénario du cycle MLOps.* Commande qui produit le fichier manquant : `python scripts/cycle_mlops.py --scenario reentrainement --entrainer`
+| Étape | Fenêtres | Version en service | Fenêtres normales / en avertissement / en alarme | Pièces défectueuses acceptées | Bonnes pièces rejetées | Ce que le système a fait |
+| --- | --- | --- | --- | --- | --- | --- |
+| période de rodage | — | 1 | — | 0 sur 43 | 0 sur 17 | **promotion de la version 1** (pendant le rodage), référence fixée (pendant le rodage) |
+| avant l'arrivée : pièces conformes et défaut connu | 1 à 4 | 1 « de départ » | 4 / 0 / 0 | 0 sur 42 | 0 sur 18 | aucun évènement |
+| le nouveau défaut arrive, avec les pièces retenues | 5 à 6 | 1 « de départ » | 0 / 0 / 2 | 16 sur 26 | 0 sur 4 | avis (fin de la fenêtre 5), **alerte** (fin de la fenêtre 6) |
+| le nouveau défaut reste; seules des pièces de test passent | 7 à 8 | 1 « de départ » | 0 / 0 / 2 | 11 sur 25 | 0 sur 5 | **demande de réentraînement** (fin de la fenêtre 7) |
+| le nouveau défaut reste; seules des pièces de test passent | 9 à 18 | 2 « réentraînée » | 10 / 0 / 0 | 0 sur 123 | 0 sur 27 | **réentraînement lancé** (avant la fenêtre 9), **promotion de la version 2** (avant la fenêtre 9), nouvelle référence fixée (fin de la fenêtre 12), étiquettes du nouveau rodage arrivées (fin de la fenêtre 13), retour au calme (fin de la fenêtre 14) |
+
+Une fenêtre = 15 pièces; elle porte le niveau de son signal le plus grave. Pendant un nouveau rodage, les signaux sans étiquette ne sont pas comparés : seules les mesures avec étiquettes peuvent mettre la fenêtre en avertissement ou en alarme. Les deux colonnes de pièces mal jugées sont la vérité du rejeu : le système, lui, ne la connaît qu'avec le retard des étiquettes.
 <!-- fin:reentrainement -->
 
 ### Ce que devient chaque sorte de pièce
@@ -391,17 +410,50 @@ Le premier scénario s'arrête à la demande. Celui-ci va au bout de la boucle :
 Le flux mêle quatre sortes de pièces. Le tableau dit, pour chaque version en service, combien de pièces de chaque sorte reçoivent un verdict NOK.
 
 <!-- debut:reentrainement pieces -->
-*À mesurer : le second scénario du cycle MLOps.* Commande qui produit le fichier manquant : `python scripts/cycle_mlops.py --scenario reentrainement --entrainer`
+| Fenêtres | Version en service | Pièces conformes (test) | Fente de borne brisée : pièce 3 (test) | Vis manquante : pièce 2 (test) | Vis manquante : pièces 1 et 5, retenues puis arrivées |
+| --- | --- | --- | --- | --- | --- |
+| rodage | 1 « de départ » | 0 sur 17 | 43 sur 43 | — | — |
+| 1 à 4 | 1 « de départ » | 0 sur 18 | 42 sur 42 | — | — |
+| 5 à 6 | 1 « de départ » | 0 sur 4 | 8 sur 8 | 0 sur 7 | 2 sur 11 |
+| 7 à 8 | 1 « de départ » | 0 sur 5 | 14 sur 14 | 0 sur 11 | — |
+| 9 à 18 | 2 « réentraînée » | 0 sur 27 | 68 sur 68 | 55 sur 55 | — |
+
+Chaque case : verdicts NOK sur le nombre de pièces de cette sorte passées dans ces fenêtres (vérité du rejeu). Une pièce défectueuse est interceptée quand son verdict est NOK; une pièce conforme est rejetée à tort quand son verdict est NOK. Un même passage revient plusieurs fois dans le flux : ce sont 330 pièces tirées de 17 passages, pas autant de pièces différentes.
 <!-- fin:reentrainement -->
 
 ### Les versions et la porte de qualité
 
 <!-- debut:reentrainement versions -->
-*À mesurer : le second scénario du cycle MLOps.* Commande qui produit le fichier manquant : `python scripts/cycle_mlops.py --scenario reentrainement --entrainer`
+| Version | Ce que c'est | Passages d'entraînement / de validation | Étape 1 : époques · mAP50 validation / test | Étape 2 : époques · mAP50 validation / test | Seuil de décision | Validation : marge · pièces défectueuses acceptées | Latence par image sur la validation : médiane / 95e centile | Sort dans le registre |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 « de départ » | Modèle de départ : étape 1 et étape 2 entraînées sans aucun passage des pièces 1 et 5 (vis manquante) | 12 / 3 | 30 · 1,000 / 0,990 | 80 · 0,952 / 0,300 | 0,44 (choisi sur la validation) | 0,865 · 0 sur 1 | 19,6 / 26,6 ms | gardée comme version précédente |
+| 2 « réentraînée » | Version réentraînée à la demande du cycle : données du modèle de départ, plus les pièces arrivées et étiquetées | 17 / 4 | 30 · 0,990 / 0,990 | 80 · 0,971 / 0,553 | 0,43 (choisi sur la validation) | 0,691 · 0 sur 2 | 21,8 / 29,5 ms | en service à la fin (champion) |
 <!-- fin:reentrainement -->
 
 <!-- debut:reentrainement porte -->
-*À mesurer : le second scénario du cycle MLOps.* Commande qui produit le fichier manquant : `python scripts/cycle_mlops.py --scenario reentrainement --entrainer`
+**Version 1 « de départ »**, présentée pendant le rodage (premier champion, jugé sur des minimums absolus) : **promue**.
+
+| Contrôle | Valeur du candidat | Limite | Règle | Résultat |
+| --- | ---: | --- | --- | --- |
+| pièces défectueuses acceptées | 0 | au plus 0 | aucune sur la validation | passe |
+| pièces non concluantes | 0 | au plus 0 | aucune sur la validation | passe |
+| AUROC par pièce | 1,00 | au moins 1,00 | minimum absolu | passe |
+| marge de séparation | 0,865 | au moins 0,200 | minimum absolu | passe |
+| latence au 95e centile par image (ms) | 26,6 | au plus 66,7 | budget de latence | passe |
+
+**Version 2 « réentraînée »**, présentée avant la fenêtre 9 (contre la version 1, sur les mêmes 4 passages de validation) : **promue**.
+
+| Contrôle | Valeur du candidat | Limite | Règle | Résultat |
+| --- | ---: | --- | --- | --- |
+| pièces défectueuses acceptées | 0 | au plus 1 | pas plus que le champion | passe |
+| bonnes pièces rejetées | 0 | au plus 0 | pas plus que le champion | passe |
+| pièces non concluantes | 0 | au plus 0 | pas plus que le champion | passe |
+| AUROC par pièce | 1,00 | au moins 1,00 | celui du champion, moins la tolérance | passe |
+| marge de séparation | 0,691 | au moins 0,115 | celle du champion, moins la tolérance | passe |
+| latence médiane par image (ms) | 21,8 | au plus 24,2 | celle du champion, plus la hausse permise | passe |
+| latence au 95e centile par image (ms) | 29,5 | au plus 66,7 | budget de latence | passe |
+
+Le champion (version 1) est remesuré sur ces 4 passages dans la même exécution que la version candidate, avec le seuil qu'il a en service (0,44) : 1 sur 2 pièces défectueuses acceptées, 0 sur 2 bonnes pièces rejetées, AUROC par pièce 1,00, marge de séparation 0,165, latence médiane 22,0 ms. Le seuil de la version candidate (0,43) est choisi sur cette même validation.
 <!-- fin:reentrainement -->
 
 ### Le jeu de réentraînement
@@ -409,7 +461,25 @@ Le flux mêle quatre sortes de pièces. Le tableau dit, pour chaque version en s
 Le cycle assemble lui-même ce jeu au moment où il réentraîne : l'entraînement et la validation du modèle de départ, plus les passages arrivés que l'inspecteur a déjà étiquetés. Il l'écrit dans `configs/decoupages_etapes/`, et un rejeu refuse de continuer si le jeu qu'il assemble n'est pas, passage pour passage, celui qui a entraîné la version enregistrée.
 
 <!-- debut:reentrainement jeu -->
-*À mesurer : le second scénario du cycle MLOps.* Commande qui produit le fichier manquant : `python scripts/cycle_mlops.py --scenario reentrainement --entrainer`
+**Réentraînement 1**, lancé avant la fenêtre 9, en réponse à la demande 1; version 1 « de départ » en service. Jeu `etapes_reentrainement` : 17 passages d'entraînement, 4 de validation, 25 de test; empreinte des données `3072441ccbbd`. Passages arrivés mais pas encore étiquetés, donc laissés de côté : 0; passages retenus qui n'étaient pas encore passés : 0.
+
+| Passage arrivé, étiqueté par l'inspecteur, ajouté au jeu | Pièce physique | Liste rejointe |
+| --- | --- | --- |
+| `connector/NOK/nominal/1/exp_20250812_152819` | 1 | entraînement |
+| `connector/NOK/nominal/1/exp_20250812_152838` | 1 | entraînement |
+| `connector/NOK/nominal/1/exp_20250812_152858` | 1 | entraînement |
+| `connector/NOK/nominal/5/exp_20250812_153210` | 5 | entraînement |
+| `connector/NOK/nominal/5/exp_20250812_153435` | 5 | entraînement |
+| `connector/NOK/nominal/1/exp_20250812_152917` | 1 | validation |
+
+| Entraînement | Époques faites | Durée | Appareil | Terminé le | Code au commit |
+| --- | --- | --- | --- | --- | --- |
+| Étape 1 : détecteur de pièces | 30 sur 30 | 25,6 min | Apple M4 Pro (GPU Apple, MPS) | 2026-12-06 23:21 | `b1fda61` |
+| Étape 2 : détecteur de défauts typés | 80 sur 80 | 66,0 min | Apple M4 Pro (GPU Apple, MPS) | 2026-12-07 00:28 | `b1fda61` |
+
+Mode : lancé par le cycle. Du jeu assemblé à la version inférée (conversion, deux entraînements, inférence de la version et du champion) : 94,7 min, à partir du 2026-12-06 22:55. Cette durée n'est pas simulée dans le flux : le scénario attend 1 fenêtre entre la demande et la porte.
+
+Les listes de passages du jeu `etapes_reentrainement` (entraînement, validation, test) sont celles du découpage `supervised_all` de la chaîne publiée, dans le même ordre. Les mesures de validation et de test des deux entraînements sont, à toutes les décimales notées, celles des entraînements de la chaîne publiée.
 <!-- fin:reentrainement -->
 
 ### Sur les passages de test
@@ -417,7 +487,16 @@ Le cycle assemble lui-même ce jeu au moment où il réentraîne : l'entraîneme
 Les passages de test ne servent qu'ici, après coup. La dernière colonne rappelle ce que fait la chaîne publiée des mêmes passages : ses poids et ses mesures ne changent pas. Quand toutes les pièces retenues sont arrivées et étiquetées, la version réentraînée a les mêmes passages d'entraînement et de validation que la chaîne publiée, et la même recette : c'est un second entraînement de cette recette, lancé par le cycle, pas un modèle amélioré.
 
 <!-- debut:reentrainement test -->
-*À mesurer : le second scénario du cycle MLOps.* Commande qui produit le fichier manquant : `python scripts/cycle_mlops.py --scenario reentrainement --entrainer`
+| Passages de test, par pièce physique | Version 1 « de départ » | Version 2 « réentraînée » | Chaîne publiée |
+| --- | --- | --- | --- |
+| Pièces conformes | 1 sur 5 | 1 sur 5 | 1 sur 5 |
+| Pièce 2 : vis manquante | 1 sur 6 | 6 sur 6 | 6 sur 6 |
+| Pièce 3 : fente de borne brisée | 8 sur 8 | 8 sur 8 | 8 sur 8 |
+| Pièce 7+8 : marque d'encre | 0 sur 6 | 0 sur 6 | 0 sur 6 |
+
+Chaque case : verdicts NOK sur le nombre de passages. Pour une pièce défectueuse, un verdict NOK est une interception; pour les pièces conformes, c'est un rejet à tort. Ces passages ne servent à aucun entraînement, à aucune validation et à aucun choix de seuil, ni avant ni après le réentraînement.
+
+Verdicts identiques à ceux de la chaîne publiée (seuil 0,43), passage par passage : version « de départ » : 18 sur 25 verdicts identiques (seuil 0,44); version « réentraînée » : 25 sur 25 verdicts identiques (seuil 0,43).
 <!-- fin:reentrainement -->
 
 ### Ce que ce scénario ne montre pas
@@ -428,19 +507,54 @@ Les passages de test ne servent qu'ici, après coup. La dernière colonne rappel
 - **Une validation très petite.** La porte juge les deux versions sur quelques passages : un seul passage peut faire passer ou refuser une version.
 - **La durée de l'entraînement n'est pas simulée.** Le flux attend un nombre fixe de fenêtres entre la demande et la porte, quelle que soit la durée réelle, et la ligne n'avance pas pendant l'entraînement.
 - **Les latences comparées par la porte sont celles d'une seule exécution**, sur la machine qui a entraîné. Elles servent à comparer les deux versions entre elles, pas à qualifier la chaîne.
+- **Les durées d'entraînement ne se comparent pas entre elles.** Pendant les deux entraînements du modèle de départ, d'autres programmes occupaient presque toute la mémoire de l'ordinateur. L'inférence du modèle de départ et le cycle, réentraînement compris, ont été lancés mémoire libre.
 
 ### Le second scénario, fenêtre par fenêtre
 
 <!-- debut:reentrainement fenetres -->
-*À mesurer : le second scénario du cycle MLOps.* Commande qui produit le fichier manquant : `python scripts/cycle_mlops.py --scenario reentrainement --entrainer`
+| Fenêtre | Pièces | Version | Verdicts NOK | Signaux sans étiquette en alarme | Étiquettes tardives : pièces défectueuses acceptées | Vérité : pièces défectueuses acceptées | Niveau de la fenêtre | État du Gardien | Action du Gardien |
+| ---: | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 61 à 75 | 1 | 11 sur 15 | aucun en alarme | pas assez d'étiquettes | 0 sur 11 | normal | normal | — |
+| 2 | 76 à 90 | 1 | 11 sur 15 | aucun en alarme | 0 sur 11 (normal) | 0 sur 11 | normal | normal | — |
+| 3 | 91 à 105 | 1 | 11 sur 15 | aucun en alarme | 0 sur 22 (normal) | 0 sur 11 | normal | normal | — |
+| 4 | 106 à 120 | 1 | 9 sur 15 | aucun en alarme | 0 sur 22 (normal) | 0 sur 9 | normal | normal | — |
+| 5 | 121 à 135 | 1 | 5 sur 15 | confiance du défaut (étape 2) 0,49 | 0 sur 20 (normal) | 8 sur 13 | alarme | avertissement | avis |
+| 6 | 136 à 150 | 1 | 5 sur 15 | confiance du défaut (étape 2) 0,52 | 8 sur 22 (alarme) | 8 sur 13 | alarme | alarme | **alerte** |
+| 7 | 151 à 165 | 1 | 7 sur 15 | aucun en alarme | 16 sur 26 (alarme) | 5 sur 12 | alarme | alarme | **demande de réentraînement** |
+| 8 | 166 à 180 | 1 | 7 sur 15 | aucun en alarme | 13 sur 25 (alarme) | 6 sur 13 | alarme | alarme | — |
+| 9 | 181 à 195 | 2 | 12 sur 15 | non comparés (nouveau rodage) | pas assez d'étiquettes | 0 sur 12 | normal | alarme | — |
+| 10 | 196 à 210 | 2 | 13 sur 15 | non comparés (nouveau rodage) | 0 sur 12 (normal) | 0 sur 13 | normal | alarme | — |
+| 11 | 211 à 225 | 2 | 11 sur 15 | non comparés (nouveau rodage) | 0 sur 25 (normal) | 0 sur 11 | normal | alarme | — |
+| 12 | 226 à 240 | 2 | 12 sur 15 | non comparés (nouveau rodage) | 0 sur 24 (normal) | 0 sur 12 | normal | alarme | — |
+| 13 | 241 à 255 | 2 | 13 sur 15 | aucun en alarme | 0 sur 23 (normal) | 0 sur 13 | normal | alarme | — |
+| 14 | 256 à 270 | 2 | 12 sur 15 | aucun en alarme | 0 sur 25 (normal) | 0 sur 12 | normal | normal | retour au calme |
+| 15 | 271 à 285 | 2 | 13 sur 15 | aucun en alarme | 0 sur 25 (normal) | 0 sur 13 | normal | normal | — |
+| 16 | 286 à 300 | 2 | 12 sur 15 | aucun en alarme | 0 sur 25 (normal) | 0 sur 12 | normal | normal | — |
+| 17 | 301 à 315 | 2 | 12 sur 15 | aucun en alarme | 0 sur 25 (normal) | 0 sur 12 | normal | normal | — |
+| 18 | 316 à 330 | 2 | 13 sur 15 | aucun en alarme | 0 sur 24 (normal) | 0 sur 13 | normal | normal | — |
+
+La colonne des étiquettes tardives porte sur la fenêtre mobile des pièces déjà étiquetées de la version en service; celle de la vérité, sur les pièces de la fenêtre elle-même.
 <!-- fin:reentrainement -->
 
 <!-- debut:reentrainement journal -->
-*À mesurer : le second scénario du cycle MLOps.* Commande qui produit le fichier manquant : `python scripts/cycle_mlops.py --scenario reentrainement --entrainer`
+| Date | Fenêtre | Évènement | Version | Motif noté |
+| --- | --- | --- | --- | --- |
+| 2026-12-06 22:55:35 | rodage | promotion | — → 1 | premier champion : minimums de la porte respectés |
+| 2026-12-06 22:55:36 | rodage | référence fixée | 1 | période de rodage : 60 pièces jugées par la version 1 |
+| 2026-12-06 22:55:36 | fin de la 5 | avis | 1 | signaux hors de la référence : confiance du défaut (étape 2), part de pièces NOK, score de la pièce |
+| 2026-12-06 22:55:37 | fin de la 6 | **alerte** | 1 | alarme pendant 2 fenêtres de suite : confiance du défaut (étape 2), pièces défectueuses acceptées |
+| 2026-12-06 22:55:37 | fin de la 7 | **demande de réentraînement** | 1 | dégradation mesurée avec étiquettes pendant 2 fenêtres de suite, sans version précédente vers laquelle revenir |
+| 2026-12-07 00:30:21 | avant la 9 | réentraînement lancé | 1 | demande n° 1 : version « reentrainee » entraînée avec 6 passages arrivés et étiquetés, en plus des données de la version 1 |
+| 2026-12-07 00:30:21 | avant la 9 | promotion | 1 → 2 | porte de qualité passée par la version réentraînée que la demande attendait |
+| 2026-12-07 00:30:21 | fin de la 12 | référence fixée | 2 | nouveau rodage : 60 pièces jugées par la version 2; les signaux sans étiquette sont de nouveau comparés |
+| 2026-12-07 00:30:21 | fin de la 13 | référence fixée | 2 | étiquettes du nouveau rodage toutes arrivées : les comptes de pièces mal jugées de la référence sont fixés |
+| 2026-12-07 00:30:21 | fin de la 14 | retour au calme | 2 | aucun avertissement pendant 2 fenêtres de suite |
+
+10 évènements. Chacun est aussi un « run » daté du registre MLflow du scénario, avec les mesures de la fenêtre. La date notée pour un réentraînement est celle où le cycle a reçu la version entraînée; l'heure de son lancement et sa durée sont sous « Le jeu de réentraînement ».
 <!-- fin:reentrainement -->
 
 <!-- debut:reentrainement execution -->
-*À mesurer : le second scénario du cycle MLOps.* Commande qui produit le fichier manquant : `python scripts/cycle_mlops.py --scenario reentrainement --entrainer`
+Scénario joué le 2026-12-07 00:30:21, orchestrateur : Prefect, registre : MLflow (SQLite, local), code au commit `b1fda61`. Flux : 330 pièces (31 813 images des trois caméras), dont 60 de rodage, puis 18 fenêtres de 15 pièces, tirées de 17 passages par permutations successives, avec la graine 0.
 <!-- fin:reentrainement -->
 
 ## L'orchestration et le tableau de bord
