@@ -21,7 +21,12 @@ Aucun chiffre mesuré n'est écrit à la main dans cette page : les tableaux et 
 ## En bref
 
 <!-- debut:anomalies bref -->
-*À mesurer : la branche d'anomalies.* Commande qui produit le fichier manquant : `python scripts/branche_anomalies.py`
+- **Sur le test.** La branche rejette 6 des 6 passages de la pièce 7+8 (marque d'encre), et 3 des 5 passages conformes.
+- **Des pièces conformes jamais vues (contrôle a).** Dans les 4 plis, la branche rejette 7 des 14 passages conformes dont elle n'a jamais vu le connecteur. Dans ces mêmes plis, elle rejette la pièce 7+8 20 fois sur 24.
+- **Ce qui fait le verdict (contrôle b).** Sur les 18 images qui font le score de la pièce 7+8, la zone la plus anormale touche l'encre dans 1 d'entre elles.
+- **Lecture, selon la grille fixée avant la mesure : résultat partagé. Conditions non remplies pour dire qu'elle voit la marque : des pièces conformes du test sont rejetées; trop de pièces conformes jamais vues sont rejetées; la zone la plus anormale est trop rarement sur l'encre.** Le protocole le disait d'avance : rejeter la pièce sans que la zone la plus anormale soit sur l'encre, c'est reconnaître une pièce inconnue.
+- **Analyse secondaire** (moyenne des images, puis des caméras). Rejetés : 6 des 6 passages de la pièce 7+8, 3 des 5 passages conformes du test, 11 des 14 passages conformes jamais vus. Elle ne remplace pas l'analyse principale.
+- **À côté de la chaîne publiée.** La chaîne seule intercepte 14 des 20 passages défectueux du test et rejette 1 des 5 passages conformes. Si une pièce était rejetée dès que la chaîne ou la branche dit NOK, ce seraient 20 sur 20 et 3 sur 5. Les résultats publiés de la chaîne ne changent pas : ajouter la branche serait une autre décision.
 <!-- fin:anomalies -->
 
 <a id="pourquoi-des-controles" name="pourquoi-des-controles"></a>
@@ -75,7 +80,16 @@ Du score d'une image au verdict de la pièce, les règles sont celles de la cha�
 Le test n'est noté qu'une fois, après que la banque et le seuil sont fixés. Aucun passage de test n'entre dans la banque, dans le choix du seuil ou dans le choix d'un réglage.
 
 <!-- debut:anomalies test -->
-*À mesurer : la branche d'anomalies.* Commande qui produit le fichier manquant : `python scripts/branche_anomalies.py`
+| Passages de test, par pièce physique | Branche d'anomalies | Analyse secondaire | Chaîne publiée | Chaîne ou branche |
+| --- | --- | --- | --- | --- |
+| Pièces conformes | 3 sur 5 | 3 sur 5 | 1 sur 5 | 3 sur 5 |
+| Pièce 2 : vis manquante | 6 sur 6 | 6 sur 6 | 6 sur 6 | 6 sur 6 |
+| Pièce 3 : fente de borne brisée | 8 sur 8 | 7 sur 8 | 8 sur 8 | 8 sur 8 |
+| Pièce 7+8 : marque d'encre | 6 sur 6 | 6 sur 6 | 0 sur 6 | 6 sur 6 |
+
+Chaque case : passages rejetés (verdict NOK) sur le nombre de passages. Pour une pièce défectueuse, un rejet est une interception; pour les pièces conformes, c'est un rejet à tort. « Chaîne ou branche » : NOK dès que l'une des deux dit NOK.
+
+Seuil de la branche, choisi sur la validation : 2,21 (entre le score le plus bas d'une pièce défectueuse, 2,34, et le plus haut d'une pièce conforme sous lui, 2,07); la validation compte 2 passages défectueux et 2 passages conformes, dont 1 au-dessus du seuil. Analyse secondaire : 1,91, 1 au-dessus. Ces scores sont des distances dans l'espace du réseau : ils ne se comparent pas aux scores de la chaîne.
 <!-- fin:anomalies -->
 
 <a id="des-pieces-conformes-jamais-vues" name="des-pieces-conformes-jamais-vues"></a>
@@ -85,7 +99,15 @@ Le test n'est noté qu'une fois, après que la banque et le seuil sont fixés. A
 C'est le contrôle a du protocole.
 
 <!-- debut:anomalies plis -->
-*À mesurer : la branche d'anomalies.* Commande qui produit le fichier manquant : `python scripts/branche_anomalies.py`
+| Pli | Passages conformes dans la banque | Passages conformes jamais vus rejetés | Pièce 7+8 rejetée | Analyse secondaire : conformes jamais vus rejetés | Analyse secondaire : pièce 7+8 rejetée |
+| --- | --- | --- | --- | --- | --- |
+| `supervised_all_fold0` | 7 | 0 sur 4 | 3 sur 6 | 4 sur 4 | 6 sur 6 |
+| `supervised_all_fold1` | 8 | 3 sur 4 | 5 sur 6 | 3 sur 4 | 6 sur 6 |
+| `supervised_all_fold2` | 7 | 3 sur 4 | 6 sur 6 | 3 sur 4 | 6 sur 6 |
+| `supervised_all_fold3` | 9 | 1 sur 2 | 6 sur 6 | 1 sur 2 | 6 sur 6 |
+| **Les plis réunis** | — | **7 sur 14** | **20 sur 24** | 11 sur 14 | 24 sur 24 |
+
+Dans chaque pli, la banque, l'étape 1 qui repère la pièce et le seuil sont ceux du pli : les connecteurs conformes de son test n'ont servi à rien d'autre.
 <!-- fin:anomalies -->
 
 ## Ce qui fait le verdict
@@ -93,7 +115,20 @@ C'est le contrôle a du protocole.
 Ce sont les contrôles b et c du protocole. Ils se lisent à l'intérieur d'une image : la position de la pièce sur le convoyeur ne peut pas les déplacer.
 
 <!-- debut:anomalies encre -->
-*À mesurer : la branche d'anomalies.* Commande qui produit le fichier manquant : `python scripts/branche_anomalies.py`
+| Passage de test | Pièce | Condition | Verdict de la branche | Score de la pièce | Caméra décisive | Images qui font le score : zone la plus anormale sur l'encre |
+| --- | --- | --- | --- | --- | --- | --- |
+| `connector/NOK/inc_speed/8/exp_20250812_155511` | 8 | convoyeur 1,55 fois plus rapide | NOK | 2,45 | caméra 1 | 1 sur 3 |
+| `connector/NOK/inc_speed/8/exp_20250812_155542` | 8 | convoyeur 1,55 fois plus rapide | NOK | 2,39 | caméra 1 | 0 sur 3 |
+| `connector/NOK/nominal/7/exp_20250812_155025` | 7 | nominale | NOK | 2,48 | caméra 1 | 0 sur 3 |
+| `connector/NOK/nominal/7/exp_20250812_155209` | 7 | nominale | NOK | 2,35 | caméra 1 | 0 sur 3 |
+| `connector/NOK/nominal/8/exp_20250812_155244` | 8 | nominale | NOK | 2,47 | caméra 1 | 0 sur 3 |
+| `connector/NOK/nominal/8/exp_20250812_155326` | 8 | nominale | NOK | 2,34 | caméra 1 | 0 sur 3 |
+
+Seuil de la branche : 2,21. Les images qui font le score sont les plus suspectes de la caméra décisive : c'est leur moyenne qui décide du verdict.
+
+**La pièce 7 et la pièce 8 à part (contrôle c).** pièce 7 : 2 sur 2 passages rejetés, zone la plus anormale sur l'encre dans 0 sur 6 images qui font le score; pièce 8 : 4 sur 4 passages rejetés, zone la plus anormale sur l'encre dans 1 sur 12 images qui font le score.
+
+**Dans une image, l'encre est-elle classée au-dessus du reste de la pièce?** AUROC des pixels « marque d'encre » contre les autres pixels de la pièce, sur les images de la pièce 7+8 où de l'encre est visible : caméra 0 : 0,93 (médiane de 119 images); caméra 1 : 0,71 (médiane de 119 images); caméra 2 : 0,94 (médiane de 117 images). 0,50 : l'encre n'est pas distinguée; 1,00 : toutes les zones d'encre sont plus anormales que le reste.
 <!-- fin:anomalies -->
 
 <a id="ce-que-cette-experience-ne-montre-pas" name="ce-que-cette-experience-ne-montre-pas"></a>
@@ -112,7 +147,15 @@ Ce sont les contrôles b et c du protocole. Ils se lisent à l'intérieur d'une 
 ## Exécution et reproduction
 
 <!-- debut:anomalies execution -->
-*À mesurer : la branche d'anomalies.* Commande qui produit le fichier manquant : `python scripts/branche_anomalies.py`
+| Banque de la caméra | Côté de la fenêtre | Images conformes décrites | Zones vues | Zones gardées |
+| --- | --- | ---: | ---: | ---: |
+| caméra 0 | 881 px | 227 | 69 658 | 6 966 |
+| caméra 1 | 664 px | 281 | 69 966 | 6 997 |
+| caméra 2 | 1239 px | 222 | 66 018 | 6 602 |
+
+Découpage `supervised_all` mesuré le 2026-12-07 01:24 sur Apple M4 Pro (GPU Apple, MPS), en 3,3 min, code au commit `d10ac95`; torch 2.15.0, torchvision 0.29.2. La pièce est repérée par l'étape 1 de ce découpage (`etape1.pt`). Temps de la branche seule, par image : médiane 16,5 ms, 95e centile 20,3 ms sur 2 775 images (découpe de la fenêtre, description et distance à la banque; lecture du fichier et étape 1 exclues). Ce temps s'ajouterait à celui de la chaîne : la branche n'y est pas intégrée. Plis : `supervised_all_fold0` le 2026-12-07 01:27 (3,2 min), `supervised_all_fold1` le 2026-12-07 01:31 (3,3 min), `supervised_all_fold2` le 2026-12-07 01:34 (3,3 min), `supervised_all_fold3` le 2026-12-07 01:37 (3,4 min).
+
+Empreinte du protocole au moment des mesures : `0004d2a71a4d`. C'est celle du fichier versionné : le protocole n'a pas changé depuis.
 <!-- fin:anomalies -->
 
 ```bash
@@ -120,4 +163,4 @@ python scripts/branche_anomalies.py              # le découpage de base, les pl
 python scripts/branche_anomalies.py --conclure   # relit les mesures et réécrit la conclusion, sans GPU
 ```
 
-La première commande demande le jeu de données et l'étape 1 de chaque découpage : celle du découpage de base est publiée avec les poids, celles des plis se refont avec `python reproduire.py --plis`. À la première mesure, torchvision télécharge les poids ImageNet du réseau dans le dossier de travail (`cache/torch/`). Aucun réglage n'est une option de la commande : ils sont tous lus dans le fichier du protocole. `tests/test_branche_bout_en_bout.py` fait tourner la commande entière sur un petit jeu fabriqué, sans GPU.
+La première commande demande le jeu de données et l'étape 1 de chaque découpage : celle du découpage de base est publiée avec les poids, celles des plis se refont avec `python reproduire.py --plis`. À la première mesure, torchvision télécharge les poids ImageNet du réseau dans le dossier de travail (`cache/torch/`), ou dans le dossier que désigne la variable `TORCH_HOME` si elle est déjà définie. Aucun réglage n'est une option de la commande : ils sont tous lus dans le fichier du protocole. `tests/test_branche_bout_en_bout.py` fait tourner la commande entière sur un petit jeu fabriqué, sans GPU.

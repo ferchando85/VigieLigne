@@ -224,10 +224,18 @@ def test_la_page_se_remplit_avec_les_fichiers_de_la_commande(experience, monkeyp
     phrase, bref = avec(conclusion="voit_la_marque", interceptes=6, manque=[])
     assert phrase == f" Une branche d'anomalies essayée à part en rejette 6, en voyant l'encre {lien}."
     assert "la grille fixée avant la mesure : la branche voit la marque d'encre.**" in bref
-    phrase, bref = avec(conclusion="partage", interceptes=5, manque=["pièces conformes jamais vues rejetées"])
-    assert phrase == f" Une branche d'anomalies essayée à part en rejette 5, sans que ce soit concluant {lien}."
-    assert ("résultat partagé. Ce qui manque pour dire qu'elle voit la marque : pièces conformes jamais vues "
-            "rejetées.**") in bref
+    phrase, bref = avec(conclusion="partage", interceptes=4, manque=["passages interceptés"])
+    assert phrase == f" Une branche d'anomalies essayée à part en rejette 4, sans que ce soit concluant {lien}."
+    assert ("résultat partagé. Conditions non remplies pour dire qu'elle voit la marque : trop peu de passages de la "
+            "pièce sont rejetés.**") in bref and "pièce inconnue" not in bref
+    assert len(phrase.split()) <= 15, "le README n'a pas la place pour une phrase plus longue"
+    phrase, bref = avec(conclusion="partage", interceptes=6,
+                        manque=["pièces conformes jamais vues rejetées", "zone la plus anormale sur l'encre"])
+    assert phrase == f" Une branche d'anomalies essayée à part en rejette 6, mais aussi des pièces conformes {lien}."
+    assert ("Conditions non remplies pour dire qu'elle voit la marque : trop de pièces conformes jamais vues sont "
+            "rejetées; la zone la plus anormale est trop rarement sur l'encre.** Le protocole le disait d'avance : "
+            "rejeter la pièce sans que la zone la plus anormale soit sur l'encre, c'est reconnaître une pièce "
+            "inconnue.") in bref
     assert len(phrase.split()) <= 15, "le README n'a pas la place pour une phrase plus longue"
 
     # si le protocole avait changé depuis la mesure, la page le dirait

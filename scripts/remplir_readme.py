@@ -2567,6 +2567,12 @@ COMMANDE_ANOMALIES = "python scripts/branche_anomalies.py"
 PAGE_ANOMALIES = "docs/branche_anomalies.md"
 LIBELLES_LECTURE = {N_INTERCEPTE_PAS: "la branche n'intercepte pas la marque d'encre",
                     VOIT: "la branche voit la marque d'encre", PARTAGE: "résultat partagé"}
+# Les conditions de la grille, telles que le protocole les nomme quand elles manquent, dites en une phrase.
+SUR_L_ENCRE = "zone la plus anormale sur l'encre"
+LIBELLES_MANQUE = {"passages interceptés": "trop peu de passages de la pièce sont rejetés",
+                   "pièces conformes du test rejetées": "des pièces conformes du test sont rejetées",
+                   "pièces conformes jamais vues rejetées": "trop de pièces conformes jamais vues sont rejetées",
+                   SUR_L_ENCRE: "la zone la plus anormale est trop rarement sur l'encre"}
 
 
 def _an_lire(m):
@@ -2658,8 +2664,18 @@ def _an_lecture(p, principal):
         return "à lire quand tous les plis seront mesurés (" + "; ".join(principal["manque"]) + ")"
     texte = LIBELLES_LECTURE[principal["conclusion"]]
     if principal["conclusion"] == PARTAGE:
-        texte += ". Ce qui manque pour dire qu'elle voit la marque : " + ", ".join(principal["manque"])
+        texte += (". Conditions non remplies pour dire qu'elle voit la marque : "
+                  + "; ".join(LIBELLES_MANQUE.get(x, x) for x in principal["manque"]))
     return texte
+
+
+def _an_piece_inconnue(principal):
+    """Ce que le protocole dit d'avance du cas où la pièce est rejetée sans que l'encre soit ce qui est vu."""
+    manque = principal["manque"] if principal["conclusion"] == PARTAGE else []
+    if SUR_L_ENCRE not in manque or "passages interceptés" in manque:
+        return ""
+    return (" Le protocole le disait d'avance : rejeter la pièce sans que la zone la plus anormale soit sur l'encre, "
+            "c'est reconnaître une pièce inconnue.")
 
 
 def _an_bref(m, p, base, conclusion, plis):
@@ -2684,7 +2700,8 @@ def _an_bref(m, p, base, conclusion, plis):
     puces.append(f"- **Ce qui fait le verdict (contrôle b).** Sur les {e['images']} images qui font le score de la "
                  f"pièce {piece}, la zone la plus anormale touche l'encre dans {combien}." if e["images"] else
                  "- **Ce qui fait le verdict (contrôle b).** Aucune image de la pièce visée n'a pu être lue.")
-    puces.append(f"- **Lecture, selon la grille fixée avant la mesure : {_an_lecture(p, principal)}.**")
+    puces.append(f"- **Lecture, selon la grille fixée avant la mesure : {_an_lecture(p, principal)}.**"
+                 + _an_piece_inconnue(principal))
     jamais = (f", {secondaire['conformes_jamais_vues_rejetees']} des {secondaire['conformes_jamais_vus']} passages "
               "conformes jamais vus" if secondaire["conformes_jamais_vues_rejetees"] is not None else "")
     puces.append(f"- **Analyse secondaire** (moyenne des images, puis des caméras). Rejetés : {secondaire['interceptes']} "
@@ -2827,7 +2844,9 @@ def phrase_anomalies(m):
     if principal["conclusion"] == N_INTERCEPTE_PAS:
         return (f" Une branche d'anomalies essayée à part n'en rejette {'aucun' if not rejetes else f'que {rejetes}'} "
                 f"{lien}.")
-    suite = "en voyant l'encre" if principal["conclusion"] == VOIT else "sans que ce soit concluant"
+    conformes = any("conformes" in x for x in principal["manque"])
+    suite = ("en voyant l'encre" if principal["conclusion"] == VOIT else
+             "mais aussi des pièces conformes" if conformes else "sans que ce soit concluant")
     return f" Une branche d'anomalies essayée à part en rejette {rejetes}, {suite} {lien}."
 
 

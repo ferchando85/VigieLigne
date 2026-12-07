@@ -1,0 +1,1780 @@
+{
+ "meta": {
+  "decoupage": "supervised_all_fold2",
+  "protocole": "branche_anomalies.toml",
+  "protocole_sha256": "0004d2a71a4d4fa997035d0f9024282e0e664d11cde23c11634d09c5f3966b0d",
+  "etape1": {
+   "poids": "etape1.pt",
+   "taille_etape1": 640,
+   "conf_etape1": 0.1,
+   "max_pieces": 3
+  },
+  "reseau": "wide_resnet50_2",
+  "poids_du_reseau": "IMAGENET1K_V1",
+  "appareil": "Apple M4 Pro (GPU Apple, MPS)",
+  "versions": {
+   "ultralytics": "8.4.226",
+   "torch": "2.15.0",
+   "numpy": "2.5.5",
+   "torchvision": "0.29.2"
+  },
+  "code": {
+   "commit": "d10ac95604ab6b51fef0bc7fe774576a12bb6f3f",
+   "modifie": false
+  },
+  "date": "2026-12-07 01:34",
+  "duree_min": 3.3
+ },
+ "banque": {
+  "passages": [
+   "connector/OK/closed_shutter/-/exp_20250812_154203",
+   "connector/OK/closed_shutter/-/exp_20250812_154348",
+   "connector/OK/nominal/-/exp_20250812_151743",
+   "connector/OK/nominal/-/exp_20250812_151817",
+   "connector/OK/nominal/-/exp_20250812_151834",
+   "connector/OK/nominal/-/exp_20250812_151850",
+   "connector/OK/with_background_objects/-/exp_20250812_152527"
+  ],
+  "cameras": {
+   "camera_0": {
+    "cote_de_fenetre": 878,
+    "images": 228,
+    "zones_vues": 70144,
+    "zones_gardees": 7014
+   },
+   "camera_1": {
+    "cote_de_fenetre": 662,
+    "images": 282,
+    "zones_vues": 69962,
+    "zones_gardees": 6996
+   },
+   "camera_2": {
+    "cote_de_fenetre": 1239,
+    "images": 221,
+    "zones_vues": 66318,
+    "zones_gardees": 6632
+   }
+  }
+ },
+ "principale": {
+  "seuil": {
+   "seuil": 2.26995,
+   "plus_basse_nok": 2.371166666666667,
+   "plus_haute_ok_dessous": 2.1687333333333334,
+   "ok_au_dessus_du_seuil": 1,
+   "passages_ok": 2,
+   "passages_nok": 2
+  },
+  "passages_test": [
+   {
+    "cle": "connector/NOK/closed_shutter/2/exp_20250812_154632",
+    "verite": "NOK",
+    "verdict": "NOK",
+    "score": 2.479233333333333,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_1",
+    "scores_cameras": {
+     "camera_0": 2.3518333333333334,
+     "camera_1": 2.479233333333333,
+     "camera_2": 2.1319666666666666
+    },
+    "condition": "closed_shutter",
+    "piece": "2",
+    "groupe": "2"
+   },
+   {
+    "cle": "connector/NOK/closed_shutter/2/exp_20250812_154652",
+    "verite": "NOK",
+    "verdict": "NOK",
+    "score": 2.6074333333333333,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_1",
+    "scores_cameras": {
+     "camera_0": 2.1967,
+     "camera_1": 2.6074333333333333,
+     "camera_2": 2.4467
+    },
+    "condition": "closed_shutter",
+    "piece": "2",
+    "groupe": "2"
+   },
+   {
+    "cle": "connector/NOK/half_closed_shutter/3/exp_20250812_154735",
+    "verite": "NOK",
+    "verdict": "NOK",
+    "score": 2.4162,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_1",
+    "scores_cameras": {
+     "camera_0": 2.2507333333333333,
+     "camera_1": 2.4162,
+     "camera_2": 2.254766666666667
+    },
+    "condition": "half_closed_shutter",
+    "piece": "3",
+    "groupe": "3"
+   },
+   {
+    "cle": "connector/NOK/half_closed_shutter/3/exp_20250812_154756",
+    "verite": "NOK",
+    "verdict": "NOK",
+    "score": 2.5808666666666666,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_1",
+    "scores_cameras": {
+     "camera_0": 2.451166666666667,
+     "camera_1": 2.5808666666666666,
+     "camera_2": 2.3819
+    },
+    "condition": "half_closed_shutter",
+    "piece": "3",
+    "groupe": "3"
+   },
+   {
+    "cle": "connector/NOK/inc_speed/8/exp_20250812_155511",
+    "verite": "NOK",
+    "verdict": "NOK",
+    "score": 2.479366666666667,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_1",
+    "scores_cameras": {
+     "camera_0": 2.347933333333333,
+     "camera_1": 2.479366666666667,
+     "camera_2": 2.3024333333333336
+    },
+    "condition": "inc_speed",
+    "piece": "8",
+    "groupe": "7+8"
+   },
+   {
+    "cle": "connector/NOK/inc_speed/8/exp_20250812_155542",
+    "verite": "NOK",
+    "verdict": "NOK",
+    "score": 2.6486,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_2",
+    "scores_cameras": {
+     "camera_0": 2.2051666666666665,
+     "camera_1": 2.486133333333333,
+     "camera_2": 2.6486
+    },
+    "condition": "inc_speed",
+    "piece": "8",
+    "groupe": "7+8"
+   },
+   {
+    "cle": "connector/NOK/nominal/2/exp_20250812_153602",
+    "verite": "NOK",
+    "verdict": "NOK",
+    "score": 2.4709,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_1",
+    "scores_cameras": {
+     "camera_0": 2.3706666666666667,
+     "camera_1": 2.4709,
+     "camera_2": 2.2947666666666664
+    },
+    "condition": "nominal",
+    "piece": "2",
+    "groupe": "2"
+   },
+   {
+    "cle": "connector/NOK/nominal/2/exp_20250812_153620",
+    "verite": "NOK",
+    "verdict": "NOK",
+    "score": 2.6771333333333334,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_1",
+    "scores_cameras": {
+     "camera_0": 2.2011,
+     "camera_1": 2.6771333333333334,
+     "camera_2": 2.2756000000000003
+    },
+    "condition": "nominal",
+    "piece": "2",
+    "groupe": "2"
+   },
+   {
+    "cle": "connector/NOK/nominal/2/exp_20250812_153636",
+    "verite": "NOK",
+    "verdict": "NOK",
+    "score": 2.6741333333333333,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_1",
+    "scores_cameras": {
+     "camera_0": 2.143466666666667,
+     "camera_1": 2.6741333333333333,
+     "camera_2": 2.4316333333333335
+    },
+    "condition": "nominal",
+    "piece": "2",
+    "groupe": "2"
+   },
+   {
+    "cle": "connector/NOK/nominal/2/exp_20250812_153653",
+    "verite": "NOK",
+    "verdict": "NOK",
+    "score": 2.7783,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_1",
+    "scores_cameras": {
+     "camera_0": 2.2291000000000003,
+     "camera_1": 2.7783,
+     "camera_2": 2.2822666666666667
+    },
+    "condition": "nominal",
+    "piece": "2",
+    "groupe": "2"
+   },
+   {
+    "cle": "connector/NOK/nominal/3/exp_20250812_153807",
+    "verite": "NOK",
+    "verdict": "OK",
+    "score": 2.1971666666666665,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_1",
+    "scores_cameras": {
+     "camera_0": 1.9954333333333334,
+     "camera_1": 2.1971666666666665,
+     "camera_2": 1.9563
+    },
+    "condition": "nominal",
+    "piece": "3",
+    "groupe": "3"
+   },
+   {
+    "cle": "connector/NOK/nominal/3/exp_20250812_153916",
+    "verite": "NOK",
+    "verdict": "NOK",
+    "score": 2.3729333333333336,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_1",
+    "scores_cameras": {
+     "camera_0": 2.0109999999999997,
+     "camera_1": 2.3729333333333336,
+     "camera_2": 2.065933333333333
+    },
+    "condition": "nominal",
+    "piece": "3",
+    "groupe": "3"
+   },
+   {
+    "cle": "connector/NOK/nominal/3/exp_20250812_153945",
+    "verite": "NOK",
+    "verdict": "NOK",
+    "score": 2.7910000000000004,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_1",
+    "scores_cameras": {
+     "camera_0": 2.346,
+     "camera_1": 2.7910000000000004,
+     "camera_2": 2.7263333333333333
+    },
+    "condition": "nominal",
+    "piece": "3",
+    "groupe": "3"
+   },
+   {
+    "cle": "connector/NOK/nominal/3/exp_20250812_154000",
+    "verite": "NOK",
+    "verdict": "NOK",
+    "score": 2.7187,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_1",
+    "scores_cameras": {
+     "camera_0": 2.2022666666666666,
+     "camera_1": 2.7187,
+     "camera_2": 2.354
+    },
+    "condition": "nominal",
+    "piece": "3",
+    "groupe": "3"
+   },
+   {
+    "cle": "connector/NOK/nominal/3/exp_20250812_154016",
+    "verite": "NOK",
+    "verdict": "NOK",
+    "score": 2.7800333333333334,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_1",
+    "scores_cameras": {
+     "camera_0": 2.3713333333333333,
+     "camera_1": 2.7800333333333334,
+     "camera_2": 2.4176333333333333
+    },
+    "condition": "nominal",
+    "piece": "3",
+    "groupe": "3"
+   },
+   {
+    "cle": "connector/NOK/nominal/7/exp_20250812_155025",
+    "verite": "NOK",
+    "verdict": "NOK",
+    "score": 2.4799,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_1",
+    "scores_cameras": {
+     "camera_0": 2.1517999999999997,
+     "camera_1": 2.4799,
+     "camera_2": 2.4115333333333333
+    },
+    "condition": "nominal",
+    "piece": "7",
+    "groupe": "7+8"
+   },
+   {
+    "cle": "connector/NOK/nominal/7/exp_20250812_155209",
+    "verite": "NOK",
+    "verdict": "NOK",
+    "score": 2.3281,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_1",
+    "scores_cameras": {
+     "camera_0": 2.2795666666666663,
+     "camera_1": 2.3281,
+     "camera_2": 2.1340333333333334
+    },
+    "condition": "nominal",
+    "piece": "7",
+    "groupe": "7+8"
+   },
+   {
+    "cle": "connector/NOK/nominal/8/exp_20250812_155244",
+    "verite": "NOK",
+    "verdict": "NOK",
+    "score": 2.3218,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_1",
+    "scores_cameras": {
+     "camera_0": 2.112033333333333,
+     "camera_1": 2.3218,
+     "camera_2": 2.0839666666666665
+    },
+    "condition": "nominal",
+    "piece": "8",
+    "groupe": "7+8"
+   },
+   {
+    "cle": "connector/NOK/nominal/8/exp_20250812_155326",
+    "verite": "NOK",
+    "verdict": "NOK",
+    "score": 2.3239666666666667,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_1",
+    "scores_cameras": {
+     "camera_0": 2.0590333333333333,
+     "camera_1": 2.3239666666666667,
+     "camera_2": 2.1179
+    },
+    "condition": "nominal",
+    "piece": "8",
+    "groupe": "7+8"
+   },
+   {
+    "cle": "connector/NOK/with_background_objects/3/exp_20250812_154044",
+    "verite": "NOK",
+    "verdict": "NOK",
+    "score": 3.0635666666666665,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_0",
+    "scores_cameras": {
+     "camera_0": 3.0635666666666665,
+     "camera_1": 2.535633333333333,
+     "camera_2": 2.976933333333333
+    },
+    "condition": "with_background_objects",
+    "piece": "3",
+    "groupe": "3"
+   },
+   {
+    "cle": "connector/OK/nominal/-/exp_20250812_152044",
+    "verite": "OK",
+    "verdict": "OK",
+    "score": 2.2014,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_2",
+    "scores_cameras": {
+     "camera_0": 1.9870999999999999,
+     "camera_1": 2.1075,
+     "camera_2": 2.2014
+    },
+    "condition": "nominal",
+    "piece": "-",
+    "groupe": "conformes"
+   },
+   {
+    "cle": "connector/OK/nominal/-/exp_20250812_152200",
+    "verite": "OK",
+    "verdict": "NOK",
+    "score": 2.3937666666666666,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_2",
+    "scores_cameras": {
+     "camera_0": 2.3147,
+     "camera_1": 2.1485,
+     "camera_2": 2.3937666666666666
+    },
+    "condition": "nominal",
+    "piece": "-",
+    "groupe": "conformes"
+   },
+   {
+    "cle": "connector/OK/nominal/-/exp_20250812_152353",
+    "verite": "OK",
+    "verdict": "NOK",
+    "score": 2.294166666666667,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_2",
+    "scores_cameras": {
+     "camera_0": 2.204266666666667,
+     "camera_1": 2.2235,
+     "camera_2": 2.294166666666667
+    },
+    "condition": "nominal",
+    "piece": "-",
+    "groupe": "conformes"
+   },
+   {
+    "cle": "connector/OK/with_background_objects/-/exp_20250812_152432",
+    "verite": "OK",
+    "verdict": "NOK",
+    "score": 3.1619333333333333,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_0",
+    "scores_cameras": {
+     "camera_0": 3.1619333333333333,
+     "camera_1": 2.2954666666666665,
+     "camera_2": 2.1877
+    },
+    "condition": "with_background_objects",
+    "piece": "-",
+    "groupe": "conformes"
+   }
+  ],
+  "passages_val": [
+   {
+    "cle": "connector/NOK/nominal/1/exp_20250812_152917",
+    "verite": "NOK",
+    "verdict": "NOK",
+    "score": 2.6382999999999996,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_2",
+    "scores_cameras": {
+     "camera_0": 2.3035333333333337,
+     "camera_1": 2.5955333333333335,
+     "camera_2": 2.6382999999999996
+    },
+    "condition": "nominal",
+    "piece": "1",
+    "groupe": "1"
+   },
+   {
+    "cle": "connector/NOK/nominal/4/exp_20250812_152744",
+    "verite": "NOK",
+    "verdict": "NOK",
+    "score": 2.371166666666667,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_1",
+    "scores_cameras": {
+     "camera_0": 2.0048,
+     "camera_1": 2.371166666666667,
+     "camera_2": 2.1649666666666665
+    },
+    "condition": "nominal",
+    "piece": "4",
+    "groupe": "4"
+   },
+   {
+    "cle": "connector/OK/nominal/-/exp_20250812_152310",
+    "verite": "OK",
+    "verdict": "OK",
+    "score": 2.1687333333333334,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_2",
+    "scores_cameras": {
+     "camera_0": 2.0111333333333334,
+     "camera_1": 2.0086999999999997,
+     "camera_2": 2.1687333333333334
+    },
+    "condition": "nominal",
+    "piece": "-",
+    "groupe": "conformes"
+   },
+   {
+    "cle": "connector/OK/nominal/-/exp_20250812_152333",
+    "verite": "OK",
+    "verdict": "NOK",
+    "score": 2.4564333333333335,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_1",
+    "scores_cameras": {
+     "camera_0": 2.1331333333333333,
+     "camera_1": 2.4564333333333335,
+     "camera_2": 2.2641
+    },
+    "condition": "nominal",
+    "piece": "-",
+    "groupe": "conformes"
+   }
+  ],
+  "bilan": {
+   "2": {
+    "passages": 6,
+    "rejetes": 6,
+    "acceptes": 0,
+    "non_concluants": 0
+   },
+   "3": {
+    "passages": 8,
+    "rejetes": 7,
+    "acceptes": 1,
+    "non_concluants": 0
+   },
+   "7+8": {
+    "passages": 6,
+    "rejetes": 6,
+    "acceptes": 0,
+    "non_concluants": 0
+   },
+   "conformes": {
+    "passages": 4,
+    "rejetes": 3,
+    "acceptes": 1,
+    "non_concluants": 0
+   }
+  }
+ },
+ "secondaire": {
+  "seuil": {
+   "seuil": 1.944499053218287,
+   "plus_basse_nok": 1.97078360133594,
+   "plus_haute_ok_dessous": 1.918214505100634,
+   "ok_au_dessus_du_seuil": 1,
+   "passages_ok": 2,
+   "passages_nok": 2
+  },
+  "passages_test": [
+   {
+    "cle": "connector/NOK/closed_shutter/2/exp_20250812_154632",
+    "verite": "NOK",
+    "verdict": "NOK",
+    "score": 2.065332106782107,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_1",
+    "scores_cameras": {
+     "camera_0": 1.9991848484848485,
+     "camera_1": 2.211902380952381,
+     "camera_2": 1.9849090909090907
+    },
+    "condition": "closed_shutter",
+    "piece": "2",
+    "groupe": "2"
+   },
+   {
+    "cle": "connector/NOK/closed_shutter/2/exp_20250812_154652",
+    "verite": "NOK",
+    "verdict": "NOK",
+    "score": 2.155294974747475,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_1",
+    "scores_cameras": {
+     "camera_0": 2.0126424242424243,
+     "camera_1": 2.30673,
+     "camera_2": 2.1465125
+    },
+    "condition": "closed_shutter",
+    "piece": "2",
+    "groupe": "2"
+   },
+   {
+    "cle": "connector/NOK/half_closed_shutter/3/exp_20250812_154735",
+    "verite": "NOK",
+    "verdict": "NOK",
+    "score": 2.084861350108225,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_1",
+    "scores_cameras": {
+     "camera_0": 2.024548484848485,
+     "camera_1": 2.2169761904761907,
+     "camera_2": 2.013059375
+    },
+    "condition": "half_closed_shutter",
+    "piece": "3",
+    "groupe": "3"
+   },
+   {
+    "cle": "connector/NOK/half_closed_shutter/3/exp_20250812_154756",
+    "verite": "NOK",
+    "verdict": "NOK",
+    "score": 2.3286425266383346,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_1",
+    "scores_cameras": {
+     "camera_0": 2.2938393939393937,
+     "camera_1": 2.4734975609756096,
+     "camera_2": 2.218590625
+    },
+    "condition": "half_closed_shutter",
+    "piece": "3",
+    "groupe": "3"
+   },
+   {
+    "cle": "connector/NOK/inc_speed/8/exp_20250812_155511",
+    "verite": "NOK",
+    "verdict": "NOK",
+    "score": 2.2647615789473683,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_1",
+    "scores_cameras": {
+     "camera_0": 2.20951,
+     "camera_1": 2.36658,
+     "camera_2": 2.218194736842105
+    },
+    "condition": "inc_speed",
+    "piece": "8",
+    "groupe": "7+8"
+   },
+   {
+    "cle": "connector/NOK/inc_speed/8/exp_20250812_155542",
+    "verite": "NOK",
+    "verdict": "NOK",
+    "score": 2.2250036956521737,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_2",
+    "scores_cameras": {
+     "camera_0": 2.092595,
+     "camera_1": 2.2784260869565216,
+     "camera_2": 2.3039899999999998
+    },
+    "condition": "inc_speed",
+    "piece": "8",
+    "groupe": "7+8"
+   },
+   {
+    "cle": "connector/NOK/nominal/2/exp_20250812_153602",
+    "verite": "NOK",
+    "verdict": "NOK",
+    "score": 2.2463674922459407,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_1",
+    "scores_cameras": {
+     "camera_0": 2.2326862068965516,
+     "camera_1": 2.3315055555555557,
+     "camera_2": 2.1749107142857143
+    },
+    "condition": "nominal",
+    "piece": "2",
+    "groupe": "2"
+   },
+   {
+    "cle": "connector/NOK/nominal/2/exp_20250812_153620",
+    "verite": "NOK",
+    "verdict": "NOK",
+    "score": 2.2878088157485217,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_1",
+    "scores_cameras": {
+     "camera_0": 2.131053571428571,
+     "camera_1": 2.5477617647058826,
+     "camera_2": 2.184611111111111
+    },
+    "condition": "nominal",
+    "piece": "2",
+    "groupe": "2"
+   },
+   {
+    "cle": "connector/NOK/nominal/2/exp_20250812_153636",
+    "verite": "NOK",
+    "verdict": "NOK",
+    "score": 2.2988038095238097,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_1",
+    "scores_cameras": {
+     "camera_0": 2.0627464285714288,
+     "camera_1": 2.5769542857142858,
+     "camera_2": 2.256710714285714
+    },
+    "condition": "nominal",
+    "piece": "2",
+    "groupe": "2"
+   },
+   {
+    "cle": "connector/NOK/nominal/2/exp_20250812_153653",
+    "verite": "NOK",
+    "verdict": "NOK",
+    "score": 2.3064406084656084,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_1",
+    "scores_cameras": {
+     "camera_0": 2.1170392857142857,
+     "camera_1": 2.604811111111111,
+     "camera_2": 2.1974714285714283
+    },
+    "condition": "nominal",
+    "piece": "2",
+    "groupe": "2"
+   },
+   {
+    "cle": "connector/NOK/nominal/3/exp_20250812_153807",
+    "verite": "NOK",
+    "verdict": "OK",
+    "score": 1.8884976236088304,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_1",
+    "scores_cameras": {
+     "camera_0": 1.793255172413793,
+     "camera_1": 2.0328472222222222,
+     "camera_2": 1.8393904761904762
+    },
+    "condition": "nominal",
+    "piece": "3",
+    "groupe": "3"
+   },
+   {
+    "cle": "connector/NOK/nominal/3/exp_20250812_153916",
+    "verite": "NOK",
+    "verdict": "OK",
+    "score": 1.9323074302134646,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_1",
+    "scores_cameras": {
+     "camera_0": 1.8537758620689657,
+     "camera_1": 2.0796,
+     "camera_2": 1.8635464285714285
+    },
+    "condition": "nominal",
+    "piece": "3",
+    "groupe": "3"
+   },
+   {
+    "cle": "connector/NOK/nominal/3/exp_20250812_153945",
+    "verite": "NOK",
+    "verdict": "NOK",
+    "score": 2.41847082945014,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_1",
+    "scores_cameras": {
+     "camera_0": 2.2145827586206894,
+     "camera_1": 2.5952297297297298,
+     "camera_2": 2.4455999999999998
+    },
+    "condition": "nominal",
+    "piece": "3",
+    "groupe": "3"
+   },
+   {
+    "cle": "connector/NOK/nominal/3/exp_20250812_154000",
+    "verite": "NOK",
+    "verdict": "NOK",
+    "score": 2.2478065453384417,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_1",
+    "scores_cameras": {
+     "camera_0": 2.0489724137931034,
+     "camera_1": 2.5387472222222223,
+     "camera_2": 2.1557
+    },
+    "condition": "nominal",
+    "piece": "3",
+    "groupe": "3"
+   },
+   {
+    "cle": "connector/NOK/nominal/3/exp_20250812_154016",
+    "verite": "NOK",
+    "verdict": "NOK",
+    "score": 2.3794707895087206,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_1",
+    "scores_cameras": {
+     "camera_0": 2.2172482758620693,
+     "camera_1": 2.6342783783783785,
+     "camera_2": 2.286885714285714
+    },
+    "condition": "nominal",
+    "piece": "3",
+    "groupe": "3"
+   },
+   {
+    "cle": "connector/NOK/nominal/7/exp_20250812_155025",
+    "verite": "NOK",
+    "verdict": "NOK",
+    "score": 2.1217670656982306,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_2",
+    "scores_cameras": {
+     "camera_0": 1.9269735294117647,
+     "camera_1": 2.200568292682927,
+     "camera_2": 2.237759375
+    },
+    "condition": "nominal",
+    "piece": "7",
+    "groupe": "7+8"
+   },
+   {
+    "cle": "connector/NOK/nominal/7/exp_20250812_155209",
+    "verite": "NOK",
+    "verdict": "NOK",
+    "score": 2.1042929280397025,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_0",
+    "scores_cameras": {
+     "camera_0": 2.175116666666667,
+     "camera_1": 2.137371794871795,
+     "camera_2": 2.000390322580645
+    },
+    "condition": "nominal",
+    "piece": "7",
+    "groupe": "7+8"
+   },
+   {
+    "cle": "connector/NOK/nominal/8/exp_20250812_155244",
+    "verite": "NOK",
+    "verdict": "NOK",
+    "score": 2.0365262613730355,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_1",
+    "scores_cameras": {
+     "camera_0": 1.9701903225806452,
+     "camera_1": 2.146771794871795,
+     "camera_2": 1.9926166666666667
+    },
+    "condition": "nominal",
+    "piece": "8",
+    "groupe": "7+8"
+   },
+   {
+    "cle": "connector/NOK/nominal/8/exp_20250812_155326",
+    "verite": "NOK",
+    "verdict": "NOK",
+    "score": 2.022471827956989,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_1",
+    "scores_cameras": {
+     "camera_0": 1.9119354838709677,
+     "camera_1": 2.1388333333333334,
+     "camera_2": 2.016646666666667
+    },
+    "condition": "nominal",
+    "piece": "8",
+    "groupe": "7+8"
+   },
+   {
+    "cle": "connector/NOK/with_background_objects/3/exp_20250812_154044",
+    "verite": "NOK",
+    "verdict": "NOK",
+    "score": 2.6643733397190292,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_0",
+    "scores_cameras": {
+     "camera_0": 2.797386206896552,
+     "camera_1": 2.4211027777777776,
+     "camera_2": 2.7746310344827583
+    },
+    "condition": "with_background_objects",
+    "piece": "3",
+    "groupe": "3"
+   },
+   {
+    "cle": "connector/OK/nominal/-/exp_20250812_152044",
+    "verite": "OK",
+    "verdict": "OK",
+    "score": 1.8828360518292682,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_2",
+    "scores_cameras": {
+     "camera_0": 1.824459375,
+     "camera_1": 1.8818487804878048,
+     "camera_2": 1.9422
+    },
+    "condition": "nominal",
+    "piece": "-",
+    "groupe": "conformes"
+   },
+   {
+    "cle": "connector/OK/nominal/-/exp_20250812_152200",
+    "verite": "OK",
+    "verdict": "NOK",
+    "score": 2.1384897537878786,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_2",
+    "scores_cameras": {
+     "camera_0": 2.1757636363636363,
+     "camera_1": 2.0175025,
+     "camera_2": 2.222203125
+    },
+    "condition": "nominal",
+    "piece": "-",
+    "groupe": "conformes"
+   },
+   {
+    "cle": "connector/OK/nominal/-/exp_20250812_152353",
+    "verite": "OK",
+    "verdict": "NOK",
+    "score": 2.088764284532672,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_2",
+    "scores_cameras": {
+     "camera_0": 2.0724451612903225,
+     "camera_1": 2.0028076923076923,
+     "camera_2": 2.19104
+    },
+    "condition": "nominal",
+    "piece": "-",
+    "groupe": "conformes"
+   },
+   {
+    "cle": "connector/OK/with_background_objects/-/exp_20250812_152432",
+    "verite": "OK",
+    "verdict": "NOK",
+    "score": 2.296496333057623,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_0",
+    "scores_cameras": {
+     "camera_0": 2.851233333333333,
+     "camera_1": 2.063671794871795,
+     "camera_2": 1.974583870967742
+    },
+    "condition": "with_background_objects",
+    "piece": "-",
+    "groupe": "conformes"
+   }
+  ],
+  "passages_val": [
+   {
+    "cle": "connector/NOK/nominal/1/exp_20250812_152917",
+    "verite": "NOK",
+    "verdict": "NOK",
+    "score": 2.2789570833333332,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_1",
+    "scores_cameras": {
+     "camera_0": 2.175534375,
+     "camera_1": 2.3717275,
+     "camera_2": 2.289609375
+    },
+    "condition": "nominal",
+    "piece": "1",
+    "groupe": "1"
+   },
+   {
+    "cle": "connector/NOK/nominal/4/exp_20250812_152744",
+    "verite": "NOK",
+    "verdict": "NOK",
+    "score": 1.97078360133594,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_1",
+    "scores_cameras": {
+     "camera_0": 1.835378787878788,
+     "camera_1": 2.0956075000000003,
+     "camera_2": 1.9813645161290323
+    },
+    "condition": "nominal",
+    "piece": "4",
+    "groupe": "4"
+   },
+   {
+    "cle": "connector/OK/nominal/-/exp_20250812_152310",
+    "verite": "OK",
+    "verdict": "OK",
+    "score": 1.918214505100634,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_2",
+    "scores_cameras": {
+     "camera_0": 1.8983483870967741,
+     "camera_1": 1.8540051282051284,
+     "camera_2": 2.00229
+    },
+    "condition": "nominal",
+    "piece": "-",
+    "groupe": "conformes"
+   },
+   {
+    "cle": "connector/OK/nominal/-/exp_20250812_152333",
+    "verite": "OK",
+    "verdict": "NOK",
+    "score": 2.0643639681555004,
+    "cameras_concluantes": [
+     "camera_0",
+     "camera_1",
+     "camera_2"
+    ],
+    "camera_decisive": "camera_1",
+    "scores_cameras": {
+     "camera_0": 2.0128125,
+     "camera_1": 2.157192307692308,
+     "camera_2": 2.0230870967741934
+    },
+    "condition": "nominal",
+    "piece": "-",
+    "groupe": "conformes"
+   }
+  ],
+  "bilan": {
+   "2": {
+    "passages": 6,
+    "rejetes": 6,
+    "acceptes": 0,
+    "non_concluants": 0
+   },
+   "3": {
+    "passages": 8,
+    "rejetes": 6,
+    "acceptes": 2,
+    "non_concluants": 0
+   },
+   "7+8": {
+    "passages": 6,
+    "rejetes": 6,
+    "acceptes": 0,
+    "non_concluants": 0
+   },
+   "conformes": {
+    "passages": 4,
+    "rejetes": 3,
+    "acceptes": 1,
+    "non_concluants": 0
+   }
+  }
+ },
+ "encre": {
+  "passages": [
+   {
+    "cle": "connector/NOK/inc_speed/8/exp_20250812_155511",
+    "piece": "8",
+    "condition": "inc_speed",
+    "verdict": "NOK",
+    "camera_decisive": "camera_1",
+    "images": [
+     {
+      "n": 24,
+      "score": 2.5018,
+      "rectangle": [
+       1264.4,
+       835.2,
+       1285.1,
+       855.9
+      ],
+      "encre_visible": true,
+      "sur_l_encre": false
+     },
+     {
+      "n": 30,
+      "score": 2.4702,
+      "rectangle": [
+       1032.9,
+       859.1,
+       1053.6,
+       879.8
+      ],
+      "encre_visible": true,
+      "sur_l_encre": false
+     },
+     {
+      "n": 39,
+      "score": 2.4661,
+      "rectangle": [
+       1086.9,
+       1724.6,
+       1107.6,
+       1745.3
+      ],
+      "encre_visible": true,
+      "sur_l_encre": false
+     }
+    ]
+   },
+   {
+    "cle": "connector/NOK/inc_speed/8/exp_20250812_155542",
+    "piece": "8",
+    "condition": "inc_speed",
+    "verdict": "NOK",
+    "camera_decisive": "camera_2",
+    "images": [
+     {
+      "n": 29,
+      "score": 2.6535,
+      "rectangle": [
+       1596.8,
+       797.0,
+       1635.5,
+       835.8
+      ],
+      "encre_visible": true,
+      "sur_l_encre": false
+     },
+     {
+      "n": 25,
+      "score": 2.6473,
+      "rectangle": [
+       956.5,
+       830.0,
+       995.2,
+       868.8
+      ],
+      "encre_visible": true,
+      "sur_l_encre": false
+     },
+     {
+      "n": 32,
+      "score": 2.645,
+      "rectangle": [
+       2043.5,
+       765.0,
+       2082.2,
+       803.8
+      ],
+      "encre_visible": true,
+      "sur_l_encre": false
+     }
+    ]
+   },
+   {
+    "cle": "connector/NOK/nominal/7/exp_20250812_155025",
+    "piece": "7",
+    "condition": "nominal",
+    "verdict": "NOK",
+    "camera_decisive": "camera_1",
+    "images": [
+     {
+      "n": 28,
+      "score": 2.5186,
+      "rectangle": [
+       1109.6,
+       56.7,
+       1130.2,
+       77.4
+      ],
+      "encre_visible": false,
+      "sur_l_encre": false
+     },
+     {
+      "n": 29,
+      "score": 2.4851,
+      "rectangle": [
+       1121.2,
+       107.4,
+       1141.9,
+       128.1
+      ],
+      "encre_visible": false,
+      "sur_l_encre": false
+     },
+     {
+      "n": 38,
+      "score": 2.436,
+      "rectangle": [
+       1118.2,
+       119.8,
+       1138.9,
+       140.4
+      ],
+      "encre_visible": false,
+      "sur_l_encre": false
+     }
+    ]
+   },
+   {
+    "cle": "connector/NOK/nominal/7/exp_20250812_155209",
+    "piece": "7",
+    "condition": "nominal",
+    "verdict": "NOK",
+    "camera_decisive": "camera_1",
+    "images": [
+     {
+      "n": 61,
+      "score": 2.3639,
+      "rectangle": [
+       1189.9,
+       1652.2,
+       1210.6,
+       1672.9
+      ],
+      "encre_visible": false,
+      "sur_l_encre": false
+     },
+     {
+      "n": 60,
+      "score": 2.3199,
+      "rectangle": [
+       1190.9,
+       1602.6,
+       1211.6,
+       1623.2
+      ],
+      "encre_visible": false,
+      "sur_l_encre": false
+     },
+     {
+      "n": 59,
+      "score": 2.3005,
+      "rectangle": [
+       1190.9,
+       1532.2,
+       1211.6,
+       1552.9
+      ],
+      "encre_visible": false,
+      "sur_l_encre": false
+     }
+    ]
+   },
+   {
+    "cle": "connector/NOK/nominal/8/exp_20250812_155244",
+    "piece": "8",
+    "condition": "nominal",
+    "verdict": "NOK",
+    "camera_decisive": "camera_1",
+    "images": [
+     {
+      "n": 59,
+      "score": 2.3564,
+      "rectangle": [
+       1128.9,
+       1563.9,
+       1149.6,
+       1584.6
+      ],
+      "encre_visible": true,
+      "sur_l_encre": false
+     },
+     {
+      "n": 60,
+      "score": 2.3288,
+      "rectangle": [
+       1126.9,
+       1635.2,
+       1147.6,
+       1655.9
+      ],
+      "encre_visible": true,
+      "sur_l_encre": false
+     },
+     {
+      "n": 62,
+      "score": 2.2802,
+      "rectangle": [
+       1125.9,
+       1754.3,
+       1146.6,
+       1775.0
+      ],
+      "encre_visible": false,
+      "sur_l_encre": false
+     }
+    ]
+   },
+   {
+    "cle": "connector/NOK/nominal/8/exp_20250812_155326",
+    "piece": "8",
+    "condition": "nominal",
+    "verdict": "NOK",
+    "camera_decisive": "camera_1",
+    "images": [
+     {
+      "n": 26,
+      "score": 2.3627,
+      "rectangle": [
+       1196.6,
+       34.0,
+       1217.3,
+       54.7
+      ],
+      "encre_visible": false,
+      "sur_l_encre": false
+     },
+     {
+      "n": 52,
+      "score": 2.3049,
+      "rectangle": [
+       1285.1,
+       1584.2,
+       1305.8,
+       1604.9
+      ],
+      "encre_visible": true,
+      "sur_l_encre": false
+     },
+     {
+      "n": 27,
+      "score": 2.3043,
+      "rectangle": [
+       1292.1,
+       86.7,
+       1312.8,
+       107.4
+      ],
+      "encre_visible": true,
+      "sur_l_encre": false
+     }
+    ]
+   }
+  ],
+  "images": 18,
+  "sur_l_encre": 0,
+  "part_sur_l_encre": 0.0,
+  "auroc_des_pixels": {
+   "camera_0": {
+    "images": 119,
+    "mediane": 0.9432664104376837
+   },
+   "camera_1": {
+    "images": 119,
+    "mediane": 0.7282034133919701
+   },
+   "camera_2": {
+    "images": 117,
+    "mediane": 0.9498826668856054
+   }
+  }
+ },
+ "latence": {
+  "images": 2698,
+  "mediane": 16.8,
+  "p95": 20.6,
+  "note": "ms par image : découpe de la fenêtre, description et distance à la banque (lot de 1); lecture du fichier et étape 1 exclues"
+ },
+ "avec_la_chaine": {
+  "chaine_seule": {
+   "2": {
+    "passages": 6,
+    "rejetes": 6,
+    "acceptes": 0,
+    "non_concluants": 0
+   },
+   "3": {
+    "passages": 8,
+    "rejetes": 8,
+    "acceptes": 0,
+    "non_concluants": 0
+   },
+   "7+8": {
+    "passages": 6,
+    "rejetes": 1,
+    "acceptes": 5,
+    "non_concluants": 0
+   },
+   "conformes": {
+    "passages": 4,
+    "rejetes": 0,
+    "acceptes": 4,
+    "non_concluants": 0
+   }
+  },
+  "ensemble": {
+   "2": {
+    "passages": 6,
+    "rejetes": 6,
+    "acceptes": 0,
+    "non_concluants": 0
+   },
+   "3": {
+    "passages": 8,
+    "rejetes": 8,
+    "acceptes": 0,
+    "non_concluants": 0
+   },
+   "7+8": {
+    "passages": 6,
+    "rejetes": 6,
+    "acceptes": 0,
+    "non_concluants": 0
+   },
+   "conformes": {
+    "passages": 4,
+    "rejetes": 3,
+    "acceptes": 1,
+    "non_concluants": 0
+   }
+  },
+  "passages": [
+   {
+    "cle": "connector/NOK/closed_shutter/2/exp_20250812_154632",
+    "groupe": "2",
+    "verdict_chaine": "NOK",
+    "verdict_branche": "NOK",
+    "verdict": "NOK"
+   },
+   {
+    "cle": "connector/NOK/closed_shutter/2/exp_20250812_154652",
+    "groupe": "2",
+    "verdict_chaine": "NOK",
+    "verdict_branche": "NOK",
+    "verdict": "NOK"
+   },
+   {
+    "cle": "connector/NOK/half_closed_shutter/3/exp_20250812_154735",
+    "groupe": "3",
+    "verdict_chaine": "NOK",
+    "verdict_branche": "NOK",
+    "verdict": "NOK"
+   },
+   {
+    "cle": "connector/NOK/half_closed_shutter/3/exp_20250812_154756",
+    "groupe": "3",
+    "verdict_chaine": "NOK",
+    "verdict_branche": "NOK",
+    "verdict": "NOK"
+   },
+   {
+    "cle": "connector/NOK/inc_speed/8/exp_20250812_155511",
+    "groupe": "7+8",
+    "verdict_chaine": "OK",
+    "verdict_branche": "NOK",
+    "verdict": "NOK"
+   },
+   {
+    "cle": "connector/NOK/inc_speed/8/exp_20250812_155542",
+    "groupe": "7+8",
+    "verdict_chaine": "OK",
+    "verdict_branche": "NOK",
+    "verdict": "NOK"
+   },
+   {
+    "cle": "connector/NOK/nominal/2/exp_20250812_153602",
+    "groupe": "2",
+    "verdict_chaine": "NOK",
+    "verdict_branche": "NOK",
+    "verdict": "NOK"
+   },
+   {
+    "cle": "connector/NOK/nominal/2/exp_20250812_153620",
+    "groupe": "2",
+    "verdict_chaine": "NOK",
+    "verdict_branche": "NOK",
+    "verdict": "NOK"
+   },
+   {
+    "cle": "connector/NOK/nominal/2/exp_20250812_153636",
+    "groupe": "2",
+    "verdict_chaine": "NOK",
+    "verdict_branche": "NOK",
+    "verdict": "NOK"
+   },
+   {
+    "cle": "connector/NOK/nominal/2/exp_20250812_153653",
+    "groupe": "2",
+    "verdict_chaine": "NOK",
+    "verdict_branche": "NOK",
+    "verdict": "NOK"
+   },
+   {
+    "cle": "connector/NOK/nominal/3/exp_20250812_153807",
+    "groupe": "3",
+    "verdict_chaine": "NOK",
+    "verdict_branche": "OK",
+    "verdict": "NOK"
+   },
+   {
+    "cle": "connector/NOK/nominal/3/exp_20250812_153916",
+    "groupe": "3",
+    "verdict_chaine": "NOK",
+    "verdict_branche": "NOK",
+    "verdict": "NOK"
+   },
+   {
+    "cle": "connector/NOK/nominal/3/exp_20250812_153945",
+    "groupe": "3",
+    "verdict_chaine": "NOK",
+    "verdict_branche": "NOK",
+    "verdict": "NOK"
+   },
+   {
+    "cle": "connector/NOK/nominal/3/exp_20250812_154000",
+    "groupe": "3",
+    "verdict_chaine": "NOK",
+    "verdict_branche": "NOK",
+    "verdict": "NOK"
+   },
+   {
+    "cle": "connector/NOK/nominal/3/exp_20250812_154016",
+    "groupe": "3",
+    "verdict_chaine": "NOK",
+    "verdict_branche": "NOK",
+    "verdict": "NOK"
+   },
+   {
+    "cle": "connector/NOK/nominal/7/exp_20250812_155025",
+    "groupe": "7+8",
+    "verdict_chaine": "OK",
+    "verdict_branche": "NOK",
+    "verdict": "NOK"
+   },
+   {
+    "cle": "connector/NOK/nominal/7/exp_20250812_155209",
+    "groupe": "7+8",
+    "verdict_chaine": "NOK",
+    "verdict_branche": "NOK",
+    "verdict": "NOK"
+   },
+   {
+    "cle": "connector/NOK/nominal/8/exp_20250812_155244",
+    "groupe": "7+8",
+    "verdict_chaine": "OK",
+    "verdict_branche": "NOK",
+    "verdict": "NOK"
+   },
+   {
+    "cle": "connector/NOK/nominal/8/exp_20250812_155326",
+    "groupe": "7+8",
+    "verdict_chaine": "OK",
+    "verdict_branche": "NOK",
+    "verdict": "NOK"
+   },
+   {
+    "cle": "connector/NOK/with_background_objects/3/exp_20250812_154044",
+    "groupe": "3",
+    "verdict_chaine": "NOK",
+    "verdict_branche": "NOK",
+    "verdict": "NOK"
+   },
+   {
+    "cle": "connector/OK/nominal/-/exp_20250812_152044",
+    "groupe": "conformes",
+    "verdict_chaine": "OK",
+    "verdict_branche": "OK",
+    "verdict": "OK"
+   },
+   {
+    "cle": "connector/OK/nominal/-/exp_20250812_152200",
+    "groupe": "conformes",
+    "verdict_chaine": "OK",
+    "verdict_branche": "NOK",
+    "verdict": "NOK"
+   },
+   {
+    "cle": "connector/OK/nominal/-/exp_20250812_152353",
+    "groupe": "conformes",
+    "verdict_chaine": "OK",
+    "verdict_branche": "NOK",
+    "verdict": "NOK"
+   },
+   {
+    "cle": "connector/OK/with_background_objects/-/exp_20250812_152432",
+    "groupe": "conformes",
+    "verdict_chaine": "OK",
+    "verdict_branche": "NOK",
+    "verdict": "NOK"
+   }
+  ]
+ }
+}

@@ -59,8 +59,8 @@ travail.
   entraînement. Ils sont distribués par Ultralytics sous AGPL-3.0.
 - La branche d'anomalies, une expérience faite à part ([docs/branche_anomalies.md](docs/branche_anomalies.md)), utilise le réseau
   `wide_resnet50_2` de torchvision avec ses poids `IMAGENET1K_V1`, préentraînés sur ImageNet. torchvision les
-  télécharge à la première mesure, dans le dossier de travail (`cache/torch/`); ils ne sont ni versionnés ni
-  redistribués ici. torchvision précise que ses poids préentraînés peuvent être soumis aux conditions du jeu de
+  télécharge à la première mesure, dans le dossier de travail (`cache/torch/`, ou le dossier de `TORCH_HOME` si
+  cette variable est définie); ils ne sont ni versionnés ni redistribués ici. torchvision précise que ses poids préentraînés peuvent être soumis aux conditions du jeu de
   données qui a servi à les entraîner, et qu'il revient à chacun de vérifier qu'il peut s'en servir pour son
   usage. ImageNet est mis à disposition pour la recherche et l'enseignement non commerciaux.
 - Les poids entraînés par ce dépôt se régénèrent avec `python reproduire.py`. Ce sont des dérivés des poids

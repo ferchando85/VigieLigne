@@ -411,7 +411,7 @@ Matériel : Tesla T4; TensorRT 10.16.1.11 (paquet `tensorrt-cu12`), PyTorch 2.11
 
 <!-- debut:limites -->
 - **Très peu de pièces défectueuses.** ConveyorAD ne contient que 6 pièces physiques défectueuses, dont 3 dans le test (20 passages). Les passages d'une même pièce ne sont pas indépendants : les intervalles de confiance, calculés par passage, sont donc optimistes, et aucun résultat d'ici ne se généralise à une ligne de production.
-- **Un type de défaut n'est jamais montré à l'entraînement.** Dans les découpages officiels, « marque d'encre » n'existe que dans le test. Un détecteur supervisé ne peut pas apprendre ce qu'il n'a jamais vu : ici, aucun de ces 6 passages n'est détecté. C'est la limite la plus importante de l'approche, et une question réelle quand un système passe d'une usine à une autre.
+- **Un type de défaut n'est jamais montré à l'entraînement.** Dans les découpages officiels, « marque d'encre » n'existe que dans le test. Un détecteur supervisé ne peut pas apprendre ce qu'il n'a jamais vu : ici, aucun de ces 6 passages n'est détecté. Une branche d'anomalies essayée à part en rejette 6, mais aussi des pièces conformes ([détail](branche_anomalies.md)). C'est la limite la plus importante de l'approche, et une question réelle quand un système passe d'une usine à une autre.
 - **Le seuil repose sur 4 passages de validation**, dont les pièces défectueuses (1, 4) sont aussi dans l'entraînement (ce sont d'autres passages des mêmes pièces). Le seuil est donc probablement optimiste; une usine le réglerait sur beaucoup plus de pièces.
 <!-- fin:limites -->
 - **Dans le découpage de base, des connecteurs conformes du test ont été vus à l'entraînement.** La validation croisée sur les 4 plis corrige ce point, avec des entraînements plus courts.

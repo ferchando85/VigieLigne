@@ -1,0 +1,87 @@
+{
+ "protocole_sha256": "0004d2a71a4d4fa997035d0f9024282e0e664d11cde23c11634d09c5f3966b0d",
+ "decoupage": "supervised_all",
+ "plis_mesures": [
+  "supervised_all_fold0",
+  "supervised_all_fold1",
+  "supervised_all_fold2",
+  "supervised_all_fold3"
+ ],
+ "date": "2026-12-07 01:37",
+ "principale": {
+  "interceptes": 6,
+  "passages_de_la_piece": 6,
+  "conformes_du_test_rejetees": 3,
+  "conformes_du_test": 5,
+  "part_sur_l_encre": 0.05555555555555555,
+  "plis": {
+   "supervised_all_fold0": {
+    "conformes_jamais_vus": 4,
+    "conformes_jamais_vus_rejetes": 0,
+    "piece_rejetee": 3,
+    "passages_de_la_piece": 6
+   },
+   "supervised_all_fold1": {
+    "conformes_jamais_vus": 4,
+    "conformes_jamais_vus_rejetes": 3,
+    "piece_rejetee": 5,
+    "passages_de_la_piece": 6
+   },
+   "supervised_all_fold2": {
+    "conformes_jamais_vus": 4,
+    "conformes_jamais_vus_rejetes": 3,
+    "piece_rejetee": 6,
+    "passages_de_la_piece": 6
+   },
+   "supervised_all_fold3": {
+    "conformes_jamais_vus": 2,
+    "conformes_jamais_vus_rejetes": 1,
+    "piece_rejetee": 6,
+    "passages_de_la_piece": 6
+   }
+  },
+  "conformes_jamais_vus": 14,
+  "conformes_jamais_vues_rejetees": 7,
+  "conclusion": "partage",
+  "manque": [
+   "pièces conformes du test rejetées",
+   "pièces conformes jamais vues rejetées",
+   "zone la plus anormale sur l'encre"
+  ]
+ },
+ "secondaire": {
+  "interceptes": 6,
+  "passages_de_la_piece": 6,
+  "conformes_du_test_rejetees": 3,
+  "conformes_du_test": 5,
+  "part_sur_l_encre": null,
+  "plis": {
+   "supervised_all_fold0": {
+    "conformes_jamais_vus": 4,
+    "conformes_jamais_vus_rejetes": 4,
+    "piece_rejetee": 6,
+    "passages_de_la_piece": 6
+   },
+   "supervised_all_fold1": {
+    "conformes_jamais_vus": 4,
+    "conformes_jamais_vus_rejetes": 3,
+    "piece_rejetee": 6,
+    "passages_de_la_piece": 6
+   },
+   "supervised_all_fold2": {
+    "conformes_jamais_vus": 4,
+    "conformes_jamais_vus_rejetes": 3,
+    "piece_rejetee": 6,
+    "passages_de_la_piece": 6
+   },
+   "supervised_all_fold3": {
+    "conformes_jamais_vus": 2,
+    "conformes_jamais_vus_rejetes": 1,
+    "piece_rejetee": 6,
+    "passages_de_la_piece": 6
+   }
+  },
+  "conformes_jamais_vus": 14,
+  "conformes_jamais_vues_rejetees": 11
+ }
+}
