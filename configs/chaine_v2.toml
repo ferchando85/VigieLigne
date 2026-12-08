@@ -1,0 +1,183 @@
+# Étape 9 du journal (docs/amelioration_continue.md) : la chaîne, version 2.
+#
+# D'où l'on part. La chaîne publiée à l'étape 0 rejette 1 des 5 passages conformes du test. À l'étape 7, une règle
+# qui ne compte un défaut que s'il est sur la pièce a été jugée dans les 4 plis officiels, selon une grille fixée
+# d'avance : lecture « confirmée ». Elle n'est pas entrée dans la chaîne à ce moment-là : l'adopter devait être une
+# autre étape, déclarée à son tour. La décision de l'adopter a été prise le 8 décembre 2026, après cette lecture.
+# L'étape 8 a fermé l'autre piste ouverte pour ce passage, du côté de la branche d'anomalies.
+#
+# La question. Une chaîne ne rend pas son verdict qu'à l'évaluation : il est rendu aussi par les variantes des
+# ablations, par les moteurs exportés, par l'inspection en ligne et par le cycle MLOps. La version 2 tient-elle
+# partout où le dépôt rend un verdict, sans perdre une pièce?
+#
+# PROTOCOLE ÉCRIT ET VERSIONNÉ AVANT TOUTE MESURE. Ce fichier entre dans le dépôt avant la commande qui mesure, et
+# avant que la règle ait été appliquée une seule fois à ce que le point 1c énumère : `git log` le montre. À ce
+# moment-là, seul tests/test_chaine_v2.py le lit, pour vérifier qu'il se tient. Ce qui suit ne sera pas retouché
+# pour faire réussir la mesure; si un point doit changer, ce sera écrit ici, avec la raison et la date.
+#
+#  1. Ce qui était connu en écrivant ce protocole, le 8 décembre 2026. Tout vient de fichiers déjà publiés.
+#     a) L'étape 7 (resultats/supervised_all/defaut_sur_la_piece/confirmation.json). Dans les 4 plis réunis : 57
+#        des 80 pièces défectueuses interceptées, avec et sans la règle; 1 des 14 passages conformes rejeté sans
+#        la règle, aucun avec. Le seuil rechoisi avec la règle n'est plus le même dans 3 des 4 plis. Sur le test
+#        du découpage principal : 14 pièces défectueuses sur 20 interceptées avec et sans la règle, 4 passages
+#        conformes sur 5 acceptés sans la règle, 5 sur 5 avec; le seuil est le même; l'AUROC par pièce passe de
+#        0,86 à 0,84. Le passage rétabli garde un score de 0,4197 pour un seuil de 0,4275 : il passe de peu.
+#     b) Les ablations de l'étape 0 (resultats/supervised_all/ablations.json, groupe « position ») : la même
+#        variante, sur le même test.
+#     c) Ce qui n'a jamais été calculé avec la règle : les autres lignes des ablations, la comparaison des
+#        suiveurs et son épreuve de cadence, les détections des moteurs exportés (ONNX Runtime, TensorRT,
+#        Core ML), l'inspection en ligne rejouée, et les deux scénarios du cycle MLOps. À la date de ce protocole,
+#        la règle n'a été appliquée qu'aux fichiers brut/val et brut/test du découpage principal et des 4 plis.
+#     d) Ce que les fichiers publiés laissent prévoir, sans calcul. Le flux du second scénario du cycle ne
+#        contient que des passages en condition nominale et les passages arrivés : le passage à corriger n'y est
+#        pas. Celui du premier scénario contient les 25 passages du test tels quels, donc ce passage, puis des
+#        passages nominaux sous quatre perturbations synthétiques.
+#  2. La version 2, et rien d'autre. Les poids sont ceux de la version 1 (poids-v1), les détections brutes aussi.
+#     Le suivi, le vote sur les 3 images les plus suspectes, la fusion des caméras et la règle qui choisit le
+#     seuil ne changent pas. Un seul réglage change, celui de l'étape 7 (option dans_la_piece de
+#     inspection/chaine.py) : une détection de défaut ne compte que si son centre est dans la boîte de la pièce
+#     suivie, à 5 % de la boîte près. Cette tolérance n'est pas réglée ici, et aucune autre valeur ne sera
+#     essayée. Le seuil est rechoisi sur la validation avec la règle, pour chaque découpage et pour chaque version
+#     que le cycle met en jeu; un seuil qu'un scénario impose à une version reste imposé.
+#  3. Le point de départ ne bouge pas. La version 1 reste celle que les commandes lancent sans option, celle que
+#     `reproduire.py` refait et celle que les fichiers publiés décrivent : aucun d'eux n'est réécrit. La version 2
+#     se demande par son numéro, et ses mesures vont dans un dossier à part (section « mesure »).
+#  4. Ce qui est refait avec la version 2 (section « refait »). Une seule commande, à partir de fichiers déjà
+#     publiés, sans GPU et sans image : chacun peut la refaire.
+#     a) L'évaluation complète du découpage principal, au format de celle de la version 1.
+#     b) Celle des 4 plis. Son résultat est connu (point 1a).
+#     c) Les ablations : chaque variante part de la version 2 au lieu de la version 1. Le détecteur direct, sans
+#        étape 1, n'a pas de boîte de pièce : la règle ne s'y applique pas, et sa ligne ne change pas.
+#     d) La comparaison des suiveurs, avec son épreuve de cadence.
+#     e) Les moteurs exportés : pour chaque variante dont les détections sont publiées, les verdicts avec la
+#        règle, comparés à ceux de la référence de son banc, jugée elle aussi avec la règle.
+#     f) L'inspection en ligne, rejouée à partir des détections du test : le traitement en ligne applique la
+#        règle image après image, et son verdict est comparé à celui de l'évaluation de la version 2.
+#     g) Les deux scénarios du cycle MLOps, rejoués en mémoire, sans orchestrateur ni registre MLflow : ni l'un ni
+#        l'autre ne change un verdict. Chaque version y choisit son seuil avec la règle (point 2).
+#     La commande refait d'abord chacune de ces mesures avec la version 1 et la compare au fichier publié
+#     (seuils, verdicts, accords, évènements). Si une seule ne s'y retrouve pas, elle s'arrête sans rien écrire.
+#  5. Les pièces comptées. Partout où le dépôt a les détections d'un passage et sa vérité, le verdict de la
+#     version 1 et celui de la version 2 sont comparés, pour le même modèle et le même passage :
+#     a) pièce défectueuse perdue : interceptée par la version 1 (verdict autre que OK), acceptée par la version 2;
+#     b) pièce conforme perdue : acceptée par la version 1, et qui ne l'est plus;
+#     c) pièce conforme rétablie : rejetée par la version 1, acceptée par la version 2;
+#     d) pièce défectueuse gagnée : acceptée par la version 1, interceptée par la version 2.
+#     Les passages non perturbés : le test du découpage principal, celui des 4 plis, et le flux de chaque
+#     version des deux scénarios du cycle tel que le jeu de données le fournit (variante « origine » du premier
+#     scénario, flux du second). Les passages perturbés : ceux du premier scénario sous une perturbation
+#     synthétique, comptés à part. Un passage de validation n'est jamais compté : le seuil y est choisi.
+#  6. Les trois contrôles de cohérence.
+#     a) En ligne : pour chaque passage du test, l'inspection en ligne rejouée rend le verdict de l'évaluation de
+#        la version 2. La version 1 le fait pour ses 25 passages.
+#     b) Moteurs : chaque variante exportée rend le verdict de sa référence pour autant de passages du test avec
+#        la règle que sans. Sans la règle, c'est 25 sur 25 pour les 9 variantes publiées.
+#     c) Cycle : chaque scénario enchaîne les mêmes évènements aux mêmes fenêtres avec la version 2 qu'avec la
+#        version 1 (type de l'évènement, fenêtre, versions concernées). Les motifs et les mesures qui les
+#        accompagnent sont rapportés à côté : ils portent des scores, qui changent.
+#  7. Rapporté à côté, hors de la grille de lecture : les seuils; l'AUROC; les comptes par vue et par image de
+#     l'évaluation; chaque ligne des ablations et des suiveurs, à côté de celle de la version 1; les mesures que
+#     la porte de qualité prend de chaque version; ce que chaque version du second scénario fait des passages du
+#     test, par pièce physique.
+#  8. La grille de lecture, fixée d'avance (section « lecture »).
+#     « Tenue » : aucune pièce perdue, défectueuse ou conforme, sur les passages non perturbés ni sur les
+#     passages perturbés, et les trois contrôles de cohérence sont tenus.
+#     « Tenue pour la chaîne, pas partout » : aucune pièce perdue sur les passages non perturbés, et le contrôle
+#     en ligne est tenu; mais une pièce est perdue sous une perturbation, ou le contrôle des moteurs ou celui du
+#     cycle ne l'est pas.
+#     « Non tenue » : une pièce perdue sur un passage non perturbé, ou une inspection en ligne qui ne rend pas le
+#     verdict de l'évaluation.
+#  9. Ce qui suivra, fixé d'avance. Dans tous les cas, les mesures de la version 1 restent publiées telles
+#     quelles, et la version 1 reste celle des commandes sans option.
+#     « Tenue » : la version 2 devient la chaîne d'aujourd'hui dans le tableau du journal, pour la ligne des
+#     pièces conformes acceptées, avec ses mesures à côté de celles du départ.
+#     « Tenue pour la chaîne, pas partout » : la même ligne bouge, et chaque écart est écrit à côté d'elle, avec ce
+#     qui le porte. La partie concernée reste présentée avec la version 1 tant qu'une étape ne l'a pas expliqué.
+#     « Non tenue » : la version 2 reste une proposition mesurée, le tableau ne bouge pas, et la raison est écrite.
+# 10. Ce qui n'est pas refait dans cette étape, et ce que les pages en disent.
+#     Les latences : la règle compare des centres de boîtes après les deux modèles, et son temps n'est pas mesuré;
+#     aucun chiffre de cadence n'est attribué à la version 2.
+#     L'inspection en ligne mesurée avec les modèles, et son écran enregistré : ils restent ceux de la version 1.
+#     Les vidéos et les animations du README : elles montrent les verdicts de la version 1. Celle des échecs
+#     montre le passage conforme rejeté; si la version 2 l'accepte, la page le dira à côté d'elle.
+#     Le tableau de sensibilité de la vigilance, et la page du cycle : ils décrivent la version 1.
+#     La branche d'anomalies : elle ne lit pas le verdict de la chaîne.
+#     Aucun entraînement n'est lancé. La version réentraînée du second scénario l'a été quand le cycle tournait
+#     avec la version 1. Si, avec la version 2, le cycle demande ce réentraînement à un autre moment ou assemble
+#     un autre jeu, le rejeu s'arrête là : c'est alors le résultat du contrôle 6c, écrit tel quel.
+# 11. Ce que cette étape ne montre pas, connu d'avance. Le rejet corrigé tient à un seul enregistrement, le même
+#     dans le test et dans le pli 1, et il passe sous le seuil de peu (point 1a). L'AUROC du test baisse avec la
+#     règle. Une boîte n'est pas la pièce : un objet posé dans la boîte, contre la pièce, compte encore. Et aucun
+#     passage nouveau n'est jugé ici : ce sont les détections déjà publiées, relues avec une règle de plus.
+
+[mesure]
+nom = "chaine_v2"
+etape_du_journal = 9
+decoupage = "supervised_all"
+plis = ["supervised_all_fold0", "supervised_all_fold1", "supervised_all_fold2", "supervised_all_fold3"]
+commande = "python scripts/chaine_v2.py"
+dossier = "chaine_v2"                            # resultats/<découpage principal>/chaine_v2/
+rapport = "comparaison.json"                     # la version 2 à côté de la version 1, et la lecture
+evaluation = "evaluation.json"                   # l'évaluation complète de la version 2, au format de la version 1
+
+# ---------------------------------------------------------------- la version 2
+[version]
+numero = 2
+part_de = 1                                      # la chaîne publiée à l'étape 0
+poids = "poids-v1"                               # les mêmes : rien n'est réappris
+option = "dans_la_piece"                         # inspection/chaine.py, inchangée depuis l'étape 0
+tolerance = 0.05                                 # part de la boîte : celle du code, pas un réglage de cette étape
+seuil = "rechoisi sur la validation avec la règle; un seuil imposé par un scénario reste imposé"
+
+# ---------------------------------------------------------------- ce qui était connu avant la mesure
+[connu]
+etape = 7
+rapport = "defaut_sur_la_piece/confirmation.json"
+passage = "connector/OK/with_background_objects/-/exp_20250812_152527"
+defectueuses_interceptees_des_plis = 57          # sur 80, avec et sans la règle
+conformes_acceptees_des_plis = 14                # sur 14 avec la règle, 13 sans
+defectueuses_interceptees_du_test = 14           # sur 20, avec et sans la règle
+conformes_acceptees_du_test = 5                  # sur 5 avec la règle, 4 sans
+jamais_calcule_avec_la_regle = ["ablations", "suiveurs", "moteurs", "en_ligne", "cycle"]
+
+# ---------------------------------------------------------------- ce qui est refait, et le fichier publié à retrouver d'abord
+[refait.evaluation]
+depart = "evaluation.json"
+detections = ["brut/val.json.gz", "brut/test.json.gz"]
+
+[refait.plis]
+depart = "evaluation.json"                       # celui de chaque pli
+detections = ["brut/val.json.gz", "brut/test.json.gz"]
+
+[refait.ablations]
+depart = "ablations.json"
+detections = ["brut/val.json.gz", "brut/test.json.gz", "brut/val_direct.json.gz", "brut/test_direct.json.gz",
+              "brut/val_une_classe.json.gz", "brut/test_une_classe.json.gz"]
+
+[refait.suiveurs]
+depart = "suiveurs.json"
+detections = ["brut/val.json.gz", "brut/test.json.gz"]
+pas = [1, 2, 3, 4, 6]                            # l'épreuve de cadence publiée : 1 image sur N
+
+[refait.moteurs]
+depart = ["onnxruntime.json", "tensorrt.json", "coreml.json"]
+precisions = ["fp32", "fp16", "int8"]            # brut/<partition>_<moteur>_<précision>.json.gz, et _reference
+passages_identiques_sans_la_regle = 25
+
+[refait.en_ligne]
+depart = "en_ligne_rejoue.json"
+detections = ["brut/test.json.gz"]
+passages_identiques_sans_la_regle = 25
+
+[refait.cycle]
+scenarios = ["mlops", "reentrainement"]          # configs/cycle_mlops.toml et configs/cycle_reentrainement.toml
+depart = ["scenario.json", "fenetres.json"]      # dans le dossier de chaque scénario
+variante_non_perturbee = "origine"
+compare = ["type", "fenetre", "de", "vers", "version", "demande", "partie", "decoupage"]
+
+# ---------------------------------------------------------------- la grille de lecture
+[lecture]
+pieces_perdues_au_plus = 0
+tenue = "aucune pièce perdue, passages perturbés compris, et les trois contrôles de cohérence tenus"
+tenue_pour_la_chaine = "aucune pièce perdue sur les passages non perturbés et contrôle en ligne tenu, mais une pièce perdue sous une perturbation, ou le contrôle des moteurs ou du cycle non tenu"
+non_tenue = "une pièce perdue sur un passage non perturbé, ou une inspection en ligne qui ne rend pas le verdict de l'évaluation"
