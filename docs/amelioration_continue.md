@@ -173,6 +173,10 @@ Commits : protocole [`3cdcd01`](https://github.com/ferchando85/VigieLigne/commit
 
 ## La suite
 
-La prochaine étape n'est pas encore choisie. Quand elle le sera, son protocole entrera dans le dépôt avant son code, et son code avant sa mesure.
+L'étape 7 est déclarée : un défaut ne compte que s'il est sur la pièce. Depuis l'étape 0, la chaîne publiée rejette un passage conforme, enregistré avec des objets parasites sur le convoyeur, et les détections qui font ce rejet sont hors de la boîte de la pièce, à côté d'elle. Une règle qui les écarte existe depuis l'étape 0, comme variante d'ablation. Elle n'a pas été adoptée sur la foi du test : elle est jugée ici dans les 4 plis officiels, avec d'autres modèles, et une seule pièce défectueuse perdue l'écarte. Son protocole, [`configs/defaut_sur_la_piece.toml`](../configs/defaut_sur_la_piece.toml), est entré dans le dépôt avant sa commande, et sa commande avant la mesure.
+
+<!-- debut:journal position -->
+*À mesurer : la règle « un défaut ne compte que s'il est sur la pièce », dans les 4 plis officiels.* Commande qui produit le fichier manquant : `python scripts/defaut_sur_la_piece.py`
+<!-- fin:journal -->
 
 Les pistes : [Prochaines étapes](resultats.md#prochaines-etapes).

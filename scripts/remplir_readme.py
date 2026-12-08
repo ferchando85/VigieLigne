@@ -29,6 +29,7 @@ import json
 import os
 import re
 import sys
+import tomllib
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -1366,6 +1367,7 @@ def bloc_provenance(m, _=None):
         ("evaluation.json", "scripts/evaluer_passages.py", False),
         ("suiveurs.json", "scripts/comparer_suiveurs.py", False),
         ("ablations.json", "scripts/ablations.py", False),
+        ("defaut_sur_la_piece/confirmation.json", "scripts/defaut_sur_la_piece.py", False),
         ("latence_mps.json", "scripts/mesurer_latence.py", False),
         ("latence_cpu.json", "scripts/mesurer_latence.py --appareil cpu", False),
         ("latence_cuda.json", "scripts/mesurer_latence.py --appareil 0", False),
@@ -3366,7 +3368,9 @@ def _jo_tableau(m):
         lignes.append((f"Pièces défectueuses interceptées, défaut d'un type jamais vu ({libelle_types(sorted(jamais_vus))})",
                        f"**{sur(*nouveaux)}**", INCHANGE + (" : " + essai if essai else ""),
                        ", ".join(etapes) if etapes else "—"))
-    lignes.append(("Pièces conformes acceptées", f"**{sur(mc[OK][OK], t['ok'])}**", INCHANGE, "—"))
+    regle = _jo_essai_position(m)
+    lignes.append(("Pièces conformes acceptées", f"**{sur(mc[OK][OK], t['ok'])}**",
+                   INCHANGE + (" : " + regle if regle else ""), _jo_etape(7) if regle and 7 in ETAPES_JOURNAL else "—"))
     cadence_ = _jo_cadence(m)
     if cadence_:
         budget, etat, detail = cadence_
@@ -3458,8 +3462,81 @@ def _jo_anomalies(m):
     return texte + f". Lecture, selon la grille fixée avant la mesure : {_an_lecture(protocole, principal)}."
 
 
+# Étape 7 : un défaut ne compte que s'il est sur la pièce (configs/defaut_sur_la_piece.toml)
+PROTOCOLE_POSITION = RACINE / "configs" / "defaut_sur_la_piece.toml"
+LIBELLES_POSITION = {"confirmee": "règle confirmée", "sans_effet": "règle sans effet",
+                     "non_confirmee": "règle non confirmée"}
+
+
+def _po_lire(m):
+    """Le protocole de l'étape 7 et le rapport de sa mesure, ou None tant qu'elle n'est pas faite."""
+    protocole = tomllib.loads(PROTOCOLE_POSITION.read_text())
+    mesure = protocole["mesure"]
+    return protocole, m.lire(f"{mesure['decoupage']}/{mesure['dossier']}/{mesure['rapport']}", commun=True)
+
+
+def _po_pli(nom):
+    return nom.rsplit("_", 1)[-1].replace("fold", "pli ")
+
+
+def _jo_essai_position(m):
+    """Ce que la règle de l'étape 7, essayée à part, change aux pièces conformes, ou "" tant qu'elle n'est pas
+    mesurée. Le protocole le fixe d'avance : quelle que soit la lecture, la chaîne publiée ne change pas."""
+    _, rapport = _po_lire(m)
+    if not rapport:
+        return ""
+    b, rappel = rapport["bilan"], rapport["rappel"]["avec"]
+    debut = "une règle essayée à part, qui ne compte un défaut que s'il est sur la pièce, "
+    if rapport["lecture"] != "confirmee":
+        return debut + f"n'est pas retenue ({LIBELLES_POSITION[rapport['lecture']]} dans les plis)"
+    return (debut + f"en accepte {sur(rappel['ok_acceptees'], rappel['ok'])}, et "
+            f"{sur(b['conformes_acceptees_avec'], b['conformes'])} dans les plis, sans perdre une pièce défectueuse; "
+            "elle n'est pas dans la chaîne publiée")
+
+
+def _jo_position(m):
+    """Étape 7 : ce que la règle change dans les 4 plis, et la lecture qu'en donne la grille fixée d'avance."""
+    protocole, rapport = _po_lire(m)
+    if not rapport:
+        return a_mesurer(protocole["mesure"]["commande"],
+                         "la règle « un défaut ne compte que s'il est sur la pièce », dans les 4 plis officiels")
+    b, plis = rapport["bilan"], rapport["plis"]
+    perdues = ("aucune n'est perdue" if not b["defectueuses_perdues"] else
+               f"{b['defectueuses_perdues']} {'est perdue' if b['defectueuses_perdues'] < 2 else 'sont perdues'}")
+    texte = (f"**Vérifier.** Dans les {b['plis']} plis, les mêmes {b['defectueuses_jugees'] // b['plis']} passages "
+             f"défectueux sont jugés par {b['plis']} paires de modèles : la chaîne publiée en intercepte "
+             f"{sur(b['defectueuses_interceptees_sans'], b['defectueuses_jugees'])}, et avec la règle {perdues}")
+    if b["defectueuses_gagnees"]:
+        texte += f" ({b['defectueuses_gagnees']} de plus {'est interceptée' if b['defectueuses_gagnees'] < 2 else 'sont interceptées'})"
+    texte += (f". Passages conformes dont le modèle n'a jamais vu le connecteur : "
+              f"{sur(b['conformes_rejetees_avec'], b['conformes'])} rejeté avec la règle, contre "
+              f"{b['conformes_rejetees_sans']} sans elle")
+    if b["conformes_perdues"]:
+        accord = "ne l'est plus" if b["conformes_perdues"] < 2 else "ne le sont plus"
+        texte += f"; {pluriel(b['conformes_perdues'], 'passage')} que la chaîne publiée accepte {accord}"
+    for nom, p in plis.items():
+        for passage in p["conformes_retablies"]:
+            texte += (f". Le passage rétabli ({_po_pli(nom)}, {LIBELLES_CONDITION.get(passage['condition'], passage['condition'])}) "
+                      f"garde un score de {score(passage['score_avec'])} pour un seuil de {score(p['seuil']['avec'])}, "
+                      f"soit {nombre(p['seuil']['avec'] - passage['score_avec'], 3)} d'écart")
+        for passage in p["conformes_encore_rejetees"]:
+            texte += (f". Un passage conforme reste rejeté ({_po_pli(nom)}, "
+                      f"{LIBELLES_CONDITION.get(passage['condition'], passage['condition'])}) : score de "
+                      f"{score(passage['score_avec'])} pour un seuil de {score(p['seuil']['avec'])}")
+    change, ecartees = b["vues_dont_le_score_change"], b["detections_ecartees"]
+    texte += (f". Le score change dans {sur(change[NOK] + change[OK], b['vues'])} vues, dont {change[NOK]} de pièces "
+              f"défectueuses. Sur les pièces défectueuses, la règle écarte la détection la plus confiante de "
+              f"{pluriel(ecartees[NOK]['images'], 'image')}, dont {ecartees[NOK]['sur_un_defaut_annote']} où elle "
+              "touchait un défaut annoté")
+    rappel = rapport["rappel"]["avec"]
+    texte += (f". Sur le test du découpage principal, connu avant la mesure : "
+              f"{sur(rappel['nok_detectees'], rappel['nok'])} pièces défectueuses détectées et "
+              f"{sur(rappel['ok_rejetees'], rappel['ok'])} conforme rejetée avec la règle")
+    return texte + f". Lecture, selon la grille fixée avant la mesure : {LIBELLES_POSITION[rapport['lecture']]}."
+
+
 SECTIONS_JOURNAL = {"tableau": _jo_tableau, "depart": _jo_depart, "anomalies": _jo_anomalies,
-                    "coreml": _jo_latence_coreml, "dinomaly": _jo_dinomaly}
+                    "coreml": _jo_latence_coreml, "dinomaly": _jo_dinomaly, "position": _jo_position}
 
 
 def bloc_journal(m, section=None):
