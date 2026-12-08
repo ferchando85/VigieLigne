@@ -1,0 +1,33 @@
+{
+ "protocole_sha256": "73a2fe2634f30a68668ea88e37c8af09daa9db77c909dba7d3baf3a8053fd666",
+ "decoupage": "supervised_all",
+ "plis_mesures": [],
+ "date": "2026-12-08 01:12",
+ "principale": {
+  "interceptes": 6,
+  "passages_de_la_piece": 6,
+  "conformes_du_test_rejetees": 1,
+  "conformes_du_test": 5,
+  "part_sur_l_encre": 1.0,
+  "plis": {},
+  "conformes_jamais_vus": 0,
+  "conformes_jamais_vues_rejetees": null,
+  "conclusion": "partage",
+  "manque": [
+   "pièces conformes du test rejetées"
+  ],
+  "plis_mesures": false,
+  "plis_a_mesurer": false,
+  "raison": "contrôle a non mesuré : il ne peut plus changer la lecture"
+ },
+ "secondaire": {
+  "interceptes": 6,
+  "passages_de_la_piece": 6,
+  "conformes_du_test_rejetees": 2,
+  "conformes_du_test": 5,
+  "part_sur_l_encre": null,
+  "plis": {},
+  "conformes_jamais_vus": 0,
+  "conformes_jamais_vues_rejetees": null
+ }
+}

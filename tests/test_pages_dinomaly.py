@@ -164,7 +164,8 @@ def test_le_tableau_du_journal_cite_les_deux_methodes_sans_changer_la_ligne(expe
     assert ligne().endswith(
         "| inchangé : une branche d'anomalies essayée à part rejette 6 de ces 6 passages, et 3 des 5 passages conformes "
         "du test; une seconde méthode, Dinomaly, en rejette 6, et 2 des 5 passages conformes du test; aucune n'est "
-        "ajoutée à la chaîne | [étape 4](#etape-4-une-branche-danomalies-pour-le-defaut-jamais-vu) |")
+        "ajoutée à la chaîne | [étape 4](#etape-4-une-branche-danomalies-pour-le-defaut-jamais-vu), "
+        "[étape 6](#etape-6-le-defaut-jamais-vu-avec-dinomaly) |")
     assert ("- **À côté de la première expérience.** PatchCore rejetait 6 des 6 passages de la pièce 7+8 et 3 des 5 "
             "passages conformes du test; sa zone la plus anormale touchait l'encre dans 1 sur 18 images qui font le "
             "score. Les deux méthodes sont lues avec la même grille; aucune n'est ajoutée à la chaîne.") in page.bloc_dinomaly(mesures, "bref")

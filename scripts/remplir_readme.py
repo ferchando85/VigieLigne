@@ -3173,7 +3173,8 @@ ETAPES_JOURNAL = {0: "etape-0-le-point-de-depart",
                   2: "etape-2-des-chiffres-que-chacun-peut-verifier",
                   3: "etape-3-le-cycle-reentraine-pour-de-bon",
                   4: "etape-4-une-branche-danomalies-pour-le-defaut-jamais-vu",
-                  5: "etape-5-le-budget-de-cadence-avec-core-ml"}
+                  5: "etape-5-le-budget-de-cadence-avec-core-ml",
+                  6: "etape-6-le-defaut-jamais-vu-avec-dinomaly"}
 
 
 def _jo_etape(numero):

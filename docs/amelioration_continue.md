@@ -28,7 +28,7 @@ Aucun chiffre mesuré n'est écrit à la main dans cette page : le tableau et le
 | Ce que l'on regarde | Au départ | Aujourd'hui | Étape |
 | --- | --- | --- | --- |
 | Pièces défectueuses interceptées, défaut d'un type vu à l'entraînement | **14 sur 14** | inchangé | — |
-| Pièces défectueuses interceptées, défaut d'un type jamais vu (marque d'encre) | **0 sur 6** | inchangé : une branche d'anomalies essayée à part rejette 6 de ces 6 passages, et 3 des 5 passages conformes du test; elle n'est pas ajoutée à la chaîne | [étape 4](#etape-4-une-branche-danomalies-pour-le-defaut-jamais-vu) |
+| Pièces défectueuses interceptées, défaut d'un type jamais vu (marque d'encre) | **0 sur 6** | inchangé : une branche d'anomalies essayée à part rejette 6 de ces 6 passages, et 3 des 5 passages conformes du test; une seconde méthode, Dinomaly, en rejette 6, et 1 des 5 passages conformes du test; aucune n'est ajoutée à la chaîne | [étape 4](#etape-4-une-branche-danomalies-pour-le-defaut-jamais-vu), [étape 6](#etape-6-le-defaut-jamais-vu-avec-dinomaly) |
 | Pièces conformes acceptées | **4 sur 5** | inchangé | — |
 | Cadence : budget de 22,2 ms par image | **tenu à la médiane, dépassé au 95e centile** : 19,9 ms à la médiane et 26,6 ms au 95e centile sur Apple M4 Pro (GPU Apple, MPS) avec PyTorch; 18,8 ms et 25,1 ms sur Tesla T4 avec TensorRT INT8 | **tenu, 95e centile compris**, sur Apple M4 Pro (processeur et moteur neuronal) avec Core ML INT8 : 14,4 ms à la médiane et 19,2 ms au 95e centile, et le verdict de la référence pour 25 sur 25 passages; inchangé sur Tesla T4 | [étape 5](#etape-5-le-budget-de-cadence-avec-core-ml) |
 | Un modèle qui se dégrade en service | aucune vigilance | dérive des images repérée sans étiquette, version insuffisante refusée par la porte de qualité, version dégradée retirée sans intervention (en laboratoire) | [étape 1](#etape-1-le-modele-est-surveille-apres-le-deploiement) |
@@ -153,16 +153,26 @@ Commits : protocole [`819b5c4`](https://github.com/ferchando85/VigieLigne/commit
 
 Commits : protocole [`9273e7c`](https://github.com/ferchando85/VigieLigne/commit/9273e7c), code [`8cf2c2b`](https://github.com/ferchando85/VigieLigne/commit/8cf2c2b), résultats [`5876f57`](https://github.com/ferchando85/VigieLigne/commit/5876f57). Détail : [Latence, quantification et TensorRT](resultats.md#latence-quantification-et-tensorrt).
 
-## La suite
+<a id="etape-6-le-defaut-jamais-vu-avec-dinomaly" name="etape-6-le-defaut-jamais-vu-avec-dinomaly"></a>
 
-La prochaine étape est choisie. Son protocole et son code sont dans le dépôt, avant sa mesure.
+### Étape 6 : le défaut jamais vu avec Dinomaly
 
-- **Étape 6 : le défaut jamais vu, seconde expérience.** Une autre méthode d'anomalies, Dinomaly, la mieux classée par l'auteur du jeu de données, avec la grille de lecture et les contrôles de l'étape 4. Le protocole est dans le dépôt, avant le code et avant la mesure : [`configs/branche_anomalies_dinomaly.toml`](../configs/branche_anomalies_dinomaly.toml). L'apprentissage est long : le découpage principal passe d'abord, et les plis ne sont mesurés que s'ils peuvent encore changer la lecture. Le code est écrit, lui aussi, avant la mesure : `inspection/dinomaly.py`, comparé au code des auteurs, et la commande `python scripts/branche_anomalies_dinomaly.py`. Les pages qui liront le résultat sont écrites avant lui : [Seconde expérience : Dinomaly](branche_anomalies.md#seconde-experience-dinomaly).
+*8 décembre 2026*
 
-Où en est l'étape 6 :
+**Planifier.** À l'étape 4, la branche rejette la pièce à marque d'encre, mais aussi des pièces conformes, et sa zone la plus anormale n'est presque jamais sur l'encre. L'hypothèse : une méthode plus récente, Dinomaly, qui redonne les descriptions d'un encodeur plus fin, sépare mieux la marque du reste de la pièce. Écrits avant la mesure : la méthode et ses réglages, ceux de ses auteurs, la grille de lecture et les contrôles de l'étape 4, et l'ordre des mesures, parce que l'apprentissage est long : le découpage principal d'abord, les plis seulement s'ils peuvent encore changer la lecture.
+
+**Réaliser.** Dinomaly, écrit pour le projet d'après le code publié par ses auteurs et comparé à lui, sans aucun réglage par essais. Un modèle par caméra, appris sur des pièces conformes seulement, sur la machine de développement. Le test n'est mesuré qu'une fois, après que les modèles et le seuil sont fixés. Les plis n'ont pas été mesurés : le protocole le prévoyait, aucun de leurs résultats ne pouvait plus changer la lecture.
 
 <!-- debut:journal dinomaly -->
-*À mesurer : la seconde expérience de la branche d'anomalies (Dinomaly).* Commande qui produit le fichier manquant : `python scripts/branche_anomalies_dinomaly.py`
+**Vérifier.** Dinomaly rejette 6 des 6 passages de la pièce 7+8 (marque d'encre), et 1 des 5 passages conformes du test. Sur les 18 images qui font le score de la pièce, la zone la plus anormale touche l'encre dans 18 d'entre elles. Lecture, selon la grille fixée avant la mesure : résultat partagé. Conditions non remplies pour dire qu'elle voit la marque : des pièces conformes du test sont rejetées. Les plis ne sont pas mesurés : aucun de leurs résultats ne pouvait plus changer cette lecture.
 <!-- fin:journal -->
 
-Les autres pistes : [Prochaines étapes](resultats.md#prochaines-etapes).
+**Agir.** Hypothèse confirmée sur le contrôle de l'encre, pas sur la lecture de la grille. Cette fois, c'est la marque d'encre qui fait le verdict, et moins de pièces conformes sont rejetées qu'à l'étape 4. Mais la grille fixée d'avance n'admet aucune pièce conforme rejetée sur le test : la lecture reste « résultat partagé », Dinomaly n'entre pas dans la chaîne, et les chiffres de l'étape 0 ne changent pas. Déplacer le seuil pour sauver cette pièce serait s'ajuster au test : ce n'est pas fait. Restent hors de cette mesure : les pièces conformes jamais vues (les plis), l'écart entre deux graines, et tout autre défaut jamais vu que cette marque, portée par un seul connecteur.
+
+Commits : protocole [`3cdcd01`](https://github.com/ferchando85/VigieLigne/commit/3cdcd01), code [`ec8a8d1`](https://github.com/ferchando85/VigieLigne/commit/ec8a8d1). Détail : [Seconde expérience : Dinomaly](branche_anomalies.md#seconde-experience-dinomaly).
+
+## La suite
+
+La prochaine étape n'est pas encore choisie. Quand elle le sera, son protocole entrera dans le dépôt avant son code, et son code avant sa mesure.
+
+Les pistes : [Prochaines étapes](resultats.md#prochaines-etapes).

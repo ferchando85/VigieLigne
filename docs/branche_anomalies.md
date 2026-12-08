@@ -181,7 +181,13 @@ La première expérience ne permet pas de dire que la branche voit la marque d'e
 ### Dinomaly, en bref
 
 <!-- debut:dinomaly bref -->
-*À mesurer : la seconde expérience de la branche d'anomalies (Dinomaly).* Commande qui produit le fichier manquant : `python scripts/branche_anomalies_dinomaly.py`
+- **Sur le test.** Dinomaly rejette 6 des 6 passages de la pièce 7+8 (marque d'encre), et 1 des 5 passages conformes.
+- **Des pièces conformes jamais vues (contrôle a).** Non mesuré. Le protocole fixe l'ordre des mesures : les plis ne sont mesurés que s'ils peuvent encore changer la lecture, et ici aucun de leurs résultats ne le pouvait.
+- **Ce qui fait le verdict (contrôle b).** Sur les 18 images qui font le score de la pièce 7+8, la zone la plus anormale touche l'encre dans 18 d'entre elles. À côté de la grille : en moyenne, 97 % des points qui font la note de ces images sont dans une zone qui touche l'encre.
+- **Lecture, selon la grille fixée avant la mesure : résultat partagé. Conditions non remplies pour dire qu'elle voit la marque : des pièces conformes du test sont rejetées. Les plis ne sont pas mesurés : aucun de leurs résultats ne pouvait plus changer cette lecture.**
+- **Analyse secondaire** (moyenne des images, puis des caméras). Rejetés : 6 des 6 passages de la pièce 7+8, 2 des 5 passages conformes du test. Elle ne remplace pas l'analyse principale.
+- **À côté de la première expérience.** PatchCore rejetait 6 des 6 passages de la pièce 7+8 et 3 des 5 passages conformes du test; sa zone la plus anormale touchait l'encre dans 1 sur 18 images qui font le score. Les deux méthodes sont lues avec la même grille; aucune n'est ajoutée à la chaîne.
+- **À côté de la chaîne publiée.** La chaîne seule intercepte 14 des 20 passages défectueux du test et rejette 1 des 5 passages conformes. Si une pièce était rejetée dès que la chaîne ou Dinomaly dit NOK, ce seraient 20 sur 20 et 1 sur 5. Les résultats publiés de la chaîne ne changent pas.
 <!-- fin:dinomaly -->
 
 ### Dinomaly sur le test
@@ -189,7 +195,16 @@ La première expérience ne permet pas de dire que la branche voit la marque d'e
 Comme dans la première expérience, le test n'est noté qu'une fois, après que les modèles et le seuil sont fixés.
 
 <!-- debut:dinomaly test -->
-*À mesurer : la seconde expérience de la branche d'anomalies (Dinomaly).* Commande qui produit le fichier manquant : `python scripts/branche_anomalies_dinomaly.py`
+| Passages de test, par pièce physique | Dinomaly | Analyse secondaire | Chaîne publiée | Chaîne ou branche |
+| --- | --- | --- | --- | --- |
+| Pièces conformes | 1 sur 5 | 2 sur 5 | 1 sur 5 | 1 sur 5 |
+| Pièce 2 : vis manquante | 6 sur 6 | 6 sur 6 | 6 sur 6 | 6 sur 6 |
+| Pièce 3 : fente de borne brisée | 7 sur 8 | 8 sur 8 | 8 sur 8 | 8 sur 8 |
+| Pièce 7+8 : marque d'encre | 6 sur 6 | 6 sur 6 | 0 sur 6 | 6 sur 6 |
+
+Chaque case : passages rejetés (verdict NOK) sur le nombre de passages. Pour une pièce défectueuse, un rejet est une interception; pour les pièces conformes, c'est un rejet à tort. « Chaîne ou branche » : NOK dès que l'une des deux dit NOK.
+
+Seuil de la branche, choisi sur la validation : 0,20 (entre le score le plus bas d'une pièce défectueuse, 0,24, et le plus haut d'une pièce conforme sous lui, 0,16); la validation compte 2 passages défectueux et 2 passages conformes, dont 0 au-dessus du seuil. Analyse secondaire : 0,14, 0 au-dessus. Ces scores sont des écarts entre ce que l'encodeur décrit et ce que le décodeur redonne : ils ne se comparent ni aux scores de la chaîne ni à ceux de la première expérience.
 <!-- fin:dinomaly -->
 
 <a id="dinomaly-et-les-pieces-conformes-jamais-vues" name="dinomaly-et-les-pieces-conformes-jamais-vues"></a>
@@ -197,7 +212,7 @@ Comme dans la première expérience, le test n'est noté qu'une fois, après que
 ### Dinomaly et les pièces conformes jamais vues
 
 <!-- debut:dinomaly plis -->
-*À mesurer : la seconde expérience de la branche d'anomalies (Dinomaly).* Commande qui produit le fichier manquant : `python scripts/branche_anomalies_dinomaly.py`
+Non mesuré. Le protocole fixe l'ordre des mesures : les plis ne sont mesurés que s'ils peuvent encore changer la lecture, et ici aucun de leurs résultats ne le pouvait.
 <!-- fin:dinomaly -->
 
 ### Ce qui fait le verdict de Dinomaly
@@ -205,7 +220,22 @@ Comme dans la première expérience, le test n'est noté qu'une fois, après que
 Dinomaly rend une carte d'anomalie, un point par pixel de la fenêtre réduite. Pour ce contrôle, la fenêtre est découpée selon la grille de l'encodeur, et la zone la plus anormale est celle où se trouve le point le plus anormal de la carte. Les masques de l'auteur du jeu de données ne servent qu'ici, après coup.
 
 <!-- debut:dinomaly encre -->
-*À mesurer : la seconde expérience de la branche d'anomalies (Dinomaly).* Commande qui produit le fichier manquant : `python scripts/branche_anomalies_dinomaly.py`
+| Passage de test | Pièce | Condition | Verdict de la branche | Score de la pièce | Caméra décisive | Images qui font le score : zone la plus anormale sur l'encre |
+| --- | --- | --- | --- | --- | --- | --- |
+| `connector/NOK/inc_speed/8/exp_20250812_155511` | 8 | convoyeur 1,55 fois plus rapide | NOK | 0,27 | caméra 0 | 3 sur 3 |
+| `connector/NOK/inc_speed/8/exp_20250812_155542` | 8 | convoyeur 1,55 fois plus rapide | NOK | 0,24 | caméra 2 | 3 sur 3 |
+| `connector/NOK/nominal/7/exp_20250812_155025` | 7 | nominale | NOK | 0,27 | caméra 2 | 3 sur 3 |
+| `connector/NOK/nominal/7/exp_20250812_155209` | 7 | nominale | NOK | 0,27 | caméra 0 | 3 sur 3 |
+| `connector/NOK/nominal/8/exp_20250812_155244` | 8 | nominale | NOK | 0,27 | caméra 0 | 3 sur 3 |
+| `connector/NOK/nominal/8/exp_20250812_155326` | 8 | nominale | NOK | 0,26 | caméra 2 | 3 sur 3 |
+
+Seuil de la branche : 0,20. Les images qui font le score sont les plus suspectes de la caméra décisive : c'est leur moyenne qui décide du verdict.
+
+**La pièce 7 et la pièce 8 à part (contrôle c).** pièce 7 : 2 sur 2 passages rejetés, zone la plus anormale sur l'encre dans 6 sur 6 images qui font le score; pièce 8 : 4 sur 4 passages rejetés, zone la plus anormale sur l'encre dans 12 sur 12 images qui font le score.
+
+**Dans une image, l'encre est-elle classée au-dessus du reste de la pièce?** AUROC des pixels « marque d'encre » contre les autres pixels de la pièce, sur les images de la pièce 7+8 où de l'encre est visible : caméra 0 : 0,98 (médiane de 119 images); caméra 1 : 0,88 (médiane de 120 images); caméra 2 : 0,99 (médiane de 117 images). 0,50 : l'encre n'est pas distinguée; 1,00 : toutes les zones d'encre sont plus anormales que le reste.
+
+**La part des points du score sur l'encre.** La note d'une image est la moyenne de ses points les plus anormaux. Sur les images qui font le score de la pièce, 97 % de ces points, en moyenne, sont dans une zone qui touche l'encre. Cette mesure est rapportée à côté de la grille : elle n'entre pas dans la lecture.
 <!-- fin:dinomaly -->
 
 <a id="execution-de-la-seconde-experience" name="execution-de-la-seconde-experience"></a>
@@ -213,7 +243,15 @@ Dinomaly rend une carte d'anomalie, un point par pixel de la fenêtre réduite. 
 ### Exécution de la seconde expérience
 
 <!-- debut:dinomaly execution -->
-*À mesurer : la seconde expérience de la branche d'anomalies (Dinomaly).* Commande qui produit le fichier manquant : `python scripts/branche_anomalies_dinomaly.py`
+| Modèle de la caméra | Côté de la fenêtre | Images conformes apprises | Itérations | Perte : 100 premières → 100 dernières itérations | Apprentissage |
+| --- | --- | ---: | ---: | --- | --- |
+| caméra 0 | 881 px | 227 | 5 000 | 0,232 → 0,023 | 103,7 min |
+| caméra 1 | 664 px | 281 | 5 000 | 0,244 → 0,028 | 102,6 min |
+| caméra 2 | 1239 px | 222 | 5 000 | 0,226 → 0,020 | 102,5 min |
+
+Découpage `supervised_all` mesuré le 2026-12-08 01:12 sur Apple M4 Pro (GPU Apple, MPS), en 314,9 min, code au commit `ec8a8d1`; torch 2.15.0, timm 1.0.31. Encodeur gelé : `vit_base_patch14_reg4_dinov2.lvd142m`. La pièce est repérée par l'étape 1 de ce découpage (`etape1.pt`). Temps de Dinomaly seul, par image : médiane 68,6 ms, 95e centile 72,8 ms sur 2 775 images (découpe de la fenêtre, encodeur, décodeur, carte et score; lecture du fichier et étape 1 exclues). À lui seul, ce temps dépasse le budget de cadence de 22,2 ms par image : le protocole le disait d'avance. Ce temps s'ajouterait à celui de la chaîne : Dinomaly n'y est pas intégré.
+
+Empreinte du protocole au moment des mesures : `73a2fe2634f3`. C'est celle du fichier versionné : le protocole n'a pas changé depuis.
 <!-- fin:dinomaly -->
 
 ```bash
