@@ -1368,6 +1368,7 @@ def bloc_provenance(m, _=None):
         ("suiveurs.json", "scripts/comparer_suiveurs.py", False),
         ("ablations.json", "scripts/ablations.py", False),
         ("defaut_sur_la_piece/confirmation.json", "scripts/defaut_sur_la_piece.py", False),
+        ("branche_anomalies_contour/contour.json", "scripts/branche_anomalies_contour.py", False),
         ("latence_mps.json", "scripts/mesurer_latence.py", False),
         ("latence_cpu.json", "scripts/mesurer_latence.py --appareil cpu", False),
         ("latence_cuda.json", "scripts/mesurer_latence.py --appareil 0", False),
@@ -3554,8 +3555,70 @@ def _jo_position(m):
                        "Vues dont le score change"], lignes, droite=(1, 2, 3, 4, 5)))
 
 
+# Étape 8 : la branche d'anomalies ne note que la pièce (configs/branche_anomalies_contour.toml)
+PROTOCOLE_CONTOUR = RACINE / "configs" / "branche_anomalies_contour.toml"
+LIBELLES_CONTOUR = {"confirmee": "cause confirmée", "coute": "le contour coûte", "non_confirmee": "cause non confirmée"}
+VERDICTS_CONTOUR = {OK: "accepté", NOK: "encore rejeté", NON_CONCLUANT: "non concluant"}
+
+
+def _co_groupe(groupe):
+    return "pièces conformes" if groupe == "conformes" else f"pièce {groupe}"
+
+
+def _jo_contour(m):
+    """Étape 8 : ce que le contour de la pièce change aux verdicts de la seconde branche d'anomalies, et la lecture
+    qu'en donne la grille fixée d'avance."""
+    protocole = tomllib.loads(PROTOCOLE_CONTOUR.read_text())
+    mesure, encre_ = protocole["mesure"], protocole["connu"]["piece_a_marque_d_encre"]
+    r = m.lire(f"{mesure['decoupage']}/{mesure['dossier']}/{mesure['rapport']}", commun=True)
+    if not r:
+        return a_mesurer(mesure["commande"], "la seconde branche d'anomalies quand elle ne note que la pièce")
+    boite, contour, depart, connu = r["bilan"]["boite"], r["bilan"]["contour"], r["depart"], r["connu"]
+
+    def rejetes(bilan, groupe):
+        return f"{bilan[groupe]['rejetes']} des {bilan[groupe]['passages']} passages"
+    texte = (f"**Vérifier.** Avec la boîte, la commande retrouve l'étape 6 "
+             f"({pluriel(depart['notes_comparees'], 'note comparée', 'notes comparées')}, "
+             f"{nombre(depart['ecart_de_note_le_plus_grand'], 3)} d'écart au plus, les mêmes verdicts) : Dinomaly rejette "
+             f"{rejetes(boite, encre_)} de la pièce {encre_} (marque d'encre), et {rejetes(boite, 'conformes')} "
+             f"conformes du test. Avec le contour de la pièce : {rejetes(contour, encre_)}, et "
+             f"{rejetes(contour, 'conformes')} conformes. Le passage conforme rejeté à l'étape 6 "
+             f"({LIBELLES_CONDITION.get(connu['condition'], connu['condition'])}) est "
+             f"{VERDICTS_CONTOUR[connu['verdict']]} avec le contour")
+    if connu["score"] is not None:
+        texte += f" : score de {score(connu['score'])} pour un seuil de {score(connu['seuil'])}"
+        if connu["verdict"] == OK:
+            texte += f", soit {nombre(connu['ecart_au_seuil'], 3)} d'écart"
+    for cle, quoi in (("defectueux_perdus", "Passages défectueux rejetés avec la boîte et qui ne le sont plus avec le "
+                                            "contour"),
+                      ("conformes_perdus", "Passages conformes acceptés avec la boîte et qui ne le sont plus avec le "
+                                           "contour")):
+        par_groupe = {}
+        for p in r[cle]:
+            par_groupe[p["groupe"]] = par_groupe.get(p["groupe"], 0) + 1
+        detail = ", ".join(f"{_co_groupe(g)} : {n}" for g, n in sorted(par_groupe.items()))
+        texte += f". {quoi} : {len(r[cle])}" + (f" ({detail})" if detail and cle == "defectueux_perdus" else "")
+    images = r["images"]
+    suivies = sum(images[partition]["suivies"] for partition in images)
+    sans_point = sum(images[partition]["sans_point_sur_la_piece"] for partition in images)
+    texte += f". Images suivies : {nombre(suivies)}, dont {sans_point} sans aucun point sur la pièce, non notées avec le contour"
+    encre = r["encre"]
+    if encre["images"]:
+        texte += (f". Sur les {encre['images']} images qui font le score de la pièce {encre_}, la zone la plus anormale "
+                  f"touche l'encre dans {encre['sur_l_encre']}")
+    texte += f". Lecture, selon la grille fixée avant la mesure : {LIBELLES_CONTOUR[r['lecture']]}."
+    lignes = [(_co_groupe(groupe), boite[groupe]["passages"], boite[groupe]["rejetes"],
+               contour[groupe]["rejetes"], contour[groupe]["non_concluants"]) for groupe in boite]
+    seuils = r["seuil"]
+    return (texte + f"\n\nSeuil, rechoisi sur la validation : {score(seuils['boite']['seuil'])} avec la boîte, "
+            f"{score(seuils['contour']['seuil'])} avec le contour.\n\n"
+            + tableau(["Sur le test", "Passages", "Rejetés avec la boîte", "Rejetés avec le contour",
+                       "Non concluants avec le contour"], lignes, droite=(1, 2, 3, 4)))
+
+
 SECTIONS_JOURNAL = {"tableau": _jo_tableau, "depart": _jo_depart, "anomalies": _jo_anomalies,
-                    "coreml": _jo_latence_coreml, "dinomaly": _jo_dinomaly, "position": _jo_position}
+                    "coreml": _jo_latence_coreml, "dinomaly": _jo_dinomaly, "position": _jo_position,
+                    "contour": _jo_contour}
 
 
 def bloc_journal(m, section=None):

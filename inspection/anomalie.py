@@ -51,6 +51,19 @@ def zones_de_la_piece(boite, origine, cote, grille):
     return masque
 
 
+def points_sur_l_objet(objet, origine, cote, grille):
+    """Masque (grille, grille) des points de la fenêtre situés sur l'objet : ceux dont le centre tombe sur un pixel
+    vrai de `objet`, le masque booléen de l'image entière. Hors de l'image, un point n'est sur rien."""
+    pas = cote / grille
+    xs = np.floor(origine[0] + (np.arange(grille) + 0.5) * pas).astype(int)
+    ys = np.floor(origine[1] + (np.arange(grille) + 0.5) * pas).astype(int)
+    hauteur, largeur = objet.shape[:2]
+    dans_x, dans_y = (xs >= 0) & (xs < largeur), (ys >= 0) & (ys < hauteur)
+    masque = np.zeros((grille, grille), bool)
+    masque[np.ix_(dans_y, dans_x)] = objet[np.ix_(ys[dans_y], xs[dans_x])]
+    return masque
+
+
 def rectangle_de_zone(ligne, colonne, origine, cote, grille):
     """La zone (ligne, colonne) de la grille, en pixels de l'image d'origine : [x1, y1, x2, y2]."""
     pas = cote / grille

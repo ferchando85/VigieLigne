@@ -201,6 +201,12 @@ Commits : protocole [`25a50ce`](https://github.com/ferchando85/VigieLigne/commit
 
 ## La suite
 
-La prochaine étape n'est pas encore déclarée. L'étape 7 en ouvre deux. Adopter sa règle dans une version 2 de la chaîne, mesurée à côté de la première, avec tout ce qui dépend d'un verdict refait. Et ne noter que la pièce, pas toute sa boîte, dans la branche d'anomalies : Dinomaly rejette le même passage conforme, et l'hypothèse, à vérifier d'abord, est qu'un objet parasite entre dans la boîte. Un contour de la pièce peut aussi couper un défaut du bord : ce risque sera à mesurer. Pour chacune, le protocole entrera dans le dépôt avant le code, et le code avant la mesure.
+L'étape 8 est déclarée : la branche d'anomalies ne note que la pièce. À l'étape 6, Dinomaly rejette le même passage conforme que la chaîne publiée, et ses notes publiées situent ce qui le fait rejeter dans un coin de la boîte, pendant que la pièce traverse l'image. L'hypothèse : c'est ce qui entoure la pièce dans sa boîte, pas la pièce. Les modèles de l'étape 6 renotent donc la validation et le test en ne gardant que les points situés sur la pièce, selon le masque d'objet de l'auteur du jeu de données. Ce contour est une annotation, qu'une ligne de production n'a pas : la mesure est un diagnostic, elle ne change ni la chaîne publiée ni la lecture de l'étape 6. Son protocole, [`configs/branche_anomalies_contour.toml`](../configs/branche_anomalies_contour.toml), est entré dans le dépôt avant sa commande, et sa commande avant la mesure.
+
+<!-- debut:journal contour -->
+*À mesurer : la seconde branche d'anomalies quand elle ne note que la pièce.* Commande qui produit le fichier manquant : `python scripts/branche_anomalies_contour.py`
+<!-- fin:journal -->
+
+L'étape 7 laisse aussi une décision ouverte : adopter sa règle dans une version 2 de la chaîne, mesurée à côté de la première, avec tout ce qui dépend d'un verdict refait. Elle aurait à son tour son protocole avant sa mesure.
 
 Les pistes : [Prochaines étapes](resultats.md#prochaines-etapes).
