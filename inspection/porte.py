@@ -28,16 +28,17 @@ def ecrire(nom, x):
     return str(x) if isinstance(x, int) else f"{x:.{decimales(nom)}f}".replace(".", ",")
 
 
-def mesurer_candidat(vues_validation, k=3, min_images=5, seuil=None):
+def mesurer_candidat(vues_validation, k=3, min_images=5, seuil=None, **options):
     """Les mesures d'une version sur la validation : seuil, marge, AUROC, pièces mal jugées, latence par image.
     seuil=None : choisi sur la validation par la règle du dépôt; sinon, le seuil que la version impose. Il est
     rendu tel quel, sans arrondi : c'est celui qui jugera les pièces du flux.
     Une version qui ne note aucune pièce défectueuse de validation n'a ni seuil ni marge : elle est mesurée quand
-    même (toutes ses pièces sont non concluantes), et c'est la porte qui la refuse."""
+    même (toutes ses pièces sont non concluantes), et c'est la porte qui la refuse.
+    options : les réglages d'une autre version de la chaîne (chaine.reglages_de_la_version), aucun pour la première."""
     try:
-        r = evaluer(vues_validation, vues_validation, k=k, min_images=min_images, seuil=seuil)
+        r = evaluer(vues_validation, vues_validation, k=k, min_images=min_images, seuil=seuil, **options)
     except ValueError:
-        r = evaluer(vues_validation, vues_validation, k=k, min_images=min_images, seuil=INFINI)
+        r = evaluer(vues_validation, vues_validation, k=k, min_images=min_images, seuil=INFINI, **options)
     verite, scores = verite_passages(vues_validation), {c: v["score"] for c, v in r["verdicts_test"].items()}
     nok = [scores[c] for c in verite if verite[c] == NOK and scores[c] is not None]
     ok = [scores[c] for c in verite if verite[c] == OK and scores[c] is not None]

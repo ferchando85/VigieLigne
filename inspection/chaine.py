@@ -18,6 +18,26 @@ from .suiveur import Piste, SuiveurIoU, piste_principale
 
 CONF_SUIVI = 0.25          # confiance minimale d'une détection de pièce pour ouvrir ou prolonger une piste IoU
 SUIVEURS = ("iou", "iou_mouvement", "bytetrack", "aucun")
+# Les versions de la chaîne : ce que chacune ajoute aux réglages de analyser_vue. Les poids et les détections brutes
+# sont les mêmes. La version 1 est celle de l'étape 0 : celle des commandes sans option et de toutes les mesures
+# publiées hors de son dossier. La version 2 (étape 9 du journal, configs/chaine_v2.toml) ne compte un défaut que
+# s'il est sur la pièce; son seuil est rechoisi sur la validation avec cette règle.
+VERSIONS = {1: {}, 2: {"dans_la_piece": True}}
+VERSION_DE_DEPART = 1
+
+
+def reglages_de_la_version(numero=VERSION_DE_DEPART):
+    """Les réglages de analyser_vue propres à une version de la chaîne ({} pour la version 1)."""
+    if numero not in VERSIONS:
+        raise ValueError(f"version {numero} de la chaîne inconnue : {', '.join(str(n) for n in sorted(VERSIONS))}")
+    return dict(VERSIONS[numero])
+
+
+def dossier_de_la_version(numero=VERSION_DE_DEPART):
+    """Où vont les mesures d'une version, sous resultats/<découpage>/ : "" pour la version 1, dont les fichiers
+    restent où ils ont été publiés; « chaine_v2 » pour la version 2."""
+    reglages_de_la_version(numero)
+    return "" if numero == VERSION_DE_DEPART else f"chaine_v{numero}"
 
 
 class ChaineInspection:

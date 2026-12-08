@@ -89,18 +89,23 @@ def lancer(script, *arguments):
     subprocess.run(commande, cwd=RACINE, check=True)
 
 
-def fabriquer_reentraineur(reglages, scenario, decoupage, entrainer, registre=None):
+def fabriquer_reentraineur(reglages, scenario, decoupage, entrainer, registre=None, options=None, resultats=None):
     """Le réentraîneur que le cycle appelle quand une demande est suivie d'effet (Cycle.reentrainer). Il reçoit le
     jeu de réentraînement assemblé par le cycle et le nom du champion, et rend la version produite.
     entrainer=True : il écrit le découpage, convertit, entraîne les deux étapes et infère, pour de bon.
     entrainer=False : il relit un entraînement déjà fait. Dans les deux cas il vérifie que le découpage versionné
     et l'empreinte notée par chaque entraînement sont ceux du jeu reçu : une version entraînée sur d'autres passages
-    ne peut pas être présentée à la porte sous ce nom."""
+    ne peut pas être présentée à la porte sous ce nom.
+    options : les réglages d'une autre version de la chaîne que la première (inspection.cycle.VersionRejouee).
+    resultats : un autre dossier de mesures que celui du dépôt, pour un rejeu."""
     regle = reglages[REENTRAINEMENT]
     nom, dossier = regle["version"], dossier_du_scenario(reglages)
     decrite = reglages["versions"][nom]
+
+    def racine():
+        return RESULTATS if resultats is None else Path(resultats)
     # ce que l'exécution qui a entraîné note pour les rejeux : quand, et combien de temps
-    note = RESULTATS / decoupage / dossier / f"reentrainement_{nom}.json"
+    note = racine() / decoupage / dossier / f"reentrainement_{nom}.json"
 
     def reentrainer(jeu, champion):
         fichier, debut = DECOUPAGES_ETAPES / f"{jeu['name']}.json", time.time()
@@ -123,16 +128,16 @@ def fabriquer_reentraineur(reglages, scenario, decoupage, entrainer, registre=No
                                "--entrainer.")
         empreinte, etapes = empreinte_donnees(jeu), {}
         for etape in ("etape1", "etape2"):
-            mesures = json.loads((RESULTATS / jeu["name"] / f"entrainement_{decrite[etape]}.json").read_text())
+            mesures = json.loads((racine() / jeu["name"] / f"entrainement_{decrite[etape]}.json").read_text())
             if mesures.get("empreinte_donnees") != empreinte:
                 raise RuntimeError(f"l'entraînement de {decrite[etape]} n'a pas utilisé le jeu de réentraînement "
                                    f"assemblé par le cycle (empreinte des données différente)")
             etapes[etape] = {c: mesures.get(c) for c in ("jeu", "epoques_demandees", "epoques_faites", "duree_min",
                                                           "appareil", "date")}
             etapes[etape]["commit"] = (mesures.get("code") or {}).get("commit")
-        version = VersionRejouee(nom, charger_brut_cycle(decoupage, nom, "val", RESULTATS, dossier),
-                                 charger_brut_cycle(decoupage, nom, "flux", RESULTATS, dossier))
-        revalidation = charger_brut_cycle(decoupage, champion, f"val_{nom}", RESULTATS, dossier)
+        version = VersionRejouee(nom, charger_brut_cycle(decoupage, nom, "val", racine(), dossier),
+                                 charger_brut_cycle(decoupage, nom, "flux", racine(), dossier), options=options)
+        revalidation = charger_brut_cycle(decoupage, champion, f"val_{nom}", racine(), dossier)
         if version.validation["passages"] != sorted(jeu["splits"]["val"]):
             raise RuntimeError(f"la version « {nom} » n'a pas été inférée sur la validation du jeu de réentraînement")
         if sorted({vue["cle"] for vue in revalidation["vues"]}) != sorted(jeu["splits"]["val"]):
@@ -140,7 +145,7 @@ def fabriquer_reentraineur(reglages, scenario, decoupage, entrainer, registre=No
         appris = set(jeu["splits"]["train"]) | set(jeu["splits"]["val"])
         if appris & set(version.passages()):
             raise RuntimeError(f"la version « {nom} » serait jugée sur des passages qui l'ont entraînée")
-        fiche = fiche_version(nom, reglages, version, decoupage, RESULTATS)
+        fiche = fiche_version(nom, reglages, version, decoupage, racine())
         fiche["poids_sha256"] = empreintes_des_poids(fiche, decoupage)
         if registre is not None:
             noter_les_entrainements(registre, {nom: fiche}, decoupage)

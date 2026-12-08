@@ -5,6 +5,7 @@ laisse la chaîne en ligne rendre un verdict par pièce.
   python scripts/inspecter_en_direct.py --afficher      # en plus : poste d'inspection sur http://127.0.0.1:8765
   python scripts/inspecter_en_direct.py --arret 2       # la ligne s'arrête 2 s au milieu de chaque passage
   python scripts/inspecter_en_direct.py --rejouer       # sans modèle ni GPU : détections déjà enregistrées
+  python scripts/inspecter_en_direct.py --chaine 2      # la version 2 de la chaîne, avec son seuil (étape 9 du journal)
   python scripts/inspecter_en_direct.py --limite 4 --ordre alterne --pause 1.5 --suffixe _ecran \
       --hors-index docs/medias/index.json --enregistrer docs/medias/en_direct.mp4 --ralenti 2
                                                         # enregistre l'écran du poste pour le README
@@ -25,6 +26,10 @@ une image prête. Avec --rejouer il n'y a ni fil ni attente : les latences ne ve
 écrites; ce mode sert à vérifier, sans GPU, que le traitement en ligne rend les mêmes verdicts que l'évaluation.
 Chaque pièce est notée dans un journal SQLite, et les pièces signalées vont dans une file de révision
 (recadrages et pré-annotations), sous executions/<découpage>/en_ligne/.
+Sans --chaine, c'est la version 1 de la chaîne, celle des mesures publiées. Avec --chaine 2, la règle de la
+version 2 est appliquée image après image, le seuil et les verdicts hors ligne sont ceux de son évaluation
+(resultats/<découpage>/chaine_v2/evaluation.json, écrite par scripts/chaine_v2.py), et les mesures vont dans le
+même dossier : aucun fichier de la version 1 n'est réécrit.
 """
 import argparse
 import json
@@ -36,6 +41,7 @@ from pathlib import Path
 import cv2
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from inspection.chaine import VERSION_DE_DEPART, VERSIONS, dossier_de_la_version, reglages_de_la_version  # noqa: E402
 from inspection.chemins import (DECOUPAGE_PAR_DEFAUT, DONNEES_BRUTES, EXECUTIONS, JEU_ETAPE2, POIDS,  # noqa: E402
                                 RESULTATS, appareil_auto, fichier_decoupage, nom_appareil, versions)
 from inspection.conveyorad import charger_decoupage, decomposer_cle, iterer_vues  # noqa: E402
@@ -124,6 +130,21 @@ class FilCamera(threading.Thread):
             elif -attente > 0.5 / self.cadence:
                 self.retards += 1
             self.tampon.deposer(ImageCamera(self.camera, tic, time.perf_counter(), pixels, source))
+
+
+def rejouer(brut, cles, seuil, cadence=15.0, pause=1.0, fin_piece=0.5, a_la_cloture=None, **options):
+    """Le mode --rejouer : les détections enregistrées dans `brut` passent dans la chaîne en ligne, sans modèle,
+    sans fil et sans attente. options : les réglages d'une autre version de la chaîne que la première
+    (chaine.reglages_de_la_version). Renvoie la chaîne en ligne, avec ses pièces rendues, et le nombre d'images
+    livrées."""
+    evenements = programme(images_du_brut(brut, cles), cles, cadence, pause, 0.0)
+    par_image = {(v["cle"], v["camera"], img["n"]): img["detections"] for v in brut["vues"] for img in v["images"]}
+    horloge = [0.0]
+    chaine = InspectionEnLigne(lambda lot: [{"detections": par_image[(i.source[0], i.camera, i.source[1])]} for i in lot],
+                               seuil, CAMERAS, fin_piece_s=fin_piece, noms_defaut=brut["meta"].get("noms_defaut"),
+                               horloge=lambda: horloge[0], a_la_cloture=a_la_cloture, **options)
+    rejouer_sans_modele(evenements, chaine, horloge, cadence)
+    return chaine, len(evenements)
 
 
 def rejouer_sans_modele(evenements, chaine, horloge, cadence):
@@ -225,6 +246,8 @@ def main():
     ap.add_argument("--hors-index", help="index des vidéos (docs/medias/index.json) : les passages que les vidéos "
                                          "courtes montrent déjà sont écartés, pour ne pas montrer deux fois le même")
     ap.add_argument("--rejouer", action="store_true", help="sans modèle : détections de resultats/<découpage>/brut")
+    ap.add_argument("--chaine", type=int, choices=sorted(VERSIONS), default=VERSION_DE_DEPART,
+                    help="version de la chaîne (1 : celle des mesures publiées; 2 : étape 9 du journal)")
     ap.add_argument("--afficher", action="store_true", help="poste d'inspection dans le navigateur")
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--enregistrer", help="écrit l'écran du poste dans ce fichier .mp4, avec son affiche .jpg")
@@ -244,14 +267,16 @@ def main():
                 for p in m["passages"]}
         cles = [c for c in cles if c not in deja]
     cles = ordonner(cles, a.ordre)[:a.limite]
-    evaluation = RESULTATS / a.decoupage / "evaluation.json"
+    reglages, mesures = reglages_de_la_version(a.chaine), RESULTATS / a.decoupage / dossier_de_la_version(a.chaine)
+    evaluation = mesures / "evaluation.json"
     if not evaluation.exists():
-        sys.exit(f"{evaluation} manque : lancer d'abord scripts/evaluer_passages.py (le seuil vient de la validation)")
+        sys.exit(f"{evaluation} manque : lancer d'abord scripts/"
+                 f"{'evaluer_passages' if a.chaine == VERSION_DE_DEPART else 'chaine_v2'}.py (le seuil vient de la validation)")
     rapport_hors_ligne = json.loads(evaluation.read_text())
     seuil = rapport_hors_ligne["seuil"]["seuil"]
     hors_ligne = {l["cle"]: l["verdict"] for l in rapport_hors_ligne.get(f"passages_{a.partition}", [])}
 
-    dossier = EXECUTIONS / a.decoupage / ("en_ligne_rejoue" if a.rejouer else "en_ligne")
+    dossier = EXECUTIONS / a.decoupage / dossier_de_la_version(a.chaine) / ("en_ligne_rejoue" if a.rejouer else "en_ligne")
     journal_fichier = dossier / "journal.sqlite"
     journal_fichier.unlink(missing_ok=True)             # une exécution = un journal
     journal = Journal(journal_fichier)
@@ -267,20 +292,15 @@ def main():
 
     if a.rejouer:
         brut = charger_brut(a.decoupage, a.partition)
-        evenements = programme(images_du_brut(brut, cles), cles, a.cadence, a.pause, a.arret)
-        par_image = {(v["cle"], v["camera"], img["n"]): img["detections"] for v in brut["vues"] for img in v["images"]}
-        horloge = [0.0]
-        chaine = InspectionEnLigne(lambda lot: [{"detections": par_image[(i.source[0], i.camera, i.source[1])]} for i in lot],
-                                   seuil, CAMERAS, fin_piece_s=a.fin_piece, noms_defaut=brut["meta"].get("noms_defaut"),
-                                   horloge=lambda: horloge[0], a_la_cloture=a_la_cloture)
-        rejouer_sans_modele(evenements, chaine, horloge, a.cadence)
+        chaine, livrees = rejouer(brut, cles, seuil, a.cadence, a.pause, a.fin_piece, a_la_cloture, **reglages)
         rapport = {"decoupage": a.decoupage, "partition": a.partition, "mode": "rejoue",
                    "detections": f"brut/{a.partition}.json.gz", "seuil": round(seuil, 4),
-                   "reglages": {"cadence": a.cadence, "fin_piece_s": a.fin_piece, "pause_s": a.pause, "arret_s": a.arret},
-                   "images": {"livrees": len(evenements), **chaine.compteurs},
+                   "reglages": {"cadence": a.cadence, "fin_piece_s": a.fin_piece, "pause_s": a.pause, "arret_s": a.arret,
+                                **reglages},
+                   "images": {"livrees": livrees, **chaine.compteurs},
                    **comparer(chaine.pieces, cles, hors_ligne), "pieces": chaine.pieces,
                    "date": time.strftime("%Y-%m-%d %H:%M")}
-        sortie = RESULTATS / a.decoupage / f"en_ligne_rejoue{a.suffixe}.json"
+        sortie = mesures / f"en_ligne_rejoue{a.suffixe}.json"
     else:
         from inspection.chaine import ChaineInspection
         evenements = programme(images_du_disque(a.racine, cles), cles, a.cadence, a.pause, a.arret)
@@ -297,7 +317,7 @@ def main():
 
         chaine = InspectionEnLigne(inferer, seuil, CAMERAS, fin_piece_s=a.fin_piece, noms_defaut=modeles.noms_defaut,
                                    detecteur_arret=None if a.sans_detecteur_arret else DetecteurArret(),
-                                   a_la_cloture=a_la_cloture)
+                                   a_la_cloture=a_la_cloture, **reglages)
         modeles.echauffer(cv2.imread(str(evenements[0][2])), a.lot)     # initialisation du GPU, hors mesure
 
         tampon = TamponBorne(a.tampon)
@@ -366,13 +386,13 @@ def main():
                          "regroupement_ms": a.regroupement,
                          "fin_piece_s": a.fin_piece, "pause_s": a.pause, "arret_s": a.arret,
                          "detecteur_arret": not a.sans_detecteur_arret, "affichage": bool(a.afficher or a.enregistrer),
-                         "ordre": a.ordre},
+                         "ordre": a.ordre, **reglages},
             **mesures_direct(chaine, tampon.deposees, tampon.ecartees, sum(fil.retards for fil in cameras), lots, duree),
             **comparer(chaine.pieces, cles, hors_ligne), "pieces": chaine.pieces,
             "versions": versions(), "date": time.strftime("%Y-%m-%d %H:%M")}
         if ecran:
             rapport["enregistrement"] = ecran
-        sortie = RESULTATS / a.decoupage / f"en_ligne{a.suffixe}.json"
+        sortie = mesures / f"en_ligne{a.suffixe}.json"
     journal.fermer()
     sortie.parent.mkdir(parents=True, exist_ok=True)
     sortie.write_text(json.dumps(rapport, indent=1, ensure_ascii=False))

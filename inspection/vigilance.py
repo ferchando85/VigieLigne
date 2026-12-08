@@ -49,14 +49,15 @@ def lisible(texte):
     return _NOMS_DE_SIGNAL.sub(lambda trouve: LIBELLES_SIGNAL[trouve.group(1)], texte)
 
 
-def mesurer_piece(vues, seuil, k=3, min_images=5, cameras_requises=3):
+def mesurer_piece(vues, seuil, k=3, min_images=5, cameras_requises=3, **options):
     """Les vues d'un passage (une par caméra) -> verdict de la pièce et signaux par image.
 
-    Mêmes règles que l'évaluation : suiveur IoU, moyenne des k images les plus suspectes, maximum des caméras."""
+    Mêmes règles que l'évaluation : suiveur IoU, moyenne des k images les plus suspectes, maximum des caméras.
+    options : les réglages d'une autre version de la chaîne (chaine.reglages_de_la_version), aucun pour la première."""
     scores, suivies = {}, {}
     signaux = {nom: [] for nom in SIGNAUX_IMAGE}
     for vue in vues:
-        analyse = analyser_vue(vue, k=k, min_images=min_images)
+        analyse = analyser_vue(vue, k=k, min_images=min_images, **options)
         scores[vue["camera"]], suivies[vue["camera"]] = analyse["score"], len(analyse["images_suivies"])
         boites = dict(zip(analyse["images_suivies"], analyse["boites_suivies"]))
         confiances = dict(zip(analyse["images_suivies"], analyse["confiances"]))

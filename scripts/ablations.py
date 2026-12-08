@@ -58,6 +58,60 @@ def scores_directs(vues, k=3, min_images=5):
     return scores
 
 
+def construire_groupes(val, test, charger, **base):
+    """Les variantes, groupe par groupe : chacune change UN réglage et rechoisit son seuil sur la validation.
+
+    val, test : vues brutes de la chaîne. charger(partition, suffixe) : les vues brutes d'un autre détecteur
+    (FileNotFoundError s'il n'a pas été mesuré). base : les réglages de la version de la chaîne dont partent les
+    variantes (chaine.reglages_de_la_version); aucun pour la version 1. La référence de chaque groupe est cette
+    version."""
+    verite_val, verite_test = verite_passages(val), verite_passages(test)
+    cameras = sorted({v["camera"] for v in test})
+    groupes = {}
+
+    def juger(vues_val=val, vues_test=test, **variante):
+        return evaluer(vues_val, vues_test, **{**base, **variante})
+
+    def ajouter(groupe, variante, resultat, reference=False):
+        groupes.setdefault(groupe, []).append(dict(variante=variante, reference=reference, **resume_court(resultat)))
+
+    for n in range(1, len(cameras) + 1):
+        for choix in itertools.combinations(cameras, n):
+            ajouter("cameras", " + ".join(choix), juger(cameras=list(choix)), n == len(cameras))
+    for nom, vote in VOTES.items():
+        r = evaluer_scores(scores_avec_vote(val, vote, **base), verite_val, scores_avec_vote(test, vote, **base),
+                           verite_test)
+        ajouter("vote", nom, r, "k=3" in nom)
+    for regle in ("max", "moyenne"):
+        ajouter("fusion", f"{'maximum' if regle == 'max' else regle} des caméras", juger(regle=regle), regle == "max")
+    for n in (1, 5, 10, 15):
+        ajouter("duree_minimale", f"au moins {n} image{'s' if n > 1 else ''} suivie{'s' if n > 1 else ''}",
+                juger(min_images=n), n == 5)
+    ajouter("bords", "toutes les images suivies", juger(), True)
+    ajouter("bords", "sans les images où la pièce touche le bord", juger(ignorer_pieces_coupees=True))
+    # la règle de la version 2 : la référence est celle des deux lignes que la version de départ applique
+    for regle, nom in ((False, "tous les défauts du recadrage"), (True, "seulement les défauts dans la boîte de la pièce")):
+        ajouter("position", nom, juger(dans_la_piece=regle), regle == bool(base.get("dans_la_piece")))
+    ajouter("suivi", "suiveur IoU", juger(suiveur="iou"), True)
+    ajouter("suivi", "sans suivi (détection la plus confiante)", juger(suiveur="aucun"))
+
+    ajouter("etapes", "deux étapes : pièce, puis défaut sur le recadrage", juger(), True)
+    try:                                        # sans étape 1, pas de boîte de pièce : aucun réglage de `base` ne s'y applique
+        val_d, test_d = charger("val", "_direct"), charger("test", "_direct")
+        ajouter("etapes", "une étape : défaut sur l'image complète à 1280 px",
+                evaluer_scores(scores_directs(val_d), verite_val, scores_directs(test_d), verite_test))
+    except FileNotFoundError:
+        groupes["etapes"].append({"variante": "une étape : défaut sur l'image complète à 1280 px", "a_mesurer": True})
+
+    ajouter("classes", "défauts typés (fente brisée, vis manquante, marque d'encre)", juger(), True)
+    try:
+        ajouter("classes", "une seule classe « defaut »",
+                juger(charger("val", SUFFIXE_UNE_CLASSE), charger("test", SUFFIXE_UNE_CLASSE)))
+    except FileNotFoundError:
+        groupes["classes"].append({"variante": "une seule classe « defaut »", "a_mesurer": True})
+    return groupes
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--decoupage", default=DECOUPAGE_PAR_DEFAUT)
@@ -65,48 +119,7 @@ def main():
     a = ap.parse_args()
 
     val, test = charger_brut(a.decoupage, "val", a.suffixe)["vues"], charger_brut(a.decoupage, "test", a.suffixe)["vues"]
-    verite_val, verite_test = verite_passages(val), verite_passages(test)
-    cameras = sorted({v["camera"] for v in test})
-    groupes = {}
-
-    def ajouter(groupe, variante, resultat, reference=False):
-        groupes.setdefault(groupe, []).append(dict(variante=variante, reference=reference, **resume_court(resultat)))
-
-    for n in range(1, len(cameras) + 1):
-        for choix in itertools.combinations(cameras, n):
-            ajouter("cameras", " + ".join(choix), evaluer(val, test, cameras=list(choix)), n == len(cameras))
-    for nom, vote in VOTES.items():
-        r = evaluer_scores(scores_avec_vote(val, vote), verite_val, scores_avec_vote(test, vote), verite_test)
-        ajouter("vote", nom, r, "k=3" in nom)
-    for regle in ("max", "moyenne"):
-        ajouter("fusion", f"{'maximum' if regle == 'max' else regle} des caméras", evaluer(val, test, regle=regle),
-                regle == "max")
-    for n in (1, 5, 10, 15):
-        ajouter("duree_minimale", f"au moins {n} image{'s' if n > 1 else ''} suivie{'s' if n > 1 else ''}",
-                evaluer(val, test, min_images=n), n == 5)
-    ajouter("bords", "toutes les images suivies", evaluer(val, test), True)
-    ajouter("bords", "sans les images où la pièce touche le bord", evaluer(val, test, ignorer_pieces_coupees=True))
-    ajouter("position", "tous les défauts du recadrage", evaluer(val, test), True)
-    ajouter("position", "seulement les défauts dans la boîte de la pièce", evaluer(val, test, dans_la_piece=True))
-    ajouter("suivi", "suiveur IoU", evaluer(val, test, suiveur="iou"), True)
-    ajouter("suivi", "sans suivi (détection la plus confiante)", evaluer(val, test, suiveur="aucun"))
-
-    ajouter("etapes", "deux étapes : pièce, puis défaut sur le recadrage", evaluer(val, test), True)
-    try:
-        val_d = charger_brut(a.decoupage, "val", "_direct")["vues"]
-        test_d = charger_brut(a.decoupage, "test", "_direct")["vues"]
-        ajouter("etapes", "une étape : défaut sur l'image complète à 1280 px",
-                evaluer_scores(scores_directs(val_d), verite_val, scores_directs(test_d), verite_test))
-    except FileNotFoundError:
-        groupes["etapes"].append({"variante": "une étape : défaut sur l'image complète à 1280 px", "a_mesurer": True})
-
-    ajouter("classes", "défauts typés (fente brisée, vis manquante, marque d'encre)", evaluer(val, test), True)
-    try:
-        ajouter("classes", "une seule classe « defaut »",
-                evaluer(charger_brut(a.decoupage, "val", SUFFIXE_UNE_CLASSE)["vues"],
-                        charger_brut(a.decoupage, "test", SUFFIXE_UNE_CLASSE)["vues"]))
-    except FileNotFoundError:
-        groupes["classes"].append({"variante": "une seule classe « defaut »", "a_mesurer": True})
+    groupes = construire_groupes(val, test, lambda partition, suffixe: charger_brut(a.decoupage, partition, suffixe)["vues"])
 
     sortie = RESULTATS / a.decoupage / f"ablations{a.suffixe}.json"
     sortie.write_text(json.dumps({"decoupage": a.decoupage, "suffixe": a.suffixe,

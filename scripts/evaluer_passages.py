@@ -25,10 +25,12 @@ NOMS_MODELE = {"broken_terminal_slot": "fente_brisee", "missing_screw": "vis_man
 assert list(NOMS_MODELE) == NOMS_DEFAUT
 
 
-def construire_rapport(decoupage, val, test, suiveur="iou", k=3, min_images=5, regle="max"):
-    """val, test : fichiers bruts chargés ({"meta": ..., "vues": [...]}). Renvoie (rapport complet, seuil)."""
+def construire_rapport(decoupage, val, test, suiveur="iou", k=3, min_images=5, regle="max", **options):
+    """val, test : fichiers bruts chargés ({"meta": ..., "vues": [...]}). Renvoie (rapport complet, seuil).
+    options : les réglages d'une autre version de la chaîne que la première (chaine.reglages_de_la_version); le
+    rapport les note alors dans ses réglages, et celui de la version 1 reste tel qu'il a été publié."""
     noms_defaut = test["meta"].get("noms_defaut") or ["defaut"]
-    r = evaluer(val["vues"], test["vues"], regle=regle, suiveur=suiveur, k=k, min_images=min_images)
+    r = evaluer(val["vues"], test["vues"], regle=regle, suiveur=suiveur, k=k, min_images=min_images, **options)
     seuil = r["seuil"]["seuil"]
     lignes_test = lignes_passages(test["vues"], r["verdicts_test"], r["scores_test"], r["details_test"], noms_defaut)
     lignes_val = lignes_passages(val["vues"], r["verdicts_val"], r["scores_val"], r["details_val"], noms_defaut)
@@ -36,7 +38,7 @@ def construire_rapport(decoupage, val, test, suiveur="iou", k=3, min_images=5, r
         "decoupage": decoupage,
         "brut": test["meta"],
         "reglages": {"suiveur": suiveur, "k": k, "min_images": min_images, "regle_fusion": regle,
-                     "cameras": r["cameras"], "note": "réglages fixés avant de regarder le test"},
+                     "cameras": r["cameras"], **options, "note": "réglages fixés avant de regarder le test"},
         "seuil": {c: (round(v, 4) if isinstance(v, float) else v) for c, v in r["seuil"].items()},
         "validation": r["validation"],
         "test": r["test"],

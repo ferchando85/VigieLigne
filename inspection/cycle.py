@@ -119,8 +119,9 @@ def versions_du_scenario(reglages):
     return list(dict.fromkeys(noms))
 
 
-def charger_versions(reglages, decoupage, racine=RESULTATS):
-    """{nom: VersionRejouee} pour les versions du scénario, à partir des détections enregistrées."""
+def charger_versions(reglages, decoupage, racine=RESULTATS, options=None):
+    """{nom: VersionRejouee} pour les versions du scénario, à partir des détections enregistrées.
+    options : les réglages d'une autre version de la chaîne que la première (voir VersionRejouee)."""
     versions, lus, dossier = {}, {}, dossier_du_scenario(reglages)
     for nom in versions_du_scenario(reglages):
         decrite = reglages["versions"][nom]
@@ -128,22 +129,28 @@ def charger_versions(reglages, decoupage, racine=RESULTATS):
         if source not in lus:
             lus[source] = (charger_brut_cycle(decoupage, source, "val", racine, dossier),
                            charger_brut_cycle(decoupage, source, "flux", racine, dossier))
-        versions[nom] = VersionRejouee(nom, *lus[source], seuil=decrite.get("seuil"))
+        versions[nom] = VersionRejouee(nom, *lus[source], seuil=decrite.get("seuil"), options=options)
     return versions
 
 
 class VersionRejouee:
     """Une version de la chaîne telle que le cycle la rejoue : ses détections enregistrées sur la validation et sur
-    le flux, son seuil (choisi sur la validation seulement) et les pièces qu'elle a déjà jugées."""
+    le flux, son seuil (choisi sur la validation seulement) et les pièces qu'elle a déjà jugées.
+    options : les réglages de chaine.analyser_vue propres à une autre version de la chaîne que la première
+    (chaine.reglages_de_la_version). Le seuil est alors choisi, et chaque pièce jugée, avec ces réglages."""
 
-    def __init__(self, nom, validation, flux, seuil=None):
-        self.nom, self.meta = nom, flux["meta"]
-        self.validation = mesurer_candidat(validation["vues"], seuil=seuil)
+    def __init__(self, nom, validation, flux, seuil=None, options=None):
+        self.nom, self.meta, self.options = nom, flux["meta"], dict(options or {})
+        self.validation = mesurer_candidat(validation["vues"], seuil=seuil, **self.options)
         # sans pièce défectueuse notée en validation, aucun seuil n'existe : la version ne déclare jamais NOK
         self.seuil = INFINI if self.validation["seuil"] is None else self.validation["seuil"]
         self._vues, self._pieces = {}, {}
         for vue in flux["vues"]:
             self._vues.setdefault((vue.get("variante", ORIGINE), vue["cle"]), []).append(vue)
+
+    def variantes(self):
+        """Les variantes du flux enregistré : « origine » d'abord, puis les perturbations."""
+        return sorted({variante for variante, _ in self._vues}, key=lambda v: (v != ORIGINE, v))
 
     def passages(self, variante=ORIGINE, nominal=None):
         """Clés des passages enregistrés sous une variante. nominal=True : condition nominale seulement;
@@ -157,7 +164,7 @@ class VersionRejouee:
             if (variante, cle) not in self._vues:
                 raise KeyError(f"la version « {self.nom} » n'a pas été inférée sur {cle} (variante « {variante} ») : "
                                "voir scripts/inferer_derive.py")
-            self._pieces[(variante, cle)] = mesurer_piece(self._vues[(variante, cle)], self.seuil)
+            self._pieces[(variante, cle)] = mesurer_piece(self._vues[(variante, cle)], self.seuil, **self.options)
         return self._pieces[(variante, cle)]
 
     def verite(self, variante, cle):
@@ -437,7 +444,7 @@ class Cycle:
                   f"les données de la version {tenant}")
         produit = self.reentraineur(jeu, champion.nom)
         self.versions[nom], self.fiches[nom] = produit["version"], produit["fiche"]
-        remesure = mesurer_candidat(produit["revalidation"]["vues"], seuil=champion.seuil)
+        remesure = mesurer_candidat(produit["revalidation"]["vues"], seuil=champion.seuil, **champion.options)
         bilan = {"numero": len(self.reentrainements) + 1, "date": maintenant(), "demande": attente["demande"],
                  "fenetre": fenetre, "version_en_service": {"numero": tenant, "nom": champion.nom},
                  "decoupage": jeu["name"], "empreinte_donnees": empreinte_donnees(jeu),

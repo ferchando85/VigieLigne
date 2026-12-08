@@ -230,6 +230,12 @@ Commits : protocole [`32155a7`](https://github.com/ferchando85/VigieLigne/commit
 
 ## La suite
 
-La prochaine étape n'est pas encore déclarée. L'étape 7 laisse une décision ouverte : adopter sa règle dans une version 2 de la chaîne, mesurée à côté de la première, avec tout ce qui dépend d'un verdict refait. L'étape 8 ferme une piste pour la branche d'anomalies : ne noter que la pièce ne suffit pas à rétablir le passage conforme qu'elle rejette. Pour chaque étape à venir, le protocole entrera dans le dépôt avant le code, et le code avant la mesure.
+L'étape 9 est déclarée : la chaîne, version 2. L'étape 7 a jugé une règle dans les 4 plis officiels : un défaut ne compte que s'il est sur la pièce. La version 2 l'adopte et ne change rien d'autre. Mêmes poids, mêmes détections, même suivi, même vote, même fusion, et un seuil rechoisi sur la validation. Que la règle rétablisse le passage conforme rejeté, l'étape 7 l'a déjà montré, sur un seul enregistrement et de peu. La question est maintenant de savoir si la version 2 tient partout où le dépôt rend un verdict : l'évaluation et les 4 plis, les ablations, les suiveurs, les moteurs exportés, l'inspection en ligne rejouée et les deux scénarios du cycle MLOps. Tout est refait à partir des détections déjà publiées, sans GPU, sans image et sans entraînement. Chaque pièce perdue, rétablie ou gagnée est comptée passage par passage, et trois contrôles de cohérence disent si l'inspection en ligne, les moteurs et le cycle suivent. La version 1 reste celle que les commandes lancent sans option, et ses mesures restent publiées telles quelles. Les latences, les vidéos et la branche d'anomalies ne sont pas refaites. Le protocole, [`configs/chaine_v2.toml`](../configs/chaine_v2.toml), fixe la grille de lecture et ce qui suivra dans chaque cas. Il est entré dans le dépôt avant la commande, et la commande avant la mesure.
+
+<!-- debut:journal chaine_v2 -->
+*À mesurer : la version 2 de la chaîne à côté de la version 1, pour tout ce que le dépôt mesure en rendant un verdict.* Commande qui produit le fichier manquant : `python scripts/chaine_v2.py`
+<!-- fin:journal -->
+
+L'étape 8 ferme une piste pour la branche d'anomalies : ne noter que la pièce ne suffit pas à rétablir le passage conforme qu'elle rejette.
 
 Les pistes : [Prochaines étapes](resultats.md#prochaines-etapes).

@@ -40,6 +40,30 @@ def temps_suiveur(vues, nom, repetitions=3):
     return round(sorted(durees)[len(durees) // 2] / images * 1e6, 1)
 
 
+def comparer(val, test, pas, chronometrer=True, **base):
+    """Les deux questions, sur les vues brutes `val` et `test` : ({suiveur: suivi et verdicts}, {pas: {suiveur: ...}}).
+    base : les réglages de la version de la chaîne (chaine.reglages_de_la_version); aucun pour la version 1.
+    chronometrer=False : sans le temps de calcul du suiveur, qui change d'une exécution à l'autre."""
+    suiveurs, cadence, seuils = {}, {}, {}
+    for nom in SUIVEURS:
+        r = evaluer(val, test, suiveur=nom, **base)
+        seuils[nom] = r["seuil"]["seuil"]
+        suiveurs[nom] = {"suivi": metriques_suivi(test, r["details_test"]), "verdicts": resume_court(r)}
+        if chronometrer:
+            suiveurs[nom]["microsecondes_par_image"] = temps_suiveur(test, nom)
+    for n in pas:
+        vues_val, vues_test = sous_echantillonner(val, n), sous_echantillonner(test, n)
+        cadence[str(n)] = {}
+        for nom in SUIVEURS:
+            # le nombre minimal d'images suivies diminue avec la cadence, sinon tout deviendrait non concluant
+            min_images = max(2, 5 // n)
+            r = evaluer(vues_val, vues_test, suiveur=nom, min_images=min_images, seuil=seuils[nom], **base)
+            cadence[str(n)][nom] = {"images_par_seconde": round(CADENCE / n, 2), "min_images": min_images,
+                                    "suivi": metriques_suivi(vues_test, r["details_test"])["ensemble"],
+                                    "verdicts": resume_court(r)}
+    return suiveurs, cadence
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--decoupage", default=DECOUPAGE_PAR_DEFAUT)
@@ -48,24 +72,8 @@ def main():
     a = ap.parse_args()
 
     val, test = charger_brut(a.decoupage, "val", a.suffixe), charger_brut(a.decoupage, "test", a.suffixe)
-    rapport = {"decoupage": a.decoupage, "brut": test["meta"], "suiveurs": {}, "cadence": {}}
-    seuils = {}
-    for nom in SUIVEURS:
-        r = evaluer(val["vues"], test["vues"], suiveur=nom)
-        seuils[nom] = r["seuil"]["seuil"]
-        rapport["suiveurs"][nom] = {"suivi": metriques_suivi(test["vues"], r["details_test"]),
-                                    "verdicts": resume_court(r),
-                                    "microsecondes_par_image": temps_suiveur(test["vues"], nom)}
-    for pas in a.pas:
-        vues_val, vues_test = sous_echantillonner(val["vues"], pas), sous_echantillonner(test["vues"], pas)
-        rapport["cadence"][str(pas)] = {}
-        for nom in SUIVEURS:
-            # le nombre minimal d'images suivies diminue avec la cadence, sinon tout deviendrait non concluant
-            min_images = max(2, 5 // pas)
-            r = evaluer(vues_val, vues_test, suiveur=nom, min_images=min_images, seuil=seuils[nom])
-            rapport["cadence"][str(pas)][nom] = {"images_par_seconde": round(CADENCE / pas, 2), "min_images": min_images,
-                                                 "suivi": metriques_suivi(vues_test, r["details_test"])["ensemble"],
-                                                 "verdicts": resume_court(r)}
+    suiveurs, cadence = comparer(val["vues"], test["vues"], a.pas)
+    rapport = {"decoupage": a.decoupage, "brut": test["meta"], "suiveurs": suiveurs, "cadence": cadence}
     sortie = RESULTATS / a.decoupage / f"suiveurs{a.suffixe}.json"
     sortie.write_text(json.dumps(rapport, indent=1, ensure_ascii=False))
 

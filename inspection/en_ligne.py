@@ -126,8 +126,9 @@ class VueEnDirect:
     """Une caméra pendant le passage d'une pièce : détections brutes reçues, pistes tenues à jour image après
     image, et les quelques images les plus suspectes gardées en mémoire (pour l'affichage et la révision)."""
 
-    def __init__(self, camera, k=3, min_images=5, images_gardees=3):
+    def __init__(self, camera, k=3, min_images=5, images_gardees=3, dans_la_piece=False):
         self.camera, self.k, self.min_images, self.images_gardees = camera, k, min_images, images_gardees
+        self.dans_la_piece = dans_la_piece      # version 2 de la chaîne : voir chaine.analyser_vue
         self.images, self.par_numero = [], {}
         self.suiveur = SuiveurIoU(seuil_iou=0.3, max_manques=5)      # mêmes réglages que l'analyse hors ligne
         self.retenues = []                      # [(confiance du défaut, numéro, pixels, identifiant de piste)]
@@ -159,7 +160,8 @@ class VueEnDirect:
         return sorted(((c, n, p) for c, n, p, i in self.retenues if i == principale), key=lambda r: (-r[0], r[1]))
 
     def analyse(self):
-        return resumer_vue(self.par_numero, self.suiveur.toutes_les_pistes(), self.k, self.min_images)
+        return resumer_vue(self.par_numero, self.suiveur.toutes_les_pistes(), self.k, self.min_images,
+                           dans_la_piece=self.dans_la_piece)
 
     def copie(self):
         """(vue brute, analyse) copiées : l'affichage peut les lire pendant que l'inférence continue."""
@@ -174,12 +176,14 @@ class InspectionEnLigne:
 
     inferer : fonction (liste d'ImageCamera) -> liste de {"detections": [...]} dans le même ordre.
     a_la_cloture : fonction appelée à chaque verdict avec (pièce, {caméra: VueEnDirect}, {caméra: analyse}).
+    dans_la_piece : la règle de la version 2 de la chaîne (un défaut ne compte que s'il est sur la pièce); le
+        seuil reçu doit alors être celui de la version 2.
     """
 
     def __init__(self, inferer, seuil, cameras=CAMERAS, k=3, min_images=5, fin_piece_s=0.5, detecteur_arret=None,
-                 noms_defaut=None, horloge=time.perf_counter, a_la_cloture=None):
+                 noms_defaut=None, horloge=time.perf_counter, a_la_cloture=None, dans_la_piece=False):
         self.inferer, self.seuil, self.cameras = inferer, seuil, tuple(cameras)
-        self.k, self.min_images, self.fin_piece_s = k, min_images, fin_piece_s
+        self.k, self.min_images, self.fin_piece_s, self.dans_la_piece = k, min_images, fin_piece_s, dans_la_piece
         self.detecteur_arret, self.noms_defaut = detecteur_arret, noms_defaut or []
         self.horloge, self.a_la_cloture = horloge, a_la_cloture
         self.compteurs = {"recues": 0, "traitees": 0, "immobiles": 0, "hors_ordre": 0, "convoyeur_vide": 0}
@@ -230,7 +234,8 @@ class InspectionEnLigne:
                 return
             self._vues, self._debut, self._alerte, self._scores = {}, image.instant, None, {}
         if image.camera not in self._vues:
-            self._vues[image.camera] = VueEnDirect(image.camera, self.k, self.min_images)
+            self._vues[image.camera] = VueEnDirect(image.camera, self.k, self.min_images,
+                                                   dans_la_piece=self.dans_la_piece)
         analyse = self._vues[image.camera].ajouter(image, detections)
         self._scores[image.camera] = analyse["score"]
         if piece_vue:

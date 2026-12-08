@@ -377,8 +377,13 @@ def bloc_resume(m, _=None):
         detail = f" : {sur(*vus)} pour les types de défaut vus à l'entraînement"
         if nouveaux[1]:
             detail += f", {sur(*nouveaux)} pour le type jamais vu ({libelle_types(sorted(jamais_vus))})"
+    conformes, (rapport_v2, _) = f"**{sur(mc[OK][OK], t['ok'])}**", _v2_adoptee(m)
+    if rapport_v2 and rapport_v2["evaluation"][V2]["ok_acceptees"] != mc[OK][OK]:   # étape 9 : la version 2, à côté
+        v2, lien = rapport_v2["evaluation"][V2], _v2_lien(m)
+        conformes += (f"; **{sur(v2['ok_acceptees'], v2['ok'])}** avec la "
+                      + (f"[version 2 de la chaîne]({lien})" if lien else "version 2 de la chaîne"))
     lignes += [("Pièces défectueuses interceptées", f"**{sur(mc[NOK][NOK], t['nok'])}**{detail}"),
-               ("Pièces conformes acceptées", f"**{sur(mc[OK][OK], t['ok'])}**"),
+               ("Pièces conformes acceptées", conformes),
                ("Suivi", f"pièce retrouvée dans {sur(suivi['pieces_trouvees'], suivi['vues'])} vues, "
                          f"{suivi['id_en_trop']} identifiant en trop")]
     direct = m.lire("en_ligne.json")
@@ -1241,8 +1246,9 @@ SECTIONS_MEDIAS = {"vedette": "demonstration.mp4", "types": "types_de_defaut.mp4
                    "difficiles": "conditions_difficiles.mp4", "echecs": "echecs.mp4"}
 
 
-def _legende_video(media):
-    """Sous une vidéo courte : chaque passage montré, avec sa vérité, son verdict et son score."""
+def _legende_video(media, version_2=None, lien=None):
+    """Sous une vidéo courte : chaque passage montré, avec sa vérité, son verdict et son score. Les vidéos montrent la
+    version 1 de la chaîne. `version_2` : {passage: verdict de la version 2}; un passage qu'elle juge autrement le dit."""
     passages = []
     for p in media["passages"]:
         if p["verite"] == OK:
@@ -1255,6 +1261,10 @@ def _legende_video(media):
                  "pièce renvoyée au contrôle manuel" if p["verdict"] == NON_CONCLUANT else "**erreur**")
         passages.append(f"{piece}, condition « {condition} » : verdict **{LIBELLES_VERDICT[p['verdict']]}**, "
                         f"score {note}, {issue}.")
+        autre = (version_2 or {}).get(p.get("cle"))
+        if autre and autre != p["verdict"]:
+            passages[-1] += (" La version 2 de la chaîne" + (f" ([étape 9]({lien}))" if lien else "")
+                             + f" rend **{LIBELLES_VERDICT[autre]}**.")
     return "\n".join(f"{rang}. {x}" for rang, x in enumerate(passages, 1))
 
 
@@ -1295,7 +1305,7 @@ def bloc_medias(m, section=None):
     video = animation[0] if animation else m.video(fichier, media["titre"]) if media else None
     if not video:
         return a_mesurer(f"python scripts/generer_medias.py --seulement {Path(fichier).stem}", "cette vidéo")
-    morceaux = [video, _legende_video(media)]
+    morceaux = [video, _legende_video(media, _v2_verdicts(m), _v2_lien(m))]
     if section == "echecs":
         e = m.lire("evaluation.json")
         if e:
@@ -1369,6 +1379,7 @@ def bloc_provenance(m, _=None):
         ("ablations.json", "scripts/ablations.py", False),
         ("defaut_sur_la_piece/confirmation.json", "scripts/defaut_sur_la_piece.py", False),
         ("branche_anomalies_contour/contour.json", "scripts/branche_anomalies_contour.py", False),
+        ("chaine_v2/comparaison.json, chaine_v2/evaluation.json", "scripts/chaine_v2.py", False),
         ("latence_mps.json", "scripts/mesurer_latence.py", False),
         ("latence_cpu.json", "scripts/mesurer_latence.py --appareil cpu", False),
         ("latence_cuda.json", "scripts/mesurer_latence.py --appareil 0", False),
@@ -3361,19 +3372,31 @@ def _jo_tableau(m):
         return a_mesurer("python reproduire.py", "les chiffres du point de départ")
     t, mc = e["test"], e["test"]["matrice_confusion"]
     vus, nouveaux, jamais_vus = vus_et_jamais_vus(e, donnees)
-    lignes = [("Pièces défectueuses interceptées, défaut d'un type vu à l'entraînement", f"**{sur(*vus)}**", INCHANGE, "—")]
+    # Étape 9 : quand sa grille fait de la version 2 la chaîne d'aujourd'hui, une ligne de pièces défectueuses ne bouge
+    # que si la version 2 n'en intercepte pas le même nombre sur le test.
+    evaluation_v2 = _v2_adoptee(m)[1]
+    vus_v2, nouveaux_v2 = vus_et_jamais_vus(evaluation_v2, donnees)[:2] if evaluation_v2 else (vus, nouveaux)
+    avec_v2, etape_9 = " avec la version 2 de la chaîne", [_jo_etape(9)] if 9 in ETAPES_JOURNAL else []
+    lignes = [("Pièces défectueuses interceptées, défaut d'un type vu à l'entraînement", f"**{sur(*vus)}**",
+               *((INCHANGE, "—") if vus_v2 == vus else (f"**{sur(*vus_v2)}**{avec_v2}", ", ".join(etape_9) or "—")))]
     if nouveaux[1]:
         second = _jo_essai_dinomaly(m) if _jo_essai_anomalies(m) else ""
         essai = _jo_essai_anomalies(m, seule=not second)
         if second:                            # deux méthodes essayées à part : aucune n'entre dans la chaîne
             essai += f"; {second}; aucune n'est ajoutée à la chaîne"
         etapes = [_jo_etape(n) for n, lu in ((4, essai), (6, second)) if lu and n in ETAPES_JOURNAL]
+        aujourd_hui = INCHANGE if nouveaux_v2 == nouveaux else f"**{sur(*nouveaux_v2)}**{avec_v2}"
+        etapes += [] if nouveaux_v2 == nouveaux else etape_9
         lignes.append((f"Pièces défectueuses interceptées, défaut d'un type jamais vu ({libelle_types(sorted(jamais_vus))})",
-                       f"**{sur(*nouveaux)}**", INCHANGE + (" : " + essai if essai else ""),
+                       f"**{sur(*nouveaux)}**", aujourd_hui + ((" : " if nouveaux_v2 == nouveaux else "; ") + essai if essai else ""),
                        ", ".join(etapes) if etapes else "—"))
-    regle = _jo_essai_position(m)
-    lignes.append(("Pièces conformes acceptées", f"**{sur(mc[OK][OK], t['ok'])}**",
-                   INCHANGE + (" : " + regle if regle else ""), _jo_etape(7) if regle and 7 in ETAPES_JOURNAL else "—"))
+    regle, version_2 = _jo_essai_position(m), _jo_version_2(m)
+    if version_2:                             # étape 9 : la ligne bouge, ou la version 2 reste une proposition
+        aujourd_hui = version_2[0] if version_2[1] else f"{INCHANGE} : {version_2[0]}"
+    else:
+        aujourd_hui = INCHANGE + (" : " + regle if regle else "")
+    etapes = [_jo_etape(n) for n, lu in ((7, regle), (9, version_2)) if lu and n in ETAPES_JOURNAL]
+    lignes.append(("Pièces conformes acceptées", f"**{sur(mc[OK][OK], t['ok'])}**", aujourd_hui, ", ".join(etapes) or "—"))
     cadence_ = _jo_cadence(m)
     if cadence_:
         budget, etat, detail = cadence_
@@ -3621,9 +3644,309 @@ def _jo_contour(m):
                        "Non concluants avec le contour"], lignes, droite=(1, 2, 3, 4)))
 
 
+# Étape 9 : la chaîne, version 2 (configs/chaine_v2.toml)
+PROTOCOLE_CHAINE_V2 = RACINE / "configs" / "chaine_v2.toml"
+LIBELLES_CHAINE_V2 = {"tenue": "tenue", "tenue_pour_la_chaine": "tenue pour la chaîne, pas partout",
+                      "non_tenue": "non tenue"}
+CHAINE_V2_ADOPTEE = ("tenue", "tenue_pour_la_chaine")       # lectures où la ligne du tableau bouge (protocole, point 9)
+V1, V2 = "v1", "v2"
+SCENARIOS_CHAINE_V2 = {"mlops": "premier scénario du cycle", "reentrainement": "second scénario du cycle"}
+PARTIES_CHAINE_V2 = ("non_perturbes", "perturbes")
+PERDUES_CHAINE_V2 = ("defectueuses_perdues", "conformes_perdues")
+CHANGEMENTS_CHAINE_V2 = (("defectueuses_perdues", "pièce défectueuse perdue", "pièces défectueuses perdues"),
+                         ("conformes_perdues", "pièce conforme perdue", "pièces conformes perdues"),
+                         ("conformes_retablies", "pièce conforme rétablie", "pièces conformes rétablies"),
+                         ("defectueuses_gagnees", "pièce défectueuse gagnée", "pièces défectueuses gagnées"))
+REGLE_CHAINE_V2 = "la version 2 de la chaîne, qui ne compte un défaut que s'il est sur la pièce"
+
+
+def _v2_lire(m, fichier="rapport"):
+    """Le protocole de l'étape 9 et le rapport de sa mesure (ou, avec fichier="evaluation", l'évaluation complète de
+    la version 2), None tant que la mesure n'est pas faite."""
+    protocole = tomllib.loads(PROTOCOLE_CHAINE_V2.read_text())
+    mesure = protocole["mesure"]
+    return protocole, m.lire(f"{mesure['decoupage']}/{mesure['dossier']}/{mesure[fichier]}", commun=True)
+
+
+def _v2_comptes(r):
+    """(pièces défectueuses interceptées, pièces conformes acceptées) d'un résumé de verdicts. Comme dans le protocole,
+    une pièce défectueuse est interceptée quand son verdict n'est pas OK."""
+    return r["nok"] - r["nok_acceptees"], r["ok_acceptees"]
+
+
+def _v2_lien(m):
+    """Le lien vers l'étape 9 du journal depuis la page en cours, ou None tant que l'étape n'y est pas écrite."""
+    return f"{m.lien(PAGE_JOURNAL)}#{ETAPES_JOURNAL[9]}" if 9 in ETAPES_JOURNAL else None
+
+
+def _v2_source(s, decoupage):
+    """D'où vient un jugement : le test d'un découpage, ou le flux d'un modèle dans un scénario du cycle. Un modèle du
+    cycle est une « version » de son registre : la page dit « modèle », pour ne pas le confondre avec la chaîne."""
+    if s.get("version") is None:
+        return "test du découpage principal" if s["source"] == decoupage else "test du " + _po_pli(s["source"])
+    nom = (f"flux du {SCENARIOS_CHAINE_V2.get(s['source'], s['source'])}, modèle "
+           f"« {LIBELLES_VERSION.get(s['version'], s['version'])} »")
+    return nom + (", sous perturbation synthétique" if s["perturbe"] else "")
+
+
+def _v2_condition(passage):
+    morceaux = passage.split("/")
+    return LIBELLES_CONDITION.get(morceaux[2], morceaux[2]) if len(morceaux) > 2 else passage
+
+
+def _v2_passage(j, decoupage):
+    """Un passage dont le verdict change : d'où il vient, sa condition, et son score sous chaque version."""
+    texte = f"{_v2_source(j, decoupage)}, condition « {_v2_condition(j['passage'])} »"
+    if j["perturbe"] and j.get("variante"):
+        texte += f", perturbation « {_perturbation(j['variante'])} »"
+    notes = [f"{score(j['score'][v])} pour un seuil de {score(j['seuil'][v])} avec la version {numero}"
+             for v, numero in ((V1, 1), (V2, 2))]
+    return f"{texte} (score de {notes[0]}, de {notes[1]})"
+
+
+def _v2_perdues(pieces):
+    """{partie: nombre de pièces perdues, défectueuses ou conformes}."""
+    return {partie: sum(len(pieces[partie][nom]) for nom in PERDUES_CHAINE_V2) for partie in PARTIES_CHAINE_V2}
+
+
+def _v2_lignes(quoi, lignes):
+    """Une phrase pour des lignes jugées avec les deux versions, [(nom, résumé version 1, résumé version 2)] : combien
+    gardent leurs comptes, combien interceptent ou acceptent une pièce de plus sans en perdre, et, nommées, celles qui
+    en perdent une."""
+    memes, mieux, moins = 0, 0, []
+    for nom, avant, apres in lignes:
+        (nok1, ok1), (nok2, ok2) = _v2_comptes(avant), _v2_comptes(apres)
+        if nok2 < nok1 or ok2 < ok1:
+            moins.append(f"{nom} (pièces défectueuses interceptées : {nok1} puis {nok2}; pièces conformes acceptées : "
+                         f"{ok1} puis {ok2})")
+        elif (nok2, ok2) == (nok1, ok1):
+            memes += 1
+        else:
+            mieux += 1
+    texte = (f"{quoi} : sur {pluriel(len(lignes), 'ligne')}, {memes} {'garde' if memes < 2 else 'gardent'} les comptes "
+             f"de la version 1, {mieux} {'intercepte ou accepte' if mieux < 2 else 'interceptent ou acceptent'} au moins "
+             f"une pièce de plus sans en perdre, {len(moins)} en {'perd' if len(moins) < 2 else 'perdent'}")
+    return texte + (" : " + "; ".join(moins) if moins else "")
+
+
+def _v2_evenement(e):
+    return LIBELLES_EVENEMENT.get(e["type"], e["type"]) + (f" à la fenêtre {e['fenetre']}" if "fenetre" in e else "")
+
+
+def _v2_controles(r):
+    """Les trois contrôles de cohérence du protocole (point 6), une phrase chacun."""
+    def tenu(controle):
+        return "tenu" if controle["tenu"] else "**non tenu**"
+    c = r["controles"]
+    en_ligne, moteurs = c["en_ligne"], c["moteurs"]
+    phrases = [f"En ligne ({tenu(en_ligne)}) : l'inspection rejouée rend le verdict de l'évaluation de la version 2 pour "
+               f"{sur(en_ligne['memes_verdicts'][V2] or 0, en_ligne['passages'])} passages du test, et celui de la "
+               f"version 1 pour {en_ligne['memes_verdicts'][V1] or 0}"]
+    texte = (f"Moteurs ({tenu(moteurs)}) : {sur(moteurs['variantes'] - len(moteurs['en_dessous']), moteurs['variantes'])} "
+             "variantes exportées rendent le verdict de leur référence pour autant de passages avec la version 2 qu'avec "
+             "la version 1")
+    if moteurs["en_dessous"]:
+        texte += "; en dessous : " + ", ".join(
+            f"{_variante(*nom.rsplit('_', 1))} ({n[V1]} puis {sur(n[V2], moteurs['passages'])})"
+            for nom, n in moteurs["en_dessous"].items())
+    phrases.append(texte)
+    morceaux = []
+    for scenario, tenu_ in c["cycle"]["scenarios"].items():
+        s = r["cycle"][scenario]
+        morceau = (f"{SCENARIOS_CHAINE_V2.get(scenario, scenario)}, {pluriel(s['evenements'][V1], 'évènement')} avec la "
+                   f"version 1 et {s['evenements'][V2]} avec la version 2, "
+                   + ("les mêmes aux mêmes fenêtres" if s["memes_evenements"] else "qui ne sont pas les mêmes"))
+        for v, numero in ((V1, 1), (V2, 2)):
+            seuls = s[f"seulement_{v}"]
+            if seuls:
+                morceau += f"; seulement avec la version {numero} : " + ", ".join(_v2_evenement(e) for e in seuls)
+        if s["interruption"][V2]:
+            morceau += f"; le rejeu avec la version 2 s'interrompt ({s['interruption'][V2]})"
+        morceaux.append(morceau)
+    phrases.append(f"Cycle ({tenu(c['cycle'])}) : " + "; ".join(morceaux))
+    return ". ".join(phrases)
+
+
+def _v2_test_du_cycle(r):
+    """Ce que chaque modèle du second scénario fait des passages du test, par pièce physique : une phrase, qui nomme
+    chaque groupe dont les verdicts changent avec la version 2. "" quand le scénario n'a pas ce bilan."""
+    ecarts, groupes = [], 0
+    for scenario in r["cycle"].values():
+        for nom, bilans in scenario.get("test", {}).items():
+            for groupe, avant in bilans[V1].items():
+                groupes += 1
+                apres = bilans[V2][groupe]
+                if avant != apres:
+                    ecarts.append(f"modèle « {LIBELLES_VERSION.get(nom, nom)} », {_co_groupe(groupe)} : {avant[OK]} puis "
+                                  f"{sur(apres[OK], apres['passages'])} {'passage accepté' if apres[OK] < 2 else 'passages acceptés'}")
+    if not groupes:
+        return ""
+    return ("Second scénario, passages du test par pièce physique : "
+            + ("; ".join(ecarts) if ecarts else "les mêmes verdicts avec les deux versions, pour chaque modèle"))
+
+
+def _v2_tableau_des_sources(r, decoupage):
+    """Chaque source de jugements : son seuil, ses pièces défectueuses interceptées et ses pièces conformes acceptées,
+    avec la version 1 puis avec la version 2."""
+    def paire(avant, apres, total=None):
+        return f"{avant} · {apres}" + (f" sur {total}" if total is not None else "")
+    lignes = []
+    for s in r["pieces"]["par_source"]:
+        if s["version"] is None:
+            resumes = r["evaluation"] if s["source"] == decoupage else r["plis"][s["source"]]
+            seuils, aurocs = [resumes[v]["seuil"] for v in (V1, V2)], [nombre(resumes[v]["auroc"], 2) for v in (V1, V2)]
+        else:
+            seuils, aurocs = [r["cycle"][s["source"]]["versions"][s["version"]][v]["seuil"] for v in (V1, V2)], None
+        lignes.append((_v2_source(s, decoupage), s["jugements"], paire(*(score(x) for x in seuils)),
+                       paire(*(s["defectueuses_interceptees"][v] for v in (V1, V2)), s["defectueuses"])
+                       if s["defectueuses"] else "—",
+                       paire(*(s["conformes_acceptees"][v] for v in (V1, V2)), s["conformes"]) if s["conformes"] else "—",
+                       paire(*aurocs) if aurocs else "—"))
+    return tableau(["Passages jugés", "Nombre", "Seuil (validation)", "Défectueuses interceptées", "Conformes acceptées",
+                    "AUROC"], lignes, droite=(1, 2, 3, 4, 5))
+
+
+def _v2_tableau_du_cycle(r):
+    def modele(nom):
+        return "aucun" if nom is None else f"« {LIBELLES_VERSION.get(nom, nom)} »"
+    lignes = [(SCENARIOS_CHAINE_V2.get(scenario, scenario), f"{s['evenements'][V1]} · {s['evenements'][V2]}",
+               "oui" if s["memes_evenements"] else "non",
+               f"{modele(s['champion_a_la_fin'][V1])} · {modele(s['champion_a_la_fin'][V2])}",
+               f"{nombre(s['pieces_du_flux'][V1])} · {nombre(s['pieces_du_flux'][V2])}")
+              for scenario, s in r["cycle"].items()]
+    return tableau(["Cycle MLOps rejoué", "Évènements", "Les mêmes, aux mêmes fenêtres", "Modèle en service à la fin",
+                    "Pièces du flux"], lignes, droite=(1, 4))
+
+
+def _jo_chaine_v2(m):
+    """Étape 9 : la version 2 de la chaîne à côté de la version 1, les pièces comptées passage par passage, les trois
+    contrôles de cohérence et la lecture qu'en donne la grille fixée d'avance."""
+    protocole, r = _v2_lire(m)
+    mesure = protocole["mesure"]
+    if not r:
+        return a_mesurer(mesure["commande"], "la version 2 de la chaîne à côté de la version 1, pour tout ce que le dépôt "
+                                             "mesure en rendant un verdict")
+    decoupage, e, pieces = mesure["decoupage"], r["evaluation"], r["pieces"]
+    (nok1, ok1), (nok2, ok2) = _v2_comptes(e[V1]), _v2_comptes(e[V2])
+    vues, images = [e[v]["vues"] for v in (V1, V2)], [e[v]["images"]["localisation"] for v in (V1, V2)]
+    texte = (f"**Vérifier.** Avec la version 1, la commande retrouve d'abord les {len(r['depart']['fichiers'])} fichiers "
+             f"publiés qu'elle refait. Sur le test du découpage principal, la version 2 intercepte "
+             f"{sur(nok2, e[V2]['nok'])} pièces défectueuses (version 1 : {nok1}) et accepte {sur(ok2, e[V2]['ok'])} "
+             f"pièces conformes (version 1 : {ok1}). Seuil choisi sur la validation : {score(e[V1]['seuil'])} puis "
+             f"{score(e[V2]['seuil'])}; AUROC : {nombre(e[V1]['auroc'], 2)} puis {nombre(e[V2]['auroc'], 2)}. Par vue, un "
+             f"défaut annoté est signalé dans {vues[0]['defaut_annote_et_signale']} puis "
+             f"{sur(vues[1]['defaut_annote_et_signale'], vues[1]['avec_defaut_annote'])} vues; par image, dans "
+             f"{nombre(images[0]['defaut_signale'])} puis "
+             f"{sur(nombre(images[1]['defaut_signale']), nombre(images[1]['images_avec_defaut_annote']))} images.")
+    quoi = {"non_perturbes": "Passages non perturbés (le test, les 4 plis, le flux de chaque modèle des deux scénarios du "
+                             "cycle)",
+            "perturbes": "Passages sous une perturbation synthétique du premier scénario, comptés à part"}
+    for partie in PARTIES_CHAINE_V2:
+        b = pieces[partie]
+        texte += (f" {quoi[partie]} : {pluriel(b['jugements'], 'jugement comparé', 'jugements comparés')}, "
+                  + ", ".join(pluriel(len(b[cle]), un, plusieurs) for cle, un, plusieurs in CHANGEMENTS_CHAINE_V2) + ".")
+    for cle, un, _ in CHANGEMENTS_CHAINE_V2:
+        if cle == "conformes_retablies":
+            continue
+        for partie in PARTIES_CHAINE_V2:
+            for j in pieces[partie][cle]:
+                texte += f" {un.capitalize()} : {_v2_passage(j, decoupage)}."
+    retablies = [j for partie in PARTIES_CHAINE_V2 for j in pieces[partie]["conformes_retablies"]]
+    if retablies:
+        enregistrements = sorted({j["passage"] for j in retablies})
+        conditions = ", ".join(sorted({f"« {_v2_condition(p)} »" for p in enregistrements}))
+        texte += (f" Les {pluriel(len(retablies), 'jugement rétabli', 'jugements rétablis')} "
+                  f"{'porte' if len(retablies) < 2 else 'portent'} sur "
+                  f"{pluriel(len(enregistrements), 'enregistrement distinct', 'enregistrements distincts')} "
+                  f"(condition {conditions})")
+        marges = [(j["seuil"][V2] - j["score"][V2], j) for j in retablies
+                  if j["seuil"][V2] is not None and j["score"][V2] is not None]
+        if marges:
+            marge, j = min(marges, key=lambda x: x[0])
+            texte += (f"; le plus petit écart au seuil : {nombre(marge, 3)} ({_v2_source(j, decoupage)}, score de "
+                      f"{score(j['score'][V2])} pour un seuil de {score(j['seuil'][V2])})")
+        texte += "."
+    texte += " Contrôles de cohérence. " + _v2_controles(r) + "."
+    ablations = [(f"« {a['variante']} »", a[V1], a[V2]) for groupe in r["ablations"].values() for a in groupe
+                 if "nok" in a[V1] and "nok" in a[V2]]             # une variante sans détections publiées n'a pas de ligne
+    suiveurs = [(LIBELLES_SUIVEUR.get(nom, nom), s[V1], s[V2]) for nom, s in r["suiveurs"]["suiveurs"].items()]
+    suiveurs += [(f"{LIBELLES_SUIVEUR.get(nom, nom)} à 1 image sur {pas}", s[V1], s[V2])
+                 for pas, par_suiveur in r["suiveurs"]["cadence"].items() for nom, s in par_suiveur.items()]
+    moteurs = [(f"référence du banc {MOTEURS[moteur]['nom']}", b["reference"][V1], b["reference"][V2])
+               for moteur, b in r["moteurs"].items()]
+    moteurs += [(_variante(moteur, nom), variante[V1]["verdicts"], variante[V2]["verdicts"])
+                for moteur, b in r["moteurs"].items() for nom, variante in b["variantes"].items()]
+    texte += (" Rapporté à côté, hors de la grille. "
+              + _v2_lignes("Ablations, refaites avec la version 2 pour base", ablations) + ". "
+              + _v2_lignes("Suiveurs et cadences simulées", suiveurs) + ". "
+              + _v2_lignes("Moteurs exportés et références de leurs bancs", moteurs) + ".")
+    du_cycle = _v2_test_du_cycle(r)
+    texte += (f" {du_cycle}." if du_cycle else "")
+    texte += f" Lecture, selon la grille fixée avant la mesure : {LIBELLES_CHAINE_V2[r['lecture']]}."
+    rapport = m.lien(Path("resultats") / decoupage / mesure["dossier"] / mesure["rapport"])
+    return (texte + "\n\nDans chaque case : version 1 · version 2.\n\n" + _v2_tableau_des_sources(r, decoupage)
+            + "\n\n" + _v2_tableau_du_cycle(r)
+            + f"\n\nChaque ligne des ablations, des suiveurs et des moteurs, et les mesures de la porte de qualité, à "
+              f"côté de celles de la version 1 : [`{mesure['rapport']}`]({rapport}).")
+
+
+def _jo_version_2(m):
+    """Ce que l'étape 9 fait de la ligne « pièces conformes acceptées » : (texte, la ligne bouge-t-elle), ou None tant
+    que la version 2 n'est pas mesurée. Le protocole le fixe d'avance (point 9) : la ligne bouge pour les lectures
+    « tenue » et « tenue pour la chaîne, pas partout »; sinon la version 2 reste une proposition, et la raison est dite."""
+    _, r = _v2_lire(m)
+    if not r:
+        return None
+    e, pieces, controles = r["evaluation"][V2], r["pieces"], r["controles"]
+    acceptees, perdues = sur(e["ok_acceptees"], e["ok"]), _v2_perdues(pieces)
+    plis = sur(sum(p[V2]["ok_acceptees"] for p in r["plis"].values()), sum(p[V2]["ok"] for p in r["plis"].values()))
+    if r["lecture"] not in CHAINE_V2_ADOPTEE:
+        raisons = []
+        if perdues["non_perturbes"]:
+            raisons.append(f"{pluriel(perdues['non_perturbes'], 'pièce perdue', 'pièces perdues')} sur les passages non "
+                           "perturbés")
+        if not controles["en_ligne"]["tenu"]:
+            raisons.append("une inspection en ligne qui ne rend pas partout le verdict de l'évaluation")
+        return (f"{REGLE_CHAINE_V2}, en accepte {acceptees} mais reste une proposition : " + " et ".join(raisons)), False
+    texte = f"**{acceptees}** avec {REGLE_CHAINE_V2} ({plis} dans les plis); "
+    if r["lecture"] == "tenue":
+        return texte + (f"aucune pièce perdue, défectueuse ou conforme, sur "
+                        f"{nombre(sum(pieces[partie]['jugements'] for partie in PARTIES_CHAINE_V2))} jugements comparés"), True
+    ecarts = []
+    if perdues["perturbes"]:
+        ecarts.append(f"{pluriel(perdues['perturbes'], 'pièce perdue', 'pièces perdues')} sous une perturbation "
+                      "synthétique du cycle")
+    if not controles["moteurs"]["tenu"]:
+        ecarts.append("un accord moins bon avec leur référence pour "
+                      + ", ".join(_variante(*nom.rsplit("_", 1)) for nom in controles["moteurs"]["en_dessous"]))
+    for scenario, tenu in controles["cycle"]["scenarios"].items():
+        if not tenu:
+            ecarts.append(f"d'autres évènements dans le {SCENARIOS_CHAINE_V2.get(scenario, scenario)}")
+    return texte + (f"aucune pièce perdue sur {nombre(pieces['non_perturbes']['jugements'])} jugements de passages non "
+                    f"perturbés. Écarts : {'; '.join(ecarts)}. Ces parties restent présentées avec la version 1"), True
+
+
+def _v2_adoptee(m):
+    """(rapport de l'étape 9, évaluation complète de la version 2) quand la grille fait de la version 2 la chaîne
+    d'aujourd'hui pour le découpage de la page; sinon (None, None)."""
+    protocole, r = _v2_lire(m)
+    if not r or r["lecture"] not in CHAINE_V2_ADOPTEE or m.decoupage != protocole["mesure"]["decoupage"]:
+        return None, None
+    return r, _v2_lire(m, "evaluation")[1]
+
+
+def _v2_verdicts(m):
+    """{passage du test: verdict de la version 2}, dès que l'étape 9 est mesurée, quelle que soit sa lecture : une
+    page qui montre un verdict de la version 1 que la version 2 ne rend pas le dit à côté (protocole, point 10)."""
+    protocole, e = _v2_lire(m, "evaluation")
+    if not e or m.decoupage != protocole["mesure"]["decoupage"]:
+        return {}
+    return {ligne["cle"]: ligne["verdict"] for ligne in e["passages_test"]}
+
+
 SECTIONS_JOURNAL = {"tableau": _jo_tableau, "depart": _jo_depart, "anomalies": _jo_anomalies,
                     "coreml": _jo_latence_coreml, "dinomaly": _jo_dinomaly, "position": _jo_position,
-                    "contour": _jo_contour}
+                    "contour": _jo_contour, "chaine_v2": _jo_chaine_v2}
 
 
 def bloc_journal(m, section=None):
