@@ -173,3 +173,34 @@ def test_le_tableau_du_journal_cite_les_deux_methodes_sans_changer_la_ligne(expe
     (tmp_path / "resultats" / protocole["branche"]["decoupage"] / protocole["branche"]["dossier"] / "conclusion.json").unlink()
     assert ligne().endswith("passages conformes du test; elle n'est pas ajoutée à la chaîne | "
                             "[étape 4](#etape-4-une-branche-danomalies-pour-le-defaut-jamais-vu) |")
+
+
+def test_la_phrase_des_limites_cite_les_deux_methodes_quand_elles_se_lisent_pareil(experience, tmp_path):
+    mesures, protocole, ecrire = experience
+    premier = charger_protocole()
+    dossier = tmp_path / "resultats" / premier["branche"]["decoupage"] / premier["branche"]["dossier"]
+    dossier.mkdir(parents=True)
+    base = mesures_fabriquees(premier, 6, 3, 1, dinomaly=False)
+    plis = {nom: mesures_fabriquees(premier, 4, 2, 1, dinomaly=False) for nom in premier["branche"]["plis"]}
+    (dossier / "branche.json").write_text(json.dumps(base))
+    (dossier / "conclusion.json").write_text(json.dumps({"protocole_sha256": "0" * 64, **resumer(premier, base, plis)}))
+    seule = page.phrase_anomalies(mesures)                      # la seconde méthode n'est pas mesurée
+    assert seule.startswith(" Une branche d'anomalies essayée à part en rejette 6, mais aussi des pièces conformes ")
+    lien = seule.split("conformes ")[1]
+    # même nombre de passages rejetés, des pièces conformes rejetées aussi : une phrase pour les deux
+    ecrire(mesures_fabriquees(protocole, 6, 2, 3))
+    assert page.phrase_anomalies(mesures) == (" Deux méthodes d'anomalies essayées à part en rejettent 6, mais aussi des "
+                                              f"pièces conformes {lien}")
+    # la seconde seule remplit la condition de la grille sur l'encre : la phrase le dit, sans dire qu'elle « voit »
+    ecrire(mesures_fabriquees(protocole, 6, 1, 18))
+    phrase = page.phrase_anomalies(mesures)
+    assert phrase == (" Deux méthodes d'anomalies essayées à part en rejettent 6, la seconde en regardant l'encre, mais "
+                      f"aussi des pièces conformes {lien}")
+    assert len(phrase.split()) <= 20 and "voyant" not in phrase, "le README n'a pas la place pour une phrase plus longue"
+    # la seconde se lit autrement (moins de passages rejetés, ou aucune pièce conforme rejetée) : la première garde sa phrase
+    for autre in (mesures_fabriquees(protocole, 5, 1, 18), mesures_fabriquees(protocole, 6, 0, 18)):
+        ecrire(autre)
+        assert page.phrase_anomalies(mesures) == seule
+    # un essai rapide de la seconde n'est pas une mesure
+    ecrire(mesures_fabriquees(protocole, 6, 1, 18), essai=20)
+    assert page.phrase_anomalies(mesures) == seule

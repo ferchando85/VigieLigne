@@ -160,7 +160,8 @@ def test_la_page_se_remplit_avec_les_fichiers_de_la_commande(experience, monkeyp
     vient de produire : rien avant la mesure, puis chaque lecture possible de la grille."""
     from scripts import remplir_readme as page
     protocole, racine, dossier = experience
-    monkeypatch.setattr(page, "charger_protocole", lambda: protocole)
+    # le protocole de la première expérience est celui de ce test; celui de la seconde reste le vrai, non mesuré ici
+    monkeypatch.setattr(page, "charger_protocole", lambda chemin=None: charger_protocole(chemin) if chemin else protocole)
     monkeypatch.setattr(page, "lire_decoupage", commande.lire_decoupage)
     m = page.Mesures("base", dossier / "resultats", dossier / "medias")
     sections = list(page.SECTIONS_ANOMALIES)

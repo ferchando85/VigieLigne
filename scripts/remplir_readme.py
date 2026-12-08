@@ -1428,8 +1428,8 @@ def bloc_limites(m, _=None):
             phrase += (f" : ici, aucun de ces {total} passages n'est détecté" if not trouves else
                        f" : ici, {trouves} de ces {total} passages sont détectés")
             essai = phrase_anomalies(m)             # « en » y reprend « ces passages » : la phrase suit le compte
-        lignes.append(phrase + "." + essai + " C'est la limite la plus importante de l'approche, et une question réelle "
-                                             "quand un système passe d'une usine à une autre.")
+        lignes.append(phrase + "." + essai + " C'est la limite la plus importante de l'approche, et une vraie question "
+                                             "d'une usine à l'autre.")
     communs = d["pieces_defectueuses_communes"]["train_val"]
     phrase = f"- **Le seuil repose sur {p['val']['passages']} passages de validation**"
     if communs:
@@ -2970,9 +2970,28 @@ def phrase_anomalies(m):
         return (f" Une branche d'anomalies essayée à part n'en rejette {'aucun' if not rejetes else f'que {rejetes}'} "
                 f"{lien}.")
     conformes = any("conformes" in x for x in principal["manque"])
+    seconde = _an_seconde_methode(m, principal) if principal["conclusion"] == PARTAGE and conformes else None
+    if seconde is not None:
+        return (f" Deux méthodes d'anomalies essayées à part en rejettent {rejetes},{seconde} mais aussi des pièces "
+                f"conformes {lien}.")
     suite = ("en voyant l'encre" if principal["conclusion"] == VOIT else
              "mais aussi des pièces conformes" if conformes else "sans que ce soit concluant")
     return f" Une branche d'anomalies essayée à part en rejette {rejetes}, {suite} {lien}."
+
+
+def _an_seconde_methode(m, premiere):
+    """Ce que la seconde méthode ajoute à la phrase des limites, quand elle se lit comme la première : autant de
+    passages rejetés, des pièces conformes rejetées elle aussi, la même lecture. "" si elle n'ajoute rien, une incise
+    si elle seule remplit la condition de la grille sur l'encre, None si les deux ne tiennent pas en une phrase (ou
+    si la seconde n'est pas mesurée) : la phrase de la première reste alors telle quelle."""
+    _, base, conclusion, _ = _dn_lire(m)
+    seconde = (conclusion or {}).get(PRINCIPALE)
+    if not base or not seconde or seconde["conclusion"] != PARTAGE or seconde["interceptes"] != premiere["interceptes"]:
+        return None
+    if "passages interceptés" in seconde["manque"] or not any("conformes" in x for x in seconde["manque"]):
+        return None
+    seule = SUR_L_ENCRE in premiere["manque"] and SUR_L_ENCRE not in seconde["manque"]
+    return " la seconde en regardant l'encre," if seule else ""
 
 
 SECTIONS_ANOMALIES = {"bref": _an_bref, "test": _an_test, "plis": _an_plis, "encre": _an_encre,

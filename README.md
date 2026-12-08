@@ -228,7 +228,7 @@ La dernière commande télécharge les données, entraîne, mesure, fabrique les
 | [docs/fonctionnement.md](docs/fonctionnement.md) | La chaîne étape par étape, l'architecture, les données, l'inspection en direct |
 | [docs/resultats.md](docs/resultats.md) | Les mesures : verdicts, suivi, ablations, validation croisée, latence, quantification, limites, provenance des chiffres |
 | [docs/cycle_mlops.md](docs/cycle_mlops.md) | Après le déploiement : registre, porte de qualité, vigilance, retour arrière, scénarios rejoués, limites |
-| [docs/branche_anomalies.md](docs/branche_anomalies.md) | Expérience déclarée : branche d'anomalies pour le défaut jamais vu |
+| [docs/branche_anomalies.md](docs/branche_anomalies.md) | Expériences déclarées : branches d'anomalies pour le défaut jamais vu |
 | [docs/amelioration_continue.md](docs/amelioration_continue.md) | Le journal : point de départ, améliorations, hypothèses écartées |
 | [docs/reproduire.md](docs/reproduire.md) | Installation, commandes, Docker, notebook TensorRT, organisation du dépôt |
 | [AVIS.md](AVIS.md) | Licences du code, des données et des dépendances |
@@ -237,7 +237,7 @@ La dernière commande télécharge les données, entraîne, mesure, fabrique les
 
 <!-- debut:limites -->
 - **Très peu de pièces défectueuses.** ConveyorAD ne contient que 6 pièces physiques défectueuses, dont 3 dans le test (20 passages). Les passages d'une même pièce ne sont pas indépendants : les intervalles de confiance, calculés par passage, sont donc optimistes, et aucun résultat d'ici ne se généralise à une ligne de production.
-- **Un type de défaut n'est jamais montré à l'entraînement.** Dans les découpages officiels, « marque d'encre » n'existe que dans le test. Un détecteur supervisé ne peut pas apprendre ce qu'il n'a jamais vu : ici, aucun de ces 6 passages n'est détecté. Une branche d'anomalies essayée à part en rejette 6, mais aussi des pièces conformes ([détail](docs/branche_anomalies.md)). C'est la limite la plus importante de l'approche, et une question réelle quand un système passe d'une usine à une autre.
+- **Un type de défaut n'est jamais montré à l'entraînement.** Dans les découpages officiels, « marque d'encre » n'existe que dans le test. Un détecteur supervisé ne peut pas apprendre ce qu'il n'a jamais vu : ici, aucun de ces 6 passages n'est détecté. Deux méthodes d'anomalies essayées à part en rejettent 6, la seconde en regardant l'encre, mais aussi des pièces conformes ([détail](docs/branche_anomalies.md)). C'est la limite la plus importante de l'approche, et une vraie question d'une usine à l'autre.
 - **Le seuil repose sur 4 passages de validation**, dont les pièces défectueuses (1, 4) sont aussi dans l'entraînement (ce sont d'autres passages des mêmes pièces). Le seuil est donc probablement optimiste; une usine le réglerait sur beaucoup plus de pièces.
 <!-- fin:limites -->
 

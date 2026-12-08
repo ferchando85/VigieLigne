@@ -169,7 +169,7 @@ Commits : protocole [`9273e7c`](https://github.com/ferchando85/VigieLigne/commit
 
 **Agir.** Hypothèse confirmée sur le contrôle de l'encre, pas sur la lecture de la grille. Cette fois, c'est la marque d'encre qui fait le verdict, et moins de pièces conformes sont rejetées qu'à l'étape 4. Mais la grille fixée d'avance n'admet aucune pièce conforme rejetée sur le test : la lecture reste « résultat partagé », Dinomaly n'entre pas dans la chaîne, et les chiffres de l'étape 0 ne changent pas. Déplacer le seuil pour sauver cette pièce serait s'ajuster au test : ce n'est pas fait. Restent hors de cette mesure : les pièces conformes jamais vues (les plis), l'écart entre deux graines, et tout autre défaut jamais vu que cette marque, portée par un seul connecteur.
 
-Commits : protocole [`3cdcd01`](https://github.com/ferchando85/VigieLigne/commit/3cdcd01), code [`ec8a8d1`](https://github.com/ferchando85/VigieLigne/commit/ec8a8d1). Détail : [Seconde expérience : Dinomaly](branche_anomalies.md#seconde-experience-dinomaly).
+Commits : protocole [`3cdcd01`](https://github.com/ferchando85/VigieLigne/commit/3cdcd01), code [`ec8a8d1`](https://github.com/ferchando85/VigieLigne/commit/ec8a8d1), résultats [`b00b1cc`](https://github.com/ferchando85/VigieLigne/commit/b00b1cc). Détail : [Seconde expérience : Dinomaly](branche_anomalies.md#seconde-experience-dinomaly).
 
 ## La suite
 
