@@ -1,0 +1,113 @@
+# Étape 8 du journal (docs/amelioration_continue.md) : la branche d'anomalies ne note que la pièce.
+#
+# D'où l'on part. À l'étape 6, la seconde branche d'anomalies (Dinomaly) rejette les 6 passages de la pièce à
+# marque d'encre, et 1 des 5 passages conformes du test. Ce passage est celui que la chaîne publiée rejette aussi :
+# le seul passage conforme du test enregistré avec des objets parasites sur le convoyeur. L'étape 7 a montré que,
+# pour la chaîne, le rejet venait de détections situées hors de la boîte de la pièce.
+#
+# La question. La branche note déjà les seuls points de la boîte. Ce qui lui fait rejeter ce passage est-il sur la
+# pièce, ou dans le reste de sa boîte? Une boîte est un rectangle, une pièce ne l'est pas : entre les deux, il
+# reste du convoyeur, et ce qui y est posé.
+#
+# PROTOCOLE ÉCRIT ET VERSIONNÉ AVANT TOUTE MESURE. Ce fichier entre dans le dépôt avant la commande qui mesure, et
+# avant qu'une seule image ait été notée avec le contour : `git log` le montre. Ce qui suit ne sera pas retouché
+# pour faire réussir la mesure; si un point doit changer, ce sera écrit ici, avec la raison et la date.
+#
+#  1. Ce qui était connu en écrivant ce protocole, le 8 décembre 2026. Tout vient de fichiers déjà publiés.
+#     a) L'étape 6 (resultats/supervised_all/branche_anomalies_dinomaly/branche.json). Le passage conforme rejeté
+#        l'est par la caméra 2 seule; les deux autres caméras le laissent sous le seuil. Son score est le plus
+#        élevé de tout le test. Le suivant est celui d'un passage défectueux enregistré lui aussi avec des objets
+#        parasites (pièce 3) : si le contour retire ce qui fait ce score, ce passage peut être perdu, et la
+#        grille le comptera comme un coût (points 7 et 9).
+#     b) Une analyse de l'erreur, faite pour cette étape dans les notes publiées image par image (brut.json.gz du
+#        même dossier), sur ce seul passage. Caméra 2 : pendant 23 images de suite, la zone la plus anormale
+#        reste dans le même coin de la boîte, contre son bord avant et vers le haut, alors que la pièce traverse
+#        toute l'image. Quand ce bord sort du champ, la note de l'image tombe sous le seuil. Ce qui est noté
+#        voyage donc avec la pièce, au bord de sa boîte.
+#     c) Le jeu de données ne compte que 2 passages conformes enregistrés avec des objets parasites. L'autre fait
+#        partie des passages conformes sur lesquels les modèles de l'étape 6 ont appris.
+#     d) L'auteur du jeu de données écrit que toutes ses méthodes de référence annulent la carte d'anomalie hors
+#        du masque de l'objet (README de ConveyorAD). Il écrit aussi que ce masque, semi-automatique, n'est pas
+#        exact, qu'il suit la silhouette visible de la pièce, et qu'un défaut du bord peut en dépasser : c'est
+#        le cas des fentes de borne des pièces 3 et 4, dont une part des pixels annotés tombe hors du masque.
+#     e) Ce qui n'a pas été regardé : les images de ce passage, ses masques, et aucune note calculée avec un
+#        contour. Que la chose notée soit un objet parasite est une déduction.
+#  2. Ce qui change, et rien d'autre : les points de la carte d'anomalie qui sont notés. À l'étape 6, ceux dont le
+#     centre est dans la boîte de la pièce suivie. Ici, ceux qui sont dans cette boîte et sur la pièce, selon le
+#     masque d'objet de l'auteur du jeu de données (le fichier `_bg.png` de chaque image : 0 pour le fond, 255
+#     pour l'objet). Un point de la carte est sur la pièce si son centre tombe sur l'objet. Les modèles sont ceux de
+#     l'étape 6, relus du dossier de travail : rien n'est réappris. Les boîtes sont celles de l'étape 6, relues du
+#     fichier publié. La fenêtre, la carte, la note d'une image, le score d'une caméra, la fusion des caméras et
+#     la règle qui choisit le seuil viennent du protocole de l'étape 6, inchangé. Le seuil est rechoisi sur la
+#     validation, avec le contour.
+#  3. Ce que ce contour est, et ce qu'il n'est pas. C'est une annotation : une ligne de production ne l'a pas.
+#     Cette étape est donc un diagnostic. Elle dit si la cause du rejet est autour de la pièce; elle ne donne pas
+#     une branche que l'on pourrait installer, et elle ne refait pas la lecture de l'étape 6.
+#  4. Une image sans aucun point à la fois dans la boîte et sur la pièce (masque absent, ou pièce hors de la
+#     boîte) n'est pas notée avec le contour. Ces images sont comptées. Une caméra reste non concluante sous le
+#     nombre d'images du protocole de l'étape 6.
+#  5. Où la mesure est faite : le découpage principal, validation et test, le seul pour lequel les modèles de
+#     l'étape 6 existent. Les plis ne sont pas mesurés : leurs modèles n'ont jamais été appris.
+#     C'est le test qui a fait remarquer ce rejet. Cette étape ne choisit donc aucun réglage et n'adopte rien :
+#     elle vérifie une cause, sur l'enregistrement où elle a été vue.
+#  6. La commande retrouve d'abord l'étape 6. Avec la boîte, elle renote chaque image et compare aux notes
+#     publiées : l'écart ne doit pas dépasser la tolérance de la section « depart », et les verdicts doivent être
+#     ceux publiés, passage par passage. Sinon elle s'arrête sans rien écrire.
+#  7. Ce qui est compté sur le test, passage par passage, entre la boîte et le contour :
+#     a) les passages défectueux perdus : rejetés avec la boîte, et qui ne le sont plus avec le contour. C'est le
+#        risque connu d'un masque : couper un défaut situé au bord de la pièce;
+#     b) les passages conformes perdus : acceptés avec la boîte, et qui ne le sont plus avec le contour;
+#     c) le passage conforme rejeté à l'étape 6 : son verdict avec le contour, son score et le seuil.
+#  8. Rapporté à côté, hors de la grille de lecture : le seuil avec la boîte et avec le contour; le bilan par
+#     pièce physique; la part des points de la boîte qui sont sur la pièce; les images non notées; et, pour la
+#     pièce à marque d'encre, le contrôle de l'étape 6 refait avec le contour (la zone la plus anormale des
+#     images qui font le score touche-t-elle l'encre?).
+#  9. La grille de lecture, fixée d'avance (section « lecture »).
+#     « Cause non confirmée » : avec le contour, le passage conforme est encore rejeté. Ce qui le fait rejeter
+#     est alors sur la pièce elle-même, et le contour n'y change rien.
+#     « Le contour coûte » : le passage est accepté, mais au moins un passage est perdu, défectueux ou conforme.
+#     « Cause confirmée » : le passage est accepté, et aucun passage n'est perdu.
+#     Un verdict non concluant n'est pas une acceptation : le passage compte alors comme encore rejeté.
+# 10. Ce qui suivra, fixé d'avance. Quelle que soit la lecture, la chaîne publiée et ses chiffres ne changent
+#     pas, la branche d'anomalies reste hors de la chaîne, et la lecture de l'étape 6 reste « résultat partagé ».
+#     « Cause confirmée » : la suite serait un contour prédit, par un modèle appris sur les masques des passages
+#     d'entraînement, à mesurer à son tour, une autre étape. « Cause non confirmée » ou « le contour coûte » :
+#     l'hypothèse est écartée et reste écrite, avec sa mesure; c'est alors une limite de la méthode sur ces
+#     données, qui ne comptent que 2 passages de cette sorte.
+# 11. Ce que cette étape ne dira pas, connu d'avance. Un seul enregistrement, une seule graine, un contour
+#     d'annotation : même « confirmée », la cause vaut pour ce passage, pas pour d'autres objets parasites.
+
+[mesure]
+nom = "anomalies_contour"
+etape_du_journal = 8
+decoupage = "supervised_all"
+commande = "python scripts/branche_anomalies_contour.py"
+dossier = "branche_anomalies_contour"      # mesures dans resultats/<découpage>/branche_anomalies_contour/
+rapport = "contour.json"
+notes = "brut.json.gz"                     # les notes image par image, avec la boîte et avec le contour
+
+[depart]
+protocole = "configs/branche_anomalies_dinomaly.toml"     # l'étape 6 : tous les réglages viennent de là
+dossier = "branche_anomalies_dinomaly"                     # ses mesures publiées
+mesures = "branche.json"
+notes = "brut.json.gz"
+ecart_de_note_au_plus = 0.005              # entre une note renotée avec la boîte et la note publiée
+
+[contour]
+source = "masque d'objet de l'auteur du jeu de données"
+fichier = "_bg.png"                        # à côté de chaque image : un point est sur la pièce si le masque y est non nul
+points = "dans la boîte de la pièce suivie et sur la pièce"
+image_sans_point = "non notée, comptée"
+
+[connu]
+passage = "connector/OK/with_background_objects/-/exp_20250812_152527"
+camera = "camera_2"
+images_de_suite = 23
+piece_a_marque_d_encre = "7+8"
+
+[lecture]
+passages_defectueux_perdus_au_plus = 0
+passages_conformes_perdus_au_plus = 0
+non_confirmee = "avec le contour, le passage conforme est encore rejeté"
+coute = "le passage conforme est accepté, mais au moins un passage est perdu, défectueux ou conforme"
+confirmee = "le passage conforme est accepté, et aucun passage n'est perdu"
