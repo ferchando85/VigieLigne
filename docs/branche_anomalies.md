@@ -207,6 +207,8 @@ Chaque case : passages rejetés (verdict NOK) sur le nombre de passages. Pour un
 Seuil de la branche, choisi sur la validation : 0,20 (entre le score le plus bas d'une pièce défectueuse, 0,24, et le plus haut d'une pièce conforme sous lui, 0,16); la validation compte 2 passages défectueux et 2 passages conformes, dont 0 au-dessus du seuil. Analyse secondaire : 0,14, 0 au-dessus. Ces scores sont des écarts entre ce que l'encodeur décrit et ce que le décodeur redonne : ils ne se comparent ni aux scores de la chaîne ni à ceux de la première expérience.
 <!-- fin:dinomaly -->
 
+Le passage conforme rejeté a ensuite été examiné à part, selon un protocole écrit avant la mesure : [étape 8 du journal](amelioration_continue.md#etape-8-la-branche-danomalies-ne-note-que-la-piece).
+
 <a id="dinomaly-et-les-pieces-conformes-jamais-vues" name="dinomaly-et-les-pieces-conformes-jamais-vues"></a>
 
 ### Dinomaly et les pièces conformes jamais vues

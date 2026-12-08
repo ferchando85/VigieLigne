@@ -259,8 +259,9 @@ def test_une_cause_confirmee_se_lit_dans_le_journal_avec_ce_qui_la_borne(protoco
         "mêmes verdicts) : Dinomaly rejette 1 des 1 passages de la pièce 7+8 (marque d'encre), et 1 des 2 passages "
         "conformes du test. Avec le contour de la pièce : 1 des 1 passages, et 0 des 2 passages conformes. Le passage "
         "conforme rejeté à l'étape 6 (objets parasites sur le convoyeur) est accepté avec le contour : score de 0,10 "
-        "pour un seuil de 0,20, soit 0,100 d'écart. Passages défectueux rejetés avec la boîte et qui ne le sont plus "
-        "avec le contour : 0. Passages conformes acceptés avec la boîte et qui ne le sont plus avec le contour : 0. "
+        "pour un seuil de 0,20, soit 0,100 d'écart; avec la boîte, 0,30 pour un seuil de 0,20. Passages défectueux "
+        "rejetés avec la boîte et qui ne le sont plus avec le contour : 0. Passages conformes acceptés avec la boîte et "
+        "qui ne le sont plus avec le contour : 0. "
         "Images suivies : 108, dont 0 sans aucun point sur la pièce, non notées avec le contour. Sur les 3 images qui "
         "font le score de la pièce 7+8, la zone la plus anormale touche l'encre dans 2. Lecture, selon la grille "
         "fixée avant la mesure : cause confirmée.")
@@ -271,10 +272,12 @@ def test_une_cause_confirmee_se_lit_dans_le_journal_avec_ce_qui_la_borne(protoco
 
 def test_une_cause_non_confirmee_ou_un_contour_qui_coute_sont_dits_tels_quels(protocole, depart, tmp_path):
     bloc = bloc_du_journal(tmp_path / "rejete", protocole, depart, connu=(CALME, CALME, FORT))
-    assert "est encore rejeté avec le contour : score de 0,30 pour un seuil de 0,20. Passages" in bloc
+    assert ("est encore rejeté avec le contour : score de 0,30 pour un seuil de 0,20, soit 0,100 au-dessus; avec la "
+            "boîte, 0,30 pour un seuil de 0,20. Passages") in bloc
     assert "Lecture, selon la grille fixée avant la mesure : cause non confirmée." in bloc
     bloc = bloc_du_journal(tmp_path / "vide", protocole, depart, connu=(CALME, CALME, [None] * 6))
-    assert "est non concluant avec le contour : score de 0,10 pour un seuil de 0,20. Passages" in bloc
+    assert ("est non concluant avec le contour : score de 0,10 pour un seuil de 0,20; avec la boîte, 0,30 pour un "
+            "seuil de 0,20. Passages") in bloc
     assert "Images suivies : 108, dont 6 sans aucun point sur la pièce" in bloc and "| pièces conformes | 2 | 1 | 0 | 1 |" in bloc
     assert "Lecture, selon la grille fixée avant la mesure : cause non confirmée." in bloc
     bloc = bloc_du_journal(tmp_path / "perdu", protocole, depart, piece3=[CALME, None, None])
@@ -381,3 +384,27 @@ def test_la_commande_n_ecrit_rien_avant_d_avoir_retrouve_l_etape_6_et_se_relit(p
     monkeypatch.setattr(mesure_, "noter_les_vues", None)
     mesure_.main(["--relire"])
     assert (sortie / mesure["rapport"]).read_bytes() == avant
+
+
+# ------------------------------------------------------------------ la mesure publiée
+def test_le_rapport_publie_se_refait_a_partir_des_notes_publiees(protocole, depart):
+    """Le rapport publié de l'étape 8 se refait à partir de ses notes image par image, sans modèle et sans image :
+    l'étape 6 retrouvée avec la boîte, la même comparaison, la même lecture. Il dit de quels protocoles il vient,
+    ceux du dépôt, inchangés depuis la mesure, et avec quel code : celui que le journal cite, sans modification."""
+    import re
+    mesure = protocole["mesure"]
+    dossier = RESULTATS / mesure["decoupage"] / mesure["dossier"]
+    publie = json.loads((dossier / mesure["rapport"]).read_text())
+    notes = json.loads(gzip.decompress((dossier / mesure["notes"]).read_bytes()))
+    meta = publie["meta"]
+    assert notes["meta"] == meta and meta["commande"] == mesure["commande"]
+    assert meta["protocole_sha256"] == mesure_.empreinte(PROTOCOLE)
+    assert meta["depart_sha256"] == mesure_.empreinte(RACINE / protocole["depart"]["protocole"])
+    recalcule = json.loads(json.dumps(
+        mesure_.faire_le_rapport(protocole, depart, notes["vues"], *mesure_.lire_le_depart(protocole))))
+    assert {cle: publie[cle] for cle in recalcule} == recalcule
+    assert publie["depart"]["verdicts_retrouves"] and publie["lecture"] == mesure_.lire_la_grille(protocole, publie)
+    journal = (RACINE / "docs" / "amelioration_continue.md").read_text()
+    etape = journal.split("### Étape 8 : ")[1].split("\n## ")[0]
+    cite = re.search(r"^Commits : .*code \[`([0-9a-f]{7})`\]", etape, flags=re.M).group(1)
+    assert meta["code"]["commit"].startswith(cite) and meta["code"]["modifie"] is False

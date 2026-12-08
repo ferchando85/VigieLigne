@@ -3197,7 +3197,8 @@ ETAPES_JOURNAL = {0: "etape-0-le-point-de-depart",
                   4: "etape-4-une-branche-danomalies-pour-le-defaut-jamais-vu",
                   5: "etape-5-le-budget-de-cadence-avec-core-ml",
                   6: "etape-6-le-defaut-jamais-vu-avec-dinomaly",
-                  7: "etape-7-un-defaut-ne-compte-que-sil-est-sur-la-piece"}
+                  7: "etape-7-un-defaut-ne-compte-que-sil-est-sur-la-piece",
+                  8: "etape-8-la-branche-danomalies-ne-note-que-la-piece"}
 
 
 def _jo_etape(numero):
@@ -3578,7 +3579,7 @@ def _jo_contour(m):
     def rejetes(bilan, groupe):
         return f"{bilan[groupe]['rejetes']} des {bilan[groupe]['passages']} passages"
     texte = (f"**Vérifier.** Avec la boîte, la commande retrouve l'étape 6 "
-             f"({pluriel(depart['notes_comparees'], 'note comparée', 'notes comparées')}, "
+             f"({nombre(depart['notes_comparees'])} {'notes comparées' if depart['notes_comparees'] > 1 else 'note comparée'}, "
              f"{nombre(depart['ecart_de_note_le_plus_grand'], 3)} d'écart au plus, les mêmes verdicts) : Dinomaly rejette "
              f"{rejetes(boite, encre_)} de la pièce {encre_} (marque d'encre), et {rejetes(boite, 'conformes')} "
              f"conformes du test. Avec le contour de la pièce : {rejetes(contour, encre_)}, et "
@@ -3589,6 +3590,10 @@ def _jo_contour(m):
         texte += f" : score de {score(connu['score'])} pour un seuil de {score(connu['seuil'])}"
         if connu["verdict"] == OK:
             texte += f", soit {nombre(connu['ecart_au_seuil'], 3)} d'écart"
+        elif connu["verdict"] == NOK:
+            texte += f", soit {nombre(-connu['ecart_au_seuil'], 3)} au-dessus"
+    if connu["score_boite"] is not None:        # ajouté après la mesure, comme l'écart d'un passage encore rejeté
+        texte += f"; avec la boîte, {score(connu['score_boite'])} pour un seuil de {score(r['seuil']['boite']['seuil'])}"
     for cle, quoi in (("defectueux_perdus", "Passages défectueux rejetés avec la boîte et qui ne le sont plus avec le "
                                             "contour"),
                       ("conformes_perdus", "Passages conformes acceptés avec la boîte et qui ne le sont plus avec le "

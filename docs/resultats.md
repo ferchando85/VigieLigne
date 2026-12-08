@@ -467,7 +467,7 @@ Matériel : Apple M4 Pro (processeur et moteur neuronal); Core ML Tools 9.0, mac
 | `resultats/supervised_all/suiveurs.json` | `python scripts/comparer_suiveurs.py` | 2026-12-04 03:54 |
 | `resultats/supervised_all/ablations.json` | `python scripts/ablations.py` | 2026-12-04 12:48 |
 | `resultats/supervised_all/defaut_sur_la_piece/confirmation.json` | `python scripts/defaut_sur_la_piece.py` | 2026-12-08 14:29 |
-| `resultats/supervised_all/branche_anomalies_contour/contour.json` | `python scripts/branche_anomalies_contour.py` | à mesurer |
+| `resultats/supervised_all/branche_anomalies_contour/contour.json` | `python scripts/branche_anomalies_contour.py` | 2026-12-08 15:12 |
 | `resultats/supervised_all/latence_mps.json` | `python scripts/mesurer_latence.py` | 2026-12-04 04:03 |
 | `resultats/supervised_all/latence_cpu.json` | `python scripts/mesurer_latence.py --appareil cpu` | 2026-12-04 04:03 |
 | `resultats/supervised_all/latence_cuda.json` | `python scripts/mesurer_latence.py --appareil 0` | 2026-12-04 13:50 |
