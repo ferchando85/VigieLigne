@@ -263,6 +263,22 @@ def lecture_du_budget(rapport):
             "variante_citee": (tiennent or sorted(mesurees, key=p95))[0]}
 
 
+def suffixe_brut(moteur, precision):
+    """Ce que le banc ajoute au nom des détections brutes d'une variante (brut/test_onnxruntime_int8.json.gz, par
+    exemple); `precision` vaut None pour la référence."""
+    return f"_{moteur}_{precision or 'reference'}"
+
+
+def commande_de_la_chaine(decoupage, modeles, taille_etape1, taille_etape2, suffixe, appareil, limite=None):
+    """La commande qui fait passer la chaîne sur la validation puis sur le test, une image à la fois, dans un
+    processus à elle. C'est celle du banc; les répétitions de l'étape 10 du journal lancent la même."""
+    commande = [sys.executable, str(INFERER), "--decoupage", decoupage, "--partitions", "val", "test",
+                "--etape1", str(modeles["etape1"]), "--etape2", str(modeles["etape2"]),
+                "--taille-etape1", str(taille_etape1), "--taille-etape2", str(taille_etape2),
+                "--suffixe", suffixe, "--appareil", str(appareil)]
+    return commande + (["--limite", str(limite)] if limite else [])
+
+
 def lancer(moteur, decoupage, precisions, appareil, taille_etape1=640, taille_etape2=640, fraction=0.5, limite=None,
            appareil_reference=None):
     """Mesure la référence PyTorch puis chaque précision du moteur; écrit resultats/<découpage>/<moteur>.json
@@ -304,12 +320,10 @@ def lancer(moteur, decoupage, precisions, appareil, taille_etape1=640, taille_et
     sortie.parent.mkdir(parents=True, exist_ok=True)
 
     def mesurer_chaine(precision, modeles):
-        suffixe = f"_{moteur}_{precision or 'reference'}"       # brut/test_onnxruntime_int8.json.gz, par exemple
-        commande = [sys.executable, str(INFERER), "--decoupage", decoupage, "--partitions", "val", "test",
-                    "--etape1", str(modeles["etape1"]), "--etape2", str(modeles["etape2"]),
-                    "--taille-etape1", str(taille_etape1), "--taille-etape2", str(taille_etape2),
-                    "--suffixe", suffixe, "--appareil", str(appareil_reference if precision is None else appareil)]
-        code = subprocess.run(commande + (["--limite", str(limite)] if limite else [])).returncode
+        suffixe = suffixe_brut(moteur, precision)
+        code = subprocess.run(commande_de_la_chaine(decoupage, modeles, taille_etape1, taille_etape2, suffixe,
+                                                    appareil_reference if precision is None else appareil,
+                                                    limite)).returncode
         if code != 0:
             raise RuntimeError(f"l'inférence des passages a échoué (code {code})")
         val, test = charger_brut(decoupage, "val", suffixe), charger_brut(decoupage, "test", suffixe)

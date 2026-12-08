@@ -141,6 +141,8 @@ Points d'attention :
   (BSD, texte BSD-3-Clause) exporte les modèles et lance leur inférence, et `scikit-learn` (BSD-3-Clause) range les
   poids sur 8 bits. Ils s'installent dans un environnement à part, avec une version plus ancienne de `numpy`
   (BSD-3-Clause) que celle des mesures publiées. Core ML lui-même fait partie de macOS : rien n'en est copié ici.
+  Les répétitions de la latence (`scripts/banc_coreml_repete.py`) relèvent l'état de la machine avec `psutil`
+  (BSD-3-Clause), qu'Ultralytics installe avec elle : la version chargée est écrite dans chaque rapport.
 - **ONNX Runtime** installe avec lui `protobuf` (BSD-3-Clause), `flatbuffers` (Apache-2.0) et, par `onnx`,
   `ml-dtypes` (Apache-2.0) : toutes des licences permissives.
 - **MLflow et Prefect** tournent en local seulement : une base SQLite et un serveur temporaire sur `127.0.0.1`,

@@ -272,6 +272,12 @@ Commits : protocole [`ccc4816`](https://github.com/ferchando85/VigieLigne/commit
 
 ## La suite
 
-La prochaine étape n'est pas encore déclarée. L'étape 9 laisse un écart ouvert : avec une partie des moteurs exportés, la version 2 ne rétablit pas le passage conforme, et l'expliquer serait une étape, déclarée à son tour. L'étape 8 ferme une piste pour la branche d'anomalies : ne noter que la pièce ne suffit pas à rétablir le passage conforme qu'elle rejette. Pour chaque étape à venir, le protocole entrera dans le dépôt avant le code, et le code avant la mesure.
+L'étape 10 est déclarée : la latence avec Core ML, répétée. L'étape 5 a publié une seule exécution, comme son protocole le prévoyait, sur une machine au repos dont les applications restaient ouvertes. Deux choses ne sont donc pas connues : de combien la médiane et le 95e centile bougent d'une exécution à l'autre, et s'ils sont plus bas sur une machine qui ne fait que mesurer. La mesure se fait en deux blocs de 5 répétitions, la machine dans son état ordinaire puis la machine dédiée, avec les mêmes fichiers de modèles, exportés une seule fois. Les poids, les variantes, la référence et le budget sont ceux de l'étape 5. Avant chaque répétition, la commande relève l'occupation du processeur, la mémoire disponible et le nombre de processus, sans nommer aucun processus. Les 10 répétitions seront publiées, sans en écarter ni en choisir, et la mesure de l'étape 5 n'est pas réécrite. La grille est stricte : la machine dédiée n'est dite plus rapide que si ses 5 valeurs passent toutes sous les 5 valeurs ordinaires, pour la médiane et pour le 95e centile. L'ordre des deux blocs n'est pas tiré au sort, et le protocole le compte parmi ses limites. Ce protocole, [`configs/latence_coreml_repetee.toml`](../configs/latence_coreml_repetee.toml), est entré dans le dépôt avant la commande, et la commande avant la mesure.
+
+<!-- debut:journal repetitions -->
+*À mesurer : la latence de la chaîne avec Core ML, répétée sur la machine dans son état ordinaire puis sur la machine dédiée à la mesure (les sous-commandes « exporter » et « ordinaire » d'abord).* Commande qui produit le fichier manquant : `python scripts/banc_coreml_repete.py dedie`
+<!-- fin:journal -->
+
+L'étape 9 laisse un écart ouvert : avec une partie des moteurs exportés, la version 2 ne rétablit pas le passage conforme, et l'expliquer serait une étape, déclarée à son tour. L'étape 8 ferme une piste pour la branche d'anomalies : ne noter que la pièce ne suffit pas à rétablir le passage conforme qu'elle rejette. Pour chaque étape à venir, le protocole entrera dans le dépôt avant le code, et le code avant la mesure.
 
 Les pistes : [Prochaines étapes](resultats.md#prochaines-etapes).

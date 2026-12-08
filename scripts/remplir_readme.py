@@ -48,6 +48,7 @@ from inspection.passage import NOK, NON_CONCLUANT, OK  # noqa: E402
 from inspection.perturbations import LIBELLES_PERTURBATION  # noqa: E402
 from inspection.porte import decimales as decimales_du_controle  # noqa: E402
 from inspection.quantification import MOTEURS, REFERENCE, lecture_du_budget  # noqa: E402
+from inspection import repetitions  # noqa: E402
 from inspection.vigilance import LIBELLES_SIGNAL, lisible  # noqa: E402
 
 BLOC = re.compile(r"(<!-- debut:(\w+)(?: ([\w-]+))? -->)(.*?)(<!-- fin:\2 -->)", re.S)
@@ -1386,6 +1387,11 @@ def bloc_provenance(m, _=None):
         ("onnxruntime.json", "scripts/banc_onnxruntime.py", False),
         ("tensorrt.json", "scripts/banc_tensorrt.py", False),
         ("coreml.json", "scripts/banc_coreml.py", False),
+        ("coreml_repetitions/modeles.json", "scripts/banc_coreml_repete.py exporter", False),
+        ("coreml_repetitions/ordinaire.json, coreml_repetitions/detail_ordinaire.json.gz",
+         "scripts/banc_coreml_repete.py ordinaire", False),
+        ("coreml_repetitions/dedie.json, coreml_repetitions/detail_dedie.json.gz, coreml_repetitions/synthese.json",
+         "scripts/banc_coreml_repete.py dedie", False),
         ("mouvement.json", "scripts/mesurer_mouvement.py", False),
         ("en_ligne_rejoue.json", "scripts/inspecter_en_direct.py --rejouer", False),
         ("en_ligne.json", "scripts/inspecter_en_direct.py", False),
@@ -3322,6 +3328,127 @@ def _jo_latence_coreml(m):
     return texte + f" Lecture, selon la grille fixée avant la mesure : {_lecture_coreml(banc, lecture)}."
 
 
+# ------------------------------------------------------------------ étape 10 : la latence de Core ML, répétée
+REP_SEPARATIONS = {repetitions.PLUS_BAS: "valeurs plus basses sur la machine dédiée, sans chevauchement",
+                   repetitions.PLUS_HAUT: "valeurs plus hautes sur la machine dédiée, sans chevauchement",
+                   repetitions.PAS_DE_DIFFERENCE: "les valeurs des deux blocs se chevauchent", None: "non mesuré"}
+REP_POSITIONS = {"sous": "sous les", "dans": "parmi les", "au_dessus": "au-dessus des"}
+
+
+def _rep_lire(m):
+    """(protocole de l'étape 10, protocole de l'étape 5, synthèse des deux blocs). La synthèse vaut None tant que les
+    deux blocs ne sont pas mesurés, ou pour un autre découpage que celui de la mesure."""
+    protocole, etape5 = repetitions.charger_protocoles()
+    mesure, decoupage = protocole["mesure"], etape5["mesure"]["decoupage"]
+    synthese = m.lire(f"{decoupage}/{mesure['dossier']}/{mesure['synthese']}", commun=True)
+    return protocole, etape5, synthese if m.decoupage == decoupage else None
+
+
+def _rep_etendue(valeurs, unite=" ms", decimales=1):
+    """« de 14,3 à 14,6 ms », ou « 14,4 ms à chaque répétition » quand toutes les valeurs s'écrivent pareil."""
+    if not valeurs:
+        return "non mesuré"
+    bas, haut = (nombre(x, decimales) if isinstance(x, float) else nombre(x) for x in (min(valeurs), max(valeurs)))
+    return f"{bas}{unite} à chaque répétition" if bas == haut else f"de {bas} à {haut}{unite}"
+
+
+def _rep_nom(moteur, cle):
+    return "PyTorch (référence)" if cle == REFERENCE else _variante(moteur, cle)
+
+
+def _rep_lecture(protocole, s, nom):
+    """La lecture de l'étape 10 selon la grille fixée dans configs/latence_coreml_repetee.toml, en une phrase."""
+    lecture, prevues = s["lecture"], s["repetitions_par_etat"]
+    if lecture["etape"] == repetitions.INCOMPLETE:
+        return (f"**lecture incomplète**. Un bloc n'a pas ses {prevues} répétitions mesurées pour {nom} : la grille ne "
+                "se lit pas")
+    if lecture["etape"] == repetitions.PLUS_RAPIDE:
+        return (f"**plus rapide sur la machine dédiée**. La médiane et le 95e centile de {nom} y sont plus bas, sans "
+                "chevauchement avec le bloc ordinaire")
+    if lecture["etape"] == repetitions.PLUS_LENTE:
+        return (f"**plus lente sur la machine dédiée**. La médiane et le 95e centile de {nom} y sont plus hauts, sans "
+                "chevauchement avec le bloc ordinaire")
+    if lecture["etape"] == repetitions.PAS_DE_DIFFERENCE_MESURABLE:
+        return (f"**pas de différence mesurable**. Pour la médiane comme pour le 95e centile de {nom}, les valeurs des "
+                "deux blocs se chevauchent")
+    return (f"**résultat partagé**. Pour {nom}, médiane : {REP_SEPARATIONS[lecture['mediane']]}; 95e centile : "
+            f"{REP_SEPARATIONS[lecture['p95']]}")
+
+
+def _jo_repetitions_tableau(m):
+    """Ce que l'étape 10 ajoute à la case « Aujourd'hui » de la cadence : la plus petite et la plus grande valeur de
+    toutes les répétitions, pour la variante que l'étape 5 cite. None tant que les deux blocs ne sont pas mesurés."""
+    protocole, etape5, s = _rep_lire(m)
+    if not s:
+        return None
+    lue = s["variantes"][s["lecture"]["variante"]]
+    toutes = {chiffre: [x for etat in (repetitions.ORDINAIRE, repetitions.DEDIE) for x in lue[chiffre][etat]]
+              for chiffre in repetitions.CHIFFRES}
+    if not toutes["p95"]:
+        return None
+    nom = _rep_nom(etape5["moteur"]["nom"], s["lecture"]["variante"])
+    return (f"Répétée {len(toutes['p95'])} fois sur {s['materiel'].split(' (')[0]} à l'étape "
+            f"{protocole['mesure']['etape_du_journal']}, la médiane de {nom} va {_rep_etendue(toutes['mediane'])} et son "
+            f"95e centile {_rep_etendue(toutes['p95'])}")
+
+
+def _jo_repetitions(m):
+    """Étape 10 : la latence de la chaîne avec Core ML, répétée sur la machine ordinaire puis sur la machine dédiée,
+    et la lecture qu'en donne la grille fixée d'avance."""
+    protocole, etape5, s = _rep_lire(m)
+    if not s:
+        return a_mesurer(f"{protocole['mesure']['commande']} {repetitions.DEDIE}",
+                         "la latence de la chaîne avec Core ML, répétée sur la machine dans son état ordinaire puis sur "
+                         "la machine dédiée à la mesure (les sous-commandes « exporter » et « ordinaire » d'abord)")
+    moteur, lecture = etape5["moteur"]["nom"], s["lecture"]
+    nom, etats = _rep_nom(moteur, lecture["variante"]), (repetitions.ORDINAIRE, repetitions.DEDIE)
+    mesurees, prevues = s["repetitions_mesurees"], s["repetitions_par_etat"]
+    texte = (f"**Vérifier.** Sur {s['materiel']}, {prevues} répétitions par état de la machine"
+             + ("" if all(mesurees[etat] == prevues for etat in etats) else
+                f" prévues, {mesurees[etats[0]]} et {mesurees[etats[1]]} mesurées")
+             + (", toutes avec les mêmes fichiers de modèles." if s["memes_modeles"] else
+                ". Les deux blocs n'ont pas chargé les mêmes fichiers de modèles : les comparer ne dit rien de l'état "
+                "de la machine.")
+             + f" Latence de la chaîne, budget de {nombre(s['budget_ms_par_image'], 1)} ms par image :\n\n")
+    lignes = []
+    for cle, v in s["variantes"].items():
+        tenu = v.get("tient_le_budget")
+        lignes.append((f"**{_rep_nom(moteur, cle)}**" if cle == lecture["variante"] else _rep_nom(moteur, cle),
+                       *(_rep_etendue(v[chiffre][etat]) for chiffre in repetitions.CHIFFRES for etat in etats),
+                       sur(sum(tenu.values()), sum(mesurees.values())) if tenu else "—"))
+    texte += tableau(["Moteur", "Médiane, machine ordinaire", "Médiane, machine dédiée", "95e centile, machine ordinaire",
+                      "95e centile, machine dédiée", "Répétitions où le budget est tenu"], lignes)
+    etat_ = s["etat_de_la_machine"]
+    texte += ("\n\nLe budget est tenu quand le 95e centile reste dessous et que les verdicts sont ceux de la référence "
+              f"de la même répétition, comme à l'étape 5. {nom} est la variante que l'étape 5 cite : la grille se lit "
+              f"sur elle. Médiane : {REP_SEPARATIONS[lecture['mediane']]}. 95e centile : "
+              f"{REP_SEPARATIONS[lecture['p95']]}.")
+    if all(etat in etat_ for etat in etats):
+        o, d = etat_[etats[0]], etat_[etats[1]]
+        texte += (" Avant chaque répétition, la commande a relevé l'état de la machine. Processeur occupé : "
+                  f"{_rep_etendue(o['processeur_occupe_pct'].values(), ' %')} sur la machine ordinaire, "
+                  f"{_rep_etendue(d['processeur_occupe_pct'].values(), ' %')} sur la machine dédiée. Mémoire disponible : "
+                  f"{_rep_etendue(o['memoire_disponible_pct'].values(), ' %')}, puis "
+                  f"{_rep_etendue(d['memoire_disponible_pct'].values(), ' %')}. Processus : "
+                  f"{_rep_etendue(o['processus'].values(), '')}, puis {_rep_etendue(d['processus'].values(), '')}.")
+    changeants = [_rep_nom(moteur, cle) for cle, v in s["variantes"].items() if not v["verdicts_et_scores_identiques"]]
+    texte += (" D'une répétition à l'autre, chaque moteur a rendu les mêmes verdicts et les mêmes scores."
+              if not changeants else
+              f" D'une répétition à l'autre, les verdicts ou les scores ont changé pour {_liste(changeants)}.")
+    e5 = s.get("etape_5")
+    if e5:
+        position = e5["par_rapport_au_bloc_ordinaire"]
+        texte += (f" La mesure de l'étape 5 pour cette variante, {nombre(e5['mediane'], 1)} ms à la médiane et "
+                  f"{nombre(e5['p95'], 1)} ms au 95e centile, tombe {REP_POSITIONS[position['mediane']]} valeurs du bloc "
+                  f"ordinaire pour la médiane et {REP_POSITIONS[position['p95']]} valeurs du bloc ordinaire pour le "
+                  "95e centile. Elle venait à la fin d'une exécution complète du banc, exports et mAP d'abord : aucune "
+                  "lecture n'en est tirée.")
+    blocs = s["meta"]["blocs"]
+    texte += (f" Bloc ordinaire mesuré du {blocs[etats[0]]['date']} au {blocs[etats[0]]['fin']}, bloc dédié du "
+              f"{blocs[etats[1]]['date']} au {blocs[etats[1]]['fin']}.")
+    return texte + f" Lecture, selon la grille fixée avant la mesure : {_rep_lecture(protocole, s, nom)}."
+
+
 def _jo_surveillance(m):
     """Ce que le premier scénario du cycle a montré, en une phrase, ou None sans ses mesures."""
     s = m.lire(f"{DOSSIER_CYCLE}/{FICHIERS['scenario']}")
@@ -3402,9 +3529,12 @@ def _jo_tableau(m):
     if cadence_:
         budget, etat, detail = cadence_
         aujourd_hui, mesure = _jo_cadence_aujourd_hui(m, _jo_latences(m))
+        repetee = _jo_repetitions_tableau(m) if mesure else None     # étape 10 : à côté de la mesure de l'étape 5
+        etapes = [_jo_etape(n) for n, lu in ((5, mesure), (10, repetee)) if lu and n in ETAPES_JOURNAL]
         lignes.append((f"Cadence : budget de {nombre(budget, 1)} ms par image",
-                       f"**{etat}** : {detail}" if etat else detail, aujourd_hui,
-                       _jo_etape(5) if mesure and 5 in ETAPES_JOURNAL else "—"))
+                       f"**{etat}** : {detail}" if etat else detail,
+                       aujourd_hui + (f". {repetee}" if repetee else ""),
+                       ", ".join(etapes) or "—"))
     else:
         lignes.append(("Cadence", "à mesurer", "—", "—"))
     surveillance, defaut = _jo_surveillance(m), _jo_defaut_nouveau(m)
@@ -4001,7 +4131,7 @@ def _v2_verdicts(m):
 
 SECTIONS_JOURNAL = {"tableau": _jo_tableau, "depart": _jo_depart, "anomalies": _jo_anomalies,
                     "coreml": _jo_latence_coreml, "dinomaly": _jo_dinomaly, "position": _jo_position,
-                    "contour": _jo_contour, "chaine_v2": _jo_chaine_v2}
+                    "contour": _jo_contour, "chaine_v2": _jo_chaine_v2, "repetitions": _jo_repetitions}
 
 
 def bloc_journal(m, section=None):
