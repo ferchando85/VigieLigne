@@ -1,0 +1,127 @@
+# Étape 10 du journal (docs/amelioration_continue.md) : la latence de la chaîne avec Core ML, répétée, sur la machine
+# dans son état ordinaire puis sur la machine dédiée à la mesure.
+#
+# La question. L'étape 5 a publié une seule exécution du banc, comme son protocole le prévoyait, sur une machine au
+# repos mais pas dédiée : des applications y restaient ouvertes. Deux choses ne sont donc pas connues. D'une
+# exécution à l'autre, de combien la médiane et le 95e centile bougent-ils? Et sur une machine qui ne fait que
+# mesurer, sont-ils plus bas?
+#
+# PROTOCOLE ÉCRIT ET VERSIONNÉ AVANT TOUTE MESURE. Ce fichier est entré dans le dépôt avant la commande qui répète la
+# mesure, et avant qu'une seule répétition soit lancée : `git log` le montre. À ce moment-là, seul
+# tests/test_latence_coreml_repetee.py le lit, pour vérifier qu'il se tient. Ce qui suit ne sera pas retouché pour
+# faire dire à la mesure autre chose que ce qu'elle dit; si un point doit changer, ce sera écrit ici, avec la raison
+# et la date.
+#
+#  1. Ce qui change, et rien d'autre : l'état de la machine. Les poids (version poids-v1), les variantes Core ML
+#     (FP32, FP16, « INT8 »), les formes fixes, la référence PyTorch sur le GPU Apple, le budget et l'environnement
+#     (requirements-coreml.txt) sont ceux de l'étape 5 : ce fichier les lit dans configs/latence_coreml.toml et n'en
+#     redéfinit aucun.
+#  2. Deux états, nommés d'avance. « Ordinaire » : la machine comme à l'étape 5, au repos, ses applications
+#     ouvertes, personne au clavier, aucun calcul lourd lancé. « Dédié » : toutes les applications fermées, sauf celle
+#     qui pilote la mesure; aucun conteneur, aucun navigateur; personne au clavier. La commande ne ferme rien et ne
+#     sait pas quelles applications sont ouvertes : c'est la personne qui prépare la machine qui les ferme, et le
+#     journal dira ce qu'elle a fermé. Ce que la commande relève elle-même, avant chaque répétition et pendant
+#     10 secondes : la part du processeur occupée, la part de la mémoire disponible, la charge moyenne sur une minute
+#     et le nombre de processus. Aucun nom de processus n'est relevé ni publié.
+#  3. Les mêmes fichiers de modèles pour les 10 répétitions. Les modèles Core ML sont exportés une seule fois, avant
+#     la première répétition, par la fonction d'export du banc de l'étape 5 et avec ses réglages, dans un dossier à
+#     eux : ceux de l'étape 5 ne sont pas remplacés. Leur empreinte est écrite à l'export et vérifiée avant chaque
+#     bloc. Les poids PyTorch sont comparés à l'empreinte publiée (configs/poids_publies.json). D'une répétition à
+#     l'autre, seuls l'état de la machine et le moment changent.
+#  4. Une répétition : la référence PyTorch, puis chaque variante, dans cet ordre, chacune dans un processus à elle,
+#     avec la commande d'inférence du banc de l'étape 5 (la validation puis le test, une image à la fois). La latence
+#     se lit sur les images de test; les verdicts, sur le test avec le seuil choisi sur la validation; chaque variante
+#     se compare à la référence de la même répétition. Le mAP de chaque étape n'est pas remesuré : les fichiers de
+#     modèles ne changent pas.
+#  5. Le nombre de répétitions, fixé d'avance : 5 par état, 10 en tout. Toutes sont publiées; aucune n'est écartée,
+#     aucune n'est choisie. Une répétition dont un moteur échoue est publiée avec son échec. Un bloc interrompu
+#     (panne, machine reprise par quelqu'un) est refait en entier; le fichier du bloc abandonné reste publié à côté,
+#     et le journal en donne la raison. Un essai court (`--limite`) est permis avant, pour vérifier que la commande
+#     tourne : il s'écrit hors des mesures publiées.
+#  6. L'ordre : le bloc « ordinaire » d'abord, le bloc « dédié » ensuite. Fermer les applications demande quelqu'un,
+#     et alterner les deux états le demanderait dix fois. L'ordre n'est donc pas tiré au sort : c'est une limite,
+#     dite au point 10.
+#  7. La grille de lecture, fixée d'avance (section « lecture »). Elle se lit sur la variante que l'étape 5 cite,
+#     Core ML « INT8 », et sur deux chiffres de la latence de la chaîne (étape 1, recadrage et étape 2; lecture du
+#     fichier exclue) : la médiane et le 95e centile. Pour chacun des deux : « plus bas » si les 5 valeurs du bloc
+#     dédié sont toutes sous les 5 valeurs du bloc ordinaire; « plus haut » si elles sont toutes au-dessus; « pas de
+#     différence mesurable » si les valeurs des deux blocs se chevauchent. Les valeurs se lisent à 0,1 ms, la
+#     précision à laquelle les pages écrivent une latence : deux valeurs égales à cette précision se chevauchent.
+#     Avec 5 répétitions de chaque côté, il y a 252 façons de ranger les 10 valeurs entre les deux blocs, et 2
+#     seulement les séparent complètement : le seul hasard donne donc une séparation complète moins d'une fois sur
+#     cent. L'étape se lit ensuite : « plus rapide » si la médiane et le 95e centile sont plus bas; « plus lente »
+#     si les deux sont plus hauts; « pas de différence mesurable » si aucun des deux ne se sépare; « partagé » dans
+#     les autres cas. Si un bloc n'a pas ses 5 répétitions mesurées pour cette variante, la lecture est
+#     « incomplète » et aucune des autres n'est donnée.
+#  8. Ce qui sera publié, quoi qu'il arrive : les 10 répétitions, avec pour chacune l'état de la machine, la latence
+#     de la référence et de chaque variante, leur accord avec la référence et, pour chaque image de test, la durée
+#     de chaque étape; pour la référence et pour chaque variante, la plus petite et la plus grande valeur de chaque
+#     bloc, lues avec la même règle de séparation; pour chaque variante, le nombre de répétitions où elle tient le
+#     budget au sens de l'étape 5 (95e centile sous le budget ET les 25 verdicts de la référence). La lecture de
+#     l'étape reste celle du point 7 : les autres variantes sont montrées, elles ne la changent pas.
+#  9. La mesure de l'étape 5 n'est pas réécrite, et ses fichiers ne sont pas touchés. Le journal dira où ses deux
+#     chiffres tombent par rapport aux valeurs du bloc ordinaire, sans en tirer de lecture : l'étape 5 les a mesurés
+#     à la fin d'une exécution complète du banc, exports et mAP d'abord, pas dans une répétition comme celles-ci.
+# 10. Ce que la mesure ne dira pas, connu d'avance. Elle vaut pour cette machine, ce jour-là. Les deux blocs ne sont
+#     pas mesurés au même moment et leur ordre n'est pas tiré au sort : une dérive de la machine entre les deux
+#     (température, tâches de fond du système) se confondrait avec l'effet cherché, et la température n'est pas
+#     mesurée. Un écart plus petit que la dispersion d'une répétition à l'autre ne peut pas être vu avec 5
+#     répétitions. « Dédié » décrit ce qui a été fermé et ce que la commande a relevé, pas une machine garantie sans
+#     autre activité : le système garde ses tâches de fond. La latence couvre l'inférence et le recadrage, une image
+#     à la fois, pas l'acquisition ni le décodage. Quel que soit le résultat, la chaîne n'est pas présentée comme
+#     temps réel.
+# 11. Ce qui suivra la mesure. Dans tous les cas, le tableau du journal garde la mesure de l'étape 5 et ajoute à côté
+#     la plus petite et la plus grande valeur des 10 répétitions pour la variante citée. « Plus rapide » : le journal
+#     donne les chiffres du bloc dédié pour ce qu'ils sont, ceux d'une machine dédiée, à côté des autres et sans
+#     remplacer ceux de l'étape 5. « Pas de différence mesurable », « plus lente » ou « partagé » : l'idée qu'une
+#     machine dédiée irait plus vite est écartée ou laissée ouverte, et c'est écrit avec la mesure. Le résumé du
+#     README n'est pas modifié.
+
+[mesure]
+nom = "latence_coreml_repetee"
+etape_du_journal = 10
+commande = "python scripts/banc_coreml_repete.py"
+dossier = "coreml_repetitions"         # resultats/<découpage>/coreml_repetitions/ : rien n'est écrit ailleurs
+modeles = "modeles.json"               # les fichiers de modèles et leur empreinte, écrits à l'export
+rapport = "{etat}.json"                # ordinaire.json, dedie.json : les répétitions d'un bloc
+detail = "detail_{etat}.json.gz"       # par image de test, la durée de chaque étape; par passage, verdict et score
+synthese = "synthese.json"             # les deux blocs côte à côte et la lecture
+
+# ---------------------------------------------------------------- ce qui ne change pas : l'étape 5
+[etape_5]
+protocole = "latence_coreml.toml"      # poids, variantes, formes, référence, budget, environnement et découpage
+rapport = "coreml.json"                # sa mesure, qui n'est pas réécrite
+variante_citee = "int8"                # celle que sa grille de lecture cite
+
+# ---------------------------------------------------------------- ce qui change : l'état de la machine
+[etats]
+ordre = ["ordinaire", "dedie"]         # pas tiré au sort : fermer les applications demande quelqu'un
+ordinaire = "la machine comme à l'étape 5 : au repos, ses applications ouvertes, personne au clavier, aucun calcul lourd lancé"
+dedie = "toutes les applications fermées, sauf celle qui pilote la mesure; aucun conteneur, aucun navigateur; personne au clavier"
+
+[repetitions]
+par_etat = 5
+ordre_des_moteurs = ["reference", "fp32", "fp16", "int8"]
+processus = "un par moteur"
+partitions = ["val", "test"]           # dans cet ordre, comme le banc; la latence se lit sur le test
+
+[etat_de_la_machine]
+fenetre_s = 10                         # durée du relevé, avant chaque répétition et à la fin du bloc
+releves = ["processeur_occupe_pct", "memoire_disponible_pct", "charge_1_min", "processus"]
+noms_de_processus = false              # aucun nom de processus n'est relevé ni publié
+
+# ---------------------------------------------------------------- la grille de lecture
+[lecture]
+variante = "int8"                      # celle que l'étape 5 cite
+chiffres = ["mediane", "p95"]          # de la latence de la chaîne, lecture du fichier exclue
+precision_ms = 0.1                     # celle des pages : deux valeurs égales à cette précision se chevauchent
+plus_bas = "les 5 valeurs du bloc dédié sont toutes sous les 5 valeurs du bloc ordinaire"
+plus_haut = "les 5 valeurs du bloc dédié sont toutes au-dessus des 5 valeurs du bloc ordinaire"
+pas_de_difference = "les valeurs des deux blocs se chevauchent"
+rangements = 252                       # façons de ranger 10 valeurs en deux blocs de 5
+separations_completes = 2              # celles où un bloc est tout entier sous l'autre
+plus_rapide = "la médiane et le 95e centile sont plus bas"
+plus_lente = "la médiane et le 95e centile sont plus hauts"
+pas_de_difference_mesurable = "ni la médiane ni le 95e centile ne se séparent"
+partage = "les autres cas"
+incomplete = "un bloc n'a pas ses 5 répétitions mesurées pour la variante lue"
