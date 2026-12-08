@@ -1,0 +1,352 @@
+{
+ "meta": {
+  "protocole": "defaut_sur_la_piece.toml",
+  "protocole_sha256": "602b85a205723a6040bd806844d6d538cedd5cbbf87cf19ad000c3a89959e4ab",
+  "regle": {
+   "option": "dans_la_piece",
+   "tolerance": 0.05,
+   "seuil": "rechoisi sur la validation de chaque découpage, avec et sans la règle"
+  },
+  "commande": "python scripts/defaut_sur_la_piece.py",
+  "code": {
+   "commit": "766b35eee56e8934b0c6ba51314dd1dc62dc1394",
+   "modifie": false
+  },
+  "date": "2026-12-08 14:29"
+ },
+ "rappel": {
+  "seuil": {
+   "sans": 0.4275,
+   "avec": 0.4275
+  },
+  "sans": {
+   "seuil": 0.4275,
+   "ok_validation_rejetees": 0,
+   "nok": 20,
+   "nok_detectees": 14,
+   "nok_acceptees": 6,
+   "nok_non_concluantes": 0,
+   "ok": 5,
+   "ok_acceptees": 4,
+   "ok_rejetees": 1,
+   "ok_non_concluantes": 0,
+   "auroc": 0.86
+  },
+  "avec": {
+   "seuil": 0.4275,
+   "ok_validation_rejetees": 0,
+   "nok": 20,
+   "nok_detectees": 14,
+   "nok_acceptees": 6,
+   "nok_non_concluantes": 0,
+   "ok": 5,
+   "ok_acceptees": 5,
+   "ok_rejetees": 0,
+   "ok_non_concluantes": 0,
+   "auroc": 0.84
+  },
+  "defectueuses_perdues": [],
+  "defectueuses_gagnees": [],
+  "conformes_perdues": [],
+  "conformes_retablies": [
+   {
+    "cle": "connector/OK/with_background_objects/-/exp_20250812_152527",
+    "condition": "with_background_objects",
+    "verdict_sans": "NOK",
+    "camera_decisive_sans": "camera_1",
+    "score_sans": 0.5897,
+    "verdict_avec": "OK",
+    "score_avec": 0.4197,
+    "scores_cameras_avec": {
+     "camera_0": 0.4197,
+     "camera_1": 0.1416,
+     "camera_2": 0.0
+    }
+   }
+  ],
+  "conformes_encore_rejetees": [],
+  "vues": {
+   "test": 75,
+   "score_change": {
+    "NOK": 7,
+    "OK": 8
+   }
+  },
+  "detections_ecartees": {
+   "NOK": {
+    "images": 17,
+    "sur_un_defaut_annote": 0
+   },
+   "OK": {
+    "images": 21,
+    "sur_un_defaut_annote": 0
+   }
+  },
+  "note": "découpage principal : résultat connu avant la mesure, hors de la lecture"
+ },
+ "plis": {
+  "supervised_all_fold0": {
+   "seuil": {
+    "sans": 0.4951,
+    "avec": 0.4134
+   },
+   "sans": {
+    "seuil": 0.4951,
+    "ok_validation_rejetees": 0,
+    "nok": 20,
+    "nok_detectees": 14,
+    "nok_acceptees": 6,
+    "nok_non_concluantes": 0,
+    "ok": 4,
+    "ok_acceptees": 4,
+    "ok_rejetees": 0,
+    "ok_non_concluantes": 0,
+    "auroc": 0.912
+   },
+   "avec": {
+    "seuil": 0.4134,
+    "ok_validation_rejetees": 0,
+    "nok": 20,
+    "nok_detectees": 14,
+    "nok_acceptees": 6,
+    "nok_non_concluantes": 0,
+    "ok": 4,
+    "ok_acceptees": 4,
+    "ok_rejetees": 0,
+    "ok_non_concluantes": 0,
+    "auroc": 0.887
+   },
+   "defectueuses_perdues": [],
+   "defectueuses_gagnees": [],
+   "conformes_perdues": [],
+   "conformes_retablies": [],
+   "conformes_encore_rejetees": [],
+   "vues": {
+    "test": 72,
+    "score_change": {
+     "NOK": 12,
+     "OK": 10
+    }
+   },
+   "detections_ecartees": {
+    "NOK": {
+     "images": 44,
+     "sur_un_defaut_annote": 0
+    },
+    "OK": {
+     "images": 30,
+     "sur_un_defaut_annote": 0
+    }
+   }
+  },
+  "supervised_all_fold1": {
+   "seuil": {
+    "sans": 0.4162,
+    "avec": 0.4162
+   },
+   "sans": {
+    "seuil": 0.4162,
+    "ok_validation_rejetees": 0,
+    "nok": 20,
+    "nok_detectees": 14,
+    "nok_acceptees": 6,
+    "nok_non_concluantes": 0,
+    "ok": 4,
+    "ok_acceptees": 3,
+    "ok_rejetees": 1,
+    "ok_non_concluantes": 0,
+    "auroc": 0.887
+   },
+   "avec": {
+    "seuil": 0.4162,
+    "ok_validation_rejetees": 0,
+    "nok": 20,
+    "nok_detectees": 14,
+    "nok_acceptees": 6,
+    "nok_non_concluantes": 0,
+    "ok": 4,
+    "ok_acceptees": 4,
+    "ok_rejetees": 0,
+    "ok_non_concluantes": 0,
+    "auroc": 0.938
+   },
+   "defectueuses_perdues": [],
+   "defectueuses_gagnees": [],
+   "conformes_perdues": [],
+   "conformes_retablies": [
+    {
+     "cle": "connector/OK/with_background_objects/-/exp_20250812_152527",
+     "condition": "with_background_objects",
+     "verdict_sans": "NOK",
+     "camera_decisive_sans": "camera_1",
+     "score_sans": 0.7155,
+     "verdict_avec": "OK",
+     "score_avec": 0.1335,
+     "scores_cameras_avec": {
+      "camera_0": 0.1335,
+      "camera_1": 0.0192,
+      "camera_2": 0.0099
+     }
+    }
+   ],
+   "conformes_encore_rejetees": [],
+   "vues": {
+    "test": 72,
+    "score_change": {
+     "NOK": 0,
+     "OK": 3
+    }
+   },
+   "detections_ecartees": {
+    "NOK": {
+     "images": 9,
+     "sur_un_defaut_annote": 0
+    },
+    "OK": {
+     "images": 21,
+     "sur_un_defaut_annote": 0
+    }
+   }
+  },
+  "supervised_all_fold2": {
+   "seuil": {
+    "sans": 0.4132,
+    "avec": 0.4129
+   },
+   "sans": {
+    "seuil": 0.4132,
+    "ok_validation_rejetees": 0,
+    "nok": 20,
+    "nok_detectees": 15,
+    "nok_acceptees": 5,
+    "nok_non_concluantes": 0,
+    "ok": 4,
+    "ok_acceptees": 4,
+    "ok_rejetees": 0,
+    "ok_non_concluantes": 0,
+    "auroc": 0.9
+   },
+   "avec": {
+    "seuil": 0.4129,
+    "ok_validation_rejetees": 0,
+    "nok": 20,
+    "nok_detectees": 15,
+    "nok_acceptees": 5,
+    "nok_non_concluantes": 0,
+    "ok": 4,
+    "ok_acceptees": 4,
+    "ok_rejetees": 0,
+    "ok_non_concluantes": 0,
+    "auroc": 0.9
+   },
+   "defectueuses_perdues": [],
+   "defectueuses_gagnees": [],
+   "conformes_perdues": [],
+   "conformes_retablies": [],
+   "conformes_encore_rejetees": [],
+   "vues": {
+    "test": 72,
+    "score_change": {
+     "NOK": 3,
+     "OK": 3
+    }
+   },
+   "detections_ecartees": {
+    "NOK": {
+     "images": 11,
+     "sur_un_defaut_annote": 0
+    },
+    "OK": {
+     "images": 8,
+     "sur_un_defaut_annote": 0
+    }
+   }
+  },
+  "supervised_all_fold3": {
+   "seuil": {
+    "sans": 0.448,
+    "avec": 0.4134
+   },
+   "sans": {
+    "seuil": 0.448,
+    "ok_validation_rejetees": 0,
+    "nok": 20,
+    "nok_detectees": 14,
+    "nok_acceptees": 6,
+    "nok_non_concluantes": 0,
+    "ok": 2,
+    "ok_acceptees": 2,
+    "ok_rejetees": 0,
+    "ok_non_concluantes": 0,
+    "auroc": 1.0
+   },
+   "avec": {
+    "seuil": 0.4134,
+    "ok_validation_rejetees": 0,
+    "nok": 20,
+    "nok_detectees": 14,
+    "nok_acceptees": 6,
+    "nok_non_concluantes": 0,
+    "ok": 2,
+    "ok_acceptees": 2,
+    "ok_rejetees": 0,
+    "ok_non_concluantes": 0,
+    "auroc": 1.0
+   },
+   "defectueuses_perdues": [],
+   "defectueuses_gagnees": [],
+   "conformes_perdues": [],
+   "conformes_retablies": [],
+   "conformes_encore_rejetees": [],
+   "vues": {
+    "test": 66,
+    "score_change": {
+     "NOK": 0,
+     "OK": 0
+    }
+   },
+   "detections_ecartees": {
+    "NOK": {
+     "images": 9,
+     "sur_un_defaut_annote": 0
+    },
+    "OK": {
+     "images": 0,
+     "sur_un_defaut_annote": 0
+    }
+   }
+  }
+ },
+ "bilan": {
+  "plis": 4,
+  "defectueuses_interceptees_sans": 57,
+  "defectueuses_jugees": 80,
+  "defectueuses_perdues": 0,
+  "defectueuses_gagnees": 0,
+  "conformes": 14,
+  "conformes_acceptees_sans": 13,
+  "conformes_acceptees_avec": 14,
+  "conformes_rejetees_sans": 1,
+  "conformes_rejetees_avec": 0,
+  "conformes_non_concluantes_avec": 0,
+  "conformes_perdues": 0,
+  "conformes_retablies": 1,
+  "conformes_encore_rejetees": 0,
+  "vues": 282,
+  "vues_dont_le_score_change": {
+   "NOK": 15,
+   "OK": 16
+  },
+  "detections_ecartees": {
+   "NOK": {
+    "images": 73,
+    "sur_un_defaut_annote": 0
+   },
+   "OK": {
+    "images": 59,
+    "sur_un_defaut_annote": 0
+   }
+  }
+ },
+ "lecture": "confirmee"
+}

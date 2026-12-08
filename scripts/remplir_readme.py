@@ -3195,7 +3195,8 @@ ETAPES_JOURNAL = {0: "etape-0-le-point-de-depart",
                   3: "etape-3-le-cycle-reentraine-pour-de-bon",
                   4: "etape-4-une-branche-danomalies-pour-le-defaut-jamais-vu",
                   5: "etape-5-le-budget-de-cadence-avec-core-ml",
-                  6: "etape-6-le-defaut-jamais-vu-avec-dinomaly"}
+                  6: "etape-6-le-defaut-jamais-vu-avec-dinomaly",
+                  7: "etape-7-un-defaut-ne-compte-que-sil-est-sur-la-piece"}
 
 
 def _jo_etape(numero):
@@ -3479,6 +3480,16 @@ def _po_pli(nom):
     return nom.rsplit("_", 1)[-1].replace("fold", "pli ")
 
 
+def _po_ligne(nom, p):
+    """Une ligne du tableau de l'étape 7 : un découpage, sans la règle puis avec elle."""
+    def lire(r):
+        return (score(r["seuil"]), sur(r["nok"] - r["nok_acceptees"], r["nok"]), sur(r["ok_rejetees"], r["ok"]),
+                nombre(r["auroc"], 2))
+    change = p["vues"]["score_change"]
+    return (nom, *(f"{sans} · {avec}" for sans, avec in zip(lire(p["sans"]), lire(p["avec"]))),
+            sur(change[NOK] + change[OK], p["vues"]["test"]))
+
+
 def _jo_essai_position(m):
     """Ce que la règle de l'étape 7, essayée à part, change aux pièces conformes, ou "" tant qu'elle n'est pas
     mesurée. Le protocole le fixe d'avance : quelle que soit la lecture, la chaîne publiée ne change pas."""
@@ -3528,11 +3539,19 @@ def _jo_position(m):
               f"défectueuses. Sur les pièces défectueuses, la règle écarte la détection la plus confiante de "
               f"{pluriel(ecartees[NOK]['images'], 'image')}, dont {ecartees[NOK]['sur_un_defaut_annote']} où elle "
               "touchait un défaut annoté")
-    rappel = rapport["rappel"]["avec"]
+    rappel, seuil = rapport["rappel"]["avec"], rapport["rappel"]["seuil"]["avec"]
     texte += (f". Sur le test du découpage principal, connu avant la mesure : "
               f"{sur(rappel['nok_detectees'], rappel['nok'])} pièces défectueuses détectées et "
               f"{sur(rappel['ok_rejetees'], rappel['ok'])} conforme rejetée avec la règle")
-    return texte + f". Lecture, selon la grille fixée avant la mesure : {LIBELLES_POSITION[rapport['lecture']]}."
+    for passage in rapport["rappel"]["conformes_retablies"]:
+        texte += (f"; le passage rétabli y garde un score de {score(passage['score_avec'])} pour un seuil de "
+                  f"{score(seuil)}, soit {nombre(seuil - passage['score_avec'], 3)} d'écart")
+    texte += f". Lecture, selon la grille fixée avant la mesure : {LIBELLES_POSITION[rapport['lecture']]}."
+    lignes = [_po_ligne(_po_pli(nom), p) for nom, p in plis.items()]
+    lignes.append(_po_ligne("test du découpage principal (rappel)", rapport["rappel"]))
+    return (texte + "\n\nDans chaque case : sans la règle · avec la règle.\n\n"
+            + tableau(["Découpage", "Seuil (validation)", "Défectueuses interceptées", "Conformes rejetées", "AUROC",
+                       "Vues dont le score change"], lignes, droite=(1, 2, 3, 4, 5)))
 
 
 SECTIONS_JOURNAL = {"tableau": _jo_tableau, "depart": _jo_depart, "anomalies": _jo_anomalies,

@@ -232,6 +232,17 @@ def test_le_rappel_doit_retrouver_les_ablations_publiees(protocole, tmp_path):
     assert [p["cle"] for p in c["conformes_retablies"]] == [protocole["connu"]["passage"]]
 
 
+def test_le_rapport_publie_est_celui_que_la_commande_recalcule(protocole):
+    """Le rapport publié se refait à partir des détections brutes publiées, sans carte graphique : mêmes plis, même
+    bilan, même lecture. Et il dit de quel protocole il vient : celui du dépôt, inchangé depuis la mesure."""
+    m = protocole["mesure"]
+    publie = json.loads((RESULTATS / m["decoupage"] / m["dossier"] / m["rapport"]).read_text())
+    assert publie["meta"]["protocole_sha256"] == mesure_.empreinte_du_protocole()
+    assert publie["meta"]["regle"] == protocole["regle"] and publie["meta"]["commande"] == m["commande"]
+    recalcule = json.loads(json.dumps(mesure_.mesurer(protocole)))
+    assert {cle: publie[cle] for cle in recalcule} == recalcule
+
+
 # ------------------------------------------------------------------ les pages qui lisent le rapport (scripts/remplir_readme.py)
 from scripts.remplir_readme import BLOC, Mesures, remplir  # noqa: E402
 
@@ -273,7 +284,8 @@ def test_les_pages_ne_disent_rien_de_la_regle_avant_la_mesure(protocole, tmp_pat
 
 def test_une_regle_confirmee_se_lit_dans_le_journal_sans_changer_le_point_de_depart(protocole, tmp_path):
     conformes, etape = pages_avec(tmp_path, protocole, vues_de_test())
-    assert etape == (
+    phrase, legende, lignes = etape.split("\n\n")
+    assert phrase == (
         "**Vérifier.** Dans les 4 plis, les mêmes 1 passages défectueux sont jugés par 4 paires de modèles : la chaîne "
         "publiée en intercepte 4 sur 4, et avec la règle aucune n'est perdue. Passages conformes dont le modèle n'a "
         "jamais vu le connecteur : 0 sur 4 rejeté avec la règle, contre 4 sans elle. "
@@ -282,7 +294,15 @@ def test_une_regle_confirmee_se_lit_dans_le_journal_sans_changer_le_point_de_dep
         + "Le score change dans 4 sur 24 vues, dont 0 de pièces défectueuses. Sur les pièces défectueuses, la règle "
         "écarte la détection la plus confiante de 0 image, dont 0 où elle touchait un défaut annoté. Sur le test du "
         "découpage principal, connu avant la mesure : 1 sur 1 pièces défectueuses détectées et 0 sur 1 conforme rejetée "
-        "avec la règle. Lecture, selon la grille fixée avant la mesure : règle confirmée.")
+        "avec la règle; le passage rétabli y garde un score de 0,10 pour un seuil de 0,45, soit 0,350 d'écart. Lecture, "
+        "selon la grille fixée avant la mesure : règle confirmée.")
+    # le tableau : chaque pli et le rappel, sans la règle puis avec elle, seuil et aire sous la courbe compris
+    assert legende == "Dans chaque case : sans la règle · avec la règle."
+    lignes = lignes.split("\n")
+    assert lignes[0] == ("| Découpage | Seuil (validation) | Défectueuses interceptées | Conformes rejetées | AUROC | "
+                         "Vues dont le score change |")
+    assert lignes[2:] == [f"| {nom} | 0,45 · 0,45 | 1 sur 1 · 1 sur 1 | 1 sur 1 · 0 sur 1 | 1,00 · 1,00 | 1 sur 6 |"
+                          for nom in ("pli 0", "pli 1", "pli 2", "pli 3", "test du découpage principal (rappel)")]
     # la ligne du tableau reste « inchangé » : la règle est essayée à part, elle n'est pas dans la chaîne publiée
     assert conformes.startswith("| Pièces conformes acceptées | **1 sur 1** | inchangé : une règle essayée à part, qui ne "
                                 "compte un défaut que s'il est sur la pièce, en accepte 1 sur 1, et 4 sur 4 dans les plis, "
@@ -293,10 +313,12 @@ def test_une_regle_qui_coute_ou_qui_ne_change_rien_est_dite_telle_quelle(protoco
     conformes, etape = pages_avec(tmp_path / "perdue", protocole, vues_de_test(defectueuse="a_cote", annote=True))
     assert "en intercepte 4 sur 4, et avec la règle 4 sont perdues." in etape
     assert "écarte la détection la plus confiante de 96 images, dont 64 où elle touchait un défaut annoté" in etape
-    assert etape.endswith("Lecture, selon la grille fixée avant la mesure : règle non confirmée.")
+    assert etape.split("\n\n")[0].endswith("Lecture, selon la grille fixée avant la mesure : règle non confirmée.")
+    assert "| pli 0 | 0,45 · 0,45 | 1 sur 1 · 0 sur 1 | 1 sur 1 · 0 sur 1 | 1,00 · 0,00 | 4 sur 6 |" in etape
     assert "n'est pas retenue (règle non confirmée dans les plis) |" in conformes and "en accepte" not in conformes
     conformes, etape = pages_avec(tmp_path / "rien", protocole, vues_de_test(conforme="dedans"))
     assert "4 sur 4 rejeté avec la règle, contre 4 sans elle. Un passage conforme reste rejeté (pli 0, objets parasites " \
            "sur le convoyeur) : score de 0,70 pour un seuil de 0,45." in etape
-    assert etape.endswith("Lecture, selon la grille fixée avant la mesure : règle sans effet.")
+    assert etape.split("\n\n")[0].endswith("Lecture, selon la grille fixée avant la mesure : règle sans effet.")
+    assert "| pli 0 | 0,45 · 0,45 | 1 sur 1 · 1 sur 1 | 1 sur 1 · 1 sur 1 | 1,00 · 1,00 | 0 sur 6 |" in etape
     assert "n'est pas retenue (règle sans effet dans les plis) |" in conformes

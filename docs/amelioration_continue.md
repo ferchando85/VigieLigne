@@ -29,7 +29,7 @@ Aucun chiffre mesuré n'est écrit à la main dans cette page : le tableau et le
 | --- | --- | --- | --- |
 | Pièces défectueuses interceptées, défaut d'un type vu à l'entraînement | **14 sur 14** | inchangé | — |
 | Pièces défectueuses interceptées, défaut d'un type jamais vu (marque d'encre) | **0 sur 6** | inchangé : une branche d'anomalies essayée à part rejette 6 de ces 6 passages, et 3 des 5 passages conformes du test; une seconde méthode, Dinomaly, en rejette 6, et 1 des 5 passages conformes du test; aucune n'est ajoutée à la chaîne | [étape 4](#etape-4-une-branche-danomalies-pour-le-defaut-jamais-vu), [étape 6](#etape-6-le-defaut-jamais-vu-avec-dinomaly) |
-| Pièces conformes acceptées | **4 sur 5** | inchangé | — |
+| Pièces conformes acceptées | **4 sur 5** | inchangé : une règle essayée à part, qui ne compte un défaut que s'il est sur la pièce, en accepte 5 sur 5, et 14 sur 14 dans les plis, sans perdre une pièce défectueuse; elle n'est pas dans la chaîne publiée | [étape 7](#etape-7-un-defaut-ne-compte-que-sil-est-sur-la-piece) |
 | Cadence : budget de 22,2 ms par image | **tenu à la médiane, dépassé au 95e centile** : 19,9 ms à la médiane et 26,6 ms au 95e centile sur Apple M4 Pro (GPU Apple, MPS) avec PyTorch; 18,8 ms et 25,1 ms sur Tesla T4 avec TensorRT INT8 | **tenu, 95e centile compris**, sur Apple M4 Pro (processeur et moteur neuronal) avec Core ML INT8 : 14,4 ms à la médiane et 19,2 ms au 95e centile, et le verdict de la référence pour 25 sur 25 passages; inchangé sur Tesla T4 | [étape 5](#etape-5-le-budget-de-cadence-avec-core-ml) |
 | Un modèle qui se dégrade en service | aucune vigilance | dérive des images repérée sans étiquette, version insuffisante refusée par la porte de qualité, version dégradée retirée sans intervention (en laboratoire) | [étape 1](#etape-1-le-modele-est-surveille-apres-le-deploiement) |
 | Un type de défaut nouveau qui arrive en service | aucun réentraînement | le modèle de départ accepte 27 des 29 pièces qui le portent; le cycle réentraîne, et la version promue en accepte 0 sur 55 (en laboratoire) | [étape 3](#etape-3-le-cycle-reentraine-pour-de-bon) |
@@ -171,12 +171,36 @@ Commits : protocole [`9273e7c`](https://github.com/ferchando85/VigieLigne/commit
 
 Commits : protocole [`3cdcd01`](https://github.com/ferchando85/VigieLigne/commit/3cdcd01), code [`ec8a8d1`](https://github.com/ferchando85/VigieLigne/commit/ec8a8d1), résultats [`b00b1cc`](https://github.com/ferchando85/VigieLigne/commit/b00b1cc). Détail : [Seconde expérience : Dinomaly](branche_anomalies.md#seconde-experience-dinomaly).
 
-## La suite
+<a id="etape-7-un-defaut-ne-compte-que-sil-est-sur-la-piece" name="etape-7-un-defaut-ne-compte-que-sil-est-sur-la-piece"></a>
 
-L'étape 7 est déclarée : un défaut ne compte que s'il est sur la pièce. Depuis l'étape 0, la chaîne publiée rejette un passage conforme, enregistré avec des objets parasites sur le convoyeur, et les détections qui font ce rejet sont hors de la boîte de la pièce, à côté d'elle. Une règle qui les écarte existe depuis l'étape 0, comme variante d'ablation. Elle n'a pas été adoptée sur la foi du test : elle est jugée ici dans les 4 plis officiels, avec d'autres modèles, et une seule pièce défectueuse perdue l'écarte. Son protocole, [`configs/defaut_sur_la_piece.toml`](../configs/defaut_sur_la_piece.toml), est entré dans le dépôt avant sa commande, et sa commande avant la mesure.
+### Étape 7 : un défaut ne compte que s'il est sur la pièce
+
+*8 décembre 2026*
+
+**Planifier.** Depuis l'étape 0, la chaîne publiée rejette un passage conforme du test. Les fichiers publiés disent pourquoi, sans rouvrir une image : ce passage est enregistré avec des objets parasites sur le convoyeur, et sur la caméra qui décide, les détections de défaut qui font le rejet sont hors de la boîte de la pièce, à côté d'elle. L'hypothèse : ne compter un défaut que s'il est sur la pièce rétablit ce passage sans perdre une pièce défectueuse. La règle existe depuis l'étape 0 comme variante d'ablation, et son résultat sur le test était connu : l'adopter sur cette foi serait s'ajuster au test. Écrits avant la mesure : la règle telle qu'elle est dans le code, sans réglage; le lieu du jugement, les 4 plis officiels, dont les modèles sont autres; ce qui était déjà connu; et la grille, qui écarte la règle pour une seule pièce perdue, défectueuse ou conforme.
+
+**Réaliser.** Aucun modèle n'est réentraîné et aucune image n'est relue. La commande rejoue l'évaluation de chaque pli à partir de ses détections brutes publiées, une fois sans la règle et une fois avec, et rechoisit le seuil sur la validation du pli dans les deux cas. Elle s'arrête si, sans la règle, elle ne retrouve pas le seuil et les verdicts publiés du pli, ou si, sur le découpage principal, elle ne retrouve pas la ligne des ablations. Chacun peut la relancer sur un ordinateur sans carte graphique : `python scripts/defaut_sur_la_piece.py`.
 
 <!-- debut:journal position -->
-*À mesurer : la règle « un défaut ne compte que s'il est sur la pièce », dans les 4 plis officiels.* Commande qui produit le fichier manquant : `python scripts/defaut_sur_la_piece.py`
+**Vérifier.** Dans les 4 plis, les mêmes 20 passages défectueux sont jugés par 4 paires de modèles : la chaîne publiée en intercepte 57 sur 80, et avec la règle aucune n'est perdue. Passages conformes dont le modèle n'a jamais vu le connecteur : 0 sur 14 rejeté avec la règle, contre 1 sans elle. Le passage rétabli (pli 1, objets parasites sur le convoyeur) garde un score de 0,13 pour un seuil de 0,42, soit 0,283 d'écart. Le score change dans 31 sur 282 vues, dont 15 de pièces défectueuses. Sur les pièces défectueuses, la règle écarte la détection la plus confiante de 73 images, dont 0 où elle touchait un défaut annoté. Sur le test du découpage principal, connu avant la mesure : 14 sur 20 pièces défectueuses détectées et 0 sur 5 conforme rejetée avec la règle; le passage rétabli y garde un score de 0,42 pour un seuil de 0,43, soit 0,008 d'écart. Lecture, selon la grille fixée avant la mesure : règle confirmée.
+
+Dans chaque case : sans la règle · avec la règle.
+
+| Découpage | Seuil (validation) | Défectueuses interceptées | Conformes rejetées | AUROC | Vues dont le score change |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| pli 0 | 0,50 · 0,41 | 14 sur 20 · 14 sur 20 | 0 sur 4 · 0 sur 4 | 0,91 · 0,89 | 22 sur 72 |
+| pli 1 | 0,42 · 0,42 | 14 sur 20 · 14 sur 20 | 1 sur 4 · 0 sur 4 | 0,89 · 0,94 | 3 sur 72 |
+| pli 2 | 0,41 · 0,41 | 15 sur 20 · 15 sur 20 | 0 sur 4 · 0 sur 4 | 0,90 · 0,90 | 6 sur 72 |
+| pli 3 | 0,45 · 0,41 | 14 sur 20 · 14 sur 20 | 0 sur 2 · 0 sur 2 | 1,00 · 1,00 | 0 sur 66 |
+| test du découpage principal (rappel) | 0,43 · 0,43 | 14 sur 20 · 14 sur 20 | 1 sur 5 · 0 sur 5 | 0,86 · 0,84 | 15 sur 75 |
 <!-- fin:journal -->
+
+**Agir.** Règle confirmée dans les plis, et pas encore adoptée. Le protocole le fixait avant la mesure : quelle que soit la lecture, la chaîne publiée et ses chiffres ne changent pas dans cette étape, et le point de départ ne bouge pas. La règle est proposée pour une version 2 de la chaîne, mesurée à côté de la première. Ce serait une autre étape, déclarée à son tour : le seuil, les plis, les ablations, le cycle et les séquences publiées dépendent tous des verdicts. Trois réserves vont avec ce résultat. Le rejet corrigé est un seul enregistrement, le même au pli et sur le test, et le jeu de données ne compte qu'un autre passage conforme filmé avec des objets parasites, que la chaîne publiée accepte : la mesure montre que la règle ne tient pas à un seul modèle, pas qu'elle vaut pour d'autres objets. Sur le test du découpage principal, ce passage ne repasse sous le seuil que de peu, par une caméra dont les détections sont dans la boîte. Et l'aire sous la courbe ROC ne dit pas la même chose partout : elle monte dans un pli, baisse dans un autre et sur ce test, parce que la règle retire aussi une part de leur score à des pièces défectueuses, sans changer un verdict. Reste ce qu'une boîte ne règle pas : un objet posé dans la boîte, contre la pièce, compte encore.
+
+Commits : protocole [`25a50ce`](https://github.com/ferchando85/VigieLigne/commit/25a50ce), code [`766b35e`](https://github.com/ferchando85/VigieLigne/commit/766b35e). Détail : le rapport [`confirmation.json`](../resultats/supervised_all/defaut_sur_la_piece/confirmation.json) et son protocole, [`configs/defaut_sur_la_piece.toml`](../configs/defaut_sur_la_piece.toml).
+
+## La suite
+
+La prochaine étape n'est pas encore déclarée. L'étape 7 en ouvre deux. Adopter sa règle dans une version 2 de la chaîne, mesurée à côté de la première, avec tout ce qui dépend d'un verdict refait. Et ne noter que la pièce, pas toute sa boîte, dans la branche d'anomalies : Dinomaly rejette le même passage conforme, et l'hypothèse, à vérifier d'abord, est qu'un objet parasite entre dans la boîte. Un contour de la pièce peut aussi couper un défaut du bord : ce risque sera à mesurer. Pour chacune, le protocole entrera dans le dépôt avant le code, et le code avant la mesure.
 
 Les pistes : [Prochaines étapes](resultats.md#prochaines-etapes).

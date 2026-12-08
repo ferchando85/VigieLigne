@@ -326,7 +326,7 @@ Pour chaque variante, le seuil est choisi de nouveau sur la validation avec la m
 **Lecture.** Sur ce test, 6 variantes font au moins aussi bien que la chaîne publiée (14 sur 20 défectueuses détectées, 1 sur 5 conforme rejetée à tort, AUROC 0,86) sur les deux types d'erreur, et mieux sur au moins un : *moyenne de toutes les images* (14 sur 20 détectées, 0 rejetée à tort, AUROC 0,87); *médiane de toutes les images* (14 sur 20 détectées, 0 rejetée à tort, AUROC 0,85); *moyenne des caméras* (14 sur 20 détectées, 0 rejetée à tort, AUROC 0,87); *seulement les défauts dans la boîte de la pièce* (14 sur 20 détectées, 0 rejetée à tort, AUROC 0,84); *une étape : défaut sur l'image complète à 1280 px* (14 sur 20 détectées, 0 rejetée à tort, AUROC 0,98); *une seule classe « defaut »* (15 sur 20 détectées, 0 rejetée à tort, AUROC 0,84). L'écart est de 2 pièces au plus sur 25 : c'est trop peu pour départager ces variantes.
 <!-- fin:ablations -->
 
-Ces tableaux mesurent ce que pèse chaque choix; ils ne servent pas à en changer après coup. Remplacer la chaîne publiée par la variante qui réussit le mieux ici reviendrait à régler le système sur le test.
+Ces tableaux mesurent ce que pèse chaque choix; ils ne servent pas à en changer après coup. Remplacer la chaîne publiée par la variante qui réussit le mieux ici reviendrait à régler le système sur le test. Une de ces variantes, *seulement les défauts dans la boîte de la pièce*, a donc été jugée ailleurs que sur ce test, dans les 4 plis officiels et selon une grille écrite avant la mesure : [étape 7 du journal](amelioration_continue.md#etape-7-un-defaut-ne-compte-que-sil-est-sur-la-piece).
 
 <a id="validation-croisee-sur-les-4-plis-officiels" name="validation-croisee-sur-les-4-plis-officiels"></a>
 
@@ -466,7 +466,7 @@ Matériel : Apple M4 Pro (processeur et moteur neuronal); Core ML Tools 9.0, mac
 | `resultats/supervised_all/evaluation.json` | `python scripts/evaluer_passages.py` | 2026-12-04 03:54 |
 | `resultats/supervised_all/suiveurs.json` | `python scripts/comparer_suiveurs.py` | 2026-12-04 03:54 |
 | `resultats/supervised_all/ablations.json` | `python scripts/ablations.py` | 2026-12-04 12:48 |
-| `resultats/supervised_all/defaut_sur_la_piece/confirmation.json` | `python scripts/defaut_sur_la_piece.py` | à mesurer |
+| `resultats/supervised_all/defaut_sur_la_piece/confirmation.json` | `python scripts/defaut_sur_la_piece.py` | 2026-12-08 14:29 |
 | `resultats/supervised_all/latence_mps.json` | `python scripts/mesurer_latence.py` | 2026-12-04 04:03 |
 | `resultats/supervised_all/latence_cpu.json` | `python scripts/mesurer_latence.py --appareil cpu` | 2026-12-04 04:03 |
 | `resultats/supervised_all/latence_cuda.json` | `python scripts/mesurer_latence.py --appareil 0` | 2026-12-04 13:50 |
