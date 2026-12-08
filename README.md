@@ -40,7 +40,7 @@ Un premier modèle de détection, YOLO26n, regarde l'image de chaque caméra, r�
 
 ### 2. La suivre d'une image à l'autre
 
-Un suiveur relie les détections d'une image à la suivante. La pièce reçoit un identifiant qu'elle garde pendant tout son passage : c'est ce qui permet de juger une pièce.
+Un suiveur relie les détections d'une image à la suivante. La pièce reçoit un identifiant qu'elle garde pendant tout son passage : c'est ce qui permet de la juger.
 
 <!-- debut:etapes suivi -->
 ![La même caméra au début, au milieu et à la fin du passage : la pièce garde son identifiant, et un trait montre sa trajectoire](docs/medias/etapes/2_suivi.jpg)
@@ -56,7 +56,7 @@ Autour de la pièce suivie, le système découpe un carré 1,25 fois plus grand 
 
 ### 4. Chercher le défaut
 
-Un second modèle YOLO26n examine ce gros plan. Il dit quel défaut il voit, où, et avec quelle confiance. Sur l'image réduite que regarde le premier modèle, le même défaut ne ferait que quelques pixels : d'où, au départ, les deux modèles en cascade.
+Un second modèle YOLO26n examine ce gros plan. Il dit quel défaut il voit, où, et avec quelle confiance. Sur l'image réduite du premier modèle, le même défaut ne ferait que quelques pixels : d'où, au départ, les deux modèles en cascade.
 
 <!-- debut:ablations cascade -->
 Mesuré ensuite sur le test ([ablations](docs/resultats.md#ce-que-rapporte-chaque-choix-de-conception)) : la cascade, 14 sur 20 pièces défectueuses détectées et 1 sur 5 conforme rejetée à tort; un seul détecteur (« une étape : défaut sur l'image complète à 1280 px »), 14 sur 20 pièces défectueuses détectées et 0 sur 5 conforme rejetée à tort. Sur ce test, la cascade ne fait donc pas mieux par pièce. Elle reste la chaîne publiée : la changer après coup reviendrait à régler le système sur le test.
@@ -130,7 +130,7 @@ Les animations défilent lentement, en boucle. Elles s'arrêtent sur image quand
 <!-- debut:medias echecs -->
 ![Échecs réels](docs/medias/echecs.webp)
 
-1. Pièce conforme, condition « objets parasites sur le convoyeur » : verdict **NOK**, score 0,59, **erreur**.
+1. Pièce conforme, condition « objets parasites sur le convoyeur » : verdict **NOK**, score 0,59, **erreur**. La version 2 de la chaîne ([étape 9](docs/amelioration_continue.md#etape-9-la-chaine-version-2)) rend **OK**.
 2. Pièce défectueuse (marque d'encre), condition « convoyeur 1,55 fois plus rapide » : verdict **OK**, score 0,07, **erreur**.
 
 Sur tout le test : 6 pièces défectueuses acceptées à tort, 1 bonne pièce rejetée à tort, 0 passage non concluant.
@@ -165,7 +165,7 @@ Mesurés sur le jeu de test, réservé à la mesure : les modèles ne l'ont pas 
 | --- | --- |
 | Jeu de test | 25 passages (20 pièces défectueuses, 5 conformes), 75 vues, 2 422 images |
 | Pièces défectueuses interceptées | **14 sur 20** : 14 sur 14 pour les types de défaut vus à l'entraînement, 0 sur 6 pour le type jamais vu (marque d'encre) |
-| Pièces conformes acceptées | **4 sur 5** |
+| Pièces conformes acceptées | **4 sur 5**; **5 sur 5** avec la [version 2 de la chaîne](docs/amelioration_continue.md#etape-9-la-chaine-version-2) |
 | Suivi | pièce retrouvée dans 75 sur 75 vues, 0 identifiant en trop |
 | Inspection en direct, 3 caméras à 15 images/s, sur Apple M4 Pro (GPU Apple, MPS) | 2 422 images inspectées sur 2 422 livrées, latence médiane de bout en bout 45 ms; 25 sur 25 verdicts identiques au calcul hors ligne |
 | Latence médiane de la chaîne par image | Apple M4 Pro : Core ML INT8 (poids 8 bits, calculs FP16) 14,4 ms (PyTorch 19,3 ms), mêmes verdicts; budget de 22,2 ms (3 caméras, 15 images/s) **tenu, 95e centile compris** (19,2 ms). Tesla T4 : TensorRT INT8 18,8 ms (PyTorch 32,0 ms), mêmes verdicts; budget tenu à la médiane, dépassé au 95e centile. |
@@ -185,7 +185,7 @@ C'est un cycle MLOps démontré en laboratoire, avec une dérive simulée sur un
 | :---: | :---: | :---: | :---: |
 | MLflow : champion, challenger et version précédente | un challenger est comparé au champion sur les mêmes passages de validation, puis accepté ou refusé, avec le motif | chaque fenêtre de pièces est mesurée, sans étiquette puis avec les étiquettes tardives, et comparée à une référence fixe | avis, alerte, retour arrière automatique ou demande de réentraînement |
 
-Un flux Prefect enchaîne ces étapes. Les seuils sont dans `configs/cycle_mlops.toml`, écrits avant de lancer le scénario.
+Un flux Prefect enchaîne ces étapes. Les seuils sont dans `configs/cycle_mlops.toml`, écrits avant le scénario.
 
 <!-- debut:cycle animation -->
 <picture>
@@ -219,7 +219,7 @@ pip install -r requirements.txt
 python reproduire.py
 ```
 
-La dernière commande télécharge les données, entraîne, mesure, fabrique les vidéos et remplit cette page. Se font à part : TensorRT (GPU NVIDIA, ou le notebook sur un T4), la validation croisée et les ablations avec entraînement (`--plis`, `--ablations`), les entraînements du second scénario, la branche d'anomalies, et la vidéo de présentation, un montage. Les détections brutes sont versionnées : `python reproduire.py --depuis evaluer --jusqua evaluer` recalcule les mesures par pièce sans GPU ni jeu de données, `docker build -t vigieligne . && docker run --rm vigieligne` les refait sans rien installer, et `python reproduire.py --depuis cycle` rejoue de même le cycle MLOps. Pour ne pas entraîner, `python scripts/telecharger_poids.py` récupère les [poids publiés](https://github.com/ferchando85/VigieLigne/releases) et vérifie leur empreinte. Toutes les commandes : [docs/reproduire.md](docs/reproduire.md).
+La dernière commande télécharge les données, entraîne, mesure, fabrique les vidéos et remplit cette page. Se font à part : TensorRT (GPU NVIDIA ou notebook T4), la validation croisée et les ablations avec entraînement (`--plis`, `--ablations`), les entraînements du second scénario, la branche d'anomalies et la vidéo de présentation. Les détections brutes sont versionnées : `python reproduire.py --depuis evaluer --jusqua evaluer` recalcule les mesures par pièce sans GPU ni jeu de données, `docker build -t vigieligne . && docker run --rm vigieligne` les refait sans rien installer, et `python reproduire.py --depuis cycle` rejoue le cycle MLOps. Pour ne pas entraîner, `python scripts/telecharger_poids.py` récupère les [poids publiés](https://github.com/ferchando85/VigieLigne/releases) et vérifie leur empreinte. Toutes les commandes : [docs/reproduire.md](docs/reproduire.md).
 
 ## Documentation
 
@@ -252,12 +252,12 @@ Toutes les limites et les prochaines étapes : [docs/resultats.md](docs/resultat
 Ce que le projet met en pratique :
 
 - **Données.** Découpage par pièce physique, test réservé à la mesure, révision figée du jeu de données.
-- **Modèles.** Deux détecteurs YOLO26n en cascade (la pièce, puis le défaut sur un gros plan pris dans l'image native) et un suiveur IoU écrit pour le projet.
+- **Modèles.** Deux détecteurs YOLO26n en cascade (la pièce, puis le défaut sur un gros plan) et un suiveur IoU écrit pour le projet.
 - **Décision.** Un verdict par pièce, la fusion de trois caméras, et un état « non concluant » quand le système n'a pas assez vu la pièce.
 - **Évaluation.** Mesures par pièce avec intervalles de confiance, ablations, comparaison de suiveurs, validation croisée, échecs montrés tels quels.
 - **Traitement en direct.** Trois flux, un tampon borné, un journal SQLite, une file de révision et un poste d'inspection dans le navigateur. La latence est mesurée et comparée à la cadence des caméras; la chaîne n'est pas présentée comme temps réel ([mesures](docs/resultats.md#latence-quantification-et-tensorrt)).
 - **Déploiement.** Export ONNX, TensorRT et Core ML, quantification FP16 et INT8 avec une calibration qui ne lit que l'entraînement, latence mesurée.
-- **Après le déploiement.** Registre de modèles MLflow (champion, challenger, version précédente), porte de qualité avant toute promotion, vigilance du modèle en service avec et sans étiquettes, retour arrière automatique, demande de réentraînement, enchaînés par un flux Prefect et rejoués en laboratoire.
+- **Après le déploiement.** Registre de modèles MLflow, porte de qualité avant toute promotion, vigilance du modèle en service avec et sans étiquettes, retour arrière automatique, demande de réentraînement, enchaînés par un flux Prefect et rejoués en laboratoire.
 - **Reproductibilité.** Une commande refait la chaîne publiée; dépendances figées, tests automatisés, intégration continue, image Docker, recherche de secrets avant chaque commit.
 
 ## Licences

@@ -227,8 +227,9 @@ from scripts.remplir_readme import Mesures, remplir  # noqa: E402
 PAGE = "<!-- debut:journal contour -->\n<!-- fin:journal -->"
 
 
-def bloc_du_journal(tmp_path, protocole, depart=None, **cas):
-    """Le bloc de l'étape 8 rempli dans un dossier d'imitation. Sans `depart` : rien n'est mesuré."""
+def bloc_du_journal(tmp_path, protocole, depart=None, notes=False, **cas):
+    """Le bloc de l'étape 8 rempli dans un dossier d'imitation. Sans `depart` : rien n'est mesuré. `notes` : les
+    notes image par image sont publiées à côté du rapport."""
     racine = tmp_path / "resultats"
     if depart is not None:
         vues, mesure = vues_d_imitation(protocole, **cas), protocole["mesure"]
@@ -236,6 +237,8 @@ def bloc_du_journal(tmp_path, protocole, depart=None, **cas):
         dossier = racine / mesure["decoupage"] / mesure["dossier"]
         dossier.mkdir(parents=True)
         (dossier / mesure["rapport"]).write_text(json.dumps({"meta": {"date": "2000-01-01 00:00"}, **rapport}))
+        if notes:
+            (dossier / mesure["notes"]).write_bytes(gzip.compress(json.dumps({"vues": vues}).encode()))
     texte = remplir(PAGE, Mesures("imitation", racine, tmp_path / "medias", tmp_path))
     return texte.removeprefix("<!-- debut:journal contour -->\n").removesuffix("\n<!-- fin:journal -->")
 
@@ -283,6 +286,29 @@ def test_une_cause_non_confirmee_ou_un_contour_qui_coute_sont_dits_tels_quels(pr
     bloc = bloc_du_journal(tmp_path / "perdu", protocole, depart, piece3=[CALME, None, None])
     assert "et qui ne le sont plus avec le contour : 1 (pièce 3 : 1). Passages conformes" in bloc
     assert "Lecture, selon la grille fixée avant la mesure : le contour coûte." in bloc and "| pièce 3 | 1 | 1 | 0 | 0 |" in bloc
+
+
+def test_les_images_qui_font_le_score_d_un_passage_encore_rejete_sont_situees_dans_le_suivi(protocole, depart, tmp_path):
+    """Ajouté après la mesure, à partir des notes publiées : sur la caméra qui décide du passage encore rejeté,
+    combien d'images dépassent le seuil avec le contour et avec la boîte, et où sont celles qui font le score."""
+    debut = [0.30, 0.30, 0.30, 0.10, 0.10, 0.10]
+    bloc = bloc_du_journal(tmp_path / "debut", protocole, depart, notes=True, connu=(CALME, CALME, debut))
+    assert ("; avec la boîte, 0,30 pour un seuil de 0,20. Sur la caméra qui décide (caméra 2), 3 des 6 images suivies "
+            "dépassent le seuil avec le contour, contre 3 avec la boîte; les 3 images qui font le score sont les 3 "
+            "premières du suivi. Passages défectueux") in bloc
+    bloc = bloc_du_journal(tmp_path / "ailleurs", protocole, depart, notes=True,
+                           connu=(CALME, CALME, [0.10, 0.60, 0.10, 0.10, 0.10, 0.15]))
+    assert ("Sur la caméra qui décide (caméra 2), 1 des 6 images suivies dépasse le seuil avec le contour, contre 3 "
+            "avec la boîte; les 3 images qui font le score sont aux rangs 1, 2 et 6 du suivi. Passages") in bloc
+    # rien n'est dit sans les notes, ni d'un passage que le contour fait accepter
+    assert "Sur la caméra qui décide" not in bloc_du_journal(tmp_path / "sans", protocole, depart, connu=(CALME, CALME, debut))
+    assert "Sur la caméra qui décide" not in bloc_du_journal(tmp_path / "accepte", protocole, depart, notes=True)
+    # la mesure publiée : la page dit ce que ses notes montrent, et que la phrase est venue après
+    mesure = protocole["mesure"]
+    if (RESULTATS / mesure["decoupage"] / mesure["dossier"] / mesure["notes"]).exists():
+        etape = (RACINE / "docs" / "amelioration_continue.md").read_text().split("### Étape 8 : ")[1].split("\n## ")[0]
+        assert "Sur la caméra qui décide (" in etape.split("<!-- debut:journal contour -->")[1]
+        assert "le compte des images de la caméra qui décide" in etape.split("**Réaliser.**")[1].split("<!--")[0]
 
 
 # ------------------------------------------------------------------ la mesure elle-même, sur un petit jeu fabriqué

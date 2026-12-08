@@ -564,7 +564,7 @@ def test_une_version_2_tenue_devient_la_chaine_d_aujourd_hui_pour_les_pieces_con
             "0 pièce défectueuse perdue, 0 pièce conforme perdue, 0 pièce conforme rétablie, 0 pièce défectueuse gagnée.") in etape
     # ce que la mesure ne montre pas est dit avec elle : un seul enregistrement, et l'écart au seuil le plus petit
     assert ("Les 5 jugements rétablis portent sur 1 enregistrement distinct (condition « objets parasites sur le "
-            "convoyeur »); le plus petit écart au seuil : ") in etape
+            "convoyeur »); le plus petit écart au seuil est de ") in etape
     assert ("Contrôles de cohérence. En ligne (tenu) : l'inspection rejouée rend le verdict de l'évaluation de la "
             "version 2 pour 2 sur 2 passages du test, et celui de la version 1 pour 2. Moteurs (tenu) : 1 sur 1 variantes "
             "exportées rendent le verdict de leur référence pour autant de passages avec la version 2 qu'avec la "
@@ -609,7 +609,8 @@ def test_une_version_2_tenue_pour_la_chaine_seulement_ecrit_chaque_ecart_a_cote_
             "synthétique, condition « objets parasites sur le convoyeur », perturbation « flou » (score de 0,30 pour un "
             "seuil de 0,45 avec la version 1, de 0,40 pour un seuil de 0,35 avec la version 2).") in etape
     assert ("Moteurs (**non tenu**) : 0 sur 1 variantes exportées rendent le verdict de leur référence pour autant de "
-            "passages avec la version 2 qu'avec la version 1; en dessous : ONNX Runtime FP32 (25 puis 24 sur 25).") in etape
+            "passages avec la version 2 qu'avec la version 1; en dessous : ONNX Runtime FP32 (25 puis 24 sur 25); cette "
+            "variante accepte 0 puis 1 sur 1 pièce conforme, quand sa référence en accepte 0 puis 1.") in etape
     assert ("Cycle (**non tenu**) : premier scénario du cycle, 16 évènements avec la version 1 et 17 avec la version 2, "
             "qui ne sont pas les mêmes; seulement avec la version 2 : alerte à la fenêtre 7.") in etape
     assert "Lecture, selon la grille fixée avant la mesure : tenue pour la chaîne, pas partout." in etape
@@ -671,6 +672,72 @@ def test_une_video_qui_montre_un_verdict_que_la_version_2_ne_rend_pas_le_dit_a_c
     assert avec[0] == sans[0] + " La version 2 de la chaîne ([étape 9](docs/journal.md#etape-9)) rend **OK**."
     assert avec[1] == sans[1]
     assert pages._legende_video(media, {CONFORME: OK}).split("\n")[0] == sans[0] + " La version 2 de la chaîne rend **OK**."
+
+
+def test_les_variantes_sous_leur_reference_sont_dites_avec_leurs_pieces_conformes():
+    """Ajouté après la mesure : à côté de chaque variante exportée en dessous de sa référence, ce qu'elle fait des
+    pièces conformes avec chaque version, et ce qu'en fait sa référence."""
+    def banc(reference, **variantes):
+        def comptes(avant, apres):
+            return {V1: {"ok_acceptees": avant, "ok": 5}, V2: {"ok_acceptees": apres, "ok": 5}}
+        return {"reference": comptes(*reference),
+                "variantes": {nom: {v: {"verdicts": c} for v, c in comptes(*n).items()} for nom, n in variantes.items()}}
+    rapport = {"moteurs": {"onnxruntime": banc((4, 5), onnxruntime_int8=(4, 4), onnxruntime_fp16=(4, 5)),
+                           "coreml": banc((4, 5), coreml_fp16=(4, 4), coreml_int8=(3, 4))}}
+    assert pages._v2_conformes_des_moteurs(rapport, ["onnxruntime_int8"]) == (
+        "; cette variante accepte 4 puis 4 sur 5 pièces conformes, quand sa référence en accepte 4 puis 5")
+    assert pages._v2_conformes_des_moteurs(rapport, ["onnxruntime_int8", "coreml_fp16"]) == (
+        "; ces variantes acceptent 4 puis 4 sur 5 pièces conformes, quand leur référence en accepte 4 puis 5")
+    assert pages._v2_conformes_des_moteurs(rapport, ["onnxruntime_int8", "coreml_fp16", "coreml_int8"]) == (
+        "; pièces conformes acceptées : ONNX Runtime INT8 et Core ML FP16, 4 puis 4 sur 5 pièces conformes, quand leur "
+        "référence en accepte 4 puis 5; Core ML INT8, 3 puis 4 sur 5 pièces conformes, quand sa référence en accepte 4 "
+        "puis 5")
+    assert pages._v2_conformes_des_moteurs(rapport, ["tensorrt_fp16"]) == ""          # un banc que le rapport n'a pas
+    assert pages._v2_conformes_des_moteurs({}, ["onnxruntime_int8"]) == ""
+
+
+def test_ce_que_le_journal_ecrit_a_la_main_de_l_etape_9_est_dans_le_rapport_publie(protocole):
+    """Les phrases de l'étape 9 écrites à la main nomment une lecture, des moteurs et des modèles du cycle : le
+    rapport publié dit la même chose, et le journal cite le code qui a mesuré."""
+    import re
+    mesure = protocole["mesure"]
+    publie = RESULTATS / mesure["decoupage"] / mesure["dossier"] / mesure["rapport"]
+    if not publie.exists():
+        pytest.skip("la version 2 n'est pas encore mesurée")
+    rapport = json.loads(publie.read_text())
+    etape = (RACINE / "docs" / "amelioration_continue.md").read_text().split("### Étape 9 : ")[1].split("\n## ")[0]
+    agir = etape.split("**Agir.**")[1].split("\nCommits : ")[0]
+    assert agir.strip().startswith(pages.LIBELLES_CHAINE_V2[rapport["lecture"]].capitalize() + ".")
+    pieces, controles = rapport["pieces"], rapport["controles"]
+    # « aucune pièce n'est perdue, passages perturbés compris », « l'inspection en ligne … », « les mêmes évènements »
+    assert all(not pieces[partie][nom] for partie in ("non_perturbes", "perturbes")
+               for nom in ("defectueuses_perdues", "conformes_perdues"))
+    assert controles["en_ligne"]["tenu"] and controles["cycle"]["tenu"] and not controles["moteurs"]["tenu"]
+    # « le passage rétabli reste rejeté » par les variantes en dessous, qui « restent où la version 1 les laissait »
+    en_dessous = controles["moteurs"]["en_dessous"]
+    for nom in en_dessous:
+        verdicts = rapport["moteurs"][nom.rsplit("_", 1)[0]]["variantes"][nom]
+        assert {cle: n for cle, n in verdicts[V1]["verdicts"].items() if cle != "auroc"} == \
+            {cle: n for cle, n in verdicts[V2]["verdicts"].items() if cle != "auroc"}
+    # « des variantes Core ML qui tiennent le budget de cadence à l'étape 5, INT8 suit la version 2 et FP16 non »
+    assert "coreml_fp16" in en_dessous and "coreml_int8" not in en_dessous
+    assert en_dessous and all(not nom.endswith("_fp32") for nom in en_dessous)           # « en précision réduite »
+    assert "INT8 suit la version 2 et FP16 ne la suit pas" in agir
+    # « les jugements rétablis sont tous le même enregistrement », dans le test, un pli et le flux des deux scénarios
+    retablis = pieces["non_perturbes"]["conformes_retablies"]
+    assert len({j["passage"] for j in retablis}) == 1 and not pieces["perturbes"]["conformes_retablies"]
+    sources = {j["source"] for j in retablis}
+    assert sources == {mesure["decoupage"], "supervised_all_fold1", "mlops", "reentrainement"}
+    # « l'aire sous la courbe ROC par pièce baisse sur le test »
+    assert rapport["evaluation"][V2]["auroc"] < rapport["evaluation"][V1]["auroc"]
+    # « le modèle écourtée du premier scénario et le modèle de départ du second acceptent autant de pièces conformes »
+    for source, version in (("mlops", "ecourtee"), ("reentrainement", "depart")):
+        ligne, = [s for s in pieces["par_source"] if (s["source"], s["version"], s["perturbe"]) == (source, version, False)]
+        assert ligne["conformes_acceptees"][V1] == ligne["conformes_acceptees"][V2] < ligne["conformes"]
+    # le journal cite le protocole et le code tels qu'ils étaient au moment de la mesure
+    cite = re.search(r"^Commits : protocole \[`([0-9a-f]{7})`\].*code \[`([0-9a-f]{7})`\]", etape, flags=re.M)
+    assert rapport["meta"]["code"]["commit"].startswith(cite.group(2)) and rapport["meta"]["code"]["modifie"] is False
+    assert "Un élément du bloc qui suit a été ajouté après la mesure" in etape.split("**Réaliser.**")[1].split("<!--")[0]
 
 
 def test_le_journal_declare_l_etape_avant_sa_mesure(protocole):

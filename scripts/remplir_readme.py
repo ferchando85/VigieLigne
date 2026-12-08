@@ -3209,7 +3209,8 @@ ETAPES_JOURNAL = {0: "etape-0-le-point-de-depart",
                   5: "etape-5-le-budget-de-cadence-avec-core-ml",
                   6: "etape-6-le-defaut-jamais-vu-avec-dinomaly",
                   7: "etape-7-un-defaut-ne-compte-que-sil-est-sur-la-piece",
-                  8: "etape-8-la-branche-danomalies-ne-note-que-la-piece"}
+                  8: "etape-8-la-branche-danomalies-ne-note-que-la-piece",
+                  9: "etape-9-la-chaine-version-2"}
 
 
 def _jo_etape(numero):
@@ -3589,6 +3590,33 @@ def _co_groupe(groupe):
     return "pièces conformes" if groupe == "conformes" else f"pièce {groupe}"
 
 
+def _co_images_qui_decident(m, protocole, r):
+    """Ajouté après la mesure, à partir des notes publiées image par image : sur la caméra qui décide du passage
+    conforme encore rejeté avec le contour, combien d'images dépassent le seuil avec le contour et avec la boîte, et
+    où sont dans le suivi celles qui font le score. None si les notes manquent ou si le passage n'est plus rejeté."""
+    mesure, connu, seuils = protocole["mesure"], r["connu"], r["seuil"]
+    fichier = m.resultats / mesure["decoupage"] / mesure["dossier"] / mesure["notes"]
+    if connu["verdict"] != NOK or not connu.get("camera_decisive") or not fichier.exists():
+        return None
+    with gzip.open(fichier, "rt", encoding="utf-8") as f:
+        vues = json.load(f)["vues"]
+    vue = next((v for v in vues if v["cle"] == connu["cle"] and v["camera"] == connu["camera_decisive"]), None)
+    if vue is None:
+        return None
+    images = sorted(vue["images"], key=lambda image: image["n"])
+    retenues = tomllib.loads((RACINE / protocole["depart"]["protocole"]).read_text())["score"]["images_retenues"]
+    notees = sorted(((image["score"], rang) for rang, image in enumerate(images, 1) if image["score"] is not None),
+                    key=lambda note: (-note[0], note[1]))[:retenues]
+    rangs = sorted(rang for _, rang in notees)
+    contour = sum(1 for image in images if image["score"] is not None and image["score"] > seuils["contour"]["seuil"])
+    boite = sum(1 for image in images if image["score_boite"] > seuils["boite"]["seuil"])
+    ou = (f"les {len(rangs)} premières du suivi" if rangs == list(range(1, len(rangs) + 1))
+          else f"aux rangs {_liste([str(rang) for rang in rangs])} du suivi")
+    return (f"Sur la caméra qui décide ({libelle_camera(vue['camera'])}), {contour} des {len(images)} images suivies "
+            f"{'dépasse' if contour == 1 else 'dépassent'} le seuil avec le contour, contre {boite} avec la boîte; "
+            f"les {len(rangs)} images qui font le score sont {ou}")
+
+
 def _jo_contour(m):
     """Étape 8 : ce que le contour de la pièce change aux verdicts de la seconde branche d'anomalies, et la lecture
     qu'en donne la grille fixée d'avance."""
@@ -3617,6 +3645,9 @@ def _jo_contour(m):
             texte += f", soit {nombre(-connu['ecart_au_seuil'], 3)} au-dessus"
     if connu["score_boite"] is not None:        # ajouté après la mesure, comme l'écart d'un passage encore rejeté
         texte += f"; avec la boîte, {score(connu['score_boite'])} pour un seuil de {score(r['seuil']['boite']['seuil'])}"
+    images_du_passage = _co_images_qui_decident(m, protocole, r)
+    if images_du_passage:
+        texte += f". {images_du_passage}"
     for cle, quoi in (("defectueux_perdus", "Passages défectueux rejetés avec la boîte et qui ne le sont plus avec le "
                                             "contour"),
                       ("conformes_perdus", "Passages conformes acceptés avec la boîte et qui ne le sont plus avec le "
@@ -3733,6 +3764,30 @@ def _v2_evenement(e):
     return LIBELLES_EVENEMENT.get(e["type"], e["type"]) + (f" à la fenêtre {e['fenetre']}" if "fenetre" in e else "")
 
 
+def _v2_conformes_des_moteurs(r, noms):
+    """Ajouté après la mesure : ce que les variantes exportées en dessous de leur référence font des pièces conformes
+    avec chaque version, à côté de leur référence. "" si le rapport n'a pas leurs comptes."""
+    comptes = {}
+    for nom in noms:
+        banc = r.get("moteurs", {}).get(nom.rsplit("_", 1)[0])
+        if not banc or nom not in banc["variantes"]:
+            return ""
+        variante, reference = banc["variantes"][nom], banc["reference"]
+        cle = tuple(variante[v]["verdicts"]["ok_acceptees"] for v in (V1, V2)) + (variante[V2]["verdicts"]["ok"],) \
+            + tuple(reference[v]["ok_acceptees"] for v in (V1, V2))
+        comptes.setdefault(cle, []).append(_variante(*nom.rsplit("_", 1)))
+
+    def phrase(cle, sa):
+        return (f"{cle[0]} puis {sur(cle[1], cle[2])} {'pièce conforme' if cle[2] < 2 else 'pièces conformes'}, "
+                f"quand {sa} référence en accepte {cle[3]} puis {cle[4]}")
+    if len(comptes) == 1:
+        (cle, variantes), = comptes.items()
+        seule = len(variantes) == 1
+        return f"; {'cette variante accepte' if seule else 'ces variantes acceptent'} {phrase(cle, 'sa' if seule else 'leur')}"
+    return "; pièces conformes acceptées : " + "; ".join(
+        f"{_liste(variantes)}, {phrase(cle, 'sa' if len(variantes) == 1 else 'leur')}" for cle, variantes in comptes.items())
+
+
 def _v2_controles(r):
     """Les trois contrôles de cohérence du protocole (point 6), une phrase chacun."""
     def tenu(controle):
@@ -3748,7 +3803,7 @@ def _v2_controles(r):
     if moteurs["en_dessous"]:
         texte += "; en dessous : " + ", ".join(
             f"{_variante(*nom.rsplit('_', 1))} ({n[V1]} puis {sur(n[V2], moteurs['passages'])})"
-            for nom, n in moteurs["en_dessous"].items())
+            for nom, n in moteurs["en_dessous"].items()) + _v2_conformes_des_moteurs(r, list(moteurs["en_dessous"]))
     phrases.append(texte)
     morceaux = []
     for scenario, tenu_ in c["cycle"]["scenarios"].items():
@@ -3863,7 +3918,7 @@ def _jo_chaine_v2(m):
                   if j["seuil"][V2] is not None and j["score"][V2] is not None]
         if marges:
             marge, j = min(marges, key=lambda x: x[0])
-            texte += (f"; le plus petit écart au seuil : {nombre(marge, 3)} ({_v2_source(j, decoupage)}, score de "
+            texte += (f"; le plus petit écart au seuil est de {nombre(marge, 3)} ({_v2_source(j, decoupage)}, score de "
                       f"{score(j['score'][V2])} pour un seuil de {score(j['seuil'][V2])})")
         texte += "."
     texte += " Contrôles de cohérence. " + _v2_controles(r) + "."
