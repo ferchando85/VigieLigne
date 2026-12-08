@@ -1,0 +1,108 @@
+# Étape 7 du journal (docs/amelioration_continue.md) : un défaut ne compte que s'il est sur la pièce.
+#
+# D'où l'on part. Depuis l'étape 0, la chaîne publiée rejette 1 des 5 passages conformes du test. C'est le seul
+# passage conforme du test enregistré avec des objets parasites sur le convoyeur (condition
+# with_background_objects). La seconde branche d'anomalies (étape 6) rejette le même passage.
+#
+# La question. Ce rejet vient-il de la pièce, ou de ce qui l'entoure? Et une règle qui ne compte que les défauts
+# situés sur la pièce le corrige-t-elle sans laisser passer une seule pièce défectueuse de plus, quand ce sont
+# d'autres modèles qui jugent?
+#
+# PROTOCOLE ÉCRIT ET VERSIONNÉ AVANT TOUTE MESURE. Ce fichier entre dans le dépôt avant la commande qui mesure, et
+# avant que la règle ait été appliquée une seule fois aux détections des plis : `git log` le montre. À ce
+# moment-là, seul tests/test_defaut_sur_la_piece.py le lit, pour vérifier qu'il se tient. Ce qui suit ne sera pas
+# retouché pour faire réussir la mesure; si un point doit changer, ce sera écrit ici, avec la raison et la date.
+#
+#  1. Ce qui était connu en écrivant ce protocole, le 8 décembre 2026. Tout vient de fichiers déjà publiés.
+#     a) Les ablations de l'étape 0 (docs/resultats.md, tableau « position ») : sur le test du découpage principal,
+#        la variante « seulement les défauts dans la boîte de la pièce » détecte autant de pièces défectueuses que
+#        la chaîne publiée, et ne rejette aucune des 5 pièces conformes. Elle n'a pas été adoptée : garder, après
+#        coup, la variante qui réussit le mieux sur le test reviendrait à régler le système sur le test.
+#     b) Une analyse de l'erreur, faite pour cette étape dans resultats/supervised_all/brut/test.json.gz, sur ce
+#        seul passage. Caméra 1, celle qui fait le rejet : les 4 détections de défaut dont la confiance dépasse
+#        0,25 ont leur centre hors de la boîte de la pièce, à plus d'une demi-largeur de boîte de son bord droit.
+#        La cause est dans le recadrage : l'étape 2 reçoit un carré de 1,25 fois le plus grand côté de la boîte.
+#        Quand la pièce est étroite, ce carré montre aussi le convoyeur de chaque côté, et ce qui y est posé.
+#        Caméra 0 : ses détections sont dans la boîte, et son score reste sous le seuil, de peu.
+#     c) Les plis publiés (docs/resultats.md, « Validation croisée sur les 4 plis officiels ») : la chaîne publiée
+#        y rejette 1 des 14 passages conformes jamais vus. C'est le même enregistrement, au pli 1.
+#     d) Ce qui n'a pas été regardé : les détections des plis avec la règle, et les images elles-mêmes. Que la
+#        chose détectée soit un objet parasite est une déduction, tirée de sa position et de la condition du
+#        passage.
+#  2. La règle, et rien d'autre. Celle de la variante d'ablation, telle qu'elle est dans le code depuis l'étape 0
+#     (option dans_la_piece de inspection/chaine.py) : une détection de défaut ne compte que si son centre est dans
+#     la boîte de la pièce suivie, à 5 % de la boîte près. Cette tolérance n'est pas réglée ici, et aucune autre
+#     valeur ne sera essayée. Les détections brutes, le suivi, le vote, la fusion des caméras et la règle qui
+#     choisit le seuil ne changent pas. Le seuil est rechoisi sur la validation de chaque découpage, avec et sans
+#     la règle, comme dans les ablations.
+#  3. Où la règle est jugée : dans les 4 plis officiels (supervised_all_fold0 à fold3), et pas sur le test qui l'a
+#     fait remarquer. Chaque pli a ses deux détecteurs, entraînés à part, et ses détections brutes sont publiées
+#     (resultats/<pli>/brut/). La mesure les relit, sans GPU et sans image : chacun peut la refaire.
+#  4. Ce que les plis peuvent dire, et ce qu'ils ne peuvent pas dire, connu d'avance.
+#     Ils disent ce que la règle coûte : les 20 passages défectueux y sont jugés par 4 paires de modèles, et les
+#     14 passages conformes par un modèle qui n'a jamais vu leur connecteur.
+#     Ce ne sont pas des pièces nouvelles : les passages défectueux sont ceux du test, les mêmes dans chaque pli.
+#     Et le rejet à corriger n'y paraît qu'une fois, avec l'enregistrement du test. Si la règle le corrige au
+#     pli 1, cela montre qu'elle ne tient pas à un seul modèle, pas qu'elle vaut pour d'autres objets parasites :
+#     le jeu de données ne compte que 2 passages conformes enregistrés avec des objets parasites, et la chaîne
+#     publiée accepte l'autre (pli 2).
+#  5. Ce qui est compté dans chaque pli, passage par passage, entre la chaîne publiée et la chaîne avec la règle :
+#     a) les pièces défectueuses perdues : interceptées par la chaîne publiée (verdict autre que OK), acceptées
+#        avec la règle;
+#     b) les pièces conformes perdues : acceptées par la chaîne publiée, et qui ne le sont plus avec la règle;
+#     c) les pièces conformes rétablies : rejetées par la chaîne publiée, acceptées avec la règle.
+#     La commande vérifie d'abord qu'elle retrouve, sans la règle, le seuil et les verdicts publiés de chaque
+#     découpage (resultats/<découpage>/evaluation.json). Sinon elle s'arrête.
+#  6. Rapporté à côté, hors de la grille de lecture : le seuil avec et sans la règle; les vues (un passage, une
+#     caméra) dont le score change, selon qu'elles viennent d'une pièce défectueuse ou conforme; les images
+#     suivies où la règle écarte la détection la plus confiante, et parmi elles celles où cette détection
+#     touchait un défaut annoté (les annotations ne servent qu'à ce compte); enfin l'écart qui reste entre le
+#     score d'un passage rétabli et le seuil.
+#  7. Le découpage principal est recalculé par la même commande, comme rappel. Son résultat est connu (point 1a) et
+#     ne compte pas dans la lecture. S'il s'écartait des ablations publiées, la commande s'arrêterait.
+#  8. La grille de lecture, fixée d'avance (section « lecture »), sur les 4 plis réunis.
+#     « Confirmée » : aucune pièce défectueuse perdue, aucune pièce conforme perdue, et chaque passage conforme que
+#     la chaîne publiée rejette est rétabli.
+#     « Sans effet » : rien de perdu, mais un passage conforme rejeté par la chaîne publiée l'est encore.
+#     « Non confirmée » : au moins une pièce perdue, défectueuse ou conforme. La règle a alors un coût, et elle
+#     est écartée, quel que soit le reste.
+#  9. Ce qui suivra, fixé d'avance. Quelle que soit la lecture, la chaîne publiée et ses chiffres ne changent pas
+#     dans cette étape : le point de départ ne bouge pas. « Confirmée » : la règle est proposée pour une version 2
+#     de la chaîne, mesurée à côté de la première. L'adopter serait une autre étape, déclarée à son tour.
+#     « Sans effet » ou « non confirmée » : l'hypothèse est écartée et reste écrite, avec sa mesure.
+# 10. Ce que cette étape ne règle pas, connu d'avance. Une boîte n'est pas la pièce : un objet posé dans la boîte,
+#     contre la pièce, compte encore. La caméra 0 du passage en est peut-être un cas (point 1b). C'est aussi
+#     l'hypothèse à vérifier pour la branche d'anomalies, qui ne note déjà que les points de la boîte et rejette
+#     ce passage quand même. Ne regarder que la pièce demande son contour, pas sa boîte : ce serait une autre
+#     étape.
+
+[mesure]
+nom = "defaut_sur_la_piece"
+etape_du_journal = 7
+decoupage = "supervised_all"                     # le rappel : résultat connu d'avance, hors de la lecture
+plis = ["supervised_all_fold0", "supervised_all_fold1", "supervised_all_fold2", "supervised_all_fold3"]
+commande = "python scripts/defaut_sur_la_piece.py"
+dossier = "defaut_sur_la_piece"                  # resultats/<découpage principal>/defaut_sur_la_piece/
+rapport = "confirmation.json"
+
+# ---------------------------------------------------------------- la règle
+[regle]
+option = "dans_la_piece"                         # inspection/chaine.py, inchangée depuis l'étape 0
+tolerance = 0.05                                 # part de la boîte : celle du code, pas un réglage de cette étape
+seuil = "rechoisi sur la validation de chaque découpage, avec et sans la règle"
+
+# ---------------------------------------------------------------- ce qui était connu avant la mesure
+[connu]
+ablation = "seulement les défauts dans la boîte de la pièce"     # resultats/supervised_all/ablations.json, « position »
+passage = "connector/OK/with_background_objects/-/exp_20250812_152527"
+pli_du_passage = "supervised_all_fold1"
+passages_conformes_des_plis = 14
+passages_defectueux_par_pli = 20
+
+# ---------------------------------------------------------------- la grille de lecture
+[lecture]
+pieces_defectueuses_perdues_au_plus = 0
+pieces_conformes_perdues_au_plus = 0
+confirmee = "aucune pièce perdue dans les 4 plis, et chaque passage conforme rejeté par la chaîne publiée est rétabli"
+sans_effet = "aucune pièce perdue, mais un passage conforme rejeté par la chaîne publiée l'est encore"
+non_confirmee = "au moins une pièce perdue, défectueuse ou conforme, dans au moins un pli"
