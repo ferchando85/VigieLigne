@@ -1,0 +1,254 @@
+{
+ "meta": {
+  "protocole": "latence_coreml_repetee.toml",
+  "commande": "python scripts/banc_coreml_repete.py relire",
+  "blocs": {
+   "ordinaire": {
+    "protocole_sha256": "de6a1d28faee939aaf7c1b7826540db7fe2ffb69987c38cbd7b71eae31ad6151",
+    "date": "2026-12-08 18:06",
+    "fin": "2026-12-08 18:38",
+    "code": {
+     "commit": "547fd2082bf5f6ac562271bc105e9025d12604e8",
+     "modifie": false
+    }
+   },
+   "dedie": {
+    "protocole_sha256": "96b3cd99e3019cf3450f819228a9d88bff64d57464d6ddbddd8fe4794ae53805",
+    "date": "2026-12-08 19:07",
+    "fin": "2026-12-08 19:39",
+    "code": {
+     "commit": "d5fd56d313bf12cdd0071dd39a4e7b275bba248a",
+     "modifie": false
+    }
+   }
+  }
+ },
+ "decoupage": "supervised_all",
+ "materiel": "Apple M4 Pro (processeur et moteur neuronal)",
+ "materiel_de_la_reference": "Apple M4 Pro (GPU Apple, MPS)",
+ "repetitions_par_etat": 5,
+ "budget_ms_par_image": 22.2,
+ "repetitions_mesurees": {
+  "ordinaire": 5,
+  "dedie": 5
+ },
+ "memes_modeles": true,
+ "etat_de_la_machine": {
+  "ordinaire": {
+   "processeur_occupe_pct": {
+    "min": 10.3,
+    "max": 10.8
+   },
+   "memoire_disponible_pct": {
+    "min": 61.8,
+    "max": 62.5
+   },
+   "charge_1_min": {
+    "min": 2.28,
+    "max": 4.84
+   },
+   "processus": {
+    "min": 570,
+    "max": 581
+   }
+  },
+  "dedie": {
+   "processeur_occupe_pct": {
+    "min": 1.8,
+    "max": 2.1
+   },
+   "memoire_disponible_pct": {
+    "min": 62.8,
+    "max": 63.4
+   },
+   "charge_1_min": {
+    "min": 1.73,
+    "max": 3.85
+   },
+   "processus": {
+    "min": 549,
+    "max": 557
+   }
+  }
+ },
+ "variantes": {
+  "pytorch_fp32": {
+   "mediane": {
+    "ordinaire": [
+     19.5,
+     19.6,
+     19.5,
+     19.7,
+     19.5
+    ],
+    "dedie": [
+     19.9,
+     20.0,
+     19.9,
+     20.0,
+     20.0
+    ],
+    "separation": "plus_haut"
+   },
+   "p95": {
+    "ordinaire": [
+     26.0,
+     25.8,
+     26.1,
+     26.3,
+     26.2
+    ],
+    "dedie": [
+     26.3,
+     26.4,
+     26.4,
+     26.4,
+     26.4
+    ],
+    "separation": "pas_de_difference"
+   },
+   "verdicts_et_scores_identiques": true
+  },
+  "coreml_fp32": {
+   "mediane": {
+    "ordinaire": [
+     34.2,
+     35.8,
+     34.6,
+     34.7,
+     34.7
+    ],
+    "dedie": [
+     33.9,
+     34.0,
+     34.3,
+     34.2,
+     34.2
+    ],
+    "separation": "pas_de_difference"
+   },
+   "p95": {
+    "ordinaire": [
+     39.0,
+     40.6,
+     39.6,
+     39.7,
+     39.8
+    ],
+    "dedie": [
+     38.8,
+     38.9,
+     39.0,
+     39.1,
+     39.0
+    ],
+    "separation": "pas_de_difference"
+   },
+   "verdicts_et_scores_identiques": true,
+   "tient_le_budget": {
+    "ordinaire": 0,
+    "dedie": 0
+   }
+  },
+  "coreml_fp16": {
+   "mediane": {
+    "ordinaire": [
+     14.3,
+     14.4,
+     14.4,
+     14.9,
+     14.8
+    ],
+    "dedie": [
+     14.2,
+     14.1,
+     14.2,
+     14.3,
+     14.2
+    ],
+    "separation": "pas_de_difference"
+   },
+   "p95": {
+    "ordinaire": [
+     19.4,
+     19.4,
+     19.4,
+     19.9,
+     19.8
+    ],
+    "dedie": [
+     19.1,
+     19.0,
+     18.9,
+     19.2,
+     19.2
+    ],
+    "separation": "plus_bas"
+   },
+   "verdicts_et_scores_identiques": true,
+   "tient_le_budget": {
+    "ordinaire": 5,
+    "dedie": 5
+   }
+  },
+  "coreml_int8": {
+   "mediane": {
+    "ordinaire": [
+     14.3,
+     14.4,
+     14.6,
+     14.5,
+     14.5
+    ],
+    "dedie": [
+     14.2,
+     14.1,
+     14.2,
+     14.2,
+     15.1
+    ],
+    "separation": "pas_de_difference"
+   },
+   "p95": {
+    "ordinaire": [
+     19.3,
+     19.3,
+     19.4,
+     19.5,
+     19.8
+    ],
+    "dedie": [
+     19.0,
+     19.0,
+     19.2,
+     19.1,
+     20.1
+    ],
+    "separation": "pas_de_difference"
+   },
+   "verdicts_et_scores_identiques": true,
+   "tient_le_budget": {
+    "ordinaire": 5,
+    "dedie": 5
+   }
+  }
+ },
+ "lecture": {
+  "variante": "coreml_int8",
+  "precision_ms": 0.1,
+  "mediane": "pas_de_difference",
+  "p95": "pas_de_difference",
+  "etape": "pas_de_difference_mesurable"
+ },
+ "etape_5": {
+  "variante": "coreml_int8",
+  "date": "2026-12-07 17:57",
+  "mediane": 14.4,
+  "p95": 19.2,
+  "par_rapport_au_bloc_ordinaire": {
+   "mediane": "dans",
+   "p95": "sous"
+  },
+  "note": "mesurée à la fin d'une exécution complète du banc (exports et mAP d'abord) : aucune lecture n'en est tirée"
+ }
+}

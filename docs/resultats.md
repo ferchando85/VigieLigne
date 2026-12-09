@@ -475,9 +475,9 @@ Matériel : Apple M4 Pro (processeur et moteur neuronal); Core ML Tools 9.0, mac
 | `resultats/supervised_all/onnxruntime.json` | `python scripts/banc_onnxruntime.py` | 2026-12-04 05:09 |
 | `resultats/supervised_all/tensorrt.json` | `python scripts/banc_tensorrt.py` | 2026-12-04 13:50 |
 | `resultats/supervised_all/coreml.json` | `python scripts/banc_coreml.py` | 2026-12-07 17:57 |
-| `resultats/supervised_all/coreml_repetitions/modeles.json` | `python scripts/banc_coreml_repete.py exporter` | à mesurer |
-| `resultats/supervised_all/coreml_repetitions/ordinaire.json, resultats/supervised_all/coreml_repetitions/detail_ordinaire.json.gz` | `python scripts/banc_coreml_repete.py ordinaire` | à mesurer |
-| `resultats/supervised_all/coreml_repetitions/dedie.json, resultats/supervised_all/coreml_repetitions/detail_dedie.json.gz, resultats/supervised_all/coreml_repetitions/synthese.json` | `python scripts/banc_coreml_repete.py dedie` | à mesurer |
+| `resultats/supervised_all/coreml_repetitions/modeles.json` | `python scripts/banc_coreml_repete.py exporter` | 2026-12-08 18:03 |
+| `resultats/supervised_all/coreml_repetitions/ordinaire.json, resultats/supervised_all/coreml_repetitions/detail_ordinaire.json.gz` | `python scripts/banc_coreml_repete.py ordinaire` | 2026-12-08 18:06 |
+| `resultats/supervised_all/coreml_repetitions/dedie.json, resultats/supervised_all/coreml_repetitions/detail_dedie.json.gz, resultats/supervised_all/coreml_repetitions/synthese.json` | `python scripts/banc_coreml_repete.py dedie` | 2026-12-08 19:07 |
 | `resultats/supervised_all/mouvement.json` | `python scripts/mesurer_mouvement.py` | 2026-12-04 04:11 |
 | `resultats/supervised_all/en_ligne_rejoue.json` | `python scripts/inspecter_en_direct.py --rejouer` | 2026-12-04 12:48 |
 | `resultats/supervised_all/en_ligne.json` | `python scripts/inspecter_en_direct.py` | 2026-12-04 04:29 |

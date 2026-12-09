@@ -3216,7 +3216,8 @@ ETAPES_JOURNAL = {0: "etape-0-le-point-de-depart",
                   6: "etape-6-le-defaut-jamais-vu-avec-dinomaly",
                   7: "etape-7-un-defaut-ne-compte-que-sil-est-sur-la-piece",
                   8: "etape-8-la-branche-danomalies-ne-note-que-la-piece",
-                  9: "etape-9-la-chaine-version-2"}
+                  9: "etape-9-la-chaine-version-2",
+                  10: "etape-10-la-latence-avec-core-ml-repetee"}
 
 
 def _jo_etape(numero):
@@ -3333,6 +3334,8 @@ REP_SEPARATIONS = {repetitions.PLUS_BAS: "valeurs plus basses sur la machine dé
                    repetitions.PLUS_HAUT: "valeurs plus hautes sur la machine dédiée, sans chevauchement",
                    repetitions.PAS_DE_DIFFERENCE: "les valeurs des deux blocs se chevauchent", None: "non mesuré"}
 REP_POSITIONS = {"sous": "sous les", "dans": "parmi les", "au_dessus": "au-dessus des"}
+REP_CHIFFRES = {"mediane": ("la médiane", {repetitions.PLUS_BAS: "plus basse", repetitions.PLUS_HAUT: "plus haute"}),
+                "p95": ("le 95e centile", {repetitions.PLUS_BAS: "plus bas", repetitions.PLUS_HAUT: "plus haut"})}
 
 
 def _rep_lire(m):
@@ -3373,6 +3376,32 @@ def _rep_lecture(protocole, s, nom):
                 "deux blocs se chevauchent")
     return (f"**résultat partagé**. Pour {nom}, médiane : {REP_SEPARATIONS[lecture['mediane']]}; 95e centile : "
             f"{REP_SEPARATIONS[lecture['p95']]}")
+
+
+def _rep_chevauchement(v, chiffre):
+    """Ce qu'un chevauchement recouvre, pour un chiffre d'un moteur : combien de valeurs du bloc dédié sont sous toutes
+    celles du bloc ordinaire, et combien au-dessus de toutes. Rien si le chiffre se sépare ou si aucune n'en sort."""
+    o, d = v[chiffre][repetitions.ORDINAIRE], v[chiffre][repetitions.DEDIE]
+    if v[chiffre]["separation"] != repetitions.PAS_DE_DIFFERENCE:
+        return ""
+    sous, dessus = sum(x < min(o) for x in d), sum(x > max(o) for x in d)
+    etre = lambda n: "est" if n == 1 else "sont"                                         # noqa: E731
+    morceaux = (([f"{sous} {etre(sous)} sous toutes celles du bloc ordinaire"] if sous else [])
+                + ([f"{dessus} {etre(dessus)} au-dessus de toutes"] if dessus else []))
+    return f" (sur les {len(d)} valeurs du bloc dédié, {' et '.join(morceaux)})" if morceaux else ""
+
+
+def _rep_hors_grille(s, moteur):
+    """Les chiffres des moteurs que la grille ne lit pas et qui se séparent d'un bloc à l'autre, en une phrase."""
+    separes = [f"{REP_CHIFFRES[chiffre][0]} de {_rep_nom(moteur, cle)}, "
+               f"{REP_CHIFFRES[chiffre][1][v[chiffre]['separation']]} sur la machine dédiée"
+               for cle, v in s["variantes"].items() if cle != s["lecture"]["variante"]
+               for chiffre in repetitions.CHIFFRES if v[chiffre]["separation"] in REP_CHIFFRES[chiffre][1]]
+    if not separes:
+        return " Hors de la grille, aucun chiffre des autres moteurs ne se sépare d'un bloc à l'autre."
+    return (f" Hors de la grille, {len(separes)} "
+            + ("chiffre des autres moteurs se sépare" if len(separes) == 1 else "chiffres des autres moteurs se séparent")
+            + f" d'un bloc à l'autre, sans chevauchement : {'; '.join(separes)}. Aucune lecture n'en est tirée.")
 
 
 def _jo_repetitions_tableau(m):
@@ -3418,11 +3447,12 @@ def _jo_repetitions(m):
                        sur(sum(tenu.values()), sum(mesurees.values())) if tenu else "—"))
     texte += tableau(["Moteur", "Médiane, machine ordinaire", "Médiane, machine dédiée", "95e centile, machine ordinaire",
                       "95e centile, machine dédiée", "Répétitions où le budget est tenu"], lignes)
-    etat_ = s["etat_de_la_machine"]
+    etat_, lue = s["etat_de_la_machine"], s["variantes"][lecture["variante"]]
     texte += ("\n\nLe budget est tenu quand le 95e centile reste dessous et que les verdicts sont ceux de la référence "
               f"de la même répétition, comme à l'étape 5. {nom} est la variante que l'étape 5 cite : la grille se lit "
-              f"sur elle. Médiane : {REP_SEPARATIONS[lecture['mediane']]}. 95e centile : "
-              f"{REP_SEPARATIONS[lecture['p95']]}.")
+              f"sur elle. Médiane : {REP_SEPARATIONS[lecture['mediane']]}{_rep_chevauchement(lue, 'mediane')}. "
+              f"95e centile : {REP_SEPARATIONS[lecture['p95']]}{_rep_chevauchement(lue, 'p95')}."
+              + _rep_hors_grille(s, moteur))
     if all(etat in etat_ for etat in etats):
         o, d = etat_[etats[0]], etat_[etats[1]]
         texte += (" Avant chaque répétition, la commande a relevé l'état de la machine. Processeur occupé : "
@@ -3430,7 +3460,9 @@ def _jo_repetitions(m):
                   f"{_rep_etendue(d['processeur_occupe_pct'].values(), ' %')} sur la machine dédiée. Mémoire disponible : "
                   f"{_rep_etendue(o['memoire_disponible_pct'].values(), ' %')}, puis "
                   f"{_rep_etendue(d['memoire_disponible_pct'].values(), ' %')}. Processus : "
-                  f"{_rep_etendue(o['processus'].values(), '')}, puis {_rep_etendue(d['processus'].values(), '')}.")
+                  f"{_rep_etendue(o['processus'].values(), '')}, puis {_rep_etendue(d['processus'].values(), '')}. "
+                  f"Charge moyenne sur 1 minute : {_rep_etendue(o['charge_1_min'].values(), '', 2)}, puis "
+                  f"{_rep_etendue(d['charge_1_min'].values(), '', 2)}.")
     changeants = [_rep_nom(moteur, cle) for cle, v in s["variantes"].items() if not v["verdicts_et_scores_identiques"]]
     texte += (" D'une répétition à l'autre, chaque moteur a rendu les mêmes verdicts et les mêmes scores."
               if not changeants else

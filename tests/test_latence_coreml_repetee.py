@@ -7,6 +7,7 @@ import gzip
 import hashlib
 import json
 import math
+import re
 import shutil
 import sys
 import tomllib
@@ -539,6 +540,12 @@ def test_une_machine_dediee_plus_rapide_est_ecrite_avec_ses_deux_blocs(protocole
     assert ("Processeur occupé : 11,0 % à chaque répétition sur la machine ordinaire, 2,0 % à chaque répétition sur la "
             "machine dédiée.") in texte
     assert "chaque moteur a rendu les mêmes verdicts et les mêmes scores" in texte
+    # hors de la grille : les chiffres des autres moteurs qui se séparent sont nommés un à un, sans lecture
+    assert ("Hors de la grille, 6 chiffres des autres moteurs se séparent d'un bloc à l'autre, sans chevauchement : la "
+            "médiane de PyTorch (référence), plus basse sur la machine dédiée; le 95e centile de PyTorch (référence), "
+            "plus bas sur la machine dédiée; la médiane de Core ML FP32, plus basse sur la machine dédiée; ") in texte
+    assert "le 95e centile de Core ML FP16, plus bas sur la machine dédiée. Aucune lecture n'en est tirée." in texte
+    assert "Charge moyenne sur 1 minute : 1,50 à chaque répétition, puis 1,50 à chaque répétition." in texte
     # la mesure de l'étape 5 est située, sans lecture
     assert "La mesure de l'étape 5 pour cette variante, 14,4 ms à la médiane et 19,2 ms au 95e centile, tombe parmi les valeurs du bloc ordinaire pour la médiane et au-dessus des valeurs du bloc ordinaire pour le 95e centile." in texte
     assert "aucune lecture n'en est tirée" in texte
@@ -567,6 +574,37 @@ def test_les_autres_lectures_s_ecrivent_sans_etre_adoucies(protocole, etape5, tm
     texte = pages.bloc_journal(mesures_des_pages(tmp_path), "repetitions")
     assert texte.endswith("Lecture, selon la grille fixée avant la mesure : " + attendu)
     assert "plus rapide" not in texte
+
+
+def test_un_chevauchement_dit_ce_qu_il_recouvre_et_les_autres_moteurs_sont_dits(protocole, etape5, tmp_path):
+    # 4 valeurs dédiées sous toutes les ordinaires, 1 au-dessus de toutes : la grille dit « se chevauchent », la page
+    # écrit le compte à côté, pour que le mot ne cache pas ce qu'il recouvre
+    synthese = deposer(protocole, etape5, tmp_path, (0.0, 0.1, 0.2, 0.1, 0.0), (-0.2, -0.3, -0.2, -0.2, 0.6))
+    assert synthese["lecture"]["etape"] == rep.PAS_DE_DIFFERENCE_MESURABLE
+    compte = "(sur les 5 valeurs du bloc dédié, 4 sont sous toutes celles du bloc ordinaire et 1 est au-dessus de toutes)"
+    texte = pages.bloc_journal(mesures_des_pages(tmp_path), "repetitions")
+    assert (f"Médiane : les valeurs des deux blocs se chevauchent {compte}. 95e centile : les valeurs des deux blocs se "
+            f"chevauchent {compte}. Hors de la grille, aucun chiffre des autres moteurs ne se sépare d'un bloc à "
+            "l'autre. Avant chaque répétition") in texte
+    assert texte.endswith("**pas de différence mesurable**. Pour la médiane comme pour le 95e centile de Core ML INT8, "
+                          "les valeurs des deux blocs se chevauchent.")
+    # un seul chiffre séparé hors de la grille : au singulier, avec son sens, et la lecture ne change pas
+    cible = rep.dossier_des_mesures(protocole, etape5, tmp_path / "resultats") / protocole["mesure"]["synthese"]
+    synthese["variantes"][REFERENCE]["mediane"]["separation"] = rep.PLUS_HAUT
+    cible.write_text(json.dumps(synthese))
+    texte = pages.bloc_journal(mesures_des_pages(tmp_path), "repetitions")
+    assert ("Hors de la grille, 1 chiffre des autres moteurs se sépare d'un bloc à l'autre, sans chevauchement : la "
+            "médiane de PyTorch (référence), plus haute sur la machine dédiée. Aucune lecture n'en est tirée.") in texte
+    assert texte.endswith("les valeurs des deux blocs se chevauchent.")
+    # des valeurs dédiées toutes parmi les ordinaires : rien à compter, la phrase reste nue
+    lue = synthese["variantes"]["coreml_int8"]
+    for chiffre in rep.CHIFFRES:
+        lue[chiffre][rep.DEDIE] = list(lue[chiffre][rep.ORDINAIRE])
+    cible.write_text(json.dumps(synthese))
+    texte = pages.bloc_journal(mesures_des_pages(tmp_path), "repetitions")
+    assert "Médiane : les valeurs des deux blocs se chevauchent. 95e centile : les valeurs des deux blocs se chevauchent. Hors" in texte
+    assert set(pages.REP_CHIFFRES) == set(rep.CHIFFRES)
+    assert all(set(sens) == {rep.PLUS_BAS, rep.PLUS_HAUT} for _, sens in pages.REP_CHIFFRES.values())
 
 
 def test_un_resultat_partage_dit_lequel_des_deux_chiffres_se_separe(protocole, etape5, tmp_path):
@@ -633,3 +671,63 @@ def test_les_mesures_publiees_de_l_etape_se_relisent(protocole, etape5):
     fiche = json.loads((dossier / protocole["mesure"]["modeles"]).read_text())
     assert all(blocs[etat]["modeles"] == {nom: {etape: modele["sha256"] for etape, modele in etapes.items()}
                                           for nom, etapes in fiche["modeles"].items()} for etat in blocs)
+    # le protocole a reçu une note datée entre les deux blocs : ce qui est écrit avant elle cite l'empreinte qu'elle
+    # donne, le bloc dédié cite le fichier tel qu'il est; le journal cite le code de chaque moment
+    texte = rep.PROTOCOLE.read_text()
+    avant = re.search(r"l'empreinte SHA-256 de ce fichier était\n# ([0-9a-f]{64}) :", texte).group(1)
+    assert "NOTE DU 8 DÉCEMBRE 2026" in texte
+    assert fiche["meta"]["protocole_sha256"] == blocs[rep.ORDINAIRE]["meta"]["protocole_sha256"] == avant
+    assert blocs[rep.DEDIE]["meta"]["protocole_sha256"] == hashlib.sha256(rep.PROTOCOLE.read_bytes()).hexdigest() != avant
+    assert blocs[rep.DEDIE]["definition"] == protocole["etats"][rep.DEDIE] and "affichage" in blocs[rep.DEDIE]["definition"]
+    journal = (RACINE / "docs" / "amelioration_continue.md").read_text()
+    etape = journal.split("### Étape 10 : ")[1].split("\n## ")[0]
+    cite = re.search(r"^Commits : protocole \[`([0-9a-f]{7})`\].*code \[`([0-9a-f]{7})`\].*note du protocole \[`([0-9a-f]{7})`\]",
+                     etape, flags=re.M)
+    assert all(r["meta"]["code"]["commit"].startswith(cite.group(2)) for r in (fiche, blocs[rep.ORDINAIRE]))
+    assert blocs[rep.DEDIE]["meta"]["code"]["commit"].startswith(cite.group(3))
+    # le premier bloc dédié, interrompu, reste publié à côté : incomplet, cité par le journal, lu par aucune synthèse
+    abandonne = json.loads((dossier / protocole["mesure"]["rapport"].format(etat="dedie_abandonne_1")).read_text())
+    assert abandonne["etat"] == rep.DEDIE and abandonne["complet"] is False
+    assert 0 < len(abandonne["repetitions"]) < protocole["repetitions"]["par_etat"]
+    assert abandonne["meta"]["protocole_sha256"] == avant and "/Users/" not in json.dumps(abandonne)
+    detail = rep.lire_le_detail(dossier / protocole["mesure"]["detail"].format(etat="dedie_abandonne_1"))
+    assert rep.ecarts_avec_le_detail(abandonne, detail)[0] == []
+    realiser = etape.split("**Réaliser.**")[1].split("<!--")[0]
+    assert "dedie_abandonne_1.json" in etape and "aucune lecture" in realiser
+    # ce que le journal écrit à la main de cette mesure se retrouve dans les fichiers publiés
+    agir = etape.split("**Agir.**")[1].split("\nCommits : ")[0]
+    lue, v, derniere = attendue["lecture"]["variante"], attendue["variantes"], protocole["repetitions"]["par_etat"] - 1
+    assert attendue["lecture"]["etape"] == rep.PAS_DE_DIFFERENCE_MESURABLE
+    assert agir.strip().startswith("Pas de différence mesurable.") and "reste ouverte" in agir
+    # « toutes les valeurs du bloc dédié sauf une sont sous celles du bloc ordinaire », « la dernière du bloc »
+    for chiffre in rep.CHIFFRES:
+        ordinaires, dediees = v[lue][chiffre][rep.ORDINAIRE], v[lue][chiffre][rep.DEDIE]
+        assert [i for i, x in enumerate(dediees) if x >= min(ordinaires)] == [derniere] and dediees[derniere] > max(ordinaires)
+    assert "sauf une" in agir and "la dernière du bloc" in agir
+    # « les trois autres moteurs, mesurés dans la même répétition, restent parmi les valeurs des autres répétitions »
+    autres = [nom for nom in v if nom != lue]
+    assert len(autres) == 3 and "les trois autres moteurs" in agir
+    for nom in autres:
+        for chiffre in rep.CHIFFRES:
+            dediees = v[nom][chiffre][rep.DEDIE]
+            assert min(dediees[:derniere]) <= dediees[derniere] <= max(dediees[:derniere]), (nom, chiffre)
+    # « son écart tient à la première étape de la chaîne seulement » : les médianes par étape, dans le rapport du bloc
+    par_etape = {e: [r["variantes"][lue]["latence"][e]["mediane"] for r in blocs[rep.DEDIE]["repetitions"]]
+                 for e in rep.ETAPES_DE_LA_CHAINE}
+    assert par_etape["etape1"][derniere] > max(par_etape["etape1"][:derniere])
+    assert all(min(par_etape[e][:derniere]) <= par_etape[e][derniere] <= max(par_etape[e][:derniere])
+               for e in ("recadrage", "etape2"))
+    assert "première étape de la chaîne seulement" in agir and "la cause n'est pas connue" in agir
+    # « des chiffres se séparent dans les deux sens » : la médiane de la référence plus haute, un 95e centile plus bas
+    assert v[REFERENCE]["mediane"]["separation"] == rep.PLUS_HAUT
+    assert any(v[nom]["p95"]["separation"] == rep.PLUS_BAS for nom in autres if nom != REFERENCE)
+    assert "des chiffres se séparent dans les deux sens" in agir
+    # le budget, tenu à chaque répétition des deux blocs par les deux variantes qui le tenaient à l'étape 5
+    tenaient, total = lecture_du_budget(publie)["tiennent_le_budget"], sum(attendue["repetitions_mesurees"].values())
+    assert sorted(nom for nom, x in v.items() if sum(x.get("tient_le_budget", {}).values()) == total) == sorted(tenaient)
+    assert len(tenaient) == 2 and "les deux variantes qui le tenaient à l'étape 5" in agir
+    # « la charge moyenne relevée avant sa première répétition est la plus haute du bloc »
+    charges = [r["etat_de_la_machine"]["charge_1_min"] for r in blocs[rep.DEDIE]["repetitions"]]
+    assert charges[0] == max(charges) and "est la plus haute du bloc" in realiser
+    # le journal dit ce qui a été ajouté au bloc après la mesure, et ne nomme aucune application
+    assert "Trois éléments du bloc qui suit ont été ajoutés après la mesure" in realiser
