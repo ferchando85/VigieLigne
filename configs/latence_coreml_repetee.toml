@@ -76,6 +76,18 @@
 #     remplacer ceux de l'étape 5. « Pas de différence mesurable », « plus lente » ou « partagé » : l'idée qu'une
 #     machine dédiée irait plus vite est écartée ou laissée ouverte, et c'est écrit avec la mesure. Le résumé du
 #     README n'est pas modifié.
+#
+# NOTE DU 8 DÉCEMBRE 2026, écrite après le bloc « ordinaire » et avant le bloc « dédié » qui sera lu. Le point 2
+# change sur un point, et rien d'autre ne change. Un premier bloc « dédié » a été lancé, les applications fermées
+# par une sortie normale. Pendant ce bloc, la personne à qui la machine appartient a demandé que l'affichage reste
+# ouvert (le pilote d'écran externe et la recopie d'écran) : sans lui, elle ne voit plus la machine sur ses écrans.
+# Ce premier bloc a été interrompu; comme le point 5 le prévoit, ce qui en était mesuré reste publié à côté, et
+# aucune lecture n'en est tirée. Le bloc « dédié » est refait en entier, l'affichage laissé ouvert : le journal
+# dira ce qui l'était. La comparaison porte donc sur moins que ce que le point 2 annonçait : sur les applications
+# fermées, pas sur l'affichage. Rien n'est forcé : une application qui ne répond pas à la demande de sortie reste
+# ouverte, et le journal le dit. La grille du point 7, le nombre de répétitions et les fichiers de modèles ne
+# changent pas. Avant cette note, l'empreinte SHA-256 de ce fichier était
+# de6a1d28faee939aaf7c1b7826540db7fe2ffb69987c38cbd7b71eae31ad6151 : les rapports écrits avant elle la citent.
 
 [mesure]
 nom = "latence_coreml_repetee"
@@ -97,7 +109,7 @@ variante_citee = "int8"                # celle que sa grille de lecture cite
 [etats]
 ordre = ["ordinaire", "dedie"]         # pas tiré au sort : fermer les applications demande quelqu'un
 ordinaire = "la machine comme à l'étape 5 : au repos, ses applications ouvertes, personne au clavier, aucun calcul lourd lancé"
-dedie = "toutes les applications fermées, sauf celle qui pilote la mesure; aucun conteneur, aucun navigateur; personne au clavier"
+dedie = "les applications fermées par une sortie normale, sauf celle qui pilote la mesure et l'affichage de la machine (pilote d'écran externe, recopie d'écran), laissé ouvert; personne au clavier (note du 8 décembre 2026)"
 
 [repetitions]
 par_etat = 5
