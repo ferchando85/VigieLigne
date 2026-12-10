@@ -1,0 +1,226 @@
+# Étape 11 du journal (docs/amelioration_continue.md) : de la livraison de l'image au résultat, les trois caméras
+# ensemble.
+#
+# La question. Les étapes 5 et 10 ont mesuré la latence de la chaîne une image à la fois : une image entre, son
+# résultat sort, la suivante entre. Sur une ligne, les trois caméras livrent leurs images au même instant : pendant
+# que le moteur traite la première, les deux autres attendent dans la file. Cette attente, un banc qui passe une
+# image à la fois ne la voit pas; la remarque en a été faite après la publication de l'étape 5, et elle est juste.
+# Du moment où une caméra livre une image au moment où la chaîne rend son résultat, les trois caméras tournant
+# ensemble à 15 images par seconde : combien de temps passe, 95e centile compris, et le budget de cadence de
+# 22,2 ms par image tient-il encore?
+#
+# PROTOCOLE ÉCRIT ET VERSIONNÉ AVANT TOUTE MESURE. Ce fichier est entré dans le dépôt avant la commande qui rejoue
+# le flux, et avant qu'une seule image soit passée dans un moteur pour cette étape : `git log` le montre. À ce
+# moment-là, seul tests/test_latence_flux.py le lit, pour vérifier qu'il se tient. Ce qui suit ne sera pas retouché
+# pour faire dire à la mesure autre chose que ce qu'elle dit; si un point doit changer, ce sera écrit ici, avec la
+# raison et la date.
+#
+#  1. Ce qui change, et rien d'autre : la façon dont les images arrivent au moteur. Les poids (version poids-v1),
+#     les formes fixes, la référence PyTorch sur le GPU Apple, le budget et l'environnement
+#     (requirements-coreml.txt) sont ceux de l'étape 5 : ce fichier les lit dans configs/latence_coreml.toml et
+#     n'en redéfinit aucun. Les modèles Core ML sont les fichiers mêmes de l'étape 10, exportés une seule fois :
+#     leur empreinte, publiée dans resultats/<découpage>/coreml_repetitions/modeles.json, est vérifiée avant
+#     chaque répétition, et rien n'est exporté ici. La chaîne est la version 1, celle des latences publiées : la
+#     règle de la version 2 (étape 9) ne touche pas au calcul des modèles.
+#  2. Le flux rejoué est celui de l'inspection en direct publiée à l'étape 0 (scripts/inspecter_en_direct.py),
+#     avec ses réglages, repris dans la section « flux » : les 25 passages de test à la suite, dans l'ordre de
+#     leurs clés; un fil par caméra, qui livre 15 images par seconde; un tampon de 6 images qui, plein, écarte la
+#     plus vieille; le détecteur d'arrêt de ligne en service; le verdict d'une pièce 0,5 s après la dernière image
+#     où une caméra la voit; 1 s sans image entre deux passages. Chaque fil décode son image en avance et la livre
+#     à l'instant prévu; les deux modèles sont échauffés avant le départ du flux. La boucle fait le travail de
+#     l'inspection en direct publiée : détecteur d'arrêt, suivi, journal des pièces et file de révision. La chaîne
+#     ne reçoit ni la clé du passage ni la vérité terrain.
+#  3. Ce qui est mesuré. Pour chaque image passée dans les modèles, trois durées : l'attente dans la file (de la
+#     livraison par le fil de la caméra au moment où la boucle retire l'image du tampon), le calcul (étape 1,
+#     recadrage et étape 2) et le total, de la livraison au résultat de la chaîne pour cette image, qui compte
+#     aussi ce que la boucle fait entre les deux (le détecteur d'arrêt). C'est sur ce total que la grille se lit.
+#     Aucune image n'est écartée du calcul des centiles. Une image que le tampon écarte n'a pas de résultat, donc
+#     pas de latence : elle est comptée à part, et la grille en tient compte. Pour chaque pièce : le verdict, le
+#     délai de l'alerte (premier dépassement du seuil) et le délai du verdict après la dernière image.
+#  4. Quatre traitements, fixés d'avance (section « traitements »), et aucun autre. « coreml_int8 » : Core ML
+#     « INT8 », la variante que l'étape 5 cite, une image à la fois, dans l'ordre d'arrivée; c'est le traitement
+#     que le budget suppose (un seul accélérateur, les caméras traitées en série), et celui que la grille lit.
+#     « coreml_fp16 » : Core ML FP16, de la même façon. « pytorch_serie » : les poids PyTorch sur le GPU Apple,
+#     une image à la fois, soit la référence du banc image par image placée dans le flux. « pytorch_lots » : les
+#     mêmes poids par lots de 3 images au plus, la boucle attendant au plus 10 ms que le lot se complète, soit
+#     l'inspection en direct telle que l'étape 0 l'a publiée, remesurée ici. Core ML FP32 n'est pas rejoué : sa
+#     latence image par image dépasse le budget dès la médiane (étapes 5 et 10), le flux ne peut pas être suivi.
+#     Les modèles Core ML sont exportés pour une image à la fois : aucun lot n'est essayé avec eux.
+#  5. Deux façons d'arriver, fixées d'avance (section « arrivees »). « simultanee » : les trois caméras livrent au
+#     même instant, comme celles du jeu de données, qui sont synchronisées; c'est la condition que la grille lit.
+#     « decalee » : chaque caméra livre un tiers de période après la précédente (0 ms, 22,2 ms et 44,4 ms), les
+#     mêmes images dans le même ordre. C'est un contrôle, hors de la grille : il sépare ce qui tient à la
+#     livraison simultanée de ce qui tient au moteur. Ce décalage est simulé : les caméras du jeu de données ne
+#     sont pas déclenchées ainsi.
+#  6. Les répétitions, fixées d'avance : 5. Chacune rejoue les 8 combinaisons (4 traitements, 2 arrivées), chacune
+#     dans un processus à elle. Dans chaque répétition, l'ordre des 8 a été tiré au sort une seule fois, avant
+#     toute mesure, et il est écrit ici (section « ordre ») : une dérive de la machine pendant la mesure ne tombe
+#     donc pas toujours sur le même traitement. Toutes les répétitions sont publiées; aucune n'est écartée,
+#     aucune n'est choisie. Un traitement qui échoue est publié avec son échec. Une répétition complète n'est
+#     jamais refaite; une répétition interrompue (panne, machine reprise par quelqu'un) est refaite en entier, ce
+#     qui en était mesuré reste publié à côté, et le journal en donne la raison. Un essai court (`--limite`) est
+#     permis avant, pour vérifier que la commande tourne : il s'écrit hors des mesures publiées.
+#  7. L'état de la machine : ordinaire, comme à l'étape 5, ses applications ouvertes, personne au clavier, aucun
+#     calcul lourd lancé. L'étape 10 n'a pas mesuré de différence entre cet état et une machine dédiée. Avant
+#     chaque répétition, la commande relève pendant 10 secondes ce que l'étape 10 relevait : la part du
+#     processeur occupée, la part de la mémoire disponible, la charge moyenne sur une minute et le nombre de
+#     processus. Aucun nom de processus n'est relevé ni publié.
+#  8. Les seuils et les verdicts de comparaison. Chaque moteur garde le seuil qu'il a choisi sur la validation à
+#     l'étape 10, avec ces mêmes fichiers de modèles, et le verdict de chaque pièce du flux se compare à celui
+#     que ce moteur a rendu hors ligne à l'étape 10 pour le même passage, une image à la fois. L'étape 10 a rendu
+#     les mêmes verdicts et les mêmes scores à ses 10 répétitions : ceux de la première sont lus.
+#  9. La grille de lecture, fixée d'avance (section « lecture »). Pour une exécution (un traitement, une arrivée,
+#     une répétition), quatre conditions. (a) Aucune image perdue : le tampon n'a écarté aucune image. (b) Les
+#     mêmes verdicts : une pièce rendue par passage, et pour chacun des 25 passages le verdict que ce moteur rend
+#     hors ligne. (c) Le résultat avant l'image suivante : le 95e centile du total ne dépasse pas la période
+#     d'une caméra, 66,7 ms. (d) Le budget par image, de la livraison au résultat : le 95e centile du total ne
+#     dépasse pas 22,2 ms. Les durées se lisent à 0,1 ms, la précision à laquelle les pages écrivent une latence :
+#     un 95e centile qui s'écrit 22,2 ms ne dépasse pas le budget, et un 95e centile qui s'écrit 66,7 ms ne
+#     dépasse pas la période. L'étape se lit sur « coreml_int8 » en arrivée « simultanee ». « Tenu » : (a), (b) et
+#     (d) à chacune des 5 répétitions. « Suivi » : (a), (b) et (c) à chacune des 5 répétitions, mais pas (d) à
+#     chacune; le flux est suivi sans perdre une image, et l'attente fait dépasser le budget par image. « Non
+#     suivi » : (a), (b) ou (c) manque à une répétition au moins. « Incomplète » : moins de 5 répétitions
+#     mesurées pour ce traitement et cette arrivée; aucune des autres lectures n'est alors donnée. Les trois
+#     autres traitements et l'arrivée « decalee » sont jugés avec les mêmes quatre conditions et montrés à côté :
+#     ils ne changent pas la lecture de l'étape.
+# 10. Ce qui était connu avant la mesure. Le budget de 22,2 ms est un temps de traitement par image : 1000 ms
+#     divisés par 45 images par seconde, un seul accélérateur servant les trois caméras en série. Avec trois
+#     images livrées au même instant et traitées l'une après l'autre, la deuxième attend la première et la
+#     troisième attend les deux autres : à 14 ms environ par image (étape 10), le résultat de la troisième ne
+#     peut pas sortir avant 42 ms environ. En arrivée simultanée, la condition (d) n'est donc pas attendue, et la
+#     lecture « tenu » non plus : l'arithmétique le dit, la mesure dira de combien le budget est dépassé une fois
+#     l'attente comptée, et si la file reste bornée. En arrivée décalée, une image arrive quand la précédente est
+#     en principe sortie : l'attente devrait presque disparaître. Les poids PyTorch, une image à la fois, ne
+#     tiennent le budget qu'à la médiane : dans le flux, des images perdues sont possibles. L'inspection en
+#     direct publiée à l'étape 0 (PyTorch, par lots) donnait, de la livraison au résultat, 45,3 ms à la médiane
+#     et 53,3 ms au 95e centile, sans image perdue (resultats/<découpage>/en_ligne.json). Rien de tout cela
+#     n'est une mesure de cette étape.
+# 11. Ce qui sera publié, quoi qu'il arrive : les 5 répétitions, avec pour chaque exécution les images livrées,
+#     écartées et traitées, les trois durées (médiane, 95e centile, maximum), le total selon le rang de service
+#     de l'image parmi celles du même instant, les quatre conditions, les verdicts; et, pour chaque image
+#     traitée, ses trois durées, de quoi recalculer chaque chiffre. Les mesures des étapes 0, 5 et 10 ne sont pas
+#     réécrites : tout s'écrit dans un dossier à part.
+# 12. Ce que la mesure ne dira pas, connu d'avance. Aucune caméra n'est branchée : des fils relisent les
+#     enregistrements du test et les livrent à la cadence des caméras. Le total part de cette livraison; il ne
+#     couvre ni l'exposition du capteur, ni le transfert, ni le décodage. Pendant que le moteur calcule, ces fils
+#     décodent les images suivantes : ce travail occupe le processeur, et ce n'est pas celui d'une acquisition.
+#     La mesure vaut pour cette machine, ce jour-là, dans son état ordinaire; rien n'est remesuré sur le GPU
+#     NVIDIA. Une seule pièce à la fois est dans le champ. Le verdict d'une pièce attend, par construction, 0,5 s
+#     après sa dernière image : ce délai est rapporté à part, il n'entre pas dans le total par image. Avec 5
+#     répétitions, un écart plus petit que la dispersion d'une répétition à l'autre ne se verrait pas. Quel que
+#     soit le résultat, la chaîne n'est pas présentée comme temps réel.
+# 13. Ce qui suivra la mesure. Dans tous les cas, le tableau du journal gagne une ligne, « De la livraison de
+#     l'image au résultat, les trois caméras ensemble » : au départ, la mesure publiée de l'inspection en direct
+#     de l'étape 0; aujourd'hui, celle de « coreml_int8 » en arrivée simultanée, la plus petite et la plus grande
+#     valeur des 5 répétitions, avec sa lecture. La ligne « Cadence » garde les mesures des étapes 5 et 10 et dit
+#     qu'elles valent pour une image à la fois. « Tenu » : le journal dit que le budget tient de la livraison au
+#     résultat, sur cette machine. « Suivi » : le journal dit que le flux est suivi sans perdre une image et de
+#     combien l'attente fait dépasser le budget par image. « Non suivi » : c'est écrit avec la mesure, et la
+#     ligne « Cadence » le dit aussi. Le résumé du README n'est pas modifié dans cette étape.
+
+[mesure]
+nom = "latence_flux"
+etape_du_journal = 11
+commande = "python scripts/banc_flux.py"
+dossier = "flux_cameras"               # resultats/<découpage>/flux_cameras/ : rien n'est écrit ailleurs
+rapport = "repetition_{numero}.json"   # les 8 exécutions d'une répétition
+detail = "detail_{numero}.json.gz"     # par image traitée, ses trois durées; par pièce, verdict et score
+synthese = "synthese.json"             # les 5 répétitions côte à côte et la lecture
+
+# ---------------------------------------------------------------- ce qui ne change pas : les étapes 5 et 10
+[etape_5]
+protocole = "latence_coreml.toml"      # poids, formes, référence, budget, environnement et découpage
+
+[etape_10]
+protocole = "latence_coreml_repetee.toml"
+dossier = "coreml_repetitions"
+modeles = "modeles.json"               # les fichiers de modèles et leur empreinte : les mêmes, rien n'est exporté
+seuils_et_verdicts = "ordinaire.json"  # le seuil de chaque moteur, choisi sur la validation
+detail = "detail_ordinaire.json.gz"    # le verdict hors ligne de chaque moteur, passage par passage
+repetition_lue = 1                     # les 10 répétitions ont rendu les mêmes verdicts et les mêmes scores
+
+# ---------------------------------------------------------------- le flux : celui de l'inspection en direct publiée
+[flux]
+partition = "test"
+passages = 25
+ordre_des_passages = "cle"
+chaine = 1                             # la version 1, celle des latences publiées
+cameras = 3
+images_par_seconde = 15                # par caméra
+periode_ms = 66.7                      # 1000 / 15 : le temps entre deux images de la même caméra
+tampon = 6                             # images; plein, il écarte la plus vieille
+fin_piece_s = 0.5                      # sans voir la pièce avant de rendre le verdict
+pause_s = 1.0                          # sans image entre deux passages
+detecteur_arret = true
+arret_s = 0.0                          # la ligne ne s'arrête pas dans cette mesure
+
+# ---------------------------------------------------------------- ce qui change : le traitement et l'arrivée
+[traitements]
+noms = ["coreml_int8", "coreml_fp16", "pytorch_serie", "pytorch_lots"]
+
+[traitements.coreml_int8]
+moteur = "coreml_int8"                 # la variante que l'étape 5 cite
+lot_max = 1                            # une image à la fois, dans l'ordre d'arrivée
+regroupement_ms = 0.0
+
+[traitements.coreml_fp16]
+moteur = "coreml_fp16"
+lot_max = 1
+regroupement_ms = 0.0
+
+[traitements.pytorch_serie]
+moteur = "pytorch_fp32"                # la référence du banc image par image, sur le GPU Apple
+lot_max = 1
+regroupement_ms = 0.0
+
+[traitements.pytorch_lots]
+moteur = "pytorch_fp32"                # l'inspection en direct de l'étape 0
+lot_max = 3
+regroupement_ms = 10.0                 # la boucle attend au plus ce délai que le lot se complète
+
+[arrivees]
+noms = ["simultanee", "decalee"]
+simultanee = "les trois caméras livrent au même instant, comme celles du jeu de données"
+decalee = "chaque caméra livre un tiers de période après la précédente; décalage simulé, mêmes images"
+
+[arrivees.decalage_en_periodes]        # fraction de la période ajoutée à l'instant de livraison de chaque caméra
+simultanee = [0.0, 0.0, 0.0]
+decalee = [0.0, 0.3333333333333333, 0.6666666666666666]
+
+[repetitions]
+nombre = 5
+processus = "un par exécution"
+
+[ordre]
+tirage = "random.Random(11).sample(combinaisons, 8), une fois par répétition, à la suite; combinaisons dans l'ordre des noms"
+graine = 11
+repetitions = [
+    ["pytorch_lots/decalee", "pytorch_lots/simultanee", "pytorch_serie/simultanee", "coreml_fp16/decalee", "pytorch_serie/decalee", "coreml_fp16/simultanee", "coreml_int8/simultanee", "coreml_int8/decalee"],
+    ["pytorch_lots/decalee", "pytorch_serie/decalee", "pytorch_serie/simultanee", "coreml_int8/decalee", "coreml_int8/simultanee", "pytorch_lots/simultanee", "coreml_fp16/simultanee", "coreml_fp16/decalee"],
+    ["coreml_int8/decalee", "pytorch_serie/simultanee", "pytorch_serie/decalee", "coreml_int8/simultanee", "coreml_fp16/decalee", "pytorch_lots/decalee", "pytorch_lots/simultanee", "coreml_fp16/simultanee"],
+    ["coreml_int8/decalee", "coreml_int8/simultanee", "pytorch_lots/simultanee", "pytorch_lots/decalee", "pytorch_serie/simultanee", "coreml_fp16/simultanee", "pytorch_serie/decalee", "coreml_fp16/decalee"],
+    ["pytorch_serie/decalee", "coreml_fp16/decalee", "pytorch_serie/simultanee", "coreml_int8/decalee", "pytorch_lots/decalee", "coreml_fp16/simultanee", "pytorch_lots/simultanee", "coreml_int8/simultanee"],
+]
+
+[etat_de_la_machine]
+etat = "ordinaire : la machine comme à l'étape 5, au repos, ses applications ouvertes, personne au clavier, aucun calcul lourd lancé"
+fenetre_s = 10                         # durée du relevé, avant chaque répétition
+releves = ["processeur_occupe_pct", "memoire_disponible_pct", "charge_1_min", "processus"]
+noms_de_processus = false              # aucun nom de processus n'est relevé ni publié
+
+# ---------------------------------------------------------------- la grille de lecture
+[lecture]
+traitement = "coreml_int8"             # celui que le budget suppose, avec la variante que l'étape 5 cite
+arrivee = "simultanee"                 # celle des caméras du jeu de données
+duree = "total"                        # de la livraison de l'image au résultat de la chaîne pour cette image
+centile = 95
+precision_ms = 0.1                     # celle des pages : le budget se lit 22,2 ms, la période 66,7 ms
+conditions = ["aucune_image_perdue", "memes_verdicts", "avant_l_image_suivante", "budget_par_image"]
+aucune_image_perdue = "le tampon n'a écarté aucune image"
+memes_verdicts = "une pièce rendue par passage, et pour chacun des 25 passages le verdict que ce moteur rend hors ligne (étape 10)"
+avant_l_image_suivante = "le 95e centile du total ne dépasse pas la période d'une caméra"
+budget_par_image = "le 95e centile du total ne dépasse pas le budget de cadence"
+tenu = "aucune image perdue, les mêmes verdicts et le budget par image, à chacune des 5 répétitions"
+suivi = "aucune image perdue, les mêmes verdicts et le résultat avant l'image suivante, à chacune des 5 répétitions, mais pas le budget par image à chacune"
+non_suivi = "une image perdue, un verdict changé ou un résultat après l'image suivante, à une répétition au moins"
+incomplete = "moins de 5 répétitions mesurées pour le traitement et l'arrivée lus"
