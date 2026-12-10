@@ -478,6 +478,11 @@ Matériel : Apple M4 Pro (processeur et moteur neuronal); Core ML Tools 9.0, mac
 | `resultats/supervised_all/coreml_repetitions/modeles.json` | `python scripts/banc_coreml_repete.py exporter` | 2026-12-08 18:03 |
 | `resultats/supervised_all/coreml_repetitions/ordinaire.json, resultats/supervised_all/coreml_repetitions/detail_ordinaire.json.gz` | `python scripts/banc_coreml_repete.py ordinaire` | 2026-12-08 18:06 |
 | `resultats/supervised_all/coreml_repetitions/dedie.json, resultats/supervised_all/coreml_repetitions/detail_dedie.json.gz, resultats/supervised_all/coreml_repetitions/synthese.json` | `python scripts/banc_coreml_repete.py dedie` | 2026-12-08 19:07 |
+| `resultats/supervised_all/flux_cameras/repetition_1.json, resultats/supervised_all/flux_cameras/detail_1.json.gz` | `python scripts/banc_flux.py mesurer` | à mesurer |
+| `resultats/supervised_all/flux_cameras/repetition_2.json, resultats/supervised_all/flux_cameras/detail_2.json.gz` | `python scripts/banc_flux.py mesurer` | à mesurer |
+| `resultats/supervised_all/flux_cameras/repetition_3.json, resultats/supervised_all/flux_cameras/detail_3.json.gz` | `python scripts/banc_flux.py mesurer` | à mesurer |
+| `resultats/supervised_all/flux_cameras/repetition_4.json, resultats/supervised_all/flux_cameras/detail_4.json.gz` | `python scripts/banc_flux.py mesurer` | à mesurer |
+| `resultats/supervised_all/flux_cameras/repetition_5.json, resultats/supervised_all/flux_cameras/detail_5.json.gz, resultats/supervised_all/flux_cameras/synthese.json` | `python scripts/banc_flux.py mesurer` | à mesurer |
 | `resultats/supervised_all/mouvement.json` | `python scripts/mesurer_mouvement.py` | 2026-12-04 04:11 |
 | `resultats/supervised_all/en_ligne_rejoue.json` | `python scripts/inspecter_en_direct.py --rejouer` | 2026-12-04 12:48 |
 | `resultats/supervised_all/en_ligne.json` | `python scripts/inspecter_en_direct.py` | 2026-12-04 04:29 |
