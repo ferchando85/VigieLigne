@@ -1,0 +1,1390 @@
+{
+ "meta": {
+  "protocole": "latence_flux.toml",
+  "commande": "python scripts/banc_flux.py relire",
+  "repetitions": {
+   "1": {
+    "protocole_sha256": "968dbadebd1d439bdf21335108b9035c0d7ccd7a67afa9926cb30a98f84cdc13",
+    "date": "2026-12-10 10:12",
+    "fin": "2026-12-10 10:25",
+    "code": {
+     "commit": "542354f2d9f8d74d0820fe43242f385815ad04fc",
+     "modifie": false
+    }
+   },
+   "2": {
+    "protocole_sha256": "968dbadebd1d439bdf21335108b9035c0d7ccd7a67afa9926cb30a98f84cdc13",
+    "date": "2026-12-10 10:25",
+    "fin": "2026-12-10 10:37",
+    "code": {
+     "commit": "542354f2d9f8d74d0820fe43242f385815ad04fc",
+     "modifie": false
+    }
+   },
+   "3": {
+    "protocole_sha256": "968dbadebd1d439bdf21335108b9035c0d7ccd7a67afa9926cb30a98f84cdc13",
+    "date": "2026-12-10 10:37",
+    "fin": "2026-12-10 10:50",
+    "code": {
+     "commit": "542354f2d9f8d74d0820fe43242f385815ad04fc",
+     "modifie": false
+    }
+   },
+   "4": {
+    "protocole_sha256": "968dbadebd1d439bdf21335108b9035c0d7ccd7a67afa9926cb30a98f84cdc13",
+    "date": "2026-12-10 10:50",
+    "fin": "2026-12-10 11:02",
+    "code": {
+     "commit": "542354f2d9f8d74d0820fe43242f385815ad04fc",
+     "modifie": false
+    }
+   },
+   "5": {
+    "protocole_sha256": "968dbadebd1d439bdf21335108b9035c0d7ccd7a67afa9926cb30a98f84cdc13",
+    "date": "2026-12-10 11:02",
+    "fin": "2026-12-10 11:15",
+    "code": {
+     "commit": "542354f2d9f8d74d0820fe43242f385815ad04fc",
+     "modifie": false
+    }
+   }
+  }
+ },
+ "decoupage": "supervised_all",
+ "materiel": "Apple M4 Pro (processeur et moteur neuronal)",
+ "materiel_de_la_reference": "Apple M4 Pro (GPU Apple, MPS)",
+ "budget_ms_par_image": 22.2,
+ "periode_ms": 66.7,
+ "passages": 25,
+ "repetitions_prevues": 5,
+ "repetitions_mesurees": 5,
+ "memes_modeles": true,
+ "etat_de_la_machine": {
+  "processeur_occupe_pct": {
+   "min": 7.1,
+   "max": 25.0
+  },
+  "memoire_disponible_pct": {
+   "min": 50.0,
+   "max": 52.3
+  },
+  "charge_1_min": {
+   "min": 2.22,
+   "max": 5.94
+  },
+  "processus": {
+   "min": 580,
+   "max": 585
+  }
+ },
+ "combinaisons": {
+  "coreml_int8/simultanee": {
+   "traitement": "coreml_int8",
+   "arrivee": "simultanee",
+   "moteur": "coreml_int8",
+   "mesurees": 5,
+   "echecs": 0,
+   "file": {
+    "mediane": [
+     15.52,
+     15.59,
+     15.63,
+     15.37,
+     15.58
+    ],
+    "p95": [
+     36.5,
+     36.54,
+     36.49,
+     36.72,
+     36.18
+    ],
+    "max": [
+     44.36,
+     43.98,
+     45.29,
+     43.33,
+     43.7
+    ]
+   },
+   "calcul": {
+    "mediane": [
+     15.41,
+     15.37,
+     15.34,
+     15.48,
+     15.29
+    ],
+    "p95": [
+     20.33,
+     20.27,
+     20.36,
+     20.18,
+     20.25
+    ],
+    "max": [
+     29.18,
+     29.97,
+     30.92,
+     28.51,
+     27.99
+    ]
+   },
+   "total": {
+    "mediane": [
+     31.41,
+     31.52,
+     31.51,
+     31.48,
+     31.46
+    ],
+    "p95": [
+     52.75,
+     52.61,
+     52.55,
+     52.77,
+     52.55
+    ],
+    "max": [
+     60.98,
+     62.37,
+     61.82,
+     60.53,
+     61.01
+    ]
+   },
+   "total_par_rang_de_service": {
+    "1": [
+     17.07,
+     17.2,
+     17.13,
+     16.88,
+     17.09
+    ],
+    "2": [
+     32.56,
+     32.51,
+     32.52,
+     32.47,
+     32.24
+    ],
+    "3": [
+     48.14,
+     48.3,
+     48.35,
+     48.75,
+     48.29
+    ]
+   },
+   "images": {
+    "livrees": [
+     2422,
+     2422,
+     2422,
+     2422,
+     2422
+    ],
+    "ecartees_tampon_plein": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "livrees_en_retard": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "traitees": [
+     2422,
+     2422,
+     2422,
+     2422,
+     2422
+    ]
+   },
+   "images_sous_le_budget": [
+    878,
+    886,
+    885,
+    890,
+    890
+   ],
+   "memes_verdicts": [
+    25,
+    25,
+    25,
+    25,
+    25
+   ],
+   "delai_verdict_ms": [
+    516.7,
+    511.3,
+    509.9,
+    515.3,
+    511.3
+   ],
+   "conditions": {
+    "aucune_image_perdue": 5,
+    "memes_verdicts": 5,
+    "avant_l_image_suivante": 5,
+    "budget_par_image": 0
+   },
+   "lecture": "suivi"
+  },
+  "coreml_int8/decalee": {
+   "traitement": "coreml_int8",
+   "arrivee": "decalee",
+   "moteur": "coreml_int8",
+   "mesurees": 5,
+   "echecs": 0,
+   "file": {
+    "mediane": [
+     0.06,
+     0.06,
+     0.06,
+     0.07,
+     0.06
+    ],
+    "p95": [
+     0.45,
+     0.44,
+     0.45,
+     0.46,
+     0.47
+    ],
+    "max": [
+     12.13,
+     9.91,
+     12.14,
+     11.74,
+     9.07
+    ]
+   },
+   "calcul": {
+    "mediane": [
+     15.23,
+     15.19,
+     15.19,
+     15.28,
+     15.31
+    ],
+    "p95": [
+     20.03,
+     20.08,
+     19.97,
+     20.21,
+     20.04
+    ],
+    "max": [
+     29.23,
+     28.43,
+     28.14,
+     28.41,
+     27.37
+    ]
+   },
+   "total": {
+    "mediane": [
+     16.29,
+     16.24,
+     16.26,
+     16.35,
+     16.35
+    ],
+    "p95": [
+     21.26,
+     21.44,
+     21.38,
+     21.58,
+     21.48
+    ],
+    "max": [
+     34.15,
+     32.91,
+     32.96,
+     33.1,
+     32.15
+    ]
+   },
+   "total_par_rang_de_service": {
+    "1": [
+     16.27,
+     16.22,
+     16.24,
+     16.34,
+     16.34
+    ],
+    "2": [
+     15.04,
+     15.0,
+     15.0,
+     15.22,
+     15.17
+    ],
+    "3": [
+     19.01,
+     19.27,
+     19.12,
+     19.21,
+     19.12
+    ]
+   },
+   "images": {
+    "livrees": [
+     2422,
+     2422,
+     2422,
+     2422,
+     2422
+    ],
+    "ecartees_tampon_plein": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "livrees_en_retard": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "traitees": [
+     2422,
+     2422,
+     2422,
+     2422,
+     2422
+    ]
+   },
+   "images_sous_le_budget": [
+    2359,
+    2354,
+    2351,
+    2346,
+    2362
+   ],
+   "memes_verdicts": [
+    25,
+    25,
+    25,
+    25,
+    25
+   ],
+   "delai_verdict_ms": [
+    512.6,
+    511.5,
+    513.1,
+    512.7,
+    513.3
+   ],
+   "conditions": {
+    "aucune_image_perdue": 5,
+    "memes_verdicts": 5,
+    "avant_l_image_suivante": 5,
+    "budget_par_image": 5
+   },
+   "lecture": "tenu"
+  },
+  "coreml_fp16/simultanee": {
+   "traitement": "coreml_fp16",
+   "arrivee": "simultanee",
+   "moteur": "coreml_fp16",
+   "mesurees": 5,
+   "echecs": 0,
+   "file": {
+    "mediane": [
+     15.79,
+     15.8,
+     15.76,
+     15.79,
+     15.42
+    ],
+    "p95": [
+     36.49,
+     36.61,
+     36.86,
+     36.76,
+     36.34
+    ],
+    "max": [
+     43.46,
+     42.87,
+     43.82,
+     43.31,
+     48.58
+    ]
+   },
+   "calcul": {
+    "mediane": [
+     15.33,
+     15.43,
+     15.48,
+     15.4,
+     15.34
+    ],
+    "p95": [
+     20.12,
+     20.28,
+     20.31,
+     20.17,
+     20.23
+    ],
+    "max": [
+     30.58,
+     31.19,
+     30.29,
+     27.72,
+     29.75
+    ]
+   },
+   "total": {
+    "mediane": [
+     31.55,
+     31.66,
+     31.76,
+     31.37,
+     31.36
+    ],
+    "p95": [
+     52.41,
+     53.06,
+     52.97,
+     52.47,
+     52.73
+    ],
+    "max": [
+     61.05,
+     62.23,
+     60.04,
+     59.45,
+     70.17
+    ]
+   },
+   "total_par_rang_de_service": {
+    "1": [
+     17.17,
+     17.23,
+     17.28,
+     17.16,
+     16.94
+    ],
+    "2": [
+     32.5,
+     32.74,
+     32.77,
+     32.45,
+     32.46
+    ],
+    "3": [
+     48.92,
+     48.84,
+     48.75,
+     48.73,
+     48.13
+    ]
+   },
+   "images": {
+    "livrees": [
+     2422,
+     2422,
+     2422,
+     2422,
+     2422
+    ],
+    "ecartees_tampon_plein": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "livrees_en_retard": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "traitees": [
+     2422,
+     2422,
+     2422,
+     2422,
+     2422
+    ]
+   },
+   "images_sous_le_budget": [
+    894,
+    893,
+    892,
+    895,
+    893
+   ],
+   "memes_verdicts": [
+    25,
+    25,
+    25,
+    25,
+    25
+   ],
+   "delai_verdict_ms": [
+    518.4,
+    514.3,
+    520.0,
+    508.6,
+    507.3
+   ],
+   "conditions": {
+    "aucune_image_perdue": 5,
+    "memes_verdicts": 5,
+    "avant_l_image_suivante": 5,
+    "budget_par_image": 0
+   },
+   "lecture": "suivi"
+  },
+  "coreml_fp16/decalee": {
+   "traitement": "coreml_fp16",
+   "arrivee": "decalee",
+   "moteur": "coreml_fp16",
+   "mesurees": 5,
+   "echecs": 0,
+   "file": {
+    "mediane": [
+     0.07,
+     0.06,
+     0.06,
+     0.06,
+     0.06
+    ],
+    "p95": [
+     0.46,
+     0.45,
+     0.46,
+     0.47,
+     0.45
+    ],
+    "max": [
+     19.24,
+     9.05,
+     13.15,
+     9.46,
+     9.16
+    ]
+   },
+   "calcul": {
+    "mediane": [
+     15.28,
+     15.23,
+     15.32,
+     15.32,
+     15.18
+    ],
+    "p95": [
+     20.21,
+     19.97,
+     20.2,
+     20.08,
+     20.0
+    ],
+    "max": [
+     28.4,
+     28.08,
+     27.95,
+     28.4,
+     27.99
+    ]
+   },
+   "total": {
+    "mediane": [
+     16.34,
+     16.29,
+     16.39,
+     16.41,
+     16.28
+    ],
+    "p95": [
+     21.44,
+     21.29,
+     21.56,
+     21.58,
+     21.28
+    ],
+    "max": [
+     34.35,
+     32.91,
+     35.09,
+     33.19,
+     32.49
+    ]
+   },
+   "total_par_rang_de_service": {
+    "1": [
+     16.34,
+     16.29,
+     16.38,
+     16.41,
+     16.26
+    ],
+    "2": [
+     15.16,
+     15.18,
+     15.14,
+     15.21,
+     15.17
+    ],
+    "3": [
+     19.08,
+     19.14,
+     19.32,
+     19.19,
+     19.03
+    ]
+   },
+   "images": {
+    "livrees": [
+     2422,
+     2422,
+     2422,
+     2422,
+     2422
+    ],
+    "ecartees_tampon_plein": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "livrees_en_retard": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "traitees": [
+     2422,
+     2422,
+     2422,
+     2422,
+     2422
+    ]
+   },
+   "images_sous_le_budget": [
+    2357,
+    2357,
+    2345,
+    2349,
+    2359
+   ],
+   "memes_verdicts": [
+    25,
+    25,
+    25,
+    25,
+    25
+   ],
+   "delai_verdict_ms": [
+    513.2,
+    512.1,
+    513.4,
+    512.0,
+    513.1
+   ],
+   "conditions": {
+    "aucune_image_perdue": 5,
+    "memes_verdicts": 5,
+    "avant_l_image_suivante": 5,
+    "budget_par_image": 5
+   },
+   "lecture": "tenu"
+  },
+  "pytorch_serie/simultanee": {
+   "traitement": "pytorch_serie",
+   "arrivee": "simultanee",
+   "moteur": "pytorch_fp32",
+   "mesurees": 5,
+   "echecs": 0,
+   "file": {
+    "mediane": [
+     21.09,
+     21.44,
+     21.3,
+     20.69,
+     20.53
+    ],
+    "p95": [
+     55.48,
+     55.53,
+     55.2,
+     56.17,
+     53.84
+    ],
+    "max": [
+     81.21,
+     82.04,
+     94.44,
+     87.84,
+     96.98
+    ]
+   },
+   "calcul": {
+    "mediane": [
+     19.8,
+     19.9,
+     19.88,
+     19.82,
+     19.76
+    ],
+    "p95": [
+     25.31,
+     25.41,
+     25.57,
+     25.46,
+     25.4
+    ],
+    "max": [
+     38.82,
+     34.47,
+     46.07,
+     31.97,
+     38.37
+    ]
+   },
+   "total": {
+    "mediane": [
+     41.97,
+     42.13,
+     42.1,
+     42.23,
+     41.67
+    ],
+    "p95": [
+     77.83,
+     76.86,
+     76.83,
+     77.35,
+     75.7
+    ],
+    "max": [
+     102.87,
+     106.23,
+     116.02,
+     113.27,
+     120.76
+    ]
+   },
+   "total_par_rang_de_service": {
+    "1": [
+     22.71,
+     23.02,
+     23.03,
+     23.05,
+     22.3
+    ],
+    "2": [
+     43.41,
+     43.93,
+     43.89,
+     43.57,
+     42.97
+    ],
+    "3": [
+     65.31,
+     65.06,
+     64.55,
+     65.02,
+     64.59
+    ]
+   },
+   "images": {
+    "livrees": [
+     2422,
+     2422,
+     2422,
+     2422,
+     2422
+    ],
+    "ecartees_tampon_plein": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "livrees_en_retard": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "traitees": [
+     2422,
+     2422,
+     2422,
+     2422,
+     2422
+    ]
+   },
+   "images_sous_le_budget": [
+    443,
+    418,
+    406,
+    441,
+    464
+   ],
+   "memes_verdicts": [
+    25,
+    25,
+    25,
+    25,
+    25
+   ],
+   "delai_verdict_ms": [
+    516.5,
+    511.1,
+    512.6,
+    515.9,
+    511.5
+   ],
+   "conditions": {
+    "aucune_image_perdue": 5,
+    "memes_verdicts": 5,
+    "avant_l_image_suivante": 0,
+    "budget_par_image": 0
+   },
+   "lecture": "non_suivi"
+  },
+  "pytorch_serie/decalee": {
+   "traitement": "pytorch_serie",
+   "arrivee": "decalee",
+   "moteur": "pytorch_fp32",
+   "mesurees": 5,
+   "echecs": 0,
+   "file": {
+    "mediane": [
+     6.59,
+     5.7,
+     3.8,
+     5.69,
+     7.5
+    ],
+    "p95": [
+     50.7,
+     47.54,
+     45.13,
+     50.09,
+     51.01
+    ],
+    "max": [
+     77.53,
+     86.42,
+     91.12,
+     70.25,
+     72.45
+    ]
+   },
+   "calcul": {
+    "mediane": [
+     20.17,
+     20.19,
+     20.17,
+     20.08,
+     20.24
+    ],
+    "p95": [
+     25.79,
+     25.68,
+     25.45,
+     26.04,
+     25.64
+    ],
+    "max": [
+     43.63,
+     32.66,
+     37.79,
+     35.14,
+     37.37
+    ]
+   },
+   "total": {
+    "mediane": [
+     28.94,
+     28.11,
+     26.06,
+     28.27,
+     29.66
+    ],
+    "p95": [
+     72.87,
+     69.33,
+     67.57,
+     72.07,
+     73.1
+    ],
+    "max": [
+     98.31,
+     107.26,
+     112.16,
+     94.63,
+     93.65
+    ]
+   },
+   "total_par_rang_de_service": {
+    "1": [
+     27.13,
+     26.46,
+     25.7,
+     27.15,
+     27.09
+    ],
+    "2": [
+     27.98,
+     27.02,
+     25.19,
+     27.62,
+     28.94
+    ],
+    "3": [
+     32.23,
+     31.13,
+     28.52,
+     31.05,
+     33.8
+    ]
+   },
+   "images": {
+    "livrees": [
+     2422,
+     2422,
+     2422,
+     2422,
+     2422
+    ],
+    "ecartees_tampon_plein": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "livrees_en_retard": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "traitees": [
+     2422,
+     2422,
+     2422,
+     2422,
+     2422
+    ]
+   },
+   "images_sous_le_budget": [
+    701,
+    776,
+    791,
+    832,
+    719
+   ],
+   "memes_verdicts": [
+    25,
+    25,
+    25,
+    25,
+    25
+   ],
+   "delai_verdict_ms": [
+    515.8,
+    508.1,
+    515.1,
+    509.4,
+    510.3
+   ],
+   "conditions": {
+    "aucune_image_perdue": 5,
+    "memes_verdicts": 5,
+    "avant_l_image_suivante": 0,
+    "budget_par_image": 0
+   },
+   "lecture": "non_suivi"
+  },
+  "pytorch_lots/simultanee": {
+   "traitement": "pytorch_lots",
+   "arrivee": "simultanee",
+   "moteur": "pytorch_fp32",
+   "mesurees": 5,
+   "echecs": 0,
+   "file": {
+    "mediane": [
+     0.08,
+     0.07,
+     0.07,
+     0.07,
+     0.07
+    ],
+    "p95": [
+     15.07,
+     15.07,
+     15.06,
+     15.06,
+     15.06
+    ],
+    "max": [
+     54.62,
+     51.61,
+     51.25,
+     49.32,
+     44.27
+    ]
+   },
+   "calcul": {
+    "mediane": [
+     40.38,
+     40.52,
+     39.98,
+     40.15,
+     40.17
+    ],
+    "p95": [
+     45.33,
+     45.42,
+     45.12,
+     44.63,
+     45.05
+    ],
+    "max": [
+     117.78,
+     114.88,
+     114.57,
+     112.67,
+     109.54
+    ]
+   },
+   "total": {
+    "mediane": [
+     44.02,
+     44.28,
+     43.97,
+     43.79,
+     43.89
+    ],
+    "p95": [
+     52.06,
+     52.86,
+     52.56,
+     51.59,
+     52.33
+    ],
+    "max": [
+     121.74,
+     119.26,
+     118.0,
+     120.58,
+     119.81
+    ]
+   },
+   "total_par_rang_de_service": {
+    "1": [
+     44.36,
+     44.49,
+     44.45,
+     43.86,
+     44.09
+    ],
+    "2": [
+     44.08,
+     44.39,
+     44.09,
+     43.94,
+     43.95
+    ],
+    "3": [
+     43.73,
+     44.01,
+     43.61,
+     43.65,
+     43.73
+    ]
+   },
+   "images": {
+    "livrees": [
+     2422,
+     2422,
+     2422,
+     2422,
+     2422
+    ],
+    "ecartees_tampon_plein": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "livrees_en_retard": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "traitees": [
+     2422,
+     2422,
+     2422,
+     2422,
+     2422
+    ]
+   },
+   "images_sous_le_budget": [
+    3,
+    3,
+    3,
+    3,
+    3
+   ],
+   "memes_verdicts": [
+    25,
+    25,
+    25,
+    25,
+    25
+   ],
+   "delai_verdict_ms": [
+    506.2,
+    515.1,
+    517.3,
+    516.0,
+    512.7
+   ],
+   "conditions": {
+    "aucune_image_perdue": 5,
+    "memes_verdicts": 5,
+    "avant_l_image_suivante": 5,
+    "budget_par_image": 0
+   },
+   "lecture": "suivi"
+  },
+  "pytorch_lots/decalee": {
+   "traitement": "pytorch_lots",
+   "arrivee": "decalee",
+   "moteur": "pytorch_fp32",
+   "mesurees": 5,
+   "echecs": 0,
+   "file": {
+    "mediane": [
+     19.84,
+     19.69,
+     19.95,
+     19.91,
+     19.82
+    ],
+    "p95": [
+     44.24,
+     43.4,
+     43.2,
+     43.71,
+     44.01
+    ],
+    "max": [
+     53.77,
+     88.95,
+     87.01,
+     54.1,
+     83.2
+    ]
+   },
+   "calcul": {
+    "mediane": [
+     29.06,
+     29.08,
+     28.98,
+     28.8,
+     29.17
+    ],
+    "p95": [
+     47.0,
+     47.0,
+     46.31,
+     47.14,
+     47.9
+    ],
+    "max": [
+     57.72,
+     110.6,
+     111.63,
+     60.57,
+     110.67
+    ]
+   },
+   "total": {
+    "mediane": [
+     49.58,
+     49.41,
+     48.99,
+     49.34,
+     49.92
+    ],
+    "p95": [
+     84.61,
+     83.03,
+     84.22,
+     84.7,
+     84.79
+    ],
+    "max": [
+     113.98,
+     155.42,
+     153.49,
+     102.46,
+     149.65
+    ]
+   },
+   "total_par_rang_de_service": {
+    "1": [
+     47.79,
+     46.54,
+     47.2,
+     46.61,
+     47.88
+    ],
+    "2": [
+     49.93,
+     50.39,
+     49.8,
+     49.8,
+     50.76
+    ],
+    "3": [
+     51.58,
+     50.69,
+     50.59,
+     51.48,
+     51.4
+    ]
+   },
+   "images": {
+    "livrees": [
+     2422,
+     2422,
+     2422,
+     2422,
+     2422
+    ],
+    "ecartees_tampon_plein": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "livrees_en_retard": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "traitees": [
+     2422,
+     2422,
+     2422,
+     2422,
+     2422
+    ]
+   },
+   "images_sous_le_budget": [
+    12,
+    15,
+    14,
+    11,
+    13
+   ],
+   "memes_verdicts": [
+    25,
+    25,
+    25,
+    25,
+    25
+   ],
+   "delai_verdict_ms": [
+    512.1,
+    517.3,
+    512.9,
+    513.3,
+    517.7
+   ],
+   "conditions": {
+    "aucune_image_perdue": 5,
+    "memes_verdicts": 5,
+    "avant_l_image_suivante": 0,
+    "budget_par_image": 0
+   },
+   "lecture": "non_suivi"
+  }
+ },
+ "lecture": {
+  "traitement": "coreml_int8",
+  "arrivee": "simultanee",
+  "precision_ms": 0.1,
+  "etape": "suivi"
+ },
+ "etape_0": {
+  "fichier": "en_ligne.json",
+  "date": "2026-12-04 04:29",
+  "appareil": "Apple M4 Pro (GPU Apple, MPS)",
+  "moteur": "PyTorch",
+  "lot_max": 3,
+  "mediane": 45.3,
+  "p95": 53.3,
+  "images_ecartees": 0,
+  "note": "la mesure publiée de l'inspection en direct, de la livraison au résultat : elle n'est pas réécrite"
+ },
+ "etape_10": {
+  "note": "la latence de chaque moteur une image à la fois, la plus petite et la plus grande valeur des répétitions de l'étape 10 : elle n'est pas réécrite",
+  "moteurs": {
+   "coreml_fp16": {
+    "mediane": {
+     "min": 14.1,
+     "max": 14.9
+    },
+    "p95": {
+     "min": 18.9,
+     "max": 19.9
+    }
+   },
+   "coreml_int8": {
+    "mediane": {
+     "min": 14.1,
+     "max": 15.1
+    },
+    "p95": {
+     "min": 19.0,
+     "max": 20.1
+    }
+   },
+   "pytorch_fp32": {
+    "mediane": {
+     "min": 19.5,
+     "max": 20.0
+    },
+    "p95": {
+     "min": 25.8,
+     "max": 26.4
+    }
+   }
+  }
+ }
+}

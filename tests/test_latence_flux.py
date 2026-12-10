@@ -4,11 +4,13 @@ publiée, les traitements, les arrivées, le nombre de répétitions et leur ord
 « tenu » que si le budget tient une fois l'attente comptée. Puis la commande qui fera la mesure, avec des rejeux
 d'imitation : l'ordre tiré au sort, une répétition complète jamais refaite, une répétition interrompue mise de côté,
 l'échec d'un traitement, le détail qui redonne chaque chiffre du rapport, et un rejeu avec de vrais fils de caméra
-sur un petit jeu d'imitation. Enfin ce que les pages en écriront, pour chaque lecture de la grille."""
+sur un petit jeu d'imitation. Enfin ce que les pages en écriront, pour chaque lecture de la grille, et, la mesure
+faite, ce que le journal en écrit à la main, relu dans les fichiers publiés."""
 import gzip
 import hashlib
 import json
 import random
+import re
 import shutil
 import sys
 import time
@@ -744,6 +746,7 @@ def test_un_flux_suivi_est_ecrit_avec_ce_qui_depasse_le_budget(protocole, etape5
     assert (f"total à la médiane selon le rang de service de l'image parmi celles du même instant : première servie, "
             f"{plage(rangs['1'])}; deuxième, {plage(rangs['2'])}; troisième, {plage(rangs['3'])}.") in texte
     assert "Images dont le total reste dans le budget : 300 sur 900 traitées." in texte
+    assert f"Total le plus long de chaque répétition : {plage(lue['total']['max'])}." in texte
     assert "Le verdict d'une pièce sort, à la médiane, 513 à 517 ms après sa dernière image, par construction" in texte
     # à côté, ce que les étapes 10 et 0 ont publié
     assert ("Une image à la fois, à l'étape 10, la médiane de ce moteur allait de 14,1 à 15,1 ms et son 95e centile de "
@@ -757,8 +760,8 @@ def test_un_flux_suivi_est_ecrit_avec_ce_qui_depasse_le_budget(protocole, etape5
         "Lecture, selon la grille fixée avant la mesure : **flux suivi, budget par image dépassé une fois l'attente "
         f"comptée**. {OU}, aucune image n'est perdue, les verdicts sont ceux que ce moteur rend hors ligne et le 95e "
         "centile du total (42,9 à 43,0 ms) reste sous la période d'une caméra (66,7 ms) à chacune des 5 répétitions : "
-        "chaque résultat sort avant l'image suivante de la même caméra. Ce 95e centile dépasse le budget de 22,2 ms par "
-        "image à chacune des 5 répétitions.")
+        "95 résultats sur 100 au moins sortent avant l'image suivante de la même caméra. Ce 95e centile dépasse le budget "
+        "de 22,2 ms par image à chacune des 5 répétitions.")
     assert pages.bloc_journal(mesures, "flux") == texte
     # le tableau du journal gagne une ligne, sous celle de la cadence, qui dit valoir pour une image à la fois
     tableau = lignes_du_tableau(mesures)
@@ -871,3 +874,84 @@ def test_les_mesures_publiees_de_l_etape_se_relisent(protocole, etape5, etape10)
                              json.loads((decoupage / flux.PUBLICATION_ETAPE_0).read_text()),
                              json.loads((etape10[1] / etape10[0]["mesure"]["synthese"]).read_text()))
     assert json.loads((dossier / mesure["synthese"]).read_text()) == attendue
+
+
+def test_ce_que_le_journal_ecrit_a_la_main_de_l_etape_se_retrouve_dans_les_fichiers_publies(protocole, etape5, etape10):
+    """« Réaliser » et « Agir » de l'étape 11 sont écrits à la main, sans chiffre mesuré : chaque constat qu'ils
+    donnent se relit ici dans la synthèse et les rapports publiés."""
+    mesure, dossier = protocole["mesure"], flux.dossier_des_mesures(protocole, etape5)
+    if not (dossier / mesure["synthese"]).exists():
+        pytest.skip("étape 11 pas encore mesurée")
+    s = json.loads((dossier / mesure["synthese"]).read_text())
+    journal = (RACINE / "docs" / "amelioration_continue.md").read_text()
+    etape = journal.split("### Étape 11 : ")[1].split("\n## ")[0]
+    realiser = etape.split("**Réaliser.**")[1].split("<!--")[0]
+    verifier = etape.split("<!-- debut:journal flux -->")[1].split("<!-- fin:journal -->")[0]
+    agir = etape.split("**Agir.**")[1].split("\nCommits : ")[0]
+    c, prevues, budget, periode = s["combinaisons"], s["repetitions_prevues"], s["budget_ms_par_image"], s["periode_ms"]
+    lue = c[f"{s['lecture']['traitement']}/{s['lecture']['arrivee']}"]
+
+    def lu(valeurs):                                                            # les durées se lisent à 0,1 ms
+        return [round(x, 1) for x in valeurs]
+    assert s["lecture"]["etape"] == flux.SUIVI
+    assert agir.strip().startswith("Flux suivi, budget par image dépassé une fois l'attente comptée.")
+    # « aucune image perdue, les verdicts qu'il rend hors ligne », « au 95e centile comme pour l'image la plus lente »,
+    # « chaque résultat sort avant l'image suivante de la même caméra »
+    assert lue["mesurees"] == lue["conditions"]["aucune_image_perdue"] == lue["conditions"]["memes_verdicts"] == prevues
+    assert max(lu(lue["total"]["p95"]) + lu(lue["total"]["max"])) <= periode
+    assert "au 95e centile comme pour l'image la plus lente" in agir and "chaque résultat sort avant l'image suivante" in agir
+    # « plus du double du budget à chaque répétition », « un peu plus d'une image sur trois seulement reste dedans »
+    assert min(lue["total"]["p95"]) > 2 * budget and "plus du double du budget à chaque répétition" in agir
+    parts = [dedans / traitees for dedans, traitees in zip(lue["images_sous_le_budget"], lue["images"]["traitees"])]
+    assert all(1 / 3 < part < 0.4 for part in parts) and "un peu plus d'une image sur trois" in agir
+    # « la première image servie reste dans le budget à la médiane, la deuxième attend la première, la troisième… »
+    rangs = lue["total_par_rang_de_service"]
+    assert max(lu(rangs["1"])) <= budget < min(lu(rangs["2"])) < max(lu(rangs["2"])) < min(lu(rangs["3"]))
+    assert "que de la première image servie" in agir
+    # « à chaque répétition, sa médiane dépasse la plus haute des médianes de l'étape 10 »
+    assert min(lu(lue["calcul"]["mediane"])) > s["etape_10"]["moteurs"][lue["moteur"]]["mediane"]["max"]
+    assert "dépasse la plus haute des médianes de l'étape 10" in agir
+    # « l'état relevé de la machine n'est pas celui de l'étape 10 : moins de mémoire disponible à chaque répétition »
+    etats_10 = json.loads((etape10[1] / etape10[0]["mesure"]["synthese"]).read_text())["etat_de_la_machine"]
+    assert s["etat_de_la_machine"]["memoire_disponible_pct"]["max"] < min(
+        etat["memoire_disponible_pct"]["min"] for etat in etats_10.values())
+    assert "moins de mémoire disponible à chaque répétition" in agir
+    # le contrôle décalé : « n'attendent presque plus », le budget tenu aux 5 répétitions avec les deux variantes Core ML
+    for nom in ("coreml_int8", "coreml_fp16"):
+        decalee = c[f"{nom}/decalee"]
+        assert decalee["lecture"] == flux.TENU and decalee["conditions"]["budget_par_image"] == prevues
+        assert max(decalee["file"]["mediane"]) < 1.0
+    assert "n'attendent presque plus" in agir and "Ce contrôle est simulé" in agir
+    # hors de la grille : au 95e centile, les valeurs de Core ML INT8 et de l'inspection par lots se chevauchent, et la
+    # médiane de Core ML est plus basse à chaque répétition
+    lots = c["pytorch_lots/simultanee"]
+    assert max(min(lue["total"]["p95"]), min(lots["total"]["p95"])) <= min(max(lue["total"]["p95"]), max(lots["total"]["p95"]))
+    assert max(lue["total"]["mediane"]) < min(lots["total"]["mediane"])
+    assert "les valeurs des deux se chevauchent" in agir and "plus basse avec Core ML à chaque répétition" in agir
+    # les poids PyTorch une image à la fois : le 95e centile dépasse la période à chaque répétition, sans image écartée
+    for arrivee in protocole["arrivees"]["noms"]:
+        serie = c[f"pytorch_serie/{arrivee}"]
+        assert serie["lecture"] == flux.NON_SUIVI and serie["conditions"]["avant_l_image_suivante"] == 0
+        assert serie["conditions"]["aucune_image_perdue"] == serie["mesurees"] == prevues
+    assert "dans les deux façons de livrer, sans qu'une image soit écartée" in agir
+    # « par lots, livrer les images décalées n'aide pas : c'est le 95e centile le plus haut du tableau »
+    assert min(c["pytorch_lots/decalee"]["total"]["p95"]) > max(
+        max(x["total"]["p95"]) for cle, x in c.items() if cle != "pytorch_lots/decalee")
+    assert "c'est le 95e centile le plus haut du tableau" in agir
+    # la chaîne n'est dite temps réel nulle part : la seule mention est la négation
+    assert agir.count("temps réel") == 1 and "La chaîne n'est pas présentée comme temps réel." in agir
+    assert "temps réel" not in realiser + verifier
+    # « Réaliser » : aucune répétition interrompue, aucun échec, et les commandes de pilotage du début de la mesure
+    assert s["repetitions_mesurees"] == prevues and not any(x["echecs"] for x in c.values())
+    assert not list(dossier.glob("*abandonnee*"))
+    assert "Aucune répétition n'a été interrompue et aucune exécution n'a échoué." in realiser
+    assert [cle.split("/")[0] for cle in protocole["ordre"]["repetitions"][0][:2]] == ["pytorch_lots"] * 2
+    assert "les deux premières exécutions de la première répétition, toutes deux avec les poids PyTorch par lots" in realiser
+    # les deux éléments du bloc changés après la mesure sont dits, et le bloc les porte
+    assert "Deux éléments du bloc qui suit ont été changés après la mesure." in realiser
+    assert "95 résultats sur 100 au moins" in realiser and "95 résultats sur 100 au moins sortent avant" in verifier
+    assert "Total le plus long de chaque répétition : " in verifier
+    # le journal cite le protocole et le code avec lesquels les 5 répétitions ont été mesurées
+    cite = re.search(r"^Commits : protocole \[`([0-9a-f]{7})`\].*code \[`([0-9a-f]{7})`\]", etape, flags=re.M)
+    assert all(rapport["meta"]["code"]["commit"].startswith(cite.group(2))
+               for rapport, _ in flux.rapports_publies(protocole, etape5))

@@ -3229,7 +3229,8 @@ ETAPES_JOURNAL = {0: "etape-0-le-point-de-depart",
                   7: "etape-7-un-defaut-ne-compte-que-sil-est-sur-la-piece",
                   8: "etape-8-la-branche-danomalies-ne-note-que-la-piece",
                   9: "etape-9-la-chaine-version-2",
-                  10: "etape-10-la-latence-avec-core-ml-repetee"}
+                  10: "etape-10-la-latence-avec-core-ml-repetee",
+                  11: "etape-11-de-la-livraison-au-resultat-les-trois-cameras-ensemble"}
 
 
 def _jo_etape(numero):
@@ -3551,8 +3552,8 @@ def _flux_lecture(protocole, s, nom):
         tenues = conditions["budget_par_image"]
         return (f"**flux suivi, budget par image dépassé une fois l'attente comptée**. {ou}, aucune image n'est perdue, "
                 f"{hors_ligne} et le 95e centile du total ({p95}) reste sous la période d'une caméra ({periode} ms) à "
-                f"chacune des {prevues} répétitions : chaque résultat sort avant l'image suivante de la même caméra. Ce "
-                f"95e centile dépasse le budget de {budget} ms par image à "
+                f"chacune des {prevues} répétitions : 95 résultats sur 100 au moins sortent avant l'image suivante de la "
+                f"même caméra. Ce 95e centile dépasse le budget de {budget} ms par image à "
                 + (f"chacune des {prevues} répétitions" if not tenues else f"{sur(prevues - tenues, prevues)} répétitions"))
     manques = [texte.format(n=sur(prevues - conditions[condition], prevues)) for condition, texte in (
         ("aucune_image_perdue", "des images sont perdues à {n} répétitions"),
@@ -3640,6 +3641,7 @@ def _jo_flux(m):
                                                     for rang, valeurs in rangs.items()) + ".")
         texte += (f" Images dont le total reste dans le budget : {_flux_plage(lue['images_sous_le_budget'], '')} sur "
                   f"{_flux_plage(lue['images']['traitees'], '')} traitées.")
+        texte += f" Total le plus long de chaque répétition : {_flux_plage(lue['total']['max'])}."
         if lue["delai_verdict_ms"]:
             texte += (f" Le verdict d'une pièce sort, à la médiane, {_flux_plage(lue['delai_verdict_ms'], ' ms', 0)} après "
                       "sa dernière image, par construction : ce délai n'entre pas dans le total par image.")
