@@ -947,6 +947,14 @@ def test_ce_que_le_journal_ecrit_a_la_main_de_l_etape_se_retrouve_dans_les_fichi
     assert "Aucune répétition n'a été interrompue et aucune exécution n'a échoué." in realiser
     assert [cle.split("/")[0] for cle in protocole["ordre"]["repetitions"][0][:2]] == ["pytorch_lots"] * 2
     assert "les deux premières exécutions de la première répétition, toutes deux avec les poids PyTorch par lots" in realiser
+    # les trois messages envoyés ensuite : le dernier au début de la troisième exécution, qui donne le 95e centile le
+    # plus haut des répétitions de sa combinaison, hors de la grille
+    troisieme = protocole["ordre"]["repetitions"][0][2]
+    assert troisieme.split("/")[0] == "pytorch_serie" and troisieme != f"{s['lecture']['traitement']}/{s['lecture']['arrivee']}"
+    assert c[troisieme]["total"]["p95"][0] == max(c[troisieme]["total"]["p95"])
+    assert ("puis elle a envoyé trois messages, le dernier pendant le début de la troisième exécution, avec les poids "
+            "PyTorch une image à la fois. Cette troisième exécution, hors de la grille, donne le 95e centile le plus haut "
+            "des cinq répétitions de sa combinaison : aucune lecture n'en est tirée.") in realiser
     # les deux éléments du bloc changés après la mesure sont dits, et le bloc les porte
     assert "Deux éléments du bloc qui suit ont été changés après la mesure." in realiser
     assert "95 résultats sur 100 au moins" in realiser and "95 résultats sur 100 au moins sortent avant" in verifier
