@@ -490,9 +490,9 @@ Matériel : Apple M4 Pro (processeur et moteur neuronal); Core ML Tools 9.0, mac
 | `resultats/supervised_all/moins_de_pixels/repetition_4.json, resultats/supervised_all/moins_de_pixels/detail_4.json.gz` | `python scripts/banc_pixels.py mesurer` | 2026-12-16 01:38 |
 | `resultats/supervised_all/moins_de_pixels/repetition_5.json, resultats/supervised_all/moins_de_pixels/detail_5.json.gz, resultats/supervised_all/moins_de_pixels/synthese.json` | `python scripts/banc_pixels.py mesurer` | 2026-12-16 01:53 |
 | `resultats/supervised_all/moins_de_pixels/brut/` | `python scripts/banc_pixels.py mesurer` | présent |
-| `resultats/moins_de_pixels_plis/modeles.json` | `python scripts/banc_pixels_plis.py exporter` | à mesurer |
-| `resultats/moins_de_pixels_plis/rapport.json` | `python scripts/banc_pixels_plis.py mesurer` | à mesurer |
-| `resultats/moins_de_pixels_plis/brut/` | `python scripts/banc_pixels_plis.py mesurer` | à mesurer |
+| `resultats/moins_de_pixels_plis/modeles.json` | `python scripts/banc_pixels_plis.py exporter` | 2026-12-16 07:14 |
+| `resultats/moins_de_pixels_plis/rapport.json` | `python scripts/banc_pixels_plis.py mesurer` | 2026-12-16 07:25 |
+| `resultats/moins_de_pixels_plis/brut/` | `python scripts/banc_pixels_plis.py mesurer` | présent |
 | `resultats/supervised_all/mouvement.json` | `python scripts/mesurer_mouvement.py` | 2026-12-04 04:11 |
 | `resultats/supervised_all/en_ligne_rejoue.json` | `python scripts/inspecter_en_direct.py --rejouer` | 2026-12-04 12:48 |
 | `resultats/supervised_all/en_ligne.json` | `python scripts/inspecter_en_direct.py` | 2026-12-04 04:29 |

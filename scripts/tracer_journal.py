@@ -560,16 +560,19 @@ def figure_13(f, theme):
     y += cote + 7.5
     p.texte(5, y, f"Dans les {f['plis']} plis officiels : d'autres modèles jugent, sans rien réentraîner", taille=10.5,
             couleur=p.t["encre2"])
-    for titre, (avant, apres, total), perdues, autres, mots in (
-            ("Pièces défectueuses interceptées", f["defectueuses"], f["defectueuses_perdues"], f["defectueuses_gagnees"],
-             ("perdue", "gagnée")),
-            ("Passages conformes acceptés", f["conformes"], f["conformes_perdues"], f["conformes_retablies"],
-             ("perdu", "rétabli"))):
+    jugees, conformes = f["defectueuses"][2], f["conformes"][2]
+    for titre, (avant, apres, total), compte, perdues, autres, mots in (
+            ("Passages défectueux interceptés", f["defectueuses"],
+             f"{f['passages_defectueux']} passages, jugés {jugees} fois en tout", f["defectueuses_perdues"],
+             f["defectueuses_gagnees"], ("perdue", "gagnée")),
+            ("Passages conformes acceptés", f["conformes"], f"{conformes} passages, chacun jugé dans un pli",
+             f["conformes_perdues"], f["conformes_retablies"], ("perdu", "rétabli"))):
         y += 8.6
         p.texte(5, y, titre, taille=11)
         p.texte(95, y, f"{avant}  →  {apres} sur {total}", taille=12.5, gras=True, ha="right",
                 couleur=ETATS[CRITIQUE] if perdues else ETATS[BON])
-        p.texte(5, y + 3.8, f"à {grande['etape2']} px, puis à {petite['etape2']} px", taille=9, couleur=p.t["encre2"])
+        p.texte(5, y + 3.8, f"{compte}; à {grande['etape2']} px, puis à {petite['etape2']} px", taille=9,
+                couleur=p.t["encre2"])
         p.texte(95, y + 3.8, ", ".join(f"{n} {mot}{'s' if n > 1 else ''}" for n, mot in zip((perdues, autres), mots)),
                 taille=9, ha="right", couleur=p.t["encre2"])
     return p

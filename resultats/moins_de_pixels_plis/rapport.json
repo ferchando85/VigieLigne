@@ -1,0 +1,2688 @@
+{
+ "meta": {
+  "protocole": "moins_de_pixels_plis.toml",
+  "protocole_sha256": "3ccb1413b5776be2f81f45ce9f8282f1c617c136a08bb683fcc4841e6fded653",
+  "commande": "python scripts/banc_pixels_plis.py mesurer",
+  "code": {
+   "commit": "daec2abececeaf4113e946cc600d649c27f57af3",
+   "modifie": false
+  },
+  "date": "2026-12-16 07:25",
+  "fin": "2026-12-16 07:39",
+  "duree_s": 825.3
+ },
+ "materiel": "Apple M4 Pro (processeur et moteur neuronal)",
+ "versions": {
+  "ultralytics": "8.4.226",
+  "torch": "2.15.0",
+  "numpy": "2.3.5",
+  "coremltools": "9.0",
+  "scikit-learn": "1.9.1",
+  "macos": "26.6.2"
+ },
+ "variante": "coreml_int8",
+ "modeles": {
+  "supervised_all_fold0": {
+   "640": {
+    "etape1": "5b0fe7f179dd5bc1fa1bba8ea09b931c1faf51d6281c08a8e6d3c2f115824136",
+    "etape2": "1fd39f6db291704de641469a3652a868329f52bf0ba57a8856e3ce0b83a24478"
+   },
+   "320": {
+    "etape1": "f3bfaebb7973e7e857f1bf46fac593e57490f421a72c73f0cc4b2e58709cc5e6",
+    "etape2": "6f39a7617fc29fc59a1313ffe1a2636268d93f103aa4325079280ee797aae1b0"
+   }
+  },
+  "supervised_all_fold1": {
+   "640": {
+    "etape1": "8efe94b35aead01ec0ee564596f415e1e253c09f8585dc385a297a53b1ba91dc",
+    "etape2": "969d787c477bbeb0f51d35ed08cbadf3f1aff5375a2daa586811e3173c170f79"
+   },
+   "320": {
+    "etape1": "cb30c2d40ffc070132d4ff3b3d98821e0124466ce8054372930c2d02e8436d38",
+    "etape2": "3269a49a29182ae11e6f274f9d72c5bec99f807fc15858e2de81616a882d53ed"
+   }
+  },
+  "supervised_all_fold2": {
+   "640": {
+    "etape1": "8930261d532369643524c35840916796fd1e6fda9a599359a1be0084a445b628",
+    "etape2": "17edf8d0f3d901e7d7bed13d1f9d949ef2d7786661fd5e145a973d0de45d7037"
+   },
+   "320": {
+    "etape1": "cffa94dd28b08edd683227b87447570bf0c08d03569f82cabc106788cf2861ca",
+    "etape2": "198f86bc5fe5ca1e0714f91f420608331c5ec3a6acb190c587af6cdabd89ebdf"
+   }
+  },
+  "supervised_all_fold3": {
+   "640": {
+    "etape1": "a0cf5077d567a19a091791920c5d48dae84f77433bbd601ee6ec2189075c16fd",
+    "etape2": "7c869792f02e08ceff4e1a77272071a9d1e3ab0dd4a20d5b9545d157212e4b85"
+   },
+   "320": {
+    "etape1": "6c3886065a5e00feabd81d9457f12749f855cf4ee229a410475dafe382153b96",
+    "etape2": "6c686a6c18ee7830f901771e3c1b9aa94eaa8800aaf05f6ceab74a40c0322375"
+   }
+  }
+ },
+ "chaines": {
+  "reference": "640_640",
+  "lue": "320_320",
+  "a_cote": [
+   "320_640"
+  ]
+ },
+ "plis": {
+  "supervised_all_fold0": {
+   "chaines": {
+    "640_640": {
+     "tailles": {
+      "etape1": 640,
+      "etape2": 640
+     },
+     "verdicts": {
+      "seuil": 0.4986,
+      "ok_validation_rejetees": 0,
+      "nok": 20,
+      "nok_detectees": 14,
+      "nok_acceptees": 6,
+      "nok_non_concluantes": 0,
+      "ok": 4,
+      "ok_acceptees": 4,
+      "ok_rejetees": 0,
+      "ok_non_concluantes": 0,
+      "auroc": 0.938
+     },
+     "passages_sha256": "3534d8e3ca7405cd",
+     "etape1": {
+      "images_avec_piece": 2349,
+      "sans_detection": 5,
+      "pieces_trouvees": 2340,
+      "iou_min": 0.5,
+      "iou_mediane": 0.9804
+     },
+     "version_2": {
+      "seuil": 0.4062,
+      "ok_validation_rejetees": 0,
+      "nok": 20,
+      "nok_detectees": 14,
+      "nok_acceptees": 6,
+      "nok_non_concluantes": 0,
+      "ok": 4,
+      "ok_acceptees": 4,
+      "ok_rejetees": 0,
+      "ok_non_concluantes": 0,
+      "auroc": 0.912
+     },
+     "passages": [
+      {
+       "cle": "connector/NOK/closed_shutter/2/exp_20250812_154632",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8421
+      },
+      {
+       "cle": "connector/NOK/closed_shutter/2/exp_20250812_154652",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8304
+      },
+      {
+       "cle": "connector/NOK/half_closed_shutter/3/exp_20250812_154735",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7633
+      },
+      {
+       "cle": "connector/NOK/half_closed_shutter/3/exp_20250812_154756",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7365
+      },
+      {
+       "cle": "connector/NOK/inc_speed/8/exp_20250812_155511",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.0897
+      },
+      {
+       "cle": "connector/NOK/inc_speed/8/exp_20250812_155542",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.1093
+      },
+      {
+       "cle": "connector/NOK/nominal/2/exp_20250812_153602",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8197
+      },
+      {
+       "cle": "connector/NOK/nominal/2/exp_20250812_153620",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8312
+      },
+      {
+       "cle": "connector/NOK/nominal/2/exp_20250812_153636",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8194
+      },
+      {
+       "cle": "connector/NOK/nominal/2/exp_20250812_153653",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8265
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_153807",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7667
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_153916",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7435
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_153945",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7581
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_154000",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7257
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_154016",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7451
+      },
+      {
+       "cle": "connector/NOK/nominal/7/exp_20250812_155025",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.1339
+      },
+      {
+       "cle": "connector/NOK/nominal/7/exp_20250812_155209",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.1605
+      },
+      {
+       "cle": "connector/NOK/nominal/8/exp_20250812_155244",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.0443
+      },
+      {
+       "cle": "connector/NOK/nominal/8/exp_20250812_155326",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.211
+      },
+      {
+       "cle": "connector/NOK/with_background_objects/3/exp_20250812_154044",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7492
+      },
+      {
+       "cle": "connector/OK/closed_shutter/-/exp_20250812_154203",
+       "verite": "OK",
+       "verdict": "OK",
+       "score": 0.0301
+      },
+      {
+       "cle": "connector/OK/closed_shutter/-/exp_20250812_154348",
+       "verite": "OK",
+       "verdict": "OK",
+       "score": 0.0659
+      },
+      {
+       "cle": "connector/OK/nominal/-/exp_20250812_151743",
+       "verite": "OK",
+       "verdict": "OK",
+       "score": 0.056
+      },
+      {
+       "cle": "connector/OK/nominal/-/exp_20250812_151817",
+       "verite": "OK",
+       "verdict": "OK",
+       "score": 0.1223
+      }
+     ]
+    },
+    "320_640": {
+     "tailles": {
+      "etape1": 320,
+      "etape2": 640
+     },
+     "verdicts": {
+      "seuil": 0.4789,
+      "ok_validation_rejetees": 0,
+      "nok": 20,
+      "nok_detectees": 14,
+      "nok_acceptees": 6,
+      "nok_non_concluantes": 0,
+      "ok": 4,
+      "ok_acceptees": 4,
+      "ok_rejetees": 0,
+      "ok_non_concluantes": 0,
+      "auroc": 0.912
+     },
+     "passages_sha256": "41c1946090345c91",
+     "etape1": {
+      "images_avec_piece": 2349,
+      "sans_detection": 16,
+      "pieces_trouvees": 2326,
+      "iou_min": 0.5,
+      "iou_mediane": 0.9606
+     },
+     "version_2": {
+      "seuil": 0.4042,
+      "ok_validation_rejetees": 0,
+      "nok": 20,
+      "nok_detectees": 14,
+      "nok_acceptees": 6,
+      "nok_non_concluantes": 0,
+      "ok": 4,
+      "ok_acceptees": 4,
+      "ok_rejetees": 0,
+      "ok_non_concluantes": 0,
+      "auroc": 0.975
+     },
+     "passages": [
+      {
+       "cle": "connector/NOK/closed_shutter/2/exp_20250812_154632",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8309
+      },
+      {
+       "cle": "connector/NOK/closed_shutter/2/exp_20250812_154652",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8278
+      },
+      {
+       "cle": "connector/NOK/half_closed_shutter/3/exp_20250812_154735",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7441
+      },
+      {
+       "cle": "connector/NOK/half_closed_shutter/3/exp_20250812_154756",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7393
+      },
+      {
+       "cle": "connector/NOK/inc_speed/8/exp_20250812_155511",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.0856
+      },
+      {
+       "cle": "connector/NOK/inc_speed/8/exp_20250812_155542",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.1019
+      },
+      {
+       "cle": "connector/NOK/nominal/2/exp_20250812_153602",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8187
+      },
+      {
+       "cle": "connector/NOK/nominal/2/exp_20250812_153620",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8281
+      },
+      {
+       "cle": "connector/NOK/nominal/2/exp_20250812_153636",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8222
+      },
+      {
+       "cle": "connector/NOK/nominal/2/exp_20250812_153653",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8231
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_153807",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7427
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_153916",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7513
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_153945",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7539
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_154000",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7227
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_154016",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7739
+      },
+      {
+       "cle": "connector/NOK/nominal/7/exp_20250812_155025",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.1249
+      },
+      {
+       "cle": "connector/NOK/nominal/7/exp_20250812_155209",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.1791
+      },
+      {
+       "cle": "connector/NOK/nominal/8/exp_20250812_155244",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.0316
+      },
+      {
+       "cle": "connector/NOK/nominal/8/exp_20250812_155326",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.2725
+      },
+      {
+       "cle": "connector/NOK/with_background_objects/3/exp_20250812_154044",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7477
+      },
+      {
+       "cle": "connector/OK/closed_shutter/-/exp_20250812_154203",
+       "verite": "OK",
+       "verdict": "OK",
+       "score": 0.0348
+      },
+      {
+       "cle": "connector/OK/closed_shutter/-/exp_20250812_154348",
+       "verite": "OK",
+       "verdict": "OK",
+       "score": 0.095
+      },
+      {
+       "cle": "connector/OK/nominal/-/exp_20250812_151743",
+       "verite": "OK",
+       "verdict": "OK",
+       "score": 0.0583
+      },
+      {
+       "cle": "connector/OK/nominal/-/exp_20250812_151817",
+       "verite": "OK",
+       "verdict": "OK",
+       "score": 0.1126
+      }
+     ]
+    },
+    "320_320": {
+     "tailles": {
+      "etape1": 320,
+      "etape2": 320
+     },
+     "verdicts": {
+      "seuil": 0.407,
+      "ok_validation_rejetees": 0,
+      "nok": 20,
+      "nok_detectees": 15,
+      "nok_acceptees": 5,
+      "nok_non_concluantes": 0,
+      "ok": 4,
+      "ok_acceptees": 3,
+      "ok_rejetees": 1,
+      "ok_non_concluantes": 0,
+      "auroc": 0.825
+     },
+     "passages_sha256": "0a9d8ba6c00921e5",
+     "etape1": {
+      "images_avec_piece": 2349,
+      "sans_detection": 16,
+      "pieces_trouvees": 2326,
+      "iou_min": 0.5,
+      "iou_mediane": 0.9606
+     },
+     "version_2": {
+      "seuil": 0.4053,
+      "ok_validation_rejetees": 0,
+      "nok": 20,
+      "nok_detectees": 15,
+      "nok_acceptees": 5,
+      "nok_non_concluantes": 0,
+      "ok": 4,
+      "ok_acceptees": 3,
+      "ok_rejetees": 1,
+      "ok_non_concluantes": 0,
+      "auroc": 0.825
+     },
+     "passages": [
+      {
+       "cle": "connector/NOK/closed_shutter/2/exp_20250812_154632",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.81
+      },
+      {
+       "cle": "connector/NOK/closed_shutter/2/exp_20250812_154652",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8542
+      },
+      {
+       "cle": "connector/NOK/half_closed_shutter/3/exp_20250812_154735",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7538
+      },
+      {
+       "cle": "connector/NOK/half_closed_shutter/3/exp_20250812_154756",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7516
+      },
+      {
+       "cle": "connector/NOK/inc_speed/8/exp_20250812_155511",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.1078
+      },
+      {
+       "cle": "connector/NOK/inc_speed/8/exp_20250812_155542",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.1008
+      },
+      {
+       "cle": "connector/NOK/nominal/2/exp_20250812_153602",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.828
+      },
+      {
+       "cle": "connector/NOK/nominal/2/exp_20250812_153620",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8283
+      },
+      {
+       "cle": "connector/NOK/nominal/2/exp_20250812_153636",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7365
+      },
+      {
+       "cle": "connector/NOK/nominal/2/exp_20250812_153653",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8338
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_153807",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7563
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_153916",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7541
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_153945",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7915
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_154000",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7184
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_154016",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.732
+      },
+      {
+       "cle": "connector/NOK/nominal/7/exp_20250812_155025",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.1539
+      },
+      {
+       "cle": "connector/NOK/nominal/7/exp_20250812_155209",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.3028
+      },
+      {
+       "cle": "connector/NOK/nominal/8/exp_20250812_155244",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.4121
+      },
+      {
+       "cle": "connector/NOK/nominal/8/exp_20250812_155326",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.2193
+      },
+      {
+       "cle": "connector/NOK/with_background_objects/3/exp_20250812_154044",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.762
+      },
+      {
+       "cle": "connector/OK/closed_shutter/-/exp_20250812_154203",
+       "verite": "OK",
+       "verdict": "OK",
+       "score": 0.1046
+      },
+      {
+       "cle": "connector/OK/closed_shutter/-/exp_20250812_154348",
+       "verite": "OK",
+       "verdict": "OK",
+       "score": 0.259
+      },
+      {
+       "cle": "connector/OK/nominal/-/exp_20250812_151743",
+       "verite": "OK",
+       "verdict": "NOK",
+       "score": 0.6069
+      },
+      {
+       "cle": "connector/OK/nominal/-/exp_20250812_151817",
+       "verite": "OK",
+       "verdict": "OK",
+       "score": 0.1924
+      }
+     ]
+    }
+   },
+   "comparaisons": {
+    "320_320": {
+     "passages": 24,
+     "verdicts_identiques": 22,
+     "defectueuses_perdues": [],
+     "conformes_perdues": [
+      {
+       "cle": "connector/OK/nominal/-/exp_20250812_151743",
+       "condition": "nominal",
+       "types_defaut": [],
+       "reference": {
+        "verdict": "OK",
+        "score": 0.056,
+        "ecart_au_seuil": -0.4427
+       },
+       "chaine": {
+        "verdict": "NOK",
+        "score": 0.6069,
+        "ecart_au_seuil": 0.2
+       }
+      }
+     ],
+     "defectueuses_gagnees": [
+      {
+       "cle": "connector/NOK/nominal/8/exp_20250812_155244",
+       "condition": "nominal",
+       "types_defaut": [
+        "ink_mark"
+       ],
+       "reference": {
+        "verdict": "OK",
+        "score": 0.0443,
+        "ecart_au_seuil": -0.4543
+       },
+       "chaine": {
+        "verdict": "NOK",
+        "score": 0.4121,
+        "ecart_au_seuil": 0.0051
+       }
+      }
+     ],
+     "conformes_retablies": []
+    },
+    "320_640": {
+     "passages": 24,
+     "verdicts_identiques": 24,
+     "defectueuses_perdues": [],
+     "conformes_perdues": [],
+     "defectueuses_gagnees": [],
+     "conformes_retablies": []
+    }
+   },
+   "comparaisons_version_2": {
+    "320_320": {
+     "passages": 24,
+     "verdicts_identiques": 22,
+     "defectueuses_perdues": [],
+     "conformes_perdues": [
+      {
+       "cle": "connector/OK/nominal/-/exp_20250812_151743",
+       "condition": "nominal",
+       "types_defaut": [],
+       "reference": {
+        "verdict": "OK",
+        "score": 0.0241,
+        "ecart_au_seuil": -0.3821
+       },
+       "chaine": {
+        "verdict": "NOK",
+        "score": 0.6069,
+        "ecart_au_seuil": 0.2016
+       }
+      }
+     ],
+     "defectueuses_gagnees": [
+      {
+       "cle": "connector/NOK/nominal/8/exp_20250812_155244",
+       "condition": "nominal",
+       "types_defaut": [
+        "ink_mark"
+       ],
+       "reference": {
+        "verdict": "OK",
+        "score": 0.0443,
+        "ecart_au_seuil": -0.3618
+       },
+       "chaine": {
+        "verdict": "NOK",
+        "score": 0.4121,
+        "ecart_au_seuil": 0.0068
+       }
+      }
+     ],
+     "conformes_retablies": []
+    },
+    "320_640": {
+     "passages": 24,
+     "verdicts_identiques": 24,
+     "defectueuses_perdues": [],
+     "conformes_perdues": [],
+     "defectueuses_gagnees": [],
+     "conformes_retablies": []
+    }
+   },
+   "reference_et_pli_publie": {
+    "passages": 24,
+    "verdicts_identiques": 24,
+    "seuil_publie": 0.4951,
+    "seuil": 0.4986,
+    "differents": []
+   },
+   "passages_de_test": 24
+  },
+  "supervised_all_fold1": {
+   "chaines": {
+    "640_640": {
+     "tailles": {
+      "etape1": 640,
+      "etape2": 640
+     },
+     "verdicts": {
+      "seuil": 0.4205,
+      "ok_validation_rejetees": 0,
+      "nok": 20,
+      "nok_detectees": 14,
+      "nok_acceptees": 6,
+      "nok_non_concluantes": 0,
+      "ok": 4,
+      "ok_acceptees": 3,
+      "ok_rejetees": 1,
+      "ok_non_concluantes": 0,
+      "auroc": 0.925
+     },
+     "passages_sha256": "bb66da9fe5e0aba9",
+     "etape1": {
+      "images_avec_piece": 2304,
+      "sans_detection": 11,
+      "pieces_trouvees": 2290,
+      "iou_min": 0.5,
+      "iou_mediane": 0.983
+     },
+     "version_2": {
+      "seuil": 0.4205,
+      "ok_validation_rejetees": 0,
+      "nok": 20,
+      "nok_detectees": 14,
+      "nok_acceptees": 6,
+      "nok_non_concluantes": 0,
+      "ok": 4,
+      "ok_acceptees": 4,
+      "ok_rejetees": 0,
+      "ok_non_concluantes": 0,
+      "auroc": 1.0
+     },
+     "passages": [
+      {
+       "cle": "connector/NOK/closed_shutter/2/exp_20250812_154632",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8454
+      },
+      {
+       "cle": "connector/NOK/closed_shutter/2/exp_20250812_154652",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8708
+      },
+      {
+       "cle": "connector/NOK/half_closed_shutter/3/exp_20250812_154735",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7971
+      },
+      {
+       "cle": "connector/NOK/half_closed_shutter/3/exp_20250812_154756",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7879
+      },
+      {
+       "cle": "connector/NOK/inc_speed/8/exp_20250812_155511",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.1168
+      },
+      {
+       "cle": "connector/NOK/inc_speed/8/exp_20250812_155542",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.1461
+      },
+      {
+       "cle": "connector/NOK/nominal/2/exp_20250812_153602",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8654
+      },
+      {
+       "cle": "connector/NOK/nominal/2/exp_20250812_153620",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8686
+      },
+      {
+       "cle": "connector/NOK/nominal/2/exp_20250812_153636",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8529
+      },
+      {
+       "cle": "connector/NOK/nominal/2/exp_20250812_153653",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8504
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_153807",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.798
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_153916",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7878
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_153945",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7715
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_154000",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7747
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_154016",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7767
+      },
+      {
+       "cle": "connector/NOK/nominal/7/exp_20250812_155025",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.1328
+      },
+      {
+       "cle": "connector/NOK/nominal/7/exp_20250812_155209",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.32
+      },
+      {
+       "cle": "connector/NOK/nominal/8/exp_20250812_155244",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.1065
+      },
+      {
+       "cle": "connector/NOK/nominal/8/exp_20250812_155326",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.2133
+      },
+      {
+       "cle": "connector/NOK/with_background_objects/3/exp_20250812_154044",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8024
+      },
+      {
+       "cle": "connector/OK/inc_speed/-/exp_20250812_155644",
+       "verite": "OK",
+       "verdict": "OK",
+       "score": 0.0428
+      },
+      {
+       "cle": "connector/OK/nominal/-/exp_20250812_151834",
+       "verite": "OK",
+       "verdict": "OK",
+       "score": 0.0197
+      },
+      {
+       "cle": "connector/OK/nominal/-/exp_20250812_151850",
+       "verite": "OK",
+       "verdict": "OK",
+       "score": 0.0604
+      },
+      {
+       "cle": "connector/OK/with_background_objects/-/exp_20250812_152527",
+       "verite": "OK",
+       "verdict": "NOK",
+       "score": 0.6986
+      }
+     ]
+    },
+    "320_640": {
+     "tailles": {
+      "etape1": 320,
+      "etape2": 640
+     },
+     "verdicts": {
+      "seuil": 0.4491,
+      "ok_validation_rejetees": 0,
+      "nok": 20,
+      "nok_detectees": 14,
+      "nok_acceptees": 6,
+      "nok_non_concluantes": 0,
+      "ok": 4,
+      "ok_acceptees": 3,
+      "ok_rejetees": 1,
+      "ok_non_concluantes": 0,
+      "auroc": 0.9
+     },
+     "passages_sha256": "bfddf8f4cb93d485",
+     "etape1": {
+      "images_avec_piece": 2304,
+      "sans_detection": 24,
+      "pieces_trouvees": 2273,
+      "iou_min": 0.5,
+      "iou_mediane": 0.9616
+     },
+     "version_2": {
+      "seuil": 0.4491,
+      "ok_validation_rejetees": 0,
+      "nok": 20,
+      "nok_detectees": 14,
+      "nok_acceptees": 6,
+      "nok_non_concluantes": 0,
+      "ok": 4,
+      "ok_acceptees": 4,
+      "ok_rejetees": 0,
+      "ok_non_concluantes": 0,
+      "auroc": 0.975
+     },
+     "passages": [
+      {
+       "cle": "connector/NOK/closed_shutter/2/exp_20250812_154632",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8533
+      },
+      {
+       "cle": "connector/NOK/closed_shutter/2/exp_20250812_154652",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8709
+      },
+      {
+       "cle": "connector/NOK/half_closed_shutter/3/exp_20250812_154735",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.791
+      },
+      {
+       "cle": "connector/NOK/half_closed_shutter/3/exp_20250812_154756",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7762
+      },
+      {
+       "cle": "connector/NOK/inc_speed/8/exp_20250812_155511",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.0691
+      },
+      {
+       "cle": "connector/NOK/inc_speed/8/exp_20250812_155542",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.1425
+      },
+      {
+       "cle": "connector/NOK/nominal/2/exp_20250812_153602",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.864
+      },
+      {
+       "cle": "connector/NOK/nominal/2/exp_20250812_153620",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8654
+      },
+      {
+       "cle": "connector/NOK/nominal/2/exp_20250812_153636",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8581
+      },
+      {
+       "cle": "connector/NOK/nominal/2/exp_20250812_153653",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8605
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_153807",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7813
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_153916",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7882
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_153945",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7791
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_154000",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7739
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_154016",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8045
+      },
+      {
+       "cle": "connector/NOK/nominal/7/exp_20250812_155025",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.0648
+      },
+      {
+       "cle": "connector/NOK/nominal/7/exp_20250812_155209",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.3908
+      },
+      {
+       "cle": "connector/NOK/nominal/8/exp_20250812_155244",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.1091
+      },
+      {
+       "cle": "connector/NOK/nominal/8/exp_20250812_155326",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.2411
+      },
+      {
+       "cle": "connector/NOK/with_background_objects/3/exp_20250812_154044",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7892
+      },
+      {
+       "cle": "connector/OK/inc_speed/-/exp_20250812_155644",
+       "verite": "OK",
+       "verdict": "OK",
+       "score": 0.0645
+      },
+      {
+       "cle": "connector/OK/nominal/-/exp_20250812_151834",
+       "verite": "OK",
+       "verdict": "OK",
+       "score": 0.0242
+      },
+      {
+       "cle": "connector/OK/nominal/-/exp_20250812_151850",
+       "verite": "OK",
+       "verdict": "OK",
+       "score": 0.0697
+      },
+      {
+       "cle": "connector/OK/with_background_objects/-/exp_20250812_152527",
+       "verite": "OK",
+       "verdict": "NOK",
+       "score": 0.7067
+      }
+     ]
+    },
+    "320_320": {
+     "tailles": {
+      "etape1": 320,
+      "etape2": 320
+     },
+     "verdicts": {
+      "seuil": 0.4214,
+      "ok_validation_rejetees": 0,
+      "nok": 20,
+      "nok_detectees": 15,
+      "nok_acceptees": 5,
+      "nok_non_concluantes": 0,
+      "ok": 4,
+      "ok_acceptees": 4,
+      "ok_rejetees": 0,
+      "ok_non_concluantes": 0,
+      "auroc": 0.938
+     },
+     "passages_sha256": "1e4c81a8fef0f65e",
+     "etape1": {
+      "images_avec_piece": 2304,
+      "sans_detection": 24,
+      "pieces_trouvees": 2273,
+      "iou_min": 0.5,
+      "iou_mediane": 0.9616
+     },
+     "version_2": {
+      "seuil": 0.4214,
+      "ok_validation_rejetees": 0,
+      "nok": 20,
+      "nok_detectees": 15,
+      "nok_acceptees": 5,
+      "nok_non_concluantes": 0,
+      "ok": 4,
+      "ok_acceptees": 4,
+      "ok_rejetees": 0,
+      "ok_non_concluantes": 0,
+      "auroc": 0.988
+     },
+     "passages": [
+      {
+       "cle": "connector/NOK/closed_shutter/2/exp_20250812_154632",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8289
+      },
+      {
+       "cle": "connector/NOK/closed_shutter/2/exp_20250812_154652",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8581
+      },
+      {
+       "cle": "connector/NOK/half_closed_shutter/3/exp_20250812_154735",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7782
+      },
+      {
+       "cle": "connector/NOK/half_closed_shutter/3/exp_20250812_154756",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7886
+      },
+      {
+       "cle": "connector/NOK/inc_speed/8/exp_20250812_155511",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.141
+      },
+      {
+       "cle": "connector/NOK/inc_speed/8/exp_20250812_155542",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.3928
+      },
+      {
+       "cle": "connector/NOK/nominal/2/exp_20250812_153602",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8591
+      },
+      {
+       "cle": "connector/NOK/nominal/2/exp_20250812_153620",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.859
+      },
+      {
+       "cle": "connector/NOK/nominal/2/exp_20250812_153636",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8316
+      },
+      {
+       "cle": "connector/NOK/nominal/2/exp_20250812_153653",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8589
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_153807",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7783
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_153916",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7763
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_153945",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.799
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_154000",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7456
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_154016",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7362
+      },
+      {
+       "cle": "connector/NOK/nominal/7/exp_20250812_155025",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.5429
+      },
+      {
+       "cle": "connector/NOK/nominal/7/exp_20250812_155209",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.2164
+      },
+      {
+       "cle": "connector/NOK/nominal/8/exp_20250812_155244",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.2184
+      },
+      {
+       "cle": "connector/NOK/nominal/8/exp_20250812_155326",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.2455
+      },
+      {
+       "cle": "connector/NOK/with_background_objects/3/exp_20250812_154044",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7775
+      },
+      {
+       "cle": "connector/OK/inc_speed/-/exp_20250812_155644",
+       "verite": "OK",
+       "verdict": "OK",
+       "score": 0.0822
+      },
+      {
+       "cle": "connector/OK/nominal/-/exp_20250812_151834",
+       "verite": "OK",
+       "verdict": "OK",
+       "score": 0.0989
+      },
+      {
+       "cle": "connector/OK/nominal/-/exp_20250812_151850",
+       "verite": "OK",
+       "verdict": "OK",
+       "score": 0.0441
+      },
+      {
+       "cle": "connector/OK/with_background_objects/-/exp_20250812_152527",
+       "verite": "OK",
+       "verdict": "OK",
+       "score": 0.4201
+      }
+     ]
+    }
+   },
+   "comparaisons": {
+    "320_320": {
+     "passages": 24,
+     "verdicts_identiques": 22,
+     "defectueuses_perdues": [],
+     "conformes_perdues": [],
+     "defectueuses_gagnees": [
+      {
+       "cle": "connector/NOK/nominal/7/exp_20250812_155025",
+       "condition": "nominal",
+       "types_defaut": [
+        "ink_mark"
+       ],
+       "reference": {
+        "verdict": "OK",
+        "score": 0.1328,
+        "ecart_au_seuil": -0.2877
+       },
+       "chaine": {
+        "verdict": "NOK",
+        "score": 0.5429,
+        "ecart_au_seuil": 0.1215
+       }
+      }
+     ],
+     "conformes_retablies": [
+      {
+       "cle": "connector/OK/with_background_objects/-/exp_20250812_152527",
+       "condition": "with_background_objects",
+       "types_defaut": [],
+       "reference": {
+        "verdict": "NOK",
+        "score": 0.6986,
+        "ecart_au_seuil": 0.2781
+       },
+       "chaine": {
+        "verdict": "OK",
+        "score": 0.4201,
+        "ecart_au_seuil": -0.0013
+       }
+      }
+     ]
+    },
+    "320_640": {
+     "passages": 24,
+     "verdicts_identiques": 24,
+     "defectueuses_perdues": [],
+     "conformes_perdues": [],
+     "defectueuses_gagnees": [],
+     "conformes_retablies": []
+    }
+   },
+   "comparaisons_version_2": {
+    "320_320": {
+     "passages": 24,
+     "verdicts_identiques": 23,
+     "defectueuses_perdues": [],
+     "conformes_perdues": [],
+     "defectueuses_gagnees": [
+      {
+       "cle": "connector/NOK/nominal/7/exp_20250812_155025",
+       "condition": "nominal",
+       "types_defaut": [
+        "ink_mark"
+       ],
+       "reference": {
+        "verdict": "OK",
+        "score": 0.1328,
+        "ecart_au_seuil": -0.2877
+       },
+       "chaine": {
+        "verdict": "NOK",
+        "score": 0.5429,
+        "ecart_au_seuil": 0.1215
+       }
+      }
+     ],
+     "conformes_retablies": []
+    },
+    "320_640": {
+     "passages": 24,
+     "verdicts_identiques": 24,
+     "defectueuses_perdues": [],
+     "conformes_perdues": [],
+     "defectueuses_gagnees": [],
+     "conformes_retablies": []
+    }
+   },
+   "reference_et_pli_publie": {
+    "passages": 24,
+    "verdicts_identiques": 24,
+    "seuil_publie": 0.4162,
+    "seuil": 0.4205,
+    "differents": []
+   },
+   "passages_de_test": 24
+  },
+  "supervised_all_fold2": {
+   "chaines": {
+    "640_640": {
+     "tailles": {
+      "etape1": 640,
+      "etape2": 640
+     },
+     "verdicts": {
+      "seuil": 0.4068,
+      "ok_validation_rejetees": 0,
+      "nok": 20,
+      "nok_detectees": 15,
+      "nok_acceptees": 5,
+      "nok_non_concluantes": 0,
+      "ok": 4,
+      "ok_acceptees": 4,
+      "ok_rejetees": 0,
+      "ok_non_concluantes": 0,
+      "auroc": 0.938
+     },
+     "passages_sha256": "d767ff3ceec2035e",
+     "etape1": {
+      "images_avec_piece": 2346,
+      "sans_detection": 8,
+      "pieces_trouvees": 2332,
+      "iou_min": 0.5,
+      "iou_mediane": 0.9806
+     },
+     "version_2": {
+      "seuil": 0.4068,
+      "ok_validation_rejetees": 0,
+      "nok": 20,
+      "nok_detectees": 15,
+      "nok_acceptees": 5,
+      "nok_non_concluantes": 0,
+      "ok": 4,
+      "ok_acceptees": 4,
+      "ok_rejetees": 0,
+      "ok_non_concluantes": 0,
+      "auroc": 0.938
+     },
+     "passages": [
+      {
+       "cle": "connector/NOK/closed_shutter/2/exp_20250812_154632",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8356
+      },
+      {
+       "cle": "connector/NOK/closed_shutter/2/exp_20250812_154652",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8348
+      },
+      {
+       "cle": "connector/NOK/half_closed_shutter/3/exp_20250812_154735",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7425
+      },
+      {
+       "cle": "connector/NOK/half_closed_shutter/3/exp_20250812_154756",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7578
+      },
+      {
+       "cle": "connector/NOK/inc_speed/8/exp_20250812_155511",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.0752
+      },
+      {
+       "cle": "connector/NOK/inc_speed/8/exp_20250812_155542",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.1275
+      },
+      {
+       "cle": "connector/NOK/nominal/2/exp_20250812_153602",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8423
+      },
+      {
+       "cle": "connector/NOK/nominal/2/exp_20250812_153620",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8359
+      },
+      {
+       "cle": "connector/NOK/nominal/2/exp_20250812_153636",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8294
+      },
+      {
+       "cle": "connector/NOK/nominal/2/exp_20250812_153653",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8444
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_153807",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7563
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_153916",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7717
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_153945",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7446
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_154000",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7411
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_154016",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7173
+      },
+      {
+       "cle": "connector/NOK/nominal/7/exp_20250812_155025",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.0801
+      },
+      {
+       "cle": "connector/NOK/nominal/7/exp_20250812_155209",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.5035
+      },
+      {
+       "cle": "connector/NOK/nominal/8/exp_20250812_155244",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.08
+      },
+      {
+       "cle": "connector/NOK/nominal/8/exp_20250812_155326",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.1227
+      },
+      {
+       "cle": "connector/NOK/with_background_objects/3/exp_20250812_154044",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.759
+      },
+      {
+       "cle": "connector/OK/nominal/-/exp_20250812_152044",
+       "verite": "OK",
+       "verdict": "OK",
+       "score": 0.0734
+      },
+      {
+       "cle": "connector/OK/nominal/-/exp_20250812_152200",
+       "verite": "OK",
+       "verdict": "OK",
+       "score": 0.1531
+      },
+      {
+       "cle": "connector/OK/nominal/-/exp_20250812_152353",
+       "verite": "OK",
+       "verdict": "OK",
+       "score": 0.0146
+      },
+      {
+       "cle": "connector/OK/with_background_objects/-/exp_20250812_152432",
+       "verite": "OK",
+       "verdict": "OK",
+       "score": 0.0511
+      }
+     ]
+    },
+    "320_640": {
+     "tailles": {
+      "etape1": 320,
+      "etape2": 640
+     },
+     "verdicts": {
+      "seuil": 0.4045,
+      "ok_validation_rejetees": 0,
+      "nok": 20,
+      "nok_detectees": 15,
+      "nok_acceptees": 5,
+      "nok_non_concluantes": 0,
+      "ok": 4,
+      "ok_acceptees": 4,
+      "ok_rejetees": 0,
+      "ok_non_concluantes": 0,
+      "auroc": 0.887
+     },
+     "passages_sha256": "94bfa280623dde45",
+     "etape1": {
+      "images_avec_piece": 2346,
+      "sans_detection": 23,
+      "pieces_trouvees": 2313,
+      "iou_min": 0.5,
+      "iou_mediane": 0.9635
+     },
+     "version_2": {
+      "seuil": 0.4026,
+      "ok_validation_rejetees": 0,
+      "nok": 20,
+      "nok_detectees": 15,
+      "nok_acceptees": 5,
+      "nok_non_concluantes": 0,
+      "ok": 4,
+      "ok_acceptees": 4,
+      "ok_rejetees": 0,
+      "ok_non_concluantes": 0,
+      "auroc": 0.887
+     },
+     "passages": [
+      {
+       "cle": "connector/NOK/closed_shutter/2/exp_20250812_154632",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8367
+      },
+      {
+       "cle": "connector/NOK/closed_shutter/2/exp_20250812_154652",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8364
+      },
+      {
+       "cle": "connector/NOK/half_closed_shutter/3/exp_20250812_154735",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7578
+      },
+      {
+       "cle": "connector/NOK/half_closed_shutter/3/exp_20250812_154756",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7624
+      },
+      {
+       "cle": "connector/NOK/inc_speed/8/exp_20250812_155511",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.0557
+      },
+      {
+       "cle": "connector/NOK/inc_speed/8/exp_20250812_155542",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.0264
+      },
+      {
+       "cle": "connector/NOK/nominal/2/exp_20250812_153602",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8444
+      },
+      {
+       "cle": "connector/NOK/nominal/2/exp_20250812_153620",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8448
+      },
+      {
+       "cle": "connector/NOK/nominal/2/exp_20250812_153636",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8385
+      },
+      {
+       "cle": "connector/NOK/nominal/2/exp_20250812_153653",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8491
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_153807",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7577
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_153916",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7589
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_153945",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7454
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_154000",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7355
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_154016",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7222
+      },
+      {
+       "cle": "connector/NOK/nominal/7/exp_20250812_155025",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.0571
+      },
+      {
+       "cle": "connector/NOK/nominal/7/exp_20250812_155209",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.5156
+      },
+      {
+       "cle": "connector/NOK/nominal/8/exp_20250812_155244",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.0521
+      },
+      {
+       "cle": "connector/NOK/nominal/8/exp_20250812_155326",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.1303
+      },
+      {
+       "cle": "connector/NOK/with_background_objects/3/exp_20250812_154044",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7568
+      },
+      {
+       "cle": "connector/OK/nominal/-/exp_20250812_152044",
+       "verite": "OK",
+       "verdict": "OK",
+       "score": 0.0778
+      },
+      {
+       "cle": "connector/OK/nominal/-/exp_20250812_152200",
+       "verite": "OK",
+       "verdict": "OK",
+       "score": 0.101
+      },
+      {
+       "cle": "connector/OK/nominal/-/exp_20250812_152353",
+       "verite": "OK",
+       "verdict": "OK",
+       "score": 0.0258
+      },
+      {
+       "cle": "connector/OK/with_background_objects/-/exp_20250812_152432",
+       "verite": "OK",
+       "verdict": "OK",
+       "score": 0.033
+      }
+     ]
+    },
+    "320_320": {
+     "tailles": {
+      "etape1": 320,
+      "etape2": 320
+     },
+     "verdicts": {
+      "seuil": 0.4671,
+      "ok_validation_rejetees": 0,
+      "nok": 20,
+      "nok_detectees": 14,
+      "nok_acceptees": 6,
+      "nok_non_concluantes": 0,
+      "ok": 4,
+      "ok_acceptees": 4,
+      "ok_rejetees": 0,
+      "ok_non_concluantes": 0,
+      "auroc": 0.887
+     },
+     "passages_sha256": "e3adb308a48341ae",
+     "etape1": {
+      "images_avec_piece": 2346,
+      "sans_detection": 23,
+      "pieces_trouvees": 2313,
+      "iou_min": 0.5,
+      "iou_mediane": 0.9635
+     },
+     "version_2": {
+      "seuil": 0.4671,
+      "ok_validation_rejetees": 0,
+      "nok": 20,
+      "nok_detectees": 14,
+      "nok_acceptees": 6,
+      "nok_non_concluantes": 0,
+      "ok": 4,
+      "ok_acceptees": 4,
+      "ok_rejetees": 0,
+      "ok_non_concluantes": 0,
+      "auroc": 0.95
+     },
+     "passages": [
+      {
+       "cle": "connector/NOK/closed_shutter/2/exp_20250812_154632",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8179
+      },
+      {
+       "cle": "connector/NOK/closed_shutter/2/exp_20250812_154652",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8314
+      },
+      {
+       "cle": "connector/NOK/half_closed_shutter/3/exp_20250812_154735",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7204
+      },
+      {
+       "cle": "connector/NOK/half_closed_shutter/3/exp_20250812_154756",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7292
+      },
+      {
+       "cle": "connector/NOK/inc_speed/8/exp_20250812_155511",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.1029
+      },
+      {
+       "cle": "connector/NOK/inc_speed/8/exp_20250812_155542",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.1543
+      },
+      {
+       "cle": "connector/NOK/nominal/2/exp_20250812_153602",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8304
+      },
+      {
+       "cle": "connector/NOK/nominal/2/exp_20250812_153620",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8368
+      },
+      {
+       "cle": "connector/NOK/nominal/2/exp_20250812_153636",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7897
+      },
+      {
+       "cle": "connector/NOK/nominal/2/exp_20250812_153653",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8368
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_153807",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7241
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_153916",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7301
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_153945",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7054
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_154000",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7108
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_154016",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7085
+      },
+      {
+       "cle": "connector/NOK/nominal/7/exp_20250812_155025",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.2654
+      },
+      {
+       "cle": "connector/NOK/nominal/7/exp_20250812_155209",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.1648
+      },
+      {
+       "cle": "connector/NOK/nominal/8/exp_20250812_155244",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.2463
+      },
+      {
+       "cle": "connector/NOK/nominal/8/exp_20250812_155326",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.2071
+      },
+      {
+       "cle": "connector/NOK/with_background_objects/3/exp_20250812_154044",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7013
+      },
+      {
+       "cle": "connector/OK/nominal/-/exp_20250812_152044",
+       "verite": "OK",
+       "verdict": "OK",
+       "score": 0.0458
+      },
+      {
+       "cle": "connector/OK/nominal/-/exp_20250812_152200",
+       "verite": "OK",
+       "verdict": "OK",
+       "score": 0.2392
+      },
+      {
+       "cle": "connector/OK/nominal/-/exp_20250812_152353",
+       "verite": "OK",
+       "verdict": "OK",
+       "score": 0.0351
+      },
+      {
+       "cle": "connector/OK/with_background_objects/-/exp_20250812_152432",
+       "verite": "OK",
+       "verdict": "OK",
+       "score": 0.2582
+      }
+     ]
+    }
+   },
+   "comparaisons": {
+    "320_320": {
+     "passages": 24,
+     "verdicts_identiques": 23,
+     "defectueuses_perdues": [
+      {
+       "cle": "connector/NOK/nominal/7/exp_20250812_155209",
+       "condition": "nominal",
+       "types_defaut": [
+        "ink_mark"
+       ],
+       "reference": {
+        "verdict": "NOK",
+        "score": 0.5035,
+        "ecart_au_seuil": 0.0966
+       },
+       "chaine": {
+        "verdict": "OK",
+        "score": 0.1648,
+        "ecart_au_seuil": -0.3023
+       }
+      }
+     ],
+     "conformes_perdues": [],
+     "defectueuses_gagnees": [],
+     "conformes_retablies": []
+    },
+    "320_640": {
+     "passages": 24,
+     "verdicts_identiques": 24,
+     "defectueuses_perdues": [],
+     "conformes_perdues": [],
+     "defectueuses_gagnees": [],
+     "conformes_retablies": []
+    }
+   },
+   "comparaisons_version_2": {
+    "320_320": {
+     "passages": 24,
+     "verdicts_identiques": 23,
+     "defectueuses_perdues": [
+      {
+       "cle": "connector/NOK/nominal/7/exp_20250812_155209",
+       "condition": "nominal",
+       "types_defaut": [
+        "ink_mark"
+       ],
+       "reference": {
+        "verdict": "NOK",
+        "score": 0.5035,
+        "ecart_au_seuil": 0.0966
+       },
+       "chaine": {
+        "verdict": "OK",
+        "score": 0.1648,
+        "ecart_au_seuil": -0.3023
+       }
+      }
+     ],
+     "conformes_perdues": [],
+     "defectueuses_gagnees": [],
+     "conformes_retablies": []
+    },
+    "320_640": {
+     "passages": 24,
+     "verdicts_identiques": 24,
+     "defectueuses_perdues": [],
+     "conformes_perdues": [],
+     "defectueuses_gagnees": [],
+     "conformes_retablies": []
+    }
+   },
+   "reference_et_pli_publie": {
+    "passages": 24,
+    "verdicts_identiques": 24,
+    "seuil_publie": 0.4132,
+    "seuil": 0.4068,
+    "differents": []
+   },
+   "passages_de_test": 24
+  },
+  "supervised_all_fold3": {
+   "chaines": {
+    "640_640": {
+     "tailles": {
+      "etape1": 640,
+      "etape2": 640
+     },
+     "verdicts": {
+      "seuil": 0.45,
+      "ok_validation_rejetees": 0,
+      "nok": 20,
+      "nok_detectees": 14,
+      "nok_acceptees": 6,
+      "nok_non_concluantes": 0,
+      "ok": 2,
+      "ok_acceptees": 2,
+      "ok_rejetees": 0,
+      "ok_non_concluantes": 0,
+      "auroc": 1.0
+     },
+     "passages_sha256": "57a8491593762c4b",
+     "etape1": {
+      "images_avec_piece": 2127,
+      "sans_detection": 7,
+      "pieces_trouvees": 2116,
+      "iou_min": 0.5,
+      "iou_mediane": 0.9798
+     },
+     "version_2": {
+      "seuil": 0.441,
+      "ok_validation_rejetees": 0,
+      "nok": 20,
+      "nok_detectees": 14,
+      "nok_acceptees": 6,
+      "nok_non_concluantes": 0,
+      "ok": 2,
+      "ok_acceptees": 2,
+      "ok_rejetees": 0,
+      "ok_non_concluantes": 0,
+      "auroc": 1.0
+     },
+     "passages": [
+      {
+       "cle": "connector/NOK/closed_shutter/2/exp_20250812_154632",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8459
+      },
+      {
+       "cle": "connector/NOK/closed_shutter/2/exp_20250812_154652",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8747
+      },
+      {
+       "cle": "connector/NOK/half_closed_shutter/3/exp_20250812_154735",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7944
+      },
+      {
+       "cle": "connector/NOK/half_closed_shutter/3/exp_20250812_154756",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7614
+      },
+      {
+       "cle": "connector/NOK/inc_speed/8/exp_20250812_155511",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.1163
+      },
+      {
+       "cle": "connector/NOK/inc_speed/8/exp_20250812_155542",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.0888
+      },
+      {
+       "cle": "connector/NOK/nominal/2/exp_20250812_153602",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8369
+      },
+      {
+       "cle": "connector/NOK/nominal/2/exp_20250812_153620",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8734
+      },
+      {
+       "cle": "connector/NOK/nominal/2/exp_20250812_153636",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8691
+      },
+      {
+       "cle": "connector/NOK/nominal/2/exp_20250812_153653",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8708
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_153807",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7795
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_153916",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7296
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_153945",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7595
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_154000",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7318
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_154016",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7536
+      },
+      {
+       "cle": "connector/NOK/nominal/7/exp_20250812_155025",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.0257
+      },
+      {
+       "cle": "connector/NOK/nominal/7/exp_20250812_155209",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.123
+      },
+      {
+       "cle": "connector/NOK/nominal/8/exp_20250812_155244",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.1108
+      },
+      {
+       "cle": "connector/NOK/nominal/8/exp_20250812_155326",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.1367
+      },
+      {
+       "cle": "connector/NOK/with_background_objects/3/exp_20250812_154044",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7596
+      },
+      {
+       "cle": "connector/OK/nominal/-/exp_20250812_152310",
+       "verite": "OK",
+       "verdict": "OK",
+       "score": 0.0
+      },
+      {
+       "cle": "connector/OK/nominal/-/exp_20250812_152333",
+       "verite": "OK",
+       "verdict": "OK",
+       "score": 0.024
+      }
+     ]
+    },
+    "320_640": {
+     "tailles": {
+      "etape1": 320,
+      "etape2": 640
+     },
+     "verdicts": {
+      "seuil": 0.5247,
+      "ok_validation_rejetees": 0,
+      "nok": 20,
+      "nok_detectees": 14,
+      "nok_acceptees": 6,
+      "nok_non_concluantes": 0,
+      "ok": 2,
+      "ok_acceptees": 2,
+      "ok_rejetees": 0,
+      "ok_non_concluantes": 0,
+      "auroc": 0.975
+     },
+     "passages_sha256": "3caa83dae3d6058b",
+     "etape1": {
+      "images_avec_piece": 2127,
+      "sans_detection": 14,
+      "pieces_trouvees": 2106,
+      "iou_min": 0.5,
+      "iou_mediane": 0.9617
+     },
+     "version_2": {
+      "seuil": 0.3967,
+      "ok_validation_rejetees": 0,
+      "nok": 20,
+      "nok_detectees": 14,
+      "nok_acceptees": 6,
+      "nok_non_concluantes": 0,
+      "ok": 2,
+      "ok_acceptees": 2,
+      "ok_rejetees": 0,
+      "ok_non_concluantes": 0,
+      "auroc": 0.975
+     },
+     "passages": [
+      {
+       "cle": "connector/NOK/closed_shutter/2/exp_20250812_154632",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.846
+      },
+      {
+       "cle": "connector/NOK/closed_shutter/2/exp_20250812_154652",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8729
+      },
+      {
+       "cle": "connector/NOK/half_closed_shutter/3/exp_20250812_154735",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8114
+      },
+      {
+       "cle": "connector/NOK/half_closed_shutter/3/exp_20250812_154756",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7589
+      },
+      {
+       "cle": "connector/NOK/inc_speed/8/exp_20250812_155511",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.1114
+      },
+      {
+       "cle": "connector/NOK/inc_speed/8/exp_20250812_155542",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.1656
+      },
+      {
+       "cle": "connector/NOK/nominal/2/exp_20250812_153602",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8493
+      },
+      {
+       "cle": "connector/NOK/nominal/2/exp_20250812_153620",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8727
+      },
+      {
+       "cle": "connector/NOK/nominal/2/exp_20250812_153636",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8501
+      },
+      {
+       "cle": "connector/NOK/nominal/2/exp_20250812_153653",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8648
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_153807",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7744
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_153916",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7407
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_153945",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.763
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_154000",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7251
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_154016",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7552
+      },
+      {
+       "cle": "connector/NOK/nominal/7/exp_20250812_155025",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.0181
+      },
+      {
+       "cle": "connector/NOK/nominal/7/exp_20250812_155209",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.08
+      },
+      {
+       "cle": "connector/NOK/nominal/8/exp_20250812_155244",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.2179
+      },
+      {
+       "cle": "connector/NOK/nominal/8/exp_20250812_155326",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.1166
+      },
+      {
+       "cle": "connector/NOK/with_background_objects/3/exp_20250812_154044",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7643
+      },
+      {
+       "cle": "connector/OK/nominal/-/exp_20250812_152310",
+       "verite": "OK",
+       "verdict": "OK",
+       "score": 0.0
+      },
+      {
+       "cle": "connector/OK/nominal/-/exp_20250812_152333",
+       "verite": "OK",
+       "verdict": "OK",
+       "score": 0.0223
+      }
+     ]
+    },
+    "320_320": {
+     "tailles": {
+      "etape1": 320,
+      "etape2": 320
+     },
+     "verdicts": {
+      "seuil": 0.6235,
+      "ok_validation_rejetees": 0,
+      "nok": 20,
+      "nok_detectees": 14,
+      "nok_acceptees": 6,
+      "nok_non_concluantes": 0,
+      "ok": 2,
+      "ok_acceptees": 2,
+      "ok_rejetees": 0,
+      "ok_non_concluantes": 0,
+      "auroc": 0.95
+     },
+     "passages_sha256": "c3b000c295c2c377",
+     "etape1": {
+      "images_avec_piece": 2127,
+      "sans_detection": 14,
+      "pieces_trouvees": 2106,
+      "iou_min": 0.5,
+      "iou_mediane": 0.9617
+     },
+     "version_2": {
+      "seuil": 0.6235,
+      "ok_validation_rejetees": 0,
+      "nok": 20,
+      "nok_detectees": 14,
+      "nok_acceptees": 6,
+      "nok_non_concluantes": 0,
+      "ok": 2,
+      "ok_acceptees": 2,
+      "ok_rejetees": 0,
+      "ok_non_concluantes": 0,
+      "auroc": 0.95
+     },
+     "passages": [
+      {
+       "cle": "connector/NOK/closed_shutter/2/exp_20250812_154632",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8242
+      },
+      {
+       "cle": "connector/NOK/closed_shutter/2/exp_20250812_154652",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8649
+      },
+      {
+       "cle": "connector/NOK/half_closed_shutter/3/exp_20250812_154735",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7705
+      },
+      {
+       "cle": "connector/NOK/half_closed_shutter/3/exp_20250812_154756",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7384
+      },
+      {
+       "cle": "connector/NOK/inc_speed/8/exp_20250812_155511",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.0744
+      },
+      {
+       "cle": "connector/NOK/inc_speed/8/exp_20250812_155542",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.2146
+      },
+      {
+       "cle": "connector/NOK/nominal/2/exp_20250812_153602",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8255
+      },
+      {
+       "cle": "connector/NOK/nominal/2/exp_20250812_153620",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8802
+      },
+      {
+       "cle": "connector/NOK/nominal/2/exp_20250812_153636",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8486
+      },
+      {
+       "cle": "connector/NOK/nominal/2/exp_20250812_153653",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.8768
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_153807",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7352
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_153916",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7085
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_153945",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.771
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_154000",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7112
+      },
+      {
+       "cle": "connector/NOK/nominal/3/exp_20250812_154016",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7474
+      },
+      {
+       "cle": "connector/NOK/nominal/7/exp_20250812_155025",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.2849
+      },
+      {
+       "cle": "connector/NOK/nominal/7/exp_20250812_155209",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.1534
+      },
+      {
+       "cle": "connector/NOK/nominal/8/exp_20250812_155244",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.0774
+      },
+      {
+       "cle": "connector/NOK/nominal/8/exp_20250812_155326",
+       "verite": "NOK",
+       "verdict": "OK",
+       "score": 0.3401
+      },
+      {
+       "cle": "connector/NOK/with_background_objects/3/exp_20250812_154044",
+       "verite": "NOK",
+       "verdict": "NOK",
+       "score": 0.7498
+      },
+      {
+       "cle": "connector/OK/nominal/-/exp_20250812_152310",
+       "verite": "OK",
+       "verdict": "OK",
+       "score": 0.0102
+      },
+      {
+       "cle": "connector/OK/nominal/-/exp_20250812_152333",
+       "verite": "OK",
+       "verdict": "OK",
+       "score": 0.0959
+      }
+     ]
+    }
+   },
+   "comparaisons": {
+    "320_320": {
+     "passages": 22,
+     "verdicts_identiques": 22,
+     "defectueuses_perdues": [],
+     "conformes_perdues": [],
+     "defectueuses_gagnees": [],
+     "conformes_retablies": []
+    },
+    "320_640": {
+     "passages": 22,
+     "verdicts_identiques": 22,
+     "defectueuses_perdues": [],
+     "conformes_perdues": [],
+     "defectueuses_gagnees": [],
+     "conformes_retablies": []
+    }
+   },
+   "comparaisons_version_2": {
+    "320_320": {
+     "passages": 22,
+     "verdicts_identiques": 22,
+     "defectueuses_perdues": [],
+     "conformes_perdues": [],
+     "defectueuses_gagnees": [],
+     "conformes_retablies": []
+    },
+    "320_640": {
+     "passages": 22,
+     "verdicts_identiques": 22,
+     "defectueuses_perdues": [],
+     "conformes_perdues": [],
+     "defectueuses_gagnees": [],
+     "conformes_retablies": []
+    }
+   },
+   "reference_et_pli_publie": {
+    "passages": 22,
+    "verdicts_identiques": 22,
+    "seuil_publie": 0.448,
+    "seuil": 0.45,
+    "differents": []
+   },
+   "passages_de_test": 22
+  }
+ },
+ "bilan": {
+  "320_320": {
+   "plis": 4,
+   "passages": 94,
+   "verdicts_identiques": 89,
+   "defectueuses_jugees": 80,
+   "defectueuses_interceptees_reference": 57,
+   "defectueuses_interceptees": 58,
+   "conformes": 14,
+   "conformes_acceptees_reference": 13,
+   "conformes_acceptees": 13,
+   "defectueuses_perdues": 1,
+   "conformes_perdues": 1,
+   "defectueuses_gagnees": 2,
+   "conformes_retablies": 1
+  },
+  "320_640": {
+   "plis": 4,
+   "passages": 94,
+   "verdicts_identiques": 94,
+   "defectueuses_jugees": 80,
+   "defectueuses_interceptees_reference": 57,
+   "defectueuses_interceptees": 57,
+   "conformes": 14,
+   "conformes_acceptees_reference": 13,
+   "conformes_acceptees": 13,
+   "defectueuses_perdues": 0,
+   "conformes_perdues": 0,
+   "defectueuses_gagnees": 0,
+   "conformes_retablies": 0
+  }
+ },
+ "bilan_version_2": {
+  "320_320": {
+   "plis": 4,
+   "passages": 94,
+   "verdicts_identiques": 90,
+   "defectueuses_jugees": 80,
+   "defectueuses_interceptees_reference": 57,
+   "defectueuses_interceptees": 58,
+   "conformes": 14,
+   "conformes_acceptees_reference": 14,
+   "conformes_acceptees": 13,
+   "defectueuses_perdues": 1,
+   "conformes_perdues": 1,
+   "defectueuses_gagnees": 2,
+   "conformes_retablies": 0
+  },
+  "320_640": {
+   "plis": 4,
+   "passages": 94,
+   "verdicts_identiques": 94,
+   "defectueuses_jugees": 80,
+   "defectueuses_interceptees_reference": 57,
+   "defectueuses_interceptees": 57,
+   "conformes": 14,
+   "conformes_acceptees_reference": 14,
+   "conformes_acceptees": 14,
+   "defectueuses_perdues": 0,
+   "conformes_perdues": 0,
+   "defectueuses_gagnees": 0,
+   "conformes_retablies": 0
+  }
+ },
+ "lecture": {
+  "chaine": "320_320",
+  "reference": "640_640",
+  "etape": "non_confirmee"
+ }
+}

@@ -457,13 +457,18 @@ Les sections plus haut décrivent le point de départ et où en sont les chiffre
 
 ### Étape 13 : la chaîne à 320 px dans les plis
 
-*Déclarée le 16 décembre 2026.* **La question.** À l'étape 12, la chaîne la plus légère, les deux étapes à 320 px, est la plus rapide, mais ses verdicts changent sur le test : elle n'y a pas été adoptée. Jugée ailleurs, par les modèles des 4 plis officiels, perd-elle une pièce que la chaîne à 640 px intercepte ou accepte?
+*16 décembre 2026.* **La question.** La chaîne la plus rapide de l'étape 12, les deux étapes à 320 px, changeait des verdicts sur le test. Jugée par les modèles des 4 plis officiels, perd-elle une pièce que la chaîne à 640 px intercepte ou accepte?
 
 <!-- debut:avancees etape13 -->
-*À mesurer : la chaîne à 320 px face à la chaîne à 640 px, dans les plis officiels.* Commande qui produit le fichier manquant : `python scripts/banc_pixels_plis.py mesurer`
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/medias/journal/etape13_sombre.png">
+  <img alt="Dans les plis : ce que la chaîne à 320 px intercepte et accepte, à côté de la chaîne à 640 px" src="docs/medias/journal/etape13.png" width="720">
+</picture>
+
+**Mesuré**, dans les 4 plis officiels, avec Core ML INT8, sans rien réentraîner : d'autres modèles jugent. Les 20 passages défectueux y sont jugés 80 fois en tout : la chaîne à 640 px les intercepte 57 fois, les deux étapes à 320 px 58 fois; 1 pièce défectueuse est perdue, 2 de plus sont interceptées. Passages conformes acceptés : 13 sur 14, puis 13 sur 14; 1 est perdu, 1 de plus est accepté. Lecture, selon la grille fixée avant la mesure : **chaîne à 320 px non confirmée**.
 <!-- fin:avancees -->
 
-**La décision.** À venir : le protocole et la commande sont publiés avant la mesure. Une seule pièce perdue, et la chaîne à 320 px sera dite non confirmée. [L'étape déclarée dans le journal](docs/amelioration_continue.md#la-suite).
+**La décision.** La chaîne à 320 px n'est pas proposée : la chaîne publiée garde 640 px. Une seule pièce perdue suffisait. Les défauts appris restent tous interceptés; ce qui bouge, c'est la marque d'encre, jamais vue à l'entraînement, et un passage conforme, rejeté à 320 px. [Le détail dans le journal](docs/amelioration_continue.md#etape-13-la-chaine-a-320-px-dans-les-plis).
 
 Les étapes à venir s'ajouteront ici, à la suite. Les pistes ouvertes : [docs/resultats.md](docs/resultats.md#prochaines-etapes).
 

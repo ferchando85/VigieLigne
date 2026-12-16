@@ -738,16 +738,16 @@ def test_avant_la_mesure_les_pages_disent_a_mesurer(protocole, tmp_path):
      "chaîne à 320 px confirmée"),
     ({(PLIS[1], LUE): PERD_UNE_DEFECTUEUSE}, (),
      ("3 sur 4 jugements de passages défectueux interceptés, contre 4 pour la référence : 1 est perdue;",
-      "Passage par passage : pièce défectueuse perdue (pli 1, pièce 2, vis manquante, convoyeur 1,55 fois plus rapide) : score de 0,80 pour un seuil de 0,45 à "
+      "Passage par passage : pièce défectueuse perdue (pli 1, pièce 2, vis manquante, condition « convoyeur 1,55 fois plus rapide ») : score de 0,80 pour un seuil de 0,45 à "
       "640 px, de 0,30 pour un seuil de 0,45 ici."), "chaîne à 320 px non confirmée"),
     ({(PLIS[3], LUE): PERD_UNE_CONFORME, (PLIS[2], LUE): PERD_UNE_CONFORME}, (),
      ("2 sur 4 passages conformes acceptés, contre 4 : 2 sont perdus.",
-      "pièce conforme perdue (pli 3, volet fermé (peu de lumière)) : score de 0,10 pour un seuil de 0,45 à 640 px, de "
+      "pièce conforme perdue (pli 3, condition « volet fermé (peu de lumière) ») : score de 0,10 pour un seuil de 0,45 à 640 px, de "
       "0,60 pour un seuil de 0,45 ici"), "chaîne à 320 px non confirmée"),
     (LA_REFERENCE_RATE, (),
      ("4 sur 4 jugements de passages défectueux interceptés, contre 3 pour la référence : aucune n'est perdue, 1 de "
       "plus est interceptée; 4 sur 4 passages conformes acceptés, contre 3 : aucun n'est perdu, 1 de plus est accepté.",
-      "pièce défectueuse gagnée (pli 0, pièce 2, vis manquante, convoyeur 1,55 fois plus rapide)", "pièce conforme rétablie (pli 2, volet fermé (peu de lumière))"),
+      "pièce défectueuse gagnée (pli 0, pièce 2, vis manquante, condition « convoyeur 1,55 fois plus rapide »)", "pièce conforme rétablie (pli 2, condition « volet fermé (peu de lumière) »)"),
      "chaîne à 320 px confirmée"),
     ({}, {(PLIS[2], LUE)}, ("La mesure est incomplète : pli 2, 320 px, 320 px, échec. Aucune autre lecture n'est donnée.",),
      "incomplète")])
@@ -782,9 +782,10 @@ def test_chaque_lecture_s_ecrit_sans_etre_adoucie(imite, etape12, etape5, tmp_pa
     perdues = sum(reglages == PERD_UNE_DEFECTUEUSE for (_, chaine), reglages in autrement.items() if chaine == LUE)
     perdus = sum(reglages == PERD_UNE_CONFORME for (_, chaine), reglages in autrement.items() if chaine == LUE)
     assert (faits["defectueuses_perdues"], faits["conformes_perdues"]) == (perdues, perdus)
-    assert ("aucune n'est perdue" in fiche) == (perdues == 0) and ("aucun n'est perdu" in fiche) == (perdus == 0)
+    assert ("aucune pièce défectueuse n'est perdue" in fiche) == (perdues == 0)
+    assert ("1 pièce défectueuse est perdue" in fiche) == (perdues == 1) and ("aucun n'est perdu" in fiche) == (perdus == 0)
     gagne = autrement == LA_REFERENCE_RATE
-    assert ("aucune n'est perdue, 1 de plus est interceptée." in fiche) == gagne
+    assert ("aucune pièce défectueuse n'est perdue, 1 de plus est interceptée." in fiche) == gagne
     assert fiche.endswith("aucun n'est perdu, 1 de plus est accepté.") == gagne
     assert faits["etat"] == (pages.BON if lecture.endswith("px confirmée") else pages.CRITIQUE)
     assert f"**{lecture}**" in pages.bloc_avancees(mesures, "etape13")
@@ -795,7 +796,7 @@ def test_la_figure_de_l_etape_se_trace_avec_les_faits_de_la_mesure(imite, etape1
     mesurer(imite, etape12, etape5, tmp_path / "resultats", {(PLIS[1], LUE): PERD_UNE_DEFECTUEUSE})
     monkeypatch.setattr(pages.pixels_plis, "charger_protocoles", lambda: (imite, etape12, etape5))
     faits = json.loads(json.dumps(pages._av_pixels_plis(mesures_des_pages(tmp_path))))
-    assert faits["defectueuses"] == [4, 3, 4] and faits["conformes"] == [4, 4, 4]
+    assert faits["defectueuses"] == [4, 3, 4] and faits["conformes"] == [4, 4, 4] and faits["passages_defectueux"] == 1
     for theme in tracer_journal.THEMES:
         fichier = tmp_path / tracer_journal.FIGURES["etape13"](faits, theme).enregistrer(tmp_path, "etape13", theme)
         assert fichier.stat().st_size > 10_000
@@ -864,3 +865,150 @@ def test_les_mesures_publiees_de_l_etape_se_relisent(protocole, etape12):
         assert meta["decoupage"] == pli and "/Users/" not in json.dumps(meta)
         taille1, taille2 = nom.removesuffix(".json.gz").split("_")[1:]
         assert (meta["tailles"]["etape1"], meta["tailles"]["etape2"]) == (int(taille1), int(taille2))
+
+
+def test_ce_que_le_journal_ecrit_a_la_main_de_l_etape_se_retrouve_dans_les_fichiers_publies(protocole, etape12, etape5):
+    mesure, dossier = protocole["mesure"], pixels_plis.dossier_des_mesures(protocole)
+    if not (dossier / mesure["rapport"]).exists():
+        pytest.skip("étape 13 pas encore mesurée")
+    rapport, fiche = (json.loads((dossier / mesure[nom]).read_text()) for nom in ("rapport", "modeles"))
+    journal = (RACINE / "docs" / "amelioration_continue.md").read_text()
+    section = journal[journal.index("### Étape 13 : la chaîne à 320 px dans les plis\n"):journal.index("## La suite")]
+    suite = journal[journal.index("## La suite"):]
+    planifier, realiser, agir = (section.split(f"**{mot}.**")[1].split("\n\n")[0] for mot in ("Planifier", "Réaliser", "Agir"))
+    chaines, plis = rapport["chaines"], rapport["plis"]
+    reference, lue, a_cote = chaines["reference"], chaines["lue"], chaines["a_cote"][0]
+    bilan = rapport["bilan"][lue]
+
+    def lus(liste, comparaisons="comparaisons"):
+        return [(pli, passage) for pli, juge in plis.items() for passage in juge[comparaisons][lue][liste]]
+
+    def passages(pli, chaine):
+        return {p["cle"]: p for p in plis[pli]["chaines"][chaine]["passages"]}
+    # la lecture, et ce qui la fait : une pièce défectueuse et un passage conforme perdus; à côté, ce qui est gagné
+    assert rapport["lecture"]["etape"] == pixels_plis.NON_CONFIRMEE and agir.startswith(" Chaîne à 320 px non confirmée.")
+    assert [bilan[nom] for nom in (*pixels_plis.PERDUES, *pixels_plis.A_COTE)] == [1, 1, 2, 1]
+    assert ("laisse passer une pièce défectueuse que la chaîne à 640 px intercepte, et rejette un passage conforme que la "
+            "chaîne à 640 px accepte") in agir
+    assert "deux pièces défectueuses de plus et un passage conforme rétabli, ne rachète rien" in agir
+    # « à peu près les mêmes totaux »
+    assert abs(bilan["defectueuses_interceptees"] - bilan["defectueuses_interceptees_reference"]) <= 1
+    assert bilan["conformes_acceptees"] == bilan["conformes_acceptees_reference"]
+    assert "les plis donnent à peu près les mêmes totaux aux deux chaînes" in agir
+    # le défaut de chaque passage, lu dans les détections brutes publiées
+    types, appris, jamais_vu = {}, {"broken_terminal_slot", "missing_screw"}, {"ink_mark"}
+    for pli in PLIS:
+        with gzip.open(pixels_plis.fichier_brut(protocole, dossier, pli, "test", reference), "rt", encoding="utf-8") as f:
+            for vue in json.load(f)["vues"]:
+                types.setdefault(vue["cle"], set()).update(vue["types_defaut"])
+        decoupage = json.loads(fichier_decoupage(pli).read_text())
+        assert decoupage["novel_defect_classes_in_test"] == sorted(jamais_vu) and "7+8" in decoupage["test_groups"]
+    assert all(t <= appris or t == jamais_vu for cle, t in types.items() if NOK in cle)
+    # les deux défauts appris : dans chaque pli, les trois chaînes interceptent chacun de ces passages
+    connus = [p for juge in plis.values() for resultat in juge["chaines"].values() for p in resultat["passages"]
+              if p["verite"] == "NOK" and types[p["cle"]] <= appris]
+    assert len(connus) == 3 * len(PLIS) * len({p["cle"] for p in connus}) and all(p["verdict"] != "OK" for p in connus)
+    assert ("Pour les deux défauts que les modèles ont appris, la fente brisée et la vis manquante, rien ne bouge : dans "
+            "chaque pli, les trois chaînes interceptent chacun de ces passages.") in agir
+    # les pièces défectueuses dont le verdict change : la marque d'encre, sur le même connecteur
+    changees = lus("defectueuses_perdues") + lus("defectueuses_gagnees")
+    assert len(changees) == 3 and all(set(passage["types_defaut"]) == jamais_vu for _, passage in changees)
+    assert {passage["cle"].split("/")[3] for _, passage in changees} <= set("7+8".split("+"))
+    assert ("Les trois pièces défectueuses dont le verdict change, la perdue et les deux gagnées, portent toutes la marque "
+            "d'encre, le défaut qu'aucun modèle n'a vu à l'entraînement, et sont des passages du même connecteur.") in agir
+    # à 320 px, le score monte pour la plupart des marques d'encre et des passages conformes; à l'étape 12 aussi
+    encre, conformes = [], []
+    for pli in PLIS:
+        avant, apres = passages(pli, reference), passages(pli, lue)
+        encre += [(avant[cle], apres[cle]) for cle in avant if types.get(cle) == jamais_vu]
+        conformes += [(avant[cle], apres[cle]) for cle in avant if avant[cle]["verite"] == "OK"]
+    assert len(encre) == 6 * len(PLIS) and len(conformes) == bilan["conformes"]
+    for paires in (encre, conformes):
+        assert sum(b["score"] > a["score"] for a, b in paires) > 0.75 * len(paires)
+    racine12 = pixels.dossier_des_mesures(etape12, etape5)
+    with gzip.open(racine12 / "detail_1.json.gz", "rt", encoding="utf-8") as f:
+        detail12 = {chaine: {p["cle"]: p for p in d["passages"]} for chaine, d in json.load(f)["chaines"].items()}
+    encre12 = [cle for cle in detail12[reference] if types.get(cle) == jamais_vu]
+    assert len(encre12) == 6 and all(detail12[lue][cle]["score"] > detail12[reference][cle]["score"] for cle in encre12)
+    assert ("À 320 px, l'étape 2 note plus haut : le score monte pour la plupart des passages à marque d'encre, comme à "
+            "l'étape 12, et pour la plupart des passages conformes.") in agir
+    # deux marques d'encre passent le seuil, l'une de quelques millièmes
+    gagnees = [passage for _, passage in lus("defectueuses_gagnees")]
+    assert len(gagnees) == 2 and 0 < min(p["chaine"]["ecart_au_seuil"] for p in gagnees) < 0.01
+    assert "C'est ce qui fait passer le seuil à deux marques d'encre, l'une de quelques millièmes seulement" in agir
+    # le seul passage à marque d'encre que la référence interceptait, dans un seul pli, est celui qui est perdu
+    interceptes = [(a, b) for a, b in encre if a["verdict"] != "OK"]
+    (pli_perdu, perdue), = lus("defectueuses_perdues")
+    assert len(interceptes) == 1 and interceptes[0][0]["cle"] == perdue["cle"]
+    assert perdue["reference"]["ecart_au_seuil"] > 0.05 and perdue["chaine"]["ecart_au_seuil"] < -0.2
+    assert ("le seul passage à marque d'encre que la référence interceptait, dans un seul pli, tombe à 320 px loin sous le "
+            "seuil") in agir
+    # le passage conforme perdu : condition nominale, presque nul à 640 px, nettement au-dessus du seuil à 320 px
+    (_, conforme_perdu), = lus("conformes_perdues")
+    assert conforme_perdu["condition"] == "nominal" and conforme_perdu["reference"]["score"] < 0.1
+    assert conforme_perdu["chaine"]["ecart_au_seuil"] > 0.15
+    assert ("Le passage conforme perdu n'est pas un cas limite : filmé en condition nominale, presque nul à 640 px, son "
+            "score dépasse nettement le seuil à 320 px.") in agir
+    # le passage conforme rétabli : celui de l'étape 7, et d'un millième environ
+    (pli_retabli, retabli), = lus("conformes_retablies")
+    etape7 = json.loads((RESULTATS / DECOUPAGE_PAR_DEFAUT / "defaut_sur_la_piece" / "confirmation.json").read_text())
+    assert [p["cle"] for p in etape7["plis"][pli_retabli]["conformes_retablies"]] == [retabli["cle"]]
+    assert retabli["condition"] == "with_background_objects" and -0.002 < retabli["chaine"]["ecart_au_seuil"] < 0
+    assert ("Le passage conforme rétabli, celui aux objets parasites de l'étape 7, ne repasse sous le seuil que d'un "
+            "millième environ.") in agir
+    # avec la règle de la version 2, les deux mêmes passages sont perdus
+    cle_v2 = f"comparaisons_version_{protocole['a_cote']['version_de_la_chaine']}"
+    for liste in pixels_plis.PERDUES:
+        assert [(pli, p["cle"]) for pli, p in lus(liste, cle_v2)] == [(pli, p["cle"]) for pli, p in lus(liste)]
+    assert "Relue avec la règle de la version 2 de la chaîne, la chaîne à 320 px perd les deux mêmes passages." in agir
+    # la chaîne montrée à côté rend tous les verdicts de la référence, comme à l'étape 12
+    assert rapport["bilan"][a_cote]["verdicts_identiques"] == rapport["bilan"][a_cote]["passages"] == sum(
+        protocole["plis"]["passages_de_test"])
+    assert all(detail12[a_cote][cle]["verdict"] == p["verdict"] for cle, p in detail12[reference].items())
+    assert "rend dans les 4 plis tous les verdicts de la référence" in agir
+    assert "où réduire l'image de l'étape 1 ne changeait aucun verdict" in agir
+    # ce qui suit, comme le protocole le fixait : rien n'est proposé, le tableau ne change pas
+    assert "la chaîne à 320 px n'est pas proposée" in agir and "le tableau du journal ne change pas" in agir
+    tableau = journal.split("<!-- debut:journal tableau -->")[1].split("<!-- fin:journal -->")[0]
+    assert "étape 13" not in tableau and ETAPES_JOURNAL[13] not in tableau
+    assert "Aucune étape n'est déclarée pour l'instant." in suite and "n'est pas confirmée dans les plis" in suite
+    # ce que l'étape ne dit pas
+    for phrase in ("les passages défectueux des plis sont ceux du test, les mêmes dans chaque pli",
+                   "chaque pli n'a qu'un entraînement", "aucun modèle n'a été réentraîné à 320 px",
+                   "La mesure vaut pour Core ML INT8 sur cette machine."):
+        assert phrase in agir, phrase
+    # la chaîne n'est dite temps réel nulle part : la seule mention est la négation
+    assert agir.count("temps réel") == 1 and agir.rstrip().endswith("La chaîne n'est pas présentée comme temps réel.")
+    assert "temps réel" not in planifier + realiser + suite
+    # « Réaliser » : seize modèles, exportés et mesurés avec le code publié avant la mesure; une mesure courte, sans échec
+    empreintes = {m["sha256"] for du_pli in fiche["plis"].values() for etapes in du_pli["modeles"].values()
+                  for m in etapes.values()}
+    assert len(empreintes) == 16 and "les seize fichiers" in realiser
+    code = rapport["meta"]["code"]
+    assert code == fiche["meta"]["code"] and not code["modifie"]
+    commits = section.split("\nCommits : ")[1]
+    assert f"code [`{code['commit'][:7]}`]" in commits and "une fois le protocole et le code dans le dépôt" in realiser
+    assert rapport["meta"]["duree_s"] < 15 * 60 and "elle a duré moins d'un quart d'heure" in realiser
+    assert not any("echec" in resultat for juge in plis.values() for resultat in juge["chaines"].values())
+    assert "aucune chaîne n'a échoué" in realiser and "limite_vues" not in rapport
+    for juge in plis.values():
+        accord = juge["reference_et_pli_publie"]
+        assert accord["verdicts_identiques"] == accord["passages"] == juge["passages_de_test"]
+    assert "rend pour chaque passage le verdict que les plis avaient publié à l'étape 0 avec PyTorch" in realiser
+    # « Planifier » : ce qui était écrit avant la mesure
+    for phrase in ("une seule pièce perdue dans un seul pli suffit à la dire non confirmée",
+                   "ce sont les modèles et les seuils qui changent, pas les pièces",
+                   "Aucune latence n'est remesurée", "l'adopter serait une autre étape"):
+        assert phrase in planifier, phrase
+    # les chiffres de la mesure ne sont écrits que par le générateur : aucun n'est recopié à la main
+    comptes = {str(bilan[nom]) for nom in ("defectueuses_interceptees", "defectueuses_interceptees_reference",
+                                           "defectueuses_jugees", "passages", "verdicts_identiques")}
+    for texte in (planifier, realiser, agir):
+        assert not comptes & set(re.findall(r"\d+", texte))
+    # la fiche du README dit la même décision
+    readme = (RACINE / "README.md").read_text()
+    carte = readme[readme.index("### Étape 13 : la chaîne à 320 px dans les plis\n"):]
+    carte = carte[:carte.index("Les étapes à venir s'ajouteront ici")]
+    assert "La chaîne à 320 px n'est pas proposée : la chaîne publiée garde 640 px." in carte
+    assert "Les défauts appris restent tous interceptés" in carte and "*16 décembre 2026.*" in carte
+    assert f"(docs/amelioration_continue.md#{ETAPES_JOURNAL[13]})" in carte

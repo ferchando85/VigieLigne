@@ -1,0 +1,417 @@
+{
+ "meta": {
+  "protocole": "moins_de_pixels_plis.toml",
+  "protocole_sha256": "3ccb1413b5776be2f81f45ce9f8282f1c617c136a08bb683fcc4841e6fded653",
+  "commande": "python scripts/banc_pixels_plis.py exporter",
+  "code": {
+   "commit": "daec2abececeaf4113e946cc600d649c27f57af3",
+   "modifie": false
+  },
+  "date": "2026-12-16 07:14"
+ },
+ "materiel": "Apple M4 Pro (processeur et moteur neuronal)",
+ "versions": {
+  "ultralytics": "8.4.226",
+  "torch": "2.15.0",
+  "numpy": "2.3.5",
+  "coremltools": "9.0",
+  "scikit-learn": "1.9.1",
+  "macos": "26.6.2"
+ },
+ "variante": "coreml_int8",
+ "quantification": "poids sur 8 bits par palettisation (k-moyennes), calculs en FP16, aucune image lue",
+ "plis": {
+  "supervised_all_fold0": {
+   "images_des_cameras": [
+    [
+     1842,
+     2456
+    ]
+   ],
+   "poids": {
+    "etape1": {
+     "fichier": "etape1.pt",
+     "sha256": "4748426e7c0567e5e2325e926bb53d31c40f8813fc3c4ea7503e7ec322046dde",
+     "note": "poids non publiés, restés sur la machine de mesure depuis l'entraînement du pli"
+    },
+    "etape2": {
+     "fichier": "etape2_type.pt",
+     "sha256": "9203d69132826620bd9f0c716841b059bda412467fe393812bc49626ea866716",
+     "note": "poids non publiés, restés sur la machine de mesure depuis l'entraînement du pli"
+    }
+   },
+   "modeles": {
+    "640": {
+     "etape1": {
+      "fichier": "etape1_int8_640.mlpackage",
+      "sha256": "5b0fe7f179dd5bc1fa1bba8ea09b931c1faf51d6281c08a8e6d3c2f115824136",
+      "taille_mo": 2.7,
+      "export_s": 17.7,
+      "unites_de_calcul": {
+       "chargement": "CPU_AND_NE",
+       "operations": {
+        "moteur_neuronal": 279,
+        "processeur": 2
+       }
+      },
+      "dossier": "poids/supervised_all_fold0/moins_de_pixels_plis",
+      "forme": [
+       480,
+       640
+      ]
+     },
+     "etape2": {
+      "fichier": "etape2_type_int8_640.mlpackage",
+      "sha256": "1fd39f6db291704de641469a3652a868329f52bf0ba57a8856e3ce0b83a24478",
+      "taille_mo": 2.7,
+      "export_s": 16.9,
+      "unites_de_calcul": {
+       "chargement": "CPU_AND_NE",
+       "operations": {
+        "moteur_neuronal": 279,
+        "processeur": 2
+       }
+      },
+      "dossier": "poids/supervised_all_fold0/moins_de_pixels_plis",
+      "forme": [
+       640,
+       640
+      ]
+     }
+    },
+    "320": {
+     "etape1": {
+      "fichier": "etape1_int8_320.mlpackage",
+      "sha256": "f3bfaebb7973e7e857f1bf46fac593e57490f421a72c73f0cc4b2e58709cc5e6",
+      "taille_mo": 2.7,
+      "export_s": 17.0,
+      "unites_de_calcul": {
+       "chargement": "CPU_AND_NE",
+       "operations": {
+        "moteur_neuronal": 279,
+        "processeur": 2
+       }
+      },
+      "dossier": "poids/supervised_all_fold0/moins_de_pixels_plis",
+      "forme": [
+       256,
+       320
+      ]
+     },
+     "etape2": {
+      "fichier": "etape2_type_int8_320.mlpackage",
+      "sha256": "6f39a7617fc29fc59a1313ffe1a2636268d93f103aa4325079280ee797aae1b0",
+      "taille_mo": 2.7,
+      "export_s": 17.0,
+      "unites_de_calcul": {
+       "chargement": "CPU_AND_NE",
+       "operations": {
+        "moteur_neuronal": 279,
+        "processeur": 2
+       }
+      },
+      "dossier": "poids/supervised_all_fold0/moins_de_pixels_plis",
+      "forme": [
+       320,
+       320
+      ]
+     }
+    }
+   }
+  },
+  "supervised_all_fold1": {
+   "images_des_cameras": [
+    [
+     1842,
+     2456
+    ]
+   ],
+   "poids": {
+    "etape1": {
+     "fichier": "etape1.pt",
+     "sha256": "c27a1c8249e409685532566580d7cbf370d30b9262d4d33d9022abce1e2ec5db",
+     "note": "poids non publiés, restés sur la machine de mesure depuis l'entraînement du pli"
+    },
+    "etape2": {
+     "fichier": "etape2_type.pt",
+     "sha256": "a537198ea9afff030560fc1d28e0ce7818abf27f931ef4ded2cf65a1905b6083",
+     "note": "poids non publiés, restés sur la machine de mesure depuis l'entraînement du pli"
+    }
+   },
+   "modeles": {
+    "640": {
+     "etape1": {
+      "fichier": "etape1_int8_640.mlpackage",
+      "sha256": "8efe94b35aead01ec0ee564596f415e1e253c09f8585dc385a297a53b1ba91dc",
+      "taille_mo": 2.7,
+      "export_s": 17.2,
+      "unites_de_calcul": {
+       "chargement": "CPU_AND_NE",
+       "operations": {
+        "moteur_neuronal": 279,
+        "processeur": 2
+       }
+      },
+      "dossier": "poids/supervised_all_fold1/moins_de_pixels_plis",
+      "forme": [
+       480,
+       640
+      ]
+     },
+     "etape2": {
+      "fichier": "etape2_type_int8_640.mlpackage",
+      "sha256": "969d787c477bbeb0f51d35ed08cbadf3f1aff5375a2daa586811e3173c170f79",
+      "taille_mo": 2.7,
+      "export_s": 17.2,
+      "unites_de_calcul": {
+       "chargement": "CPU_AND_NE",
+       "operations": {
+        "moteur_neuronal": 279,
+        "processeur": 2
+       }
+      },
+      "dossier": "poids/supervised_all_fold1/moins_de_pixels_plis",
+      "forme": [
+       640,
+       640
+      ]
+     }
+    },
+    "320": {
+     "etape1": {
+      "fichier": "etape1_int8_320.mlpackage",
+      "sha256": "cb30c2d40ffc070132d4ff3b3d98821e0124466ce8054372930c2d02e8436d38",
+      "taille_mo": 2.7,
+      "export_s": 17.3,
+      "unites_de_calcul": {
+       "chargement": "CPU_AND_NE",
+       "operations": {
+        "moteur_neuronal": 279,
+        "processeur": 2
+       }
+      },
+      "dossier": "poids/supervised_all_fold1/moins_de_pixels_plis",
+      "forme": [
+       256,
+       320
+      ]
+     },
+     "etape2": {
+      "fichier": "etape2_type_int8_320.mlpackage",
+      "sha256": "3269a49a29182ae11e6f274f9d72c5bec99f807fc15858e2de81616a882d53ed",
+      "taille_mo": 2.7,
+      "export_s": 17.3,
+      "unites_de_calcul": {
+       "chargement": "CPU_AND_NE",
+       "operations": {
+        "moteur_neuronal": 279,
+        "processeur": 2
+       }
+      },
+      "dossier": "poids/supervised_all_fold1/moins_de_pixels_plis",
+      "forme": [
+       320,
+       320
+      ]
+     }
+    }
+   }
+  },
+  "supervised_all_fold2": {
+   "images_des_cameras": [
+    [
+     1842,
+     2456
+    ]
+   ],
+   "poids": {
+    "etape1": {
+     "fichier": "etape1.pt",
+     "sha256": "eb4fafdd36b2fc137659104f5404c739041e6a0b2f37772cbc86f82545956e20",
+     "note": "poids non publiés, restés sur la machine de mesure depuis l'entraînement du pli"
+    },
+    "etape2": {
+     "fichier": "etape2_type.pt",
+     "sha256": "fd68c3a71a49d3c63ab53ef43e75b6f873456cd940ae7bcd13ba6a0dcec86c5a",
+     "note": "poids non publiés, restés sur la machine de mesure depuis l'entraînement du pli"
+    }
+   },
+   "modeles": {
+    "640": {
+     "etape1": {
+      "fichier": "etape1_int8_640.mlpackage",
+      "sha256": "8930261d532369643524c35840916796fd1e6fda9a599359a1be0084a445b628",
+      "taille_mo": 2.7,
+      "export_s": 17.3,
+      "unites_de_calcul": {
+       "chargement": "CPU_AND_NE",
+       "operations": {
+        "moteur_neuronal": 279,
+        "processeur": 2
+       }
+      },
+      "dossier": "poids/supervised_all_fold2/moins_de_pixels_plis",
+      "forme": [
+       480,
+       640
+      ]
+     },
+     "etape2": {
+      "fichier": "etape2_type_int8_640.mlpackage",
+      "sha256": "17edf8d0f3d901e7d7bed13d1f9d949ef2d7786661fd5e145a973d0de45d7037",
+      "taille_mo": 2.7,
+      "export_s": 17.3,
+      "unites_de_calcul": {
+       "chargement": "CPU_AND_NE",
+       "operations": {
+        "moteur_neuronal": 279,
+        "processeur": 2
+       }
+      },
+      "dossier": "poids/supervised_all_fold2/moins_de_pixels_plis",
+      "forme": [
+       640,
+       640
+      ]
+     }
+    },
+    "320": {
+     "etape1": {
+      "fichier": "etape1_int8_320.mlpackage",
+      "sha256": "cffa94dd28b08edd683227b87447570bf0c08d03569f82cabc106788cf2861ca",
+      "taille_mo": 2.7,
+      "export_s": 17.3,
+      "unites_de_calcul": {
+       "chargement": "CPU_AND_NE",
+       "operations": {
+        "moteur_neuronal": 279,
+        "processeur": 2
+       }
+      },
+      "dossier": "poids/supervised_all_fold2/moins_de_pixels_plis",
+      "forme": [
+       256,
+       320
+      ]
+     },
+     "etape2": {
+      "fichier": "etape2_type_int8_320.mlpackage",
+      "sha256": "198f86bc5fe5ca1e0714f91f420608331c5ec3a6acb190c587af6cdabd89ebdf",
+      "taille_mo": 2.7,
+      "export_s": 17.3,
+      "unites_de_calcul": {
+       "chargement": "CPU_AND_NE",
+       "operations": {
+        "moteur_neuronal": 279,
+        "processeur": 2
+       }
+      },
+      "dossier": "poids/supervised_all_fold2/moins_de_pixels_plis",
+      "forme": [
+       320,
+       320
+      ]
+     }
+    }
+   }
+  },
+  "supervised_all_fold3": {
+   "images_des_cameras": [
+    [
+     1842,
+     2456
+    ]
+   ],
+   "poids": {
+    "etape1": {
+     "fichier": "etape1.pt",
+     "sha256": "3d1e6c1b4df5f923d7ca328df18eb652e82e33fa5c8877d4f13f3788d70cc186",
+     "note": "poids non publiés, restés sur la machine de mesure depuis l'entraînement du pli"
+    },
+    "etape2": {
+     "fichier": "etape2_type.pt",
+     "sha256": "863377f29262f6cb0bbb935a09bfcb8ec0ae7b921be6ea02da22e0268ad3a452",
+     "note": "poids non publiés, restés sur la machine de mesure depuis l'entraînement du pli"
+    }
+   },
+   "modeles": {
+    "640": {
+     "etape1": {
+      "fichier": "etape1_int8_640.mlpackage",
+      "sha256": "a0cf5077d567a19a091791920c5d48dae84f77433bbd601ee6ec2189075c16fd",
+      "taille_mo": 2.7,
+      "export_s": 17.6,
+      "unites_de_calcul": {
+       "chargement": "CPU_AND_NE",
+       "operations": {
+        "moteur_neuronal": 279,
+        "processeur": 2
+       }
+      },
+      "dossier": "poids/supervised_all_fold3/moins_de_pixels_plis",
+      "forme": [
+       480,
+       640
+      ]
+     },
+     "etape2": {
+      "fichier": "etape2_type_int8_640.mlpackage",
+      "sha256": "7c869792f02e08ceff4e1a77272071a9d1e3ab0dd4a20d5b9545d157212e4b85",
+      "taille_mo": 2.7,
+      "export_s": 17.4,
+      "unites_de_calcul": {
+       "chargement": "CPU_AND_NE",
+       "operations": {
+        "moteur_neuronal": 279,
+        "processeur": 2
+       }
+      },
+      "dossier": "poids/supervised_all_fold3/moins_de_pixels_plis",
+      "forme": [
+       640,
+       640
+      ]
+     }
+    },
+    "320": {
+     "etape1": {
+      "fichier": "etape1_int8_320.mlpackage",
+      "sha256": "6c3886065a5e00feabd81d9457f12749f855cf4ee229a410475dafe382153b96",
+      "taille_mo": 2.7,
+      "export_s": 17.5,
+      "unites_de_calcul": {
+       "chargement": "CPU_AND_NE",
+       "operations": {
+        "moteur_neuronal": 279,
+        "processeur": 2
+       }
+      },
+      "dossier": "poids/supervised_all_fold3/moins_de_pixels_plis",
+      "forme": [
+       256,
+       320
+      ]
+     },
+     "etape2": {
+      "fichier": "etape2_type_int8_320.mlpackage",
+      "sha256": "6c686a6c18ee7830f901771e3c1b9aa94eaa8800aaf05f6ceab74a40c0322375",
+      "taille_mo": 2.7,
+      "export_s": 17.5,
+      "unites_de_calcul": {
+       "chargement": "CPU_AND_NE",
+       "operations": {
+        "moteur_neuronal": 279,
+        "processeur": 2
+       }
+      },
+      "dossier": "poids/supervised_all_fold3/moins_de_pixels_plis",
+      "forme": [
+       320,
+       320
+      ]
+     }
+    }
+   }
+  }
+ }
+}

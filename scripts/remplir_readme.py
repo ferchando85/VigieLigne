@@ -3254,7 +3254,8 @@ ETAPES_JOURNAL = {0: "etape-0-le-point-de-depart",
                   9: "etape-9-la-chaine-version-2",
                   10: "etape-10-la-latence-avec-core-ml-repetee",
                   11: "etape-11-de-la-livraison-au-resultat-les-trois-cameras-ensemble",
-                  12: "etape-12-la-chaine-avec-moins-de-pixels"}
+                  12: "etape-12-la-chaine-avec-moins-de-pixels",
+                  13: "etape-13-la-chaine-a-320-px-dans-les-plis"}
 
 
 def _jo_etape(numero):
@@ -3931,10 +3932,12 @@ def _plis320_provenance():
             (f"{mesure['dossier']}/{Path(mesure['brut']).parts[0]}/", f"{commande} mesurer", True)]
 
 
-def _plis320_perte(n, feminin=True):
-    """« aucune n'est perdue », « 1 est perdue », « 2 sont perdues » : jamais adouci."""
+def _plis320_perte(n, feminin=True, nom=None):
+    """« aucune n'est perdue », « 1 est perdue », « 2 sont perdues » : jamais adouci. Avec `nom`, (singulier, pluriel),
+    ce qui est perdu est nommé : « 1 pièce défectueuse est perdue »."""
     e = "e" if feminin else ""
-    return (f"aucun{e} n'est perdu{e}" if not n else f"1 est perdu{e}" if n == 1 else f"{n} sont perdu{e}s")
+    un, plusieurs = (f" {mot}" for mot in nom) if nom else ("", "")
+    return (f"aucun{e}{un} n'est perdu{e}" if not n else f"1{un} est perdu{e}" if n == 1 else f"{n}{plusieurs} sont perdu{e}s")
 
 
 def _plis320_gain(n, un, plusieurs):
@@ -3955,20 +3958,26 @@ def _plis320_phrase(b, tailles):
 
 def _plis320_passage(pli, liste, passage):
     """Un passage dont le verdict change : lequel (la pièce et son défaut, la condition de prise de vue), puis ses deux
-    scores et leurs seuils, de quoi voir de combien."""
+    scores et leurs seuils, de quoi voir de combien. Quand le score et le seuil s'écrivent pareil au centième, l'écart
+    est donné au millième."""
     morceaux = passage["cle"].split("/")
-    condition = LIBELLES_CONDITION.get(passage["condition"], passage["condition"])
+    condition = f"condition « {LIBELLES_CONDITION.get(passage['condition'], passage['condition'])} »"
     lequel = condition
     if "NOK" in morceaux[1:2]:
         defaut = ", ".join(LIBELLES_DEFAUT.get(t, t) for t in passage["types_defaut"])
         lequel = ", ".join(mot for mot in (f"pièce {morceaux[3]}", defaut, condition) if mot)
 
-    def cote(qui):
+    def cote(qui, ou):
         c = passage[qui]
         if c["score"] is None:
-            return LIBELLES_VERDICT[c["verdict"]]
-        return f"{score(c['score'])} pour un seuil de {score(c['score'] - c['ecart_au_seuil'])}"
-    return f"{LISTES_PIXELS_PLIS[liste]} ({_po_pli(pli)}, {lequel}) : score de {cote('reference')} à 640 px, de {cote('chaine')} ici"
+            return f"{LIBELLES_VERDICT[c['verdict']]} {ou}"
+        seuil = c["score"] - c["ecart_au_seuil"]
+        texte = f"{score(c['score'])} pour un seuil de {score(seuil)} {ou}"
+        if score(c["score"]) == score(seuil):
+            texte += f", soit {nombre(abs(c['ecart_au_seuil']), 3)} {'au-dessus' if c['ecart_au_seuil'] >= 0 else 'en dessous'}"
+        return texte
+    return (f"{LISTES_PIXELS_PLIS[liste]} ({_po_pli(pli)}, {lequel}) : score de {cote('reference', 'à 640 px')}, de "
+            f"{cote('chaine', 'ici')}")
 
 
 def _jo_pixels_plis(m):
@@ -4972,8 +4981,12 @@ def _av_pixels_plis(m):
         return None
     lecture, b = r["lecture"]["etape"], r["bilan"][r["chaines"]["lue"]]
     tailles = {qui: dict(zip(pixels_plis.ETAPES, moins_de_pixels.tailles(r["chaines"][qui]))) for qui in ("reference", "lue")}
+    # les plis jugent les mêmes passages défectueux : leurs jugements se comptent, les passages aussi
+    defectueux = {p["cle"] for juge in r["plis"].values() for p in juge["chaines"][r["chaines"]["reference"]]["passages"]
+                  if p["verite"] == NOK}
     return {"etat": AV_PIXELS_PLIS[lecture], "lecture": LIBELLES_PIXELS_PLIS[lecture],
             "nom": _variante(etape5["moteur"]["nom"], r["variante"]), "plis": b["plis"], "tailles": tailles,
+            "passages_defectueux": len(defectueux),
             "defectueuses": [b["defectueuses_interceptees_reference"], b["defectueuses_interceptees"], b["defectueuses_jugees"]],
             "defectueuses_perdues": b["defectueuses_perdues"], "defectueuses_gagnees": b["defectueuses_gagnees"],
             "conformes": [b["conformes_acceptees_reference"], b["conformes_acceptees"], b["conformes"]],
@@ -5155,9 +5168,10 @@ def _av_texte_13(f):
     avant, apres, jugees = f["defectueuses"]
     acceptes_avant, acceptes_apres, conformes = f["conformes"]
     return (f"**Mesuré**, dans les {f['plis']} plis officiels, avec {f['nom']}, sans rien réentraîner : d'autres modèles "
-            f"jugent. Pièces défectueuses interceptées : {sur(avant, jugees)} avec la chaîne à "
-            f"{f['tailles']['reference']['etape1']} px, {sur(apres, jugees)} avec les deux étapes à "
-            f"{f['tailles']['lue']['etape1']} px; {_plis320_perte(f['defectueuses_perdues'])}"
+            f"jugent. Les {f['passages_defectueux']} passages défectueux y sont jugés {jugees} fois en tout : la chaîne à "
+            f"{f['tailles']['reference']['etape1']} px les intercepte {avant} fois, les deux étapes à "
+            f"{f['tailles']['lue']['etape1']} px {apres} fois; "
+            f"{_plis320_perte(f['defectueuses_perdues'], nom=('pièce défectueuse', 'pièces défectueuses'))}"
             f"{_plis320_gain(f['defectueuses_gagnees'], 'est interceptée', 'sont interceptées')}. Passages conformes "
             f"acceptés : {sur(acceptes_avant, conformes)}, puis {sur(acceptes_apres, conformes)}; "
             f"{_plis320_perte(f['conformes_perdues'], feminin=False)}"

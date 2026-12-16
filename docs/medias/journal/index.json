@@ -52,6 +52,10 @@
   "etape12": [
    "etape12.png",
    "etape12_sombre.png"
+  ],
+  "etape13": [
+   "etape13.png",
+   "etape13_sombre.png"
   ]
  },
  "figures": {
@@ -128,6 +132,12 @@
      "titre": "La chaîne avec moins de pixels",
      "etat": "attention",
      "lecture": "plus rapide, mêmes verdicts, budget dépassé de la livraison au résultat"
+    },
+    {
+     "numero": 13,
+     "titre": "La chaîne à 320 px dans les plis",
+     "etat": "critique",
+     "lecture": "chaîne à 320 px non confirmée"
     }
    ]
   },
@@ -527,6 +537,37 @@
    ],
    "flux_suivi": true,
    "plus_rapide": true
+  },
+  "etape13": {
+   "etat": "critique",
+   "lecture": "chaîne à 320 px non confirmée",
+   "nom": "Core ML INT8",
+   "plis": 4,
+   "tailles": {
+    "reference": {
+     "etape1": 640,
+     "etape2": 640
+    },
+    "lue": {
+     "etape1": 320,
+     "etape2": 320
+    }
+   },
+   "passages_defectueux": 20,
+   "defectueuses": [
+    57,
+    58,
+    80
+   ],
+   "defectueuses_perdues": 1,
+   "defectueuses_gagnees": 2,
+   "conformes": [
+    13,
+    13,
+    14
+   ],
+   "conformes_perdues": 1,
+   "conformes_retablies": 1
   }
  }
 }
