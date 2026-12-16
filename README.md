@@ -297,6 +297,13 @@ Les sections plus haut décrivent le point de départ et où en sont les chiffre
 </picture>
 
 **Mesuré**, sur un scénario rejoué en laboratoire (18 fenêtres). Un défaut jamais vu arrive (vis manquante) : le modèle de départ accepte 27 des 29 pièces qui le portent. Le cycle le remarque (alerte à la fenêtre 6), demande un réentraînement (fenêtre 7) et le lance lui-même. La version réentraînée passe la porte de qualité et entre en service avant la fenêtre 9 : elle accepte 0 sur 55 de ces pièces.
+
+<p align="center">
+  <a href="docs/medias/journal/etape3_reentrainement.mp4"><img src="docs/medias/journal/etape3_reentrainement.webp" alt="Le cycle réentraîne pour de bon" width="48%"></a>
+  <a href="docs/medias/journal/etape3_poids_v2.mp4"><img src="docs/medias/journal/etape3_poids_v2.webp" alt="Les chiffres du cycle se vérifient sans entraîner" width="48%"></a>
+</p>
+
+[▶ Le cycle réentraîne pour de bon, en vidéo (40 s)](docs/medias/journal/etape3_reentrainement.mp4) · [▶ Les chiffres du cycle se vérifient sans entraîner, en vidéo (40 s)](docs/medias/journal/etape3_poids_v2.mp4) · montages faits à part
 <!-- fin:avancees -->
 
 **La décision.** Adopté : la version réentraînée est promue par le cycle. Les pièces qui arrivent sont des passages retenus d'avance, pas des pièces réellement nouvelles, et le cycle a relancé la même recette sur les mêmes passages : ce n'est pas un modèle amélioré. [Le détail dans le journal](docs/amelioration_continue.md#etape-3-le-cycle-reentraine-pour-de-bon).
@@ -327,6 +334,12 @@ Les sections plus haut décrivent le point de départ et où en sont les chiffre
 </picture>
 
 **Mesuré**, sur Apple M4 Pro (processeur et moteur neuronal), pour un budget de 22,2 ms par image. Core ML INT8 : 14,4 ms à la médiane et 19,2 ms au 95e centile, contre 19,3 ms et 26,0 ms pour la référence PyTorch remesurée dans la même exécution; le verdict de la référence pour 25 sur 25 passages de test. Lecture, selon la grille fixée avant la mesure : **budget tenu**.
+
+<p align="center">
+  <a href="docs/medias/journal/etape5_core_ml.mp4"><img src="docs/medias/journal/etape5_core_ml.webp" alt="Le budget de cadence avec Core ML" width="360"></a>
+</p>
+
+[▶ Le budget de cadence avec Core ML, en vidéo (40 s)](docs/medias/journal/etape5_core_ml.mp4) · montage fait à part
 <!-- fin:avancees -->
 
 **La décision.** Hypothèse confirmée sur cette machine, une image à la fois. Rien n'a été remesuré sur le GPU NVIDIA, et les poids publiés restent les fichiers PyTorch. [Le détail dans le journal](docs/amelioration_continue.md#etape-5-le-budget-de-cadence-avec-core-ml).
@@ -342,6 +355,12 @@ Les sections plus haut décrivent le point de départ et où en sont les chiffre
 </picture>
 
 **Mesuré.** Dinomaly rejette la pièce à marque d'encre à 6 de ses 6 passages, et 1 des 5 passages conformes du test. Sur les 18 images qui font le score de la pièce, la zone la plus anormale touche l'encre dans 18. À l'étape 4 : 3 des 5 passages conformes rejetés, et l'encre touchée dans 1 image sur 18. Lecture, selon la grille fixée avant la mesure : **résultat partagé**.
+
+<p align="center">
+  <a href="docs/medias/journal/etape6_dinomaly.mp4"><img src="docs/medias/journal/etape6_dinomaly.webp" alt="Dinomaly face à la marque d'encre" width="360"></a>
+</p>
+
+[▶ Dinomaly face à la marque d'encre, en vidéo (40 s)](docs/medias/journal/etape6_dinomaly.mp4) · montage fait à part
 <!-- fin:avancees -->
 
 **La décision.** Confirmé sur le contrôle de l'encre, pas sur la grille : celle-ci n'admet aucune pièce conforme rejetée sur le test. Dinomaly n'entre pas dans la chaîne. Déplacer le seuil pour sauver cette pièce serait s'ajuster au test : ce n'est pas fait. [Le détail dans le journal](docs/amelioration_continue.md#etape-6-le-defaut-jamais-vu-avec-dinomaly).
