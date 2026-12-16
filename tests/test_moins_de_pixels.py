@@ -1176,7 +1176,7 @@ def test_ce_que_le_journal_ecrit_a_la_main_de_l_etape_se_retrouve_dans_les_fichi
     tableau = journal.split("<!-- debut:journal tableau -->")[1].split("<!-- fin:journal -->")[0]
     assert tableau.count("à 320 px à l'étape 12") == 2 and "la chaîne publiée garde 640 px" in tableau
     assert "la chaîne publiée, ses commandes et ses autres mesures gardent 640 px" in agir
-    assert "serait une étape à elle, décidée à part" in agir and "Aucune étape n'est déclarée pour l'instant." in suite
+    assert "serait une étape à elle, décidée à part" in agir
     # la chaîne n'est dite temps réel nulle part : la seule mention est la négation
     assert agir.count("temps réel") == 1 and "La chaîne n'est pas présentée comme temps réel." in agir
     assert "temps réel" not in realiser + verifier + suite

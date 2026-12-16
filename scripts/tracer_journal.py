@@ -541,9 +541,43 @@ def figure_12(f, theme):
     return p
 
 
+def figure_13(f, theme):
+    """Dans les plis : ce que la chaîne à 320 px intercepte et accepte, à côté de la chaîne à 640 px."""
+    p = Toile(theme, 85)
+    haut = p.entete(etape(13), TITRES_AVANCEES[13], f["lecture"], f["etat"])
+    grande, petite = f["tailles"]["reference"], f["tailles"]["lue"]
+    y, cote = haut + 1, 22
+    petit = cote * petite["etape2"] / grande["etape2"]                       # les deux recadrages, à l'échelle
+    p.boite(6, y, cote, cote, contour=p.t["retrait"], epaisseur=2.2, rayon=0.8)
+    p.texte(6 + cote / 2, y + cote / 2, f"{grande['etape2']} px", taille=11, gras=True, ha="center")
+    p.fleche(6 + cote + 2.5, y + cote / 2, 6 + cote + 8, y + cote / 2)
+    p.boite(38, y + (cote - petit) / 2, petit, petit, contour=p.bleu, epaisseur=2.4, rayon=0.6)
+    p.texte(38 + petit / 2, y + cote / 2, f"{petite['etape2']} px", taille=9.2, gras=True, ha="center", couleur=p.bleu)
+    p.texte(54, y + 5.5, "Recadrage de l'étape 2, à l'échelle", taille=9.6, couleur=p.t["encre2"])
+    p.texte(54, y + 11, f"{round((grande['etape2'] / petite['etape2']) ** 2)} fois moins de pixels", taille=12.5, gras=True)
+    p.texte(54, y + 16.5, f"étape 1 : de {grande['etape1']} à {petite['etape1']} px aussi", taille=9.6,
+            couleur=p.t["encre2"])
+    y += cote + 7.5
+    p.texte(5, y, f"Dans les {f['plis']} plis officiels : d'autres modèles jugent, sans rien réentraîner", taille=10.5,
+            couleur=p.t["encre2"])
+    for titre, (avant, apres, total), perdues, autres, mots in (
+            ("Pièces défectueuses interceptées", f["defectueuses"], f["defectueuses_perdues"], f["defectueuses_gagnees"],
+             ("perdue", "gagnée")),
+            ("Passages conformes acceptés", f["conformes"], f["conformes_perdues"], f["conformes_retablies"],
+             ("perdu", "rétabli"))):
+        y += 8.6
+        p.texte(5, y, titre, taille=11)
+        p.texte(95, y, f"{avant}  →  {apres} sur {total}", taille=12.5, gras=True, ha="right",
+                couleur=ETATS[CRITIQUE] if perdues else ETATS[BON])
+        p.texte(5, y + 3.8, f"à {grande['etape2']} px, puis à {petite['etape2']} px", taille=9, couleur=p.t["encre2"])
+        p.texte(95, y + 3.8, ", ".join(f"{n} {mot}{'s' if n > 1 else ''}" for n, mot in zip((perdues, autres), mots)),
+                taille=9, ha="right", couleur=p.t["encre2"])
+    return p
+
+
 FIGURES = {"bilan": figure_bilan, "etape1": figure_1, "etape2": figure_2, "etape3": figure_3, "etape4": figure_4,
            "etape5": figure_5, "etape6": figure_6, "etape7": figure_7, "etape8": figure_8, "etape9": figure_9,
-           "etape10": figure_10, "etape11": figure_11, "etape12": figure_12}
+           "etape10": figure_10, "etape11": figure_11, "etape12": figure_12, "etape13": figure_13}
 
 
 def tracer(mesures, sortie):

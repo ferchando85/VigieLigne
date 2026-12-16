@@ -455,6 +455,16 @@ Les sections plus haut décrivent le point de départ et où en sont les chiffre
 
 **La décision.** La chaîne nommée d'avance est plus rapide, avec les mêmes verdicts : le journal le note. Le budget par image reste dépassé de la livraison au résultat. La chaîne publiée garde sa taille d'image : en changer serait une étape à part. Aucune autre chaîne n'est adoptée : ce serait choisir en regardant le test. [Le détail dans le journal](docs/amelioration_continue.md#etape-12-la-chaine-avec-moins-de-pixels).
 
+### Étape 13 : la chaîne à 320 px dans les plis
+
+*Déclarée le 16 décembre 2026.* **La question.** À l'étape 12, la chaîne la plus légère, les deux étapes à 320 px, est la plus rapide, mais ses verdicts changent sur le test : elle n'y a pas été adoptée. Jugée ailleurs, par les modèles des 4 plis officiels, perd-elle une pièce que la chaîne à 640 px intercepte ou accepte?
+
+<!-- debut:avancees etape13 -->
+*À mesurer : la chaîne à 320 px face à la chaîne à 640 px, dans les plis officiels.* Commande qui produit le fichier manquant : `python scripts/banc_pixels_plis.py mesurer`
+<!-- fin:avancees -->
+
+**La décision.** À venir : le protocole et la commande sont publiés avant la mesure. Une seule pièce perdue, et la chaîne à 320 px sera dite non confirmée. [L'étape déclarée dans le journal](docs/amelioration_continue.md#la-suite).
+
 Les étapes à venir s'ajouteront ici, à la suite. Les pistes ouvertes : [docs/resultats.md](docs/resultats.md#prochaines-etapes).
 
 ## À propos du projet

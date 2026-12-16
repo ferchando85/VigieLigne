@@ -56,6 +56,7 @@ from inspection.porte import decimales as decimales_du_controle  # noqa: E402
 from inspection.quantification import MOTEURS, REFERENCE, lecture_du_budget  # noqa: E402
 from inspection import flux as flux_cameras  # noqa: E402
 from inspection import pixels as moins_de_pixels  # noqa: E402
+from inspection import pixels_plis  # noqa: E402
 from inspection import repetitions  # noqa: E402
 from inspection.vigilance import LIBELLES_SIGNAL, lisible  # noqa: E402
 
@@ -1425,6 +1426,7 @@ def bloc_provenance(m, _=None):
          "scripts/banc_coreml_repete.py dedie", False),
         *_flux_provenance(),
         *_pixels_provenance(),
+        *_plis320_provenance(),
         ("mouvement.json", "scripts/mesurer_mouvement.py", False),
         ("en_ligne_rejoue.json", "scripts/inspecter_en_direct.py --rejouer", False),
         ("en_ligne.json", "scripts/inspecter_en_direct.py", False),
@@ -3903,6 +3905,136 @@ def _jo_pixels(m):
     return texte + f" Lecture, selon la grille fixée avant la mesure : {_pixels_lecture(s)}."
 
 
+# ------------------------------------------------------------------ étape 13 : la chaîne à 320 px dans les plis
+LIBELLES_PIXELS_PLIS = {pixels_plis.CONFIRMEE: "chaîne à 320 px confirmée", pixels_plis.NON_CONFIRMEE: "chaîne à 320 px non confirmée",
+                        pixels_plis.INCOMPLETE: "incomplète"}
+QUOI_PIXELS_PLIS = ("ce que la chaîne à 320 px perd ou garde face à la chaîne à 640 px, quand les modèles des 4 plis "
+                    "officiels jugent (la sous-commande « exporter » d'abord)")
+LISTES_PIXELS_PLIS = {"defectueuses_perdues": "pièce défectueuse perdue", "conformes_perdues": "pièce conforme perdue",
+                      "defectueuses_gagnees": "pièce défectueuse gagnée", "conformes_retablies": "pièce conforme rétablie"}
+
+
+def _plis320_lire(m):
+    """(protocole de l'étape 13, protocole de l'étape 5, rapport de la mesure). Le rapport vaut None tant que la
+    mesure n'est pas faite."""
+    protocole, _, etape5 = pixels_plis.charger_protocoles()
+    mesure = protocole["mesure"]
+    return protocole, etape5, m.lire(f"{mesure['dossier']}/{mesure['rapport']}", commun=True)
+
+
+def _plis320_provenance():
+    """Les fichiers de l'étape 13 du journal : la fiche des modèles, le rapport et les détections brutes."""
+    mesure = pixels_plis.charger_protocoles()[0]["mesure"]
+    commande = mesure["commande"].removeprefix("python ")
+    return [(f"{mesure['dossier']}/{mesure['modeles']}", f"{commande} exporter", True),
+            (f"{mesure['dossier']}/{mesure['rapport']}", f"{commande} mesurer", True),
+            (f"{mesure['dossier']}/{Path(mesure['brut']).parts[0]}/", f"{commande} mesurer", True)]
+
+
+def _plis320_perte(n, feminin=True):
+    """« aucune n'est perdue », « 1 est perdue », « 2 sont perdues » : jamais adouci."""
+    e = "e" if feminin else ""
+    return (f"aucun{e} n'est perdu{e}" if not n else f"1 est perdu{e}" if n == 1 else f"{n} sont perdu{e}s")
+
+
+def _plis320_gain(n, un, plusieurs):
+    """« , 1 de plus est interceptée » : ce que la chaîne rattrape et que la référence rate; rien si elle ne rattrape rien."""
+    return f", {n} de plus {un if n < 2 else plusieurs}" if n else ""
+
+
+def _plis320_phrase(b, tailles):
+    """Les plis réunis, pour une chaîne face à la référence : ce qu'elle intercepte et accepte, ce qu'elle perd."""
+    return (f"avec {_pixels_chaine(tailles)}, {sur(b['defectueuses_interceptees'], b['defectueuses_jugees'])} jugements de "
+            f"passages défectueux interceptés, contre {b['defectueuses_interceptees_reference']} pour la référence : "
+            f"{_plis320_perte(b['defectueuses_perdues'])}"
+            f"{_plis320_gain(b['defectueuses_gagnees'], 'est interceptée', 'sont interceptées')}; "
+            f"{sur(b['conformes_acceptees'], b['conformes'])} passages conformes acceptés, contre "
+            f"{b['conformes_acceptees_reference']} : {_plis320_perte(b['conformes_perdues'], feminin=False)}"
+            f"{_plis320_gain(b['conformes_retablies'], 'est accepté', 'sont acceptés')}")
+
+
+def _plis320_passage(pli, liste, passage):
+    """Un passage dont le verdict change : lequel (la pièce et son défaut, la condition de prise de vue), puis ses deux
+    scores et leurs seuils, de quoi voir de combien."""
+    morceaux = passage["cle"].split("/")
+    condition = LIBELLES_CONDITION.get(passage["condition"], passage["condition"])
+    lequel = condition
+    if "NOK" in morceaux[1:2]:
+        defaut = ", ".join(LIBELLES_DEFAUT.get(t, t) for t in passage["types_defaut"])
+        lequel = ", ".join(mot for mot in (f"pièce {morceaux[3]}", defaut, condition) if mot)
+
+    def cote(qui):
+        c = passage[qui]
+        if c["score"] is None:
+            return LIBELLES_VERDICT[c["verdict"]]
+        return f"{score(c['score'])} pour un seuil de {score(c['score'] - c['ecart_au_seuil'])}"
+    return f"{LISTES_PIXELS_PLIS[liste]} ({_po_pli(pli)}, {lequel}) : score de {cote('reference')} à 640 px, de {cote('chaine')} ici"
+
+
+def _jo_pixels_plis(m):
+    """Étape 13 : dans les 4 plis officiels, la chaîne à 320 px face à la chaîne à 640 px, et la lecture qu'en donne
+    la grille fixée d'avance."""
+    protocole, etape5, r = _plis320_lire(m)
+    if not r:
+        return a_mesurer(f"{protocole['mesure']['commande']} mesurer", QUOI_PIXELS_PLIS)
+    chaines, plis, lecture = r["chaines"], r["plis"], r["lecture"]["etape"]
+    lue, reference, nom = chaines["lue"], chaines["reference"], _variante(etape5["moteur"]["nom"], r["variante"])
+    version = protocole["a_cote"]["version_de_la_chaine"]
+    tailles = {chaine: dict(zip(pixels_plis.ETAPES, moins_de_pixels.tailles(chaine))) for chaine in protocole["chaines"]["ordre"]}
+    texte = (f"**Vérifier.** Sur {r['materiel']}, avec {nom}, dans les {len(plis)} plis officiels : chaque chaîne passe une "
+             "fois sur la validation puis sur le test de chaque pli, avec les modèles du pli, et choisit son seuil sur "
+             "sa validation. Aucun modèle n'est réentraîné, et aucune durée n'est lue.")
+    echecs = [(pli, chaine, c["echec"]) for pli, p in plis.items() for chaine, c in p["chaines"].items() if "echec" in c]
+    if lecture == pixels_plis.INCOMPLETE:
+        texte += (" La mesure est incomplète : " + ("; ".join(f"{_po_pli(pli)}, {_pixels_chaine(tailles[chaine])}, échec"
+                                                             for pli, chaine, _ in echecs) or "des passages manquent")
+                  + ". Aucune autre lecture n'est donnée.")
+    else:
+        texte += (f" Face à la chaîne à 640 px, la référence, les {len(plis)} plis réunis : "
+                  + _plis320_phrase(r["bilan"][lue], tailles[lue]) + ".")
+        changes = [_plis320_passage(pli, liste, passage) for liste in LISTES_PIXELS_PLIS for pli, p in plis.items()
+                   for passage in p["comparaisons"].get(lue, {}).get(liste, [])]
+        if changes:
+            texte += " Passage par passage : " + "; ".join(changes) + "."
+    lignes = []
+    for pli, p in plis.items():
+        for chaine, c in p["chaines"].items():
+            gras = "**" if chaine == lue else ""
+            debut = (_po_pli(pli), f"{gras}{_pixels_chaine(tailles[chaine])}{gras}")
+            if "echec" in c:
+                lignes.append((*debut, "échec", "—", "—", "—", "—", "—"))
+                continue
+            v, e1, comparaison = c["verdicts"], c["etape1"], p["comparaisons"].get(chaine)
+            perdues = gagnees = "la référence" if chaine == reference else "—"
+            if comparaison:
+                perdues = f"{len(comparaison['defectueuses_perdues'])}; {len(comparaison['conformes_perdues'])}"
+                gagnees = f"{len(comparaison['defectueuses_gagnees'])}; {len(comparaison['conformes_retablies'])}"
+            lignes.append((*debut, score(v["seuil"]), sur(v["nok"] - v["nok_acceptees"], v["nok"]),
+                           sur(v["ok_acceptees"], v["ok"]), perdues, gagnees,
+                           sur(nombre(e1["pieces_trouvees"]), nombre(e1["images_avec_piece"])) if e1 else "—"))
+    texte += "\n\n" + tableau(["Pli", "Étape 1, étape 2", "Seuil (validation)", "Défectueuses interceptées",
+                               "Conformes acceptées", "Perdues : défectueuses; conformes",
+                               "Gagnées : défectueuses; conformes", "Images où l'étape 1 situe la pièce"], lignes,
+                              droite=(2, 3, 4, 5, 6, 7))
+    texte += ("\n\n« Perdue » : une pièce défectueuse que la référence du même pli intercepte et que la chaîne accepte, ou "
+              "une pièce conforme que la référence accepte et que la chaîne n'accepte plus. « Gagnée » : l'inverse. La "
+              "grille se lit sur la chaîne en gras, nommée avant la mesure; l'autre est montrée à côté et ne change pas "
+              "la lecture.")
+    if lecture != pixels_plis.INCOMPLETE:
+        a_cote = [f"{_plis320_phrase(r['bilan'][chaine], tailles[chaine])}" for chaine in chaines["a_cote"] if chaine in r["bilan"]]
+        if a_cote:
+            texte += " À côté : " + "; ".join(a_cote) + "."
+        relu = r[f"bilan_version_{version}"][lue]
+        texte += (f" Relue sur les mêmes détections avec la règle de la version {version} de la chaîne : "
+                  + _plis320_phrase(relu, tailles[lue]) + ".")
+        accords = [p["reference_et_pli_publie"] for p in plis.values() if p["reference_et_pli_publie"]]
+        if len(accords) == len(plis):
+            texte += (f" La référence de cette étape, avec {nom}, rend le verdict que les plis ont publié à l'étape 0 "
+                      f"avec PyTorch pour {sur(sum(a['verdicts_identiques'] for a in accords), sum(a['passages'] for a in accords))} "
+                      "passages; un écart sur ce point ne change pas la lecture.")
+    return texte + (f" Lecture, selon la grille fixée avant la mesure : {LIBELLES_PIXELS_PLIS[lecture]}.")
+
+
 def _jo_surveillance(m):
     """Ce que le premier scénario du cycle a montré, en une phrase, ou None sans ses mesures."""
     s = m.lire(f"{DOSSIER_CYCLE}/{FICHIERS['scenario']}")
@@ -4600,7 +4732,7 @@ def _v2_verdicts(m):
 SECTIONS_JOURNAL = {"tableau": _jo_tableau, "depart": _jo_depart, "anomalies": _jo_anomalies,
                     "coreml": _jo_latence_coreml, "dinomaly": _jo_dinomaly, "position": _jo_position,
                     "contour": _jo_contour, "chaine_v2": _jo_chaine_v2, "repetitions": _jo_repetitions,
-                    "flux": _jo_flux, "pixels": _jo_pixels}
+                    "flux": _jo_flux, "pixels": _jo_pixels, "pixels_plis": _jo_pixels_plis}
 
 
 def bloc_journal(m, section=None):
@@ -4635,6 +4767,9 @@ AV_PIXELS = {      # les mots de la grille du protocole, tels quels
         "plus rapide, mêmes verdicts, budget tenu de la livraison au résultat", BON),
     moins_de_pixels.PLUS_RAPIDE_BUDGET_DEPASSE: (
         "plus rapide, mêmes verdicts, budget dépassé de la livraison au résultat", ATTENTION)}
+
+
+AV_PIXELS_PLIS = {pixels_plis.CONFIRMEE: BON, pixels_plis.NON_CONFIRMEE: CRITIQUE, pixels_plis.INCOMPLETE: NEUTRE}
 
 
 def _av_surveillance(m):
@@ -4830,6 +4965,21 @@ def _av_pixels(m):
             "plus_rapide": lecture["etape"] in PIXELS_ADOPTABLES}
 
 
+def _av_pixels_plis(m):
+    """Étape 13 : dans les plis officiels, la chaîne à 320 px face à la chaîne à 640 px."""
+    protocole, etape5, r = _plis320_lire(m)
+    if not r or r["lecture"]["etape"] == pixels_plis.INCOMPLETE:
+        return None
+    lecture, b = r["lecture"]["etape"], r["bilan"][r["chaines"]["lue"]]
+    tailles = {qui: dict(zip(pixels_plis.ETAPES, moins_de_pixels.tailles(r["chaines"][qui]))) for qui in ("reference", "lue")}
+    return {"etat": AV_PIXELS_PLIS[lecture], "lecture": LIBELLES_PIXELS_PLIS[lecture],
+            "nom": _variante(etape5["moteur"]["nom"], r["variante"]), "plis": b["plis"], "tailles": tailles,
+            "defectueuses": [b["defectueuses_interceptees_reference"], b["defectueuses_interceptees"], b["defectueuses_jugees"]],
+            "defectueuses_perdues": b["defectueuses_perdues"], "defectueuses_gagnees": b["defectueuses_gagnees"],
+            "conformes": [b["conformes_acceptees_reference"], b["conformes_acceptees"], b["conformes"]],
+            "conformes_perdues": b["conformes_perdues"], "conformes_retablies": b["conformes_retablies"]}
+
+
 def _av_bilan(m):
     """Le chemin parcouru, d'un coup d'œil : pour chaque étape mesurée, son numéro, son titre court et sa lecture."""
     etapes = [{"numero": numero, "titre": TITRES_AVANCEES[numero], "etat": f["etat"], "lecture": f["lecture"]}
@@ -4842,10 +4992,11 @@ TITRES_AVANCEES = {1: "Surveiller le modèle après le déploiement", 2: "Des ch
                    5: "Le budget de cadence avec Core ML", 6: "Le défaut jamais vu avec Dinomaly",
                    7: "Un défaut ne compte que sur la pièce", 8: "La branche ne note que la pièce",
                    9: "La chaîne, version 2", 10: "La latence avec Core ML, répétée",
-                   11: "Les trois caméras livrent ensemble", 12: "La chaîne avec moins de pixels"}
+                   11: "Les trois caméras livrent ensemble", 12: "La chaîne avec moins de pixels",
+                   13: "La chaîne à 320 px dans les plis"}
 FAITS_AVANCEES = {1: _av_surveillance, 2: _av_poids, 3: _av_reentrainement, 4: _av_anomalies, 5: _av_coreml,
                   6: _av_dinomaly, 7: _av_position, 8: _av_contour, 9: _av_chaine_v2, 10: _av_repetitions,
-                  11: _av_flux, 12: _av_pixels}
+                  11: _av_flux, 12: _av_pixels, 13: _av_pixels_plis}
 
 
 def faits_des_avancees(m):
@@ -5000,9 +5151,23 @@ def _av_texte_12(f):
     return texte
 
 
+def _av_texte_13(f):
+    avant, apres, jugees = f["defectueuses"]
+    acceptes_avant, acceptes_apres, conformes = f["conformes"]
+    return (f"**Mesuré**, dans les {f['plis']} plis officiels, avec {f['nom']}, sans rien réentraîner : d'autres modèles "
+            f"jugent. Pièces défectueuses interceptées : {sur(avant, jugees)} avec la chaîne à "
+            f"{f['tailles']['reference']['etape1']} px, {sur(apres, jugees)} avec les deux étapes à "
+            f"{f['tailles']['lue']['etape1']} px; {_plis320_perte(f['defectueuses_perdues'])}"
+            f"{_plis320_gain(f['defectueuses_gagnees'], 'est interceptée', 'sont interceptées')}. Passages conformes "
+            f"acceptés : {sur(acceptes_avant, conformes)}, puis {sur(acceptes_apres, conformes)}; "
+            f"{_plis320_perte(f['conformes_perdues'], feminin=False)}"
+            f"{_plis320_gain(f['conformes_retablies'], 'est accepté', 'sont acceptés')}.")
+
+
 TEXTES_AVANCEES = {1: _av_texte_1, 2: _av_texte_2, 3: _av_texte_3, 4: _av_texte_4, 5: _av_texte_5, 6: _av_texte_6,
-                   7: _av_texte_7, 8: _av_texte_8, 9: _av_texte_9, 10: _av_texte_10, 11: _av_texte_11, 12: _av_texte_12}
-GRILLE_AVANT_LA_MESURE = (4, 5, 6, 7, 8, 9, 10, 11, 12)      # étapes dont la grille de lecture est fixée avant la mesure
+                   7: _av_texte_7, 8: _av_texte_8, 9: _av_texte_9, 10: _av_texte_10, 11: _av_texte_11, 12: _av_texte_12,
+                   13: _av_texte_13}
+GRILLE_AVANT_LA_MESURE = (4, 5, 6, 7, 8, 9, 10, 11, 12, 13)     # étapes dont la grille de lecture est fixée avant la mesure
 DESCRIPTIONS_AVANCEES = {
     "bilan": "Le chemin parcouru : chaque étape du journal et la lecture de sa mesure",
     1: "Le scénario du cycle fenêtre par fenêtre : dérive repérée, alerte, version refusée, retour arrière",
@@ -5016,7 +5181,8 @@ DESCRIPTIONS_AVANCEES = {
     9: "Version 1 puis version 2 de la chaîne : pièces conformes acceptées, pièces défectueuses, moteurs exportés",
     10: "La médiane et le 95e centile de chaque répétition, machine ordinaire et machine dédiée, face au budget",
     11: "Trois images livrées au même instant : ce que chacune attend selon son rang de service, face au budget",
-    12: "La chaîne avec moins de pixels à côté de sa référence, face au budget"}
+    12: "La chaîne avec moins de pixels à côté de sa référence, face au budget",
+    13: "Dans les plis : ce que la chaîne à 320 px intercepte et accepte, à côté de la chaîne à 640 px"}
 
 
 def _av_index(m):
@@ -5079,7 +5245,8 @@ COMMANDES_AVANCEES = {1: COMMANDE_CYCLE, 3: "python reproduire.py --depuis cycle
                       5: "python scripts/banc_coreml.py", 6: "python scripts/branche_anomalies_dinomaly.py",
                       7: "python scripts/defaut_sur_la_piece.py", 8: "python scripts/branche_anomalies_contour.py",
                       9: "python scripts/chaine_v2.py", 10: "python scripts/banc_coreml_repete.py dedie",
-                      11: "python scripts/banc_flux.py mesurer", 12: "python scripts/banc_pixels.py mesurer"}
+                      11: "python scripts/banc_flux.py mesurer", 12: "python scripts/banc_pixels.py mesurer",
+                      13: "python scripts/banc_pixels_plis.py mesurer"}
 QUOI_AVANCEES = {1: "le scénario du cycle MLOps",
                  3: "le second scénario du cycle, où un défaut jamais vu arrive",
                  4: "la branche d'anomalies sur la pièce à marque d'encre",
@@ -5090,7 +5257,8 @@ QUOI_AVANCEES = {1: "le scénario du cycle MLOps",
                  9: "la version 2 de la chaîne à côté de la version 1",
                  10: "la latence de la chaîne avec Core ML, répétée sur la machine ordinaire puis dédiée",
                  11: "la latence de la livraison de l'image au résultat, les trois caméras livrant ensemble",
-                 12: "les verdicts et la latence de la chaîne quand ses deux étapes reçoivent moins de pixels"}
+                 12: "les verdicts et la latence de la chaîne quand ses deux étapes reçoivent moins de pixels",
+                 13: "la chaîne à 320 px face à la chaîne à 640 px, dans les plis officiels"}
 SECTIONS_AVANCEES = {"chemin": _av_chemin, **{f"etape{numero}": (lambda m, n=numero: _av_etape(m, n))
                                               for numero in FAITS_AVANCEES}}
 
