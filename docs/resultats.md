@@ -483,13 +483,13 @@ Matériel : Apple M4 Pro (processeur et moteur neuronal); Core ML Tools 9.0, mac
 | `resultats/supervised_all/flux_cameras/repetition_3.json, resultats/supervised_all/flux_cameras/detail_3.json.gz` | `python scripts/banc_flux.py mesurer` | 2026-12-10 10:37 |
 | `resultats/supervised_all/flux_cameras/repetition_4.json, resultats/supervised_all/flux_cameras/detail_4.json.gz` | `python scripts/banc_flux.py mesurer` | 2026-12-10 10:50 |
 | `resultats/supervised_all/flux_cameras/repetition_5.json, resultats/supervised_all/flux_cameras/detail_5.json.gz, resultats/supervised_all/flux_cameras/synthese.json` | `python scripts/banc_flux.py mesurer` | 2026-12-10 11:02 |
-| `resultats/supervised_all/moins_de_pixels/modeles.json` | `python scripts/banc_pixels.py exporter` | à mesurer |
-| `resultats/supervised_all/moins_de_pixels/repetition_1.json, resultats/supervised_all/moins_de_pixels/detail_1.json.gz` | `python scripts/banc_pixels.py mesurer` | à mesurer |
-| `resultats/supervised_all/moins_de_pixels/repetition_2.json, resultats/supervised_all/moins_de_pixels/detail_2.json.gz` | `python scripts/banc_pixels.py mesurer` | à mesurer |
-| `resultats/supervised_all/moins_de_pixels/repetition_3.json, resultats/supervised_all/moins_de_pixels/detail_3.json.gz` | `python scripts/banc_pixels.py mesurer` | à mesurer |
-| `resultats/supervised_all/moins_de_pixels/repetition_4.json, resultats/supervised_all/moins_de_pixels/detail_4.json.gz` | `python scripts/banc_pixels.py mesurer` | à mesurer |
-| `resultats/supervised_all/moins_de_pixels/repetition_5.json, resultats/supervised_all/moins_de_pixels/detail_5.json.gz, resultats/supervised_all/moins_de_pixels/synthese.json` | `python scripts/banc_pixels.py mesurer` | à mesurer |
-| `resultats/supervised_all/moins_de_pixels/brut/` | `python scripts/banc_pixels.py mesurer` | à mesurer |
+| `resultats/supervised_all/moins_de_pixels/modeles.json` | `python scripts/banc_pixels.py exporter` | 2026-12-16 00:28 |
+| `resultats/supervised_all/moins_de_pixels/repetition_1.json, resultats/supervised_all/moins_de_pixels/detail_1.json.gz` | `python scripts/banc_pixels.py mesurer` | 2026-12-16 00:53 |
+| `resultats/supervised_all/moins_de_pixels/repetition_2.json, resultats/supervised_all/moins_de_pixels/detail_2.json.gz` | `python scripts/banc_pixels.py mesurer` | 2026-12-16 01:08 |
+| `resultats/supervised_all/moins_de_pixels/repetition_3.json, resultats/supervised_all/moins_de_pixels/detail_3.json.gz` | `python scripts/banc_pixels.py mesurer` | 2026-12-16 01:23 |
+| `resultats/supervised_all/moins_de_pixels/repetition_4.json, resultats/supervised_all/moins_de_pixels/detail_4.json.gz` | `python scripts/banc_pixels.py mesurer` | 2026-12-16 01:38 |
+| `resultats/supervised_all/moins_de_pixels/repetition_5.json, resultats/supervised_all/moins_de_pixels/detail_5.json.gz, resultats/supervised_all/moins_de_pixels/synthese.json` | `python scripts/banc_pixels.py mesurer` | 2026-12-16 01:53 |
+| `resultats/supervised_all/moins_de_pixels/brut/` | `python scripts/banc_pixels.py mesurer` | présent |
 | `resultats/supervised_all/mouvement.json` | `python scripts/mesurer_mouvement.py` | 2026-12-04 04:11 |
 | `resultats/supervised_all/en_ligne_rejoue.json` | `python scripts/inspecter_en_direct.py --rejouer` | 2026-12-04 12:48 |
 | `resultats/supervised_all/en_ligne.json` | `python scripts/inspecter_en_direct.py` | 2026-12-04 04:29 |

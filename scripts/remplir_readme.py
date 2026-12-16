@@ -3245,7 +3245,8 @@ ETAPES_JOURNAL = {0: "etape-0-le-point-de-depart",
                   8: "etape-8-la-branche-danomalies-ne-note-que-la-piece",
                   9: "etape-9-la-chaine-version-2",
                   10: "etape-10-la-latence-avec-core-ml-repetee",
-                  11: "etape-11-de-la-livraison-au-resultat-les-trois-cameras-ensemble"}
+                  11: "etape-11-de-la-livraison-au-resultat-les-trois-cameras-ensemble",
+                  12: "etape-12-la-chaine-avec-moins-de-pixels"}
 
 
 def _jo_etape(numero):

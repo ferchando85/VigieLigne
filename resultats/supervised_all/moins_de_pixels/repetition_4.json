@@ -1,0 +1,929 @@
+{
+ "meta": {
+  "protocole": "moins_de_pixels.toml",
+  "protocole_sha256": "c62715e7a22b0ddb27017d0a3febffc2d8d0f83eae2d974dd51a22ba1b914840",
+  "commande": "python scripts/banc_pixels.py mesurer",
+  "code": {
+   "commit": "b9c42a753dfc94d1f1207e14454ea8c8e7181396",
+   "modifie": false
+  },
+  "date": "2026-12-16 01:38",
+  "fin": "2026-12-16 01:53",
+  "duree_s": 900.3
+ },
+ "numero": 4,
+ "decoupage": "supervised_all",
+ "materiel": "Apple M4 Pro (processeur et moteur neuronal)",
+ "versions": {
+  "ultralytics": "8.4.226",
+  "torch": "2.15.0",
+  "numpy": "2.3.5",
+  "coremltools": "9.0",
+  "scikit-learn": "1.9.1",
+  "macos": "26.6.2",
+  "psutil": "7.2.2"
+ },
+ "variante": "coreml_int8",
+ "modeles": {
+  "640": {
+   "etape1": "6fdbe710c121a824b015bf274a5242c3353631e181f0e52aa955c461422a1faf",
+   "etape2": "03e2ac8e66e092676c93727d84e0659f8b5e7302d520aa2e1199806cd0618007"
+  },
+  "480": {
+   "etape1": "23fd0514f6ea3699b6baf7bbccf40b8c660a83f634f23a614e591ebcc43f081a",
+   "etape2": "ef0fd9445d6f4447c322c3fb0270a4405936804f6a92d88d6162d83486c27e51"
+  },
+  "320": {
+   "etape1": "f1e9151adc224cf1a93be2da975c62e1a40e7cdbd2f43ee1fdea22948604cee9",
+   "etape2": "0d9626aa9873ad3a7791ec034ecaf99781d65ba2db550979d5ad781ed38df94c"
+  }
+ },
+ "budget_ms_par_image": 22.2,
+ "periode_ms": 66.7,
+ "etat": "ordinaire : la machine comme aux étapes 5 et 11, au repos, ses applications ouvertes, personne au clavier, aucun calcul lourd lancé",
+ "etat_de_la_machine": {
+  "fenetre_s": 10,
+  "processeur_occupe_pct": 10.7,
+  "memoire_disponible_pct": 44.9,
+  "charge_1_min": 3.07,
+  "processus": 618
+ },
+ "ordre": {
+  "chaines": [
+   "320_640",
+   "640_320",
+   "480_480",
+   "320_480",
+   "320_320",
+   "640_480",
+   "480_320",
+   "640_640",
+   "480_640"
+  ],
+  "flux": [
+   "320_320",
+   "640_640",
+   "320_640"
+  ]
+ },
+ "chaines": {
+  "320_640": {
+   "rang": 1,
+   "tailles": {
+    "etape1": 320,
+    "etape2": 640
+   },
+   "latence": {
+    "images": 2417,
+    "lecture": {
+     "moyenne": 9.87,
+     "mediane": 9.88,
+     "p95": 10.34
+    },
+    "etape1": {
+     "moyenne": 2.02,
+     "mediane": 2.0,
+     "p95": 2.24
+    },
+    "recadrage": {
+     "moyenne": 3.24,
+     "mediane": 3.01,
+     "p95": 8.04
+    },
+    "etape2": {
+     "moyenne": 5.9,
+     "mediane": 5.74,
+     "p95": 6.61
+    },
+    "chaine_sans_lecture": {
+     "moyenne": 11.15,
+     "mediane": 11.1,
+     "p95": 16.07
+    },
+    "budget_ms_par_image": 22.2,
+    "tient_le_budget_p95": true,
+    "images_par_seconde_mediane": 90.1
+   },
+   "verdicts": {
+    "seuil": 0.4435,
+    "ok_validation_rejetees": 0,
+    "nok": 20,
+    "nok_detectees": 14,
+    "nok_acceptees": 6,
+    "nok_non_concluantes": 0,
+    "ok": 5,
+    "ok_acceptees": 4,
+    "ok_rejetees": 1,
+    "ok_non_concluantes": 0,
+    "auroc": 0.88
+   },
+   "passages_sha256": "c42843a4d73f490b",
+   "etape1": {
+    "images_avec_piece": 2408,
+    "sans_detection": 13,
+    "pieces_trouvees": 2386,
+    "iou_min": 0.5,
+    "iou_mediane": 0.9684
+   },
+   "accord_avec_la_reference": {
+    "passages": 25,
+    "verdicts_identiques": 25,
+    "ecart_de_score_max": 0.0928,
+    "ecart_de_score_moyen": 0.0166
+   }
+  },
+  "640_320": {
+   "rang": 2,
+   "tailles": {
+    "etape1": 640,
+    "etape2": 320
+   },
+   "latence": {
+    "images": 2417,
+    "lecture": {
+     "moyenne": 10.08,
+     "mediane": 10.07,
+     "p95": 10.56
+    },
+    "etape1": {
+     "moyenne": 5.3,
+     "mediane": 5.24,
+     "p95": 5.83
+    },
+    "recadrage": {
+     "moyenne": 2.66,
+     "mediane": 2.11,
+     "p95": 6.14
+    },
+    "etape2": {
+     "moyenne": 1.88,
+     "mediane": 1.87,
+     "p95": 2.08
+    },
+    "chaine_sans_lecture": {
+     "moyenne": 9.84,
+     "mediane": 9.45,
+     "p95": 13.38
+    },
+    "budget_ms_par_image": 22.2,
+    "tient_le_budget_p95": true,
+    "images_par_seconde_mediane": 105.8
+   },
+   "verdicts": {
+    "seuil": 0.391,
+    "ok_validation_rejetees": 0,
+    "nok": 20,
+    "nok_detectees": 17,
+    "nok_acceptees": 3,
+    "nok_non_concluantes": 0,
+    "ok": 5,
+    "ok_acceptees": 5,
+    "ok_rejetees": 0,
+    "ok_non_concluantes": 0,
+    "auroc": 0.94
+   },
+   "passages_sha256": "3606b992f0c63502",
+   "etape1": {
+    "images_avec_piece": 2408,
+    "sans_detection": 1,
+    "pieces_trouvees": 2401,
+    "iou_min": 0.5,
+    "iou_mediane": 0.9828
+   },
+   "accord_avec_la_reference": {
+    "passages": 25,
+    "verdicts_identiques": 21,
+    "ecart_de_score_max": 0.4741,
+    "ecart_de_score_moyen": 0.0944
+   }
+  },
+  "480_480": {
+   "rang": 3,
+   "tailles": {
+    "etape1": 480,
+    "etape2": 480
+   },
+   "latence": {
+    "images": 2417,
+    "lecture": {
+     "moyenne": 10.12,
+     "mediane": 10.13,
+     "p95": 10.54
+    },
+    "etape1": {
+     "moyenne": 3.46,
+     "mediane": 3.44,
+     "p95": 3.73
+    },
+    "recadrage": {
+     "moyenne": 3.44,
+     "mediane": 3.01,
+     "p95": 6.84
+    },
+    "etape2": {
+     "moyenne": 4.31,
+     "mediane": 3.52,
+     "p95": 7.09
+    },
+    "chaine_sans_lecture": {
+     "moyenne": 11.21,
+     "mediane": 10.38,
+     "p95": 16.7
+    },
+    "budget_ms_par_image": 22.2,
+    "tient_le_budget_p95": true,
+    "images_par_seconde_mediane": 96.3
+   },
+   "verdicts": {
+    "seuil": 0.3761,
+    "ok_validation_rejetees": 0,
+    "nok": 20,
+    "nok_detectees": 14,
+    "nok_acceptees": 6,
+    "nok_non_concluantes": 0,
+    "ok": 5,
+    "ok_acceptees": 4,
+    "ok_rejetees": 1,
+    "ok_non_concluantes": 0,
+    "auroc": 0.82
+   },
+   "passages_sha256": "4971638971836cbf",
+   "etape1": {
+    "images_avec_piece": 2408,
+    "sans_detection": 3,
+    "pieces_trouvees": 2144,
+    "iou_min": 0.5,
+    "iou_mediane": 0.979
+   },
+   "accord_avec_la_reference": {
+    "passages": 25,
+    "verdicts_identiques": 25,
+    "ecart_de_score_max": 0.1658,
+    "ecart_de_score_moyen": 0.0281
+   }
+  },
+  "320_480": {
+   "rang": 4,
+   "tailles": {
+    "etape1": 320,
+    "etape2": 480
+   },
+   "latence": {
+    "images": 2417,
+    "lecture": {
+     "moyenne": 10.11,
+     "mediane": 10.11,
+     "p95": 10.54
+    },
+    "etape1": {
+     "moyenne": 1.97,
+     "mediane": 1.95,
+     "p95": 2.21
+    },
+    "recadrage": {
+     "moyenne": 2.96,
+     "mediane": 2.52,
+     "p95": 6.59
+    },
+    "etape2": {
+     "moyenne": 3.51,
+     "mediane": 3.46,
+     "p95": 3.81
+    },
+    "chaine_sans_lecture": {
+     "moyenne": 8.45,
+     "mediane": 8.12,
+     "p95": 12.16
+    },
+    "budget_ms_par_image": 22.2,
+    "tient_le_budget_p95": true,
+    "images_par_seconde_mediane": 123.2
+   },
+   "verdicts": {
+    "seuil": 0.3947,
+    "ok_validation_rejetees": 0,
+    "nok": 20,
+    "nok_detectees": 14,
+    "nok_acceptees": 6,
+    "nok_non_concluantes": 0,
+    "ok": 5,
+    "ok_acceptees": 4,
+    "ok_rejetees": 1,
+    "ok_non_concluantes": 0,
+    "auroc": 0.88
+   },
+   "passages_sha256": "98736a85b1501310",
+   "etape1": {
+    "images_avec_piece": 2408,
+    "sans_detection": 13,
+    "pieces_trouvees": 2386,
+    "iou_min": 0.5,
+    "iou_mediane": 0.9684
+   },
+   "accord_avec_la_reference": {
+    "passages": 25,
+    "verdicts_identiques": 25,
+    "ecart_de_score_max": 0.203,
+    "ecart_de_score_moyen": 0.0336
+   }
+  },
+  "320_320": {
+   "rang": 5,
+   "tailles": {
+    "etape1": 320,
+    "etape2": 320
+   },
+   "latence": {
+    "images": 2417,
+    "lecture": {
+     "moyenne": 10.19,
+     "mediane": 10.19,
+     "p95": 10.58
+    },
+    "etape1": {
+     "moyenne": 1.92,
+     "mediane": 1.9,
+     "p95": 2.16
+    },
+    "recadrage": {
+     "moyenne": 2.74,
+     "mediane": 2.22,
+     "p95": 6.27
+    },
+    "etape2": {
+     "moyenne": 1.87,
+     "mediane": 1.83,
+     "p95": 2.08
+    },
+    "chaine_sans_lecture": {
+     "moyenne": 6.53,
+     "mediane": 6.08,
+     "p95": 10.05
+    },
+    "budget_ms_par_image": 22.2,
+    "tient_le_budget_p95": true,
+    "images_par_seconde_mediane": 164.5
+   },
+   "verdicts": {
+    "seuil": 0.4025,
+    "ok_validation_rejetees": 0,
+    "nok": 20,
+    "nok_detectees": 16,
+    "nok_acceptees": 4,
+    "nok_non_concluantes": 0,
+    "ok": 5,
+    "ok_acceptees": 5,
+    "ok_rejetees": 0,
+    "ok_non_concluantes": 0,
+    "auroc": 0.96
+   },
+   "passages_sha256": "4cd6a7cac0b9db43",
+   "etape1": {
+    "images_avec_piece": 2408,
+    "sans_detection": 13,
+    "pieces_trouvees": 2386,
+    "iou_min": 0.5,
+    "iou_mediane": 0.9684
+   },
+   "accord_avec_la_reference": {
+    "passages": 25,
+    "verdicts_identiques": 22,
+    "ecart_de_score_max": 0.3644,
+    "ecart_de_score_moyen": 0.0945
+   }
+  },
+  "640_480": {
+   "rang": 6,
+   "tailles": {
+    "etape1": 640,
+    "etape2": 480
+   },
+   "latence": {
+    "images": 2417,
+    "lecture": {
+     "moyenne": 10.14,
+     "mediane": 10.15,
+     "p95": 10.61
+    },
+    "etape1": {
+     "moyenne": 5.36,
+     "mediane": 5.32,
+     "p95": 5.86
+    },
+    "recadrage": {
+     "moyenne": 2.92,
+     "mediane": 2.47,
+     "p95": 6.54
+    },
+    "etape2": {
+     "moyenne": 3.46,
+     "mediane": 3.45,
+     "p95": 3.79
+    },
+    "chaine_sans_lecture": {
+     "moyenne": 11.74,
+     "mediane": 11.51,
+     "p95": 15.44
+    },
+    "budget_ms_par_image": 22.2,
+    "tient_le_budget_p95": true,
+    "images_par_seconde_mediane": 86.9
+   },
+   "verdicts": {
+    "seuil": 0.4001,
+    "ok_validation_rejetees": 0,
+    "nok": 20,
+    "nok_detectees": 14,
+    "nok_acceptees": 6,
+    "nok_non_concluantes": 0,
+    "ok": 5,
+    "ok_acceptees": 4,
+    "ok_rejetees": 1,
+    "ok_non_concluantes": 0,
+    "auroc": 0.89
+   },
+   "passages_sha256": "12b37992001ec956",
+   "etape1": {
+    "images_avec_piece": 2408,
+    "sans_detection": 1,
+    "pieces_trouvees": 2401,
+    "iou_min": 0.5,
+    "iou_mediane": 0.9828
+   },
+   "accord_avec_la_reference": {
+    "passages": 25,
+    "verdicts_identiques": 25,
+    "ecart_de_score_max": 0.1133,
+    "ecart_de_score_moyen": 0.025
+   }
+  },
+  "480_320": {
+   "rang": 7,
+   "tailles": {
+    "etape1": 480,
+    "etape2": 320
+   },
+   "latence": {
+    "images": 2417,
+    "lecture": {
+     "moyenne": 10.27,
+     "mediane": 10.27,
+     "p95": 10.71
+    },
+    "etape1": {
+     "moyenne": 3.45,
+     "mediane": 3.42,
+     "p95": 3.77
+    },
+    "recadrage": {
+     "moyenne": 3.18,
+     "mediane": 2.62,
+     "p95": 6.54
+    },
+    "etape2": {
+     "moyenne": 2.33,
+     "mediane": 1.91,
+     "p95": 3.86
+    },
+    "chaine_sans_lecture": {
+     "moyenne": 8.96,
+     "mediane": 8.28,
+     "p95": 12.93
+    },
+    "budget_ms_par_image": 22.2,
+    "tient_le_budget_p95": true,
+    "images_par_seconde_mediane": 120.8
+   },
+   "verdicts": {
+    "seuil": 0.3808,
+    "ok_validation_rejetees": 0,
+    "nok": 20,
+    "nok_detectees": 15,
+    "nok_acceptees": 5,
+    "nok_non_concluantes": 0,
+    "ok": 5,
+    "ok_acceptees": 5,
+    "ok_rejetees": 0,
+    "ok_non_concluantes": 0,
+    "auroc": 0.93
+   },
+   "passages_sha256": "851c93b7bf468c21",
+   "etape1": {
+    "images_avec_piece": 2408,
+    "sans_detection": 3,
+    "pieces_trouvees": 2144,
+    "iou_min": 0.5,
+    "iou_mediane": 0.979
+   },
+   "accord_avec_la_reference": {
+    "passages": 25,
+    "verdicts_identiques": 23,
+    "ecart_de_score_max": 0.4374,
+    "ecart_de_score_moyen": 0.0859
+   }
+  },
+  "640_640": {
+   "rang": 8,
+   "tailles": {
+    "etape1": 640,
+    "etape2": 640
+   },
+   "latence": {
+    "images": 2417,
+    "lecture": {
+     "moyenne": 10.15,
+     "mediane": 10.15,
+     "p95": 10.55
+    },
+    "etape1": {
+     "moyenne": 5.41,
+     "mediane": 5.33,
+     "p95": 5.94
+    },
+    "recadrage": {
+     "moyenne": 3.2,
+     "mediane": 2.96,
+     "p95": 7.92
+    },
+    "etape2": {
+     "moyenne": 5.96,
+     "mediane": 5.89,
+     "p95": 6.69
+    },
+    "chaine_sans_lecture": {
+     "moyenne": 14.56,
+     "mediane": 14.42,
+     "p95": 19.29
+    },
+    "budget_ms_par_image": 22.2,
+    "tient_le_budget_p95": true,
+    "images_par_seconde_mediane": 69.3
+   },
+   "verdicts": {
+    "seuil": 0.4331,
+    "ok_validation_rejetees": 0,
+    "nok": 20,
+    "nok_detectees": 14,
+    "nok_acceptees": 6,
+    "nok_non_concluantes": 0,
+    "ok": 5,
+    "ok_acceptees": 4,
+    "ok_rejetees": 1,
+    "ok_non_concluantes": 0,
+    "auroc": 0.88
+   },
+   "passages_sha256": "87d69ff1dd41e93e",
+   "etape1": {
+    "images_avec_piece": 2408,
+    "sans_detection": 1,
+    "pieces_trouvees": 2401,
+    "iou_min": 0.5,
+    "iou_mediane": 0.9828
+   },
+   "accord_avec_la_reference": {
+    "passages": 25,
+    "verdicts_identiques": 25,
+    "ecart_de_score_max": 0.0,
+    "ecart_de_score_moyen": 0.0
+   }
+  },
+  "480_640": {
+   "rang": 9,
+   "tailles": {
+    "etape1": 480,
+    "etape2": 640
+   },
+   "latence": {
+    "images": 2417,
+    "lecture": {
+     "moyenne": 10.18,
+     "mediane": 10.18,
+     "p95": 10.6
+    },
+    "etape1": {
+     "moyenne": 3.54,
+     "mediane": 3.52,
+     "p95": 3.81
+    },
+    "recadrage": {
+     "moyenne": 3.74,
+     "mediane": 3.01,
+     "p95": 8.46
+    },
+    "etape2": {
+     "moyenne": 7.38,
+     "mediane": 6.06,
+     "p95": 12.41
+    },
+    "chaine_sans_lecture": {
+     "moyenne": 14.66,
+     "mediane": 13.58,
+     "p95": 22.77
+    },
+    "budget_ms_par_image": 22.2,
+    "tient_le_budget_p95": false,
+    "images_par_seconde_mediane": 73.6
+   },
+   "verdicts": {
+    "seuil": 0.4695,
+    "ok_validation_rejetees": 0,
+    "nok": 20,
+    "nok_detectees": 14,
+    "nok_acceptees": 6,
+    "nok_non_concluantes": 0,
+    "ok": 5,
+    "ok_acceptees": 4,
+    "ok_rejetees": 1,
+    "ok_non_concluantes": 0,
+    "auroc": 0.82
+   },
+   "passages_sha256": "a0e82232f8159f77",
+   "etape1": {
+    "images_avec_piece": 2408,
+    "sans_detection": 3,
+    "pieces_trouvees": 2144,
+    "iou_min": 0.5,
+    "iou_mediane": 0.979
+   },
+   "accord_avec_la_reference": {
+    "passages": 25,
+    "verdicts_identiques": 25,
+    "ecart_de_score_max": 0.2829,
+    "ecart_de_score_moyen": 0.0326
+   }
+  }
+ },
+ "flux": [
+  {
+   "rang": 1,
+   "chaine": "320_320",
+   "tailles": {
+    "etape1": 320,
+    "etape2": 320
+   },
+   "traitement": "coreml_int8",
+   "arrivee": "simultanee",
+   "moteur": "coreml_int8",
+   "materiel": "Apple M4 Pro (processeur et moteur neuronal)",
+   "seuil": 0.40254999999999996,
+   "debut": "2026-12-16 01:48:54",
+   "flux_s": 86.3,
+   "images": {
+    "livrees": 2422,
+    "ecartees_tampon_plein": 0,
+    "livrees_en_retard": 0,
+    "recues": 2422,
+    "traitees": 2422,
+    "immobiles": 0,
+    "hors_ordre": 0,
+    "convoyeur_vide": 1
+   },
+   "file_ms": {
+    "mediane": 8.25,
+    "p95": 22.04,
+    "max": 28.65,
+    "mesures": 2422
+   },
+   "calcul_ms": {
+    "mediane": 8.09,
+    "p95": 13.08,
+    "max": 17.42,
+    "mesures": 2422
+   },
+   "total_ms": {
+    "mediane": 17.41,
+    "p95": 32.23,
+    "max": 37.67,
+    "mesures": 2422
+   },
+   "total_par_rang_de_service": {
+    "1": {
+     "mediane": 9.75,
+     "p95": 15.47,
+     "max": 22.1,
+     "mesures": 926
+    },
+    "2": {
+     "mediane": 18.98,
+     "p95": 24.71,
+     "max": 30.34,
+     "mesures": 783
+    },
+    "3": {
+     "mediane": 27.38,
+     "p95": 33.29,
+     "max": 37.67,
+     "mesures": 713
+    }
+   },
+   "images_sous_le_budget": 1690,
+   "images_sous_la_periode": 2422,
+   "pieces": {
+    "passages": 25,
+    "pieces_rendues": 25,
+    "une_piece_par_passage": true,
+    "memes_verdicts": 25,
+    "differences": []
+   },
+   "alerte_apres_ms": {
+    "mediane": 397.1,
+    "p95": 1275.9,
+    "max": 1275.9,
+    "mesures": 16
+   },
+   "delai_verdict_ms": {
+    "mediane": 509.4,
+    "p95": 528.5,
+    "max": 539.1,
+    "mesures": 25
+   },
+   "conditions": {
+    "aucune_image_perdue": true,
+    "memes_verdicts": true,
+    "avant_l_image_suivante": true,
+    "budget_par_image": false
+   }
+  },
+  {
+   "rang": 2,
+   "chaine": "640_640",
+   "tailles": {
+    "etape1": 640,
+    "etape2": 640
+   },
+   "traitement": "coreml_int8",
+   "arrivee": "simultanee",
+   "moteur": "coreml_int8",
+   "materiel": "Apple M4 Pro (processeur et moteur neuronal)",
+   "seuil": 0.4330666666666667,
+   "debut": "2026-12-16 01:50:29",
+   "flux_s": 86.4,
+   "images": {
+    "livrees": 2422,
+    "ecartees_tampon_plein": 0,
+    "livrees_en_retard": 0,
+    "recues": 2422,
+    "traitees": 2422,
+    "immobiles": 0,
+    "hors_ordre": 0,
+    "convoyeur_vide": 9
+   },
+   "file_ms": {
+    "mediane": 15.62,
+    "p95": 36.61,
+    "max": 60.42,
+    "mesures": 2422
+   },
+   "calcul_ms": {
+    "mediane": 15.34,
+    "p95": 20.15,
+    "max": 42.01,
+    "mesures": 2422
+   },
+   "total_ms": {
+    "mediane": 31.48,
+    "p95": 52.63,
+    "max": 76.15,
+    "mesures": 2422
+   },
+   "total_par_rang_de_service": {
+    "1": {
+     "mediane": 17.07,
+     "p95": 22.7,
+     "max": 43.01,
+     "mesures": 926
+    },
+    "2": {
+     "mediane": 32.54,
+     "p95": 38.35,
+     "max": 60.37,
+     "mesures": 783
+    },
+    "3": {
+     "mediane": 48.67,
+     "p95": 54.24,
+     "max": 76.15,
+     "mesures": 713
+    }
+   },
+   "images_sous_le_budget": 882,
+   "images_sous_la_periode": 2421,
+   "pieces": {
+    "passages": 25,
+    "pieces_rendues": 25,
+    "une_piece_par_passage": true,
+    "memes_verdicts": 25,
+    "differences": []
+   },
+   "alerte_apres_ms": {
+    "mediane": 307.6,
+    "p95": 716.7,
+    "max": 716.7,
+    "mesures": 15
+   },
+   "delai_verdict_ms": {
+    "mediane": 514.6,
+    "p95": 527.8,
+    "max": 558.2,
+    "mesures": 25
+   },
+   "conditions": {
+    "aucune_image_perdue": true,
+    "memes_verdicts": true,
+    "avant_l_image_suivante": true,
+    "budget_par_image": false
+   }
+  },
+  {
+   "rang": 3,
+   "chaine": "320_640",
+   "tailles": {
+    "etape1": 320,
+    "etape2": 640
+   },
+   "traitement": "coreml_int8",
+   "arrivee": "simultanee",
+   "moteur": "coreml_int8",
+   "materiel": "Apple M4 Pro (processeur et moteur neuronal)",
+   "seuil": 0.44348333333333334,
+   "debut": "2026-12-16 01:52:03",
+   "flux_s": 86.4,
+   "images": {
+    "livrees": 2422,
+    "ecartees_tampon_plein": 0,
+    "livrees_en_retard": 0,
+    "recues": 2422,
+    "traitees": 2422,
+    "immobiles": 0,
+    "hors_ordre": 0,
+    "convoyeur_vide": 2
+   },
+   "file_ms": {
+    "mediane": 12.91,
+    "p95": 32.38,
+    "max": 43.07,
+    "mesures": 2422
+   },
+   "calcul_ms": {
+    "mediane": 12.81,
+    "p95": 18.33,
+    "max": 32.4,
+    "mesures": 2422
+   },
+   "total_ms": {
+    "mediane": 26.77,
+    "p95": 46.2,
+    "max": 57.16,
+    "mesures": 2422
+   },
+   "total_par_rang_de_service": {
+    "1": {
+     "mediane": 14.34,
+     "p95": 20.88,
+     "max": 35.3,
+     "mesures": 926
+    },
+    "2": {
+     "mediane": 27.91,
+     "p95": 34.23,
+     "max": 45.7,
+     "mesures": 783
+    },
+    "3": {
+     "mediane": 42.16,
+     "p95": 47.37,
+     "max": 57.16,
+     "mesures": 713
+    }
+   },
+   "images_sous_le_budget": 983,
+   "images_sous_la_periode": 2422,
+   "pieces": {
+    "passages": 25,
+    "pieces_rendues": 25,
+    "une_piece_par_passage": true,
+    "memes_verdicts": 25,
+    "differences": []
+   },
+   "alerte_apres_ms": {
+    "mediane": 311.6,
+    "p95": 748.1,
+    "max": 748.1,
+    "mesures": 15
+   },
+   "delai_verdict_ms": {
+    "mediane": 508.8,
+    "p95": 524.3,
+    "max": 555.1,
+    "mesures": 25
+   },
+   "conditions": {
+    "aucune_image_perdue": true,
+    "memes_verdicts": true,
+    "avant_l_image_suivante": true,
+    "budget_par_image": false
+   }
+  }
+ ],
+ "complete": true
+}

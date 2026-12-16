@@ -6,6 +6,7 @@ l'étape 10 et quatre exports), l'ordre tiré au sort, une répétition complèt
 interrompue mise de côté, l'échec d'une chaîne ou d'un rejeu, chaque lecture de la grille, et le détail qui redonne
 chaque chiffre du rapport. Enfin ce que les pages en écriront, pour chaque lecture de la grille."""
 import gzip
+import hashlib
 import itertools
 import json
 import math
@@ -912,13 +913,15 @@ def test_une_chaine_plus_rapide_aux_memes_verdicts_est_ecrite_avec_ce_qui_depass
     # le tableau du journal : la chaîne lue à côté des mesures des étapes 5, 10 et 11, qui ne sont pas réécrites
     avant = lignes_du_tableau(mesures_des_pages(tmp_path / "sans"))
     cadence, flux_ = lignes_du_tableau(mesures)
+    # une fois l'étape écrite dans le journal, la dernière colonne des deux lignes y mène aussi
+    lien = f", {pages._jo_etape(12)}" if 12 in ETAPES_JOURNAL else ""
     ajout = ("Avec l'étape 1 de la chaîne à 320 px à l'étape 12, 5 répétitions et les verdicts de la chaîne à 640 px à "
              "chacune, la médiane de Core ML INT8 reste à 11,0 ms et son 95e centile reste à 15,7 ms; la chaîne publiée "
              "garde 640 px")
-    assert ajout in cadence and cadence.replace(f". {ajout}", "") == avant[0]
+    assert ajout in cadence and cadence.replace(f". {ajout}", "").replace(lien, "") == avant[0]
     ajout = ("Avec l'étape 1 de la chaîne à 320 px à l'étape 12, 22,6 à 22,7 ms à la médiane et 33,9 à 34,0 ms au 95e "
              "centile : budget par image encore dépassé")
-    assert ajout in flux_ and flux_.replace(f". {ajout}", "") == avant[1]
+    assert ajout in flux_ and flux_.replace(f". {ajout}", "").replace(lien, "") == avant[1]
     assert ("[étape 12]" in cadence) == ("[étape 12]" in flux_) == (12 in ETAPES_JOURNAL)
 
 
@@ -999,3 +1002,200 @@ def test_le_journal_declare_l_etape_avant_sa_mesure(protocole, etapes):
     assert provenance.count(f"`{mesure['commande']} exporter`") == 1
     assert f"`{mesure['commande']} relire`" in (RACINE / "docs" / "reproduire.md").read_text()
     assert "`scripts/banc_pixels.py`" in (RACINE / "AVIS.md").read_text()
+
+
+def test_les_mesures_publiees_de_l_etape_se_relisent(protocole, etapes):
+    mesure, dossier = protocole["mesure"], pixels.dossier_des_mesures(protocole, etapes[5])
+    if not (dossier / mesure["synthese"]).exists():
+        pytest.skip("étape 12 pas encore mesurée")
+    publies = pixels.rapports_publies(protocole, etapes[5])
+    assert [rapport["numero"] for rapport, _ in publies] == list(range(1, protocole["repetitions"]["nombre"] + 1))
+    # la référence garde les fichiers mêmes de l'étape 10; les quatre autres modèles ont l'empreinte écrite à l'export
+    fiche = json.loads((dossier / mesure["modeles"]).read_text())
+    empreintes = {taille: {etape: modele["sha256"] for etape, modele in modeles.items()}
+                  for taille, modeles in fiche["modeles"].items()}
+    assert sorted(empreintes, key=int) == [str(taille) for taille in sorted(protocole["pixels"]["tailles"])]
+    assert empreintes[str(protocole["pixels"]["publiee"])] == {
+        etape: modele["sha256"] for etape, modele in pixels.modeles_de_l_etape_10(protocole, etapes[5]).items()}
+    for rapport, detail in publies:
+        numero = rapport["numero"]
+        assert pixels.ecarts_avec_le_detail(protocole, etapes[5], etapes[11], rapport, detail)[0] == [], numero
+        assert rapport["complete"] and "limite_vues" not in rapport and not rapport["meta"]["code"]["modifie"]
+        assert rapport["ordre"] == {cle: protocole["ordre"][cle][numero - 1] for cle in ("chaines", "flux")}
+        assert rapport["meta"]["protocole_sha256"] == hashlib.sha256(PROTOCOLE.read_bytes()).hexdigest()
+        assert rapport["modeles"] == empreintes
+        # aucun nom de processus, aucun chemin de la machine
+        assert set(rapport["etat_de_la_machine"]) == {"fenetre_s", *protocole["etat_de_la_machine"]["releves"]}
+        assert "/Users/" not in json.dumps(rapport)
+    # les 5 répétitions ont tourné avec le même code, celui du dépôt à ce moment-là
+    assert len({rapport["meta"]["code"]["commit"] for rapport, _ in publies}) == 1
+    attendue = pixels.synthese(protocole, etapes[5], etapes[11], [rapport for rapport, _ in publies])
+    assert json.loads((dossier / mesure["synthese"]).read_text()) == attendue
+    # les détections brutes de la première répétition : un fichier par chaîne et par partition, rien d'autre
+    attendus = {mesure["brut"].format(partition=partition, chaine=chaine).split("/")[-1]
+                for chaine in protocole["chaines"]["noms"] for partition in protocole["repetitions"]["partitions"]}
+    assert {fichier.name for fichier in (dossier / "brut").iterdir()} == attendus
+
+
+def test_ce_que_le_journal_ecrit_a_la_main_de_l_etape_se_retrouve_dans_les_fichiers_publies(protocole, etapes, publie):
+    """« Réaliser » et « Agir » de l'étape 12 sont écrits à la main, sans chiffre mesuré : chaque constat qu'ils
+    donnent se relit ici dans la synthèse, les rapports, le détail et les détections brutes publiés."""
+    mesure, dossier = protocole["mesure"], pixels.dossier_des_mesures(protocole, etapes[5])
+    if not (dossier / mesure["synthese"]).exists():
+        pytest.skip("étape 12 pas encore mesurée")
+    s = json.loads((dossier / mesure["synthese"]).read_text())
+    publies = pixels.rapports_publies(protocole, etapes[5])
+    journal = (RACINE / "docs" / "amelioration_continue.md").read_text()
+    etape = journal.split("### Étape 12 : ")[1].split("\n## ")[0]
+    assert etape.startswith("la chaîne avec moins de pixels\n")
+    realiser = etape.split("**Réaliser.**")[1].split("<!--")[0]
+    verifier = etape.split("<!-- debut:journal pixels -->")[1].split("<!-- fin:journal -->")[0]
+    agir = etape.split("**Agir.**")[1].split("\nCommits : ")[0]
+    suite = journal[journal.index("## La suite"):]
+    c, f, prevues, budget, periode = s["chaines"], s["flux"], s["repetitions_prevues"], s["budget_ms_par_image"], s["periode_ms"]
+    nom_lue, nom_ref = s["lecture"]["chaine"], s["lecture"]["reference"]
+    lue, ref, legere = c[nom_lue], c[nom_ref], "320_320"
+    tailles = sorted(protocole["pixels"]["tailles"])
+    assert (nom_lue, nom_ref, legere) == ("320_640", "640_640", f"{tailles[0]}_{tailles[0]}")
+
+    def lu(valeurs):                                                            # les durées se lisent à 0,1 ms
+        return [round(x, 1) for x in valeurs]
+
+    def se_recoupent(a, b):
+        return max(min(a), min(b)) <= min(max(a), max(b))
+    assert s["lecture"]["etape"] == pixels.PLUS_RAPIDE_BUDGET_DEPASSE
+    assert agir.strip().startswith("Plus rapide, mêmes verdicts, budget dépassé de la livraison au résultat.")
+    # « le verdict de la référence pour chaque passage de test », « plus rapide à la médiane comme au 95e centile, une
+    # image à la fois comme dans le flux des trois caméras »
+    assert lue["verdicts_identiques"] == [s["passages_de_test"]] * prevues
+    assert all(max(lu(lue[chiffre])) < min(lu(ref[chiffre])) for chiffre in ("mediane", "p95"))
+    assert all(max(lu(f[nom_lue]["total"][chiffre])) < min(lu(f[nom_ref]["total"][chiffre])) for chiffre in ("mediane", "p95"))
+    assert "une image à la fois comme dans le flux des trois caméras" in agir
+    # « le temps de l'étape 1 est plus que divisé par deux à chaque répétition, le recadrage ne bouge pas d'un dixième de
+    # milliseconde, et les valeurs de l'étape 2 se mêlent à celles de la référence »
+    parties = {partie: list(zip(lue["parties"][partie]["mediane"], ref["parties"][partie]["mediane"]))
+               for partie in ("etape1", "recadrage", "etape2")}
+    assert all(2 * legere_ < publiee for legere_, publiee in parties["etape1"])
+    assert all(abs(a - b) < 0.1 for a, b in parties["recadrage"])
+    assert se_recoupent(lue["parties"]["etape2"]["mediane"], ref["parties"]["etape2"]["mediane"])
+    assert "plus que divisé par deux à chaque répétition" in agir and "se mêlent à celles de la référence" in agir
+    # « à 320 px, l'étape 1 situe encore la pièce dans presque toutes les images, un peu moins souvent qu'à 640 px »
+    trouvees = {nom: set(c[nom]["etape1"]["pieces_trouvees"]) for nom in c}
+    assert all(len(valeurs) == 1 for valeurs in trouvees.values())
+    trouvees = {nom: valeurs.pop() for nom, valeurs in trouvees.items()}
+    assert 0.99 * lue["etape1"]["images_avec_piece"][0] < trouvees[nom_lue] < trouvees[nom_ref]
+    assert "presque toutes les images, un peu moins souvent qu'à 640 px" in agir
+    # le flux : « plus du double du budget à chaque répétition », « quatre images sur dix environ restent dedans, contre
+    # un peu plus d'une sur trois pour la référence », « seule la première image servie y reste à la médiane »
+    assert min(f[nom_lue]["total"]["p95"]) > 2 * budget and "encore plus du double du budget à chaque répétition" in agir
+
+    def parts(nom):
+        return [dedans / traitees for dedans, traitees in zip(f[nom]["images_sous_le_budget"], f[nom]["images"]["traitees"])]
+    assert all(0.39 < part < 0.42 for part in parts(nom_lue)) and all(1 / 3 < part < 0.39 for part in parts(nom_ref))
+    assert "quatre images sur dix environ restent dedans, contre un peu plus d'une sur trois pour la référence" in agir
+    rangs = f[nom_lue]["total_par_rang_de_service"]
+    assert max(lu(rangs["1"])) <= budget < min(lu(rangs["2"])) < max(lu(rangs["2"])) < min(lu(rangs["3"]))
+    assert "seule la première image servie y reste à la médiane" in agir
+    # « suivi » se lit au 95e centile; l'image la plus lente dépasse la période d'une caméra dans une répétition pour la
+    # chaîne lue et dans deux pour la référence, une image à chaque fois, ce qui n'arrivait pas à l'étape 11
+    assert s["lecture"]["flux"] == s["lecture"]["flux_de_la_reference"] == flux.SUIVI
+    au_dela = {nom: [] for nom in f}
+    for rapport, _ in publies:
+        for rejeu in rapport["flux"]:
+            au_dela[rejeu["chaine"]].append(rejeu["images"]["traitees"] - rejeu["images_sous_la_periode"])
+    assert sorted(au_dela[nom_lue]) == [0, 0, 0, 0, 1] and sorted(au_dela[nom_ref]) == [0, 0, 0, 1, 1]
+    assert sum(au_dela[legere]) == 0
+    assert [total > periode for total in f[nom_lue]["total"]["max"]] == [bool(n) for n in au_dela[nom_lue]]
+    etape11 = json.loads((flux.dossier_des_mesures(etapes[11], etapes[5]) / etapes[11]["mesure"]["synthese"]).read_text())
+    publiee_11 = etape11["combinaisons"][f"{etape11['lecture']['traitement']}/{etape11['lecture']['arrivee']}"]
+    assert max(publiee_11["total"]["max"]) < periode
+    assert ("une image la dépasse dans une répétition pour la chaîne lue, et une image dans deux répétitions pour la "
+            "référence, alors qu'à l'étape 11 le total le plus long restait dessous à chaque répétition") in agir
+    assert "Il n'est donc pas écrit ici que chaque résultat sort avant l'image suivante de la même caméra." in agir
+    assert "chaque résultat sort avant l'image suivante" not in verifier
+    # la référence, remesurée : parmi les valeurs de l'étape 10 une image à la fois, et elle recoupe l'étape 11 dans le flux
+    etape10 = etape11["etape_10"]["moteurs"][s["variante"]]
+    assert all(etape10[chiffre]["min"] <= min(lu(ref[chiffre])) and max(lu(ref[chiffre])) <= etape10[chiffre]["max"]
+               for chiffre in ("mediane", "p95"))
+    assert all(se_recoupent(lu(f[nom_ref]["total"][chiffre]), lu(publiee_11["total"][chiffre])) for chiffre in ("mediane", "p95"))
+    assert "sont parmi les valeurs de l'étape 10, et dans le flux ils recoupent ceux de l'étape 11" in agir
+    # hors de la grille : l'étape 2 à 480 px, plus rapide avec tous les verdicts, quelle que soit l'étape 1
+    assert all(c[f"{t1}_480"]["lecture"] == pixels.PLUS_RAPIDE for t1 in tailles)
+    assert "Les trois chaînes dont l'étape 2 passe à 480 px sont plus rapides et rendent tous les verdicts" in agir
+    # l'étape 2 à 320 px : des verdicts changent, et chacun rejoint le verdict attendu du passage, à chaque répétition
+    encre = json.loads((publie / "donnees.json").read_text())["types_de_defaut_absents_de_l_entrainement"]
+    assert encre == ["ink_mark"]
+    brut = {t1: json.loads(gzip.decompress((dossier / "brut" / f"test_{t1}_640.json.gz").read_bytes())) for t1 in tailles}
+    a_l_encre = {vue["cle"] for vue in brut[640]["vues"] if set(vue["types_defaut"]) & set(encre)}
+    attendu = {vue["cle"]: vue["etiquette"] for vue in brut[640]["vues"]}
+    assert len(attendu) == s["passages_de_test"] and a_l_encre
+    for rapport, detail in publies:
+        rendus = {nom: {p["cle"]: p for p in chaine["passages"]} for nom, chaine in detail["chaines"].items()}
+        reference = rendus[nom_ref]
+        refuse_a_tort = [cle for cle, p in reference.items() if attendu[cle] == "OK" and p["verdict"] != "OK"]
+        assert len(refuse_a_tort) == 1 and all(reference[cle]["verdict"] != "NOK" for cle in a_l_encre)
+        for t1 in tailles:
+            petite, grande = rendus[f"{t1}_320"], rendus[f"{t1}_640"]
+            assert c[f"{t1}_320"]["lecture"] == pixels.VERDICTS_CHANGES
+            changes = [cle for cle in attendu if petite[cle]["verdict"] != reference[cle]["verdict"]]
+            assert changes and all(petite[cle]["verdict"] == attendu[cle] for cle in changes)
+            # des passages à marque d'encre interceptés, et le passage conforme que la référence rejette accepté
+            assert set(changes) - a_l_encre == set(refuse_a_tort) and set(changes) & a_l_encre
+            # le score de chaque passage à marque d'encre plus haut qu'à 640 px, celui du passage conforme plus bas
+            assert all(petite[cle]["score"] > grande[cle]["score"] for cle in a_l_encre)
+            assert petite[refuse_a_tort[0]]["score"] < grande[refuse_a_tort[0]]["score"]
+        # la chaîne la plus légère : deux passages gagnés, à quelques centièmes du seuil
+        gagnes = [cle for cle in a_l_encre if rendus[legere][cle]["verdict"] == "NOK"]
+        assert len(gagnes) == 2
+        assert all(0 < rendus[legere][cle]["score"] - detail["chaines"][legere]["seuil"] < 0.03 for cle in gagnes)
+    assert "chaque verdict changé rejoint le verdict attendu du passage" in agir
+    assert "les deux passages gagnés ne dépassent le seuil que de quelques centièmes" in agir
+    assert "La mesure ne dit pas pourquoi, et rien n'en est conclu" in agir
+    assert "Aucune n'est adoptée : ce serait la choisir en regardant le test." in agir
+    # la chaîne la plus légère suit le flux sans tenir le budget
+    assert f[legere]["lecture"] == flux.SUIVI and f[legere]["conditions"]["budget_par_image"] == 0
+    assert "aucune des tailles essayées ne fait tenir le budget de la livraison au résultat" in agir
+    # l'étape 1 à 480 px, l'étape 2 inchangée : médiane sous celle de la référence, 95e centile au-dessus
+    lente = c["480_640"]
+    assert lente["lecture"] == pixels.PAS_PLUS_RAPIDE and lente["memes_verdicts"]
+    assert max(lu(lente["mediane"])) < min(lu(ref["mediane"])) and min(lu(lente["p95"])) > max(lu(ref["p95"]))
+    # dans les détections brutes de la première répétition : deux boîtes ou plus dans près d'une image de test sur
+    # quatre à 480 px, une poignée à 640 px, quelques dizaines à 320 px; les images au-dessus du 95e centile en sont
+    images = {t1: [image for vue in brut[t1]["vues"] for image in vue["images"]] for t1 in tailles}
+    doubles = {t1: sum(len(image["detections"]) >= 2 for image in images[t1]) for t1 in tailles}
+    assert 0.2 < doubles[480] / len(images[480]) < 0.25 and doubles[640] < 10 and 20 <= doubles[320] < 100
+    durees = sorted((sum(image["ms"][partie] for partie in ("etape1", "recadrage", "etape2")), len(image["detections"]))
+                    for image in images[480][5:])
+    au_dessus = [boites for _, boites in durees[math.ceil(0.95 * len(durees)):]]
+    assert sum(boites >= 2 for boites in au_dessus) >= 0.95 * len(au_dessus)
+    assert trouvees["480_640"] < trouvees[nom_lue] < trouvees[nom_ref]
+    assert ("l'étape 1 rend deux boîtes ou plus dans près d'une image de test sur quatre, contre une poignée à 640 px et "
+            "quelques dizaines à 320 px") in agir
+    assert "Pourquoi cette taille dédouble les boîtes n'est pas établi." in agir
+    # ce qui suit la mesure, comme le protocole le fixait : deux phrases dans le tableau, et rien d'adopté
+    tableau = journal.split("<!-- debut:journal tableau -->")[1].split("<!-- fin:journal -->")[0]
+    assert tableau.count("à 320 px à l'étape 12") == 2 and "la chaîne publiée garde 640 px" in tableau
+    assert "la chaîne publiée, ses commandes et ses autres mesures gardent 640 px" in agir
+    assert "serait une étape à elle, décidée à part" in agir and "Aucune étape n'est déclarée pour l'instant." in suite
+    # la chaîne n'est dite temps réel nulle part : la seule mention est la négation
+    assert agir.count("temps réel") == 1 and "La chaîne n'est pas présentée comme temps réel." in agir
+    assert "temps réel" not in realiser + verifier + suite
+    # « Réaliser » : aucune répétition interrompue, aucun échec
+    assert s["repetitions_mesurees"] == prevues and not any(x["echecs"] for x in (*c.values(), *f.values()))
+    assert not list(dossier.glob("*abandonnee*"))
+    assert "aucune répétition n'a été interrompue et aucune exécution n'a échoué" in realiser
+    # quatre modèles exportés une seule fois, la référence gardant les fichiers de l'étape 10
+    fiche = json.loads((dossier / mesure["modeles"]).read_text())["modeles"]
+    assert sum(len(modeles) for taille, modeles in fiche.items() if int(taille) != protocole["pixels"]["publiee"]) == 4
+    assert "Les quatre modèles qui manquaient" in realiser
+    # ce que l'application qui pilote la mesure a fait, et où : la première répétition est celle où le processeur relevé
+    # est le plus occupé; la première chaîne servie, la chaîne en cours à la deuxième répétition et la dernière de la
+    # troisième sont hors de la grille; la cinquième répétition commence par la chaîne lue; la latence ne compte que le test
+    occupe = [rapport["etat_de_la_machine"]["processeur_occupe_pct"] for rapport, _ in publies]
+    assert occupe[0] == max(occupe) and occupe.count(occupe[0]) == 1
+    ordre = protocole["ordre"]["chaines"]
+    assert not {ordre[0][0], ordre[1][4], ordre[2][-1]} & {nom_lue, nom_ref} and ordre[4][0] == nom_lue
+    assert all(rapport["chaines"][nom_lue]["latence"]["images"] == len(images[320]) - 5 for rapport, _ in publies)
+    assert "celle où le processeur relevé est le plus occupé" in realiser
+    assert "pendant que la chaîne lue commençait sa passe sur la validation, dont les images ne comptent pas dans la latence" in realiser
+    assert "Aucune de ces interventions n'est tombée pendant un rejeu du flux, et la quatrième répétition n'en a connu aucune." in realiser

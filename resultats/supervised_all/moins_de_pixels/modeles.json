@@ -1,0 +1,148 @@
+{
+ "meta": {
+  "protocole": "moins_de_pixels.toml",
+  "protocole_sha256": "c62715e7a22b0ddb27017d0a3febffc2d8d0f83eae2d974dd51a22ba1b914840",
+  "commande": "python scripts/banc_pixels.py exporter",
+  "code": {
+   "commit": "b9c42a753dfc94d1f1207e14454ea8c8e7181396",
+   "modifie": false
+  },
+  "date": "2026-12-16 00:28"
+ },
+ "decoupage": "supervised_all",
+ "materiel": "Apple M4 Pro (processeur et moteur neuronal)",
+ "versions": {
+  "ultralytics": "8.4.226",
+  "torch": "2.15.0",
+  "numpy": "2.3.5",
+  "coremltools": "9.0",
+  "scikit-learn": "1.9.1",
+  "macos": "26.6.2"
+ },
+ "variante": "coreml_int8",
+ "quantification": "poids sur 8 bits par palettisation (k-moyennes), calculs en FP16, aucune image lue",
+ "images_des_cameras": [
+  [
+   1842,
+   2456
+  ]
+ ],
+ "modeles": {
+  "640": {
+   "etape1": {
+    "fichier": "etape1_int8.mlpackage",
+    "sha256": "6fdbe710c121a824b015bf274a5242c3353631e181f0e52aa955c461422a1faf",
+    "taille_mo": 2.7,
+    "export_s": 16.8,
+    "unites_de_calcul": {
+     "chargement": "CPU_AND_NE",
+     "operations": {
+      "moteur_neuronal": 279,
+      "processeur": 2
+     }
+    },
+    "dossier": "poids/supervised_all/repetitions_coreml",
+    "forme": [
+     480,
+     640
+    ],
+    "origine": "étape 10 : le fichier n'est pas réexporté"
+   },
+   "etape2": {
+    "fichier": "etape2_type_int8.mlpackage",
+    "sha256": "03e2ac8e66e092676c93727d84e0659f8b5e7302d520aa2e1199806cd0618007",
+    "taille_mo": 2.7,
+    "export_s": 16.1,
+    "unites_de_calcul": {
+     "chargement": "CPU_AND_NE",
+     "operations": {
+      "moteur_neuronal": 279,
+      "processeur": 2
+     }
+    },
+    "dossier": "poids/supervised_all/repetitions_coreml",
+    "forme": [
+     640,
+     640
+    ],
+    "origine": "étape 10 : le fichier n'est pas réexporté"
+   }
+  },
+  "480": {
+   "etape1": {
+    "fichier": "etape1_int8_480.mlpackage",
+    "sha256": "23fd0514f6ea3699b6baf7bbccf40b8c660a83f634f23a614e591ebcc43f081a",
+    "taille_mo": 2.7,
+    "export_s": 19.2,
+    "unites_de_calcul": {
+     "chargement": "CPU_AND_NE",
+     "operations": {
+      "moteur_neuronal": 279,
+      "processeur": 2
+     }
+    },
+    "dossier": "poids/supervised_all/moins_de_pixels",
+    "forme": [
+     384,
+     480
+    ]
+   },
+   "etape2": {
+    "fichier": "etape2_type_int8_480.mlpackage",
+    "sha256": "ef0fd9445d6f4447c322c3fb0270a4405936804f6a92d88d6162d83486c27e51",
+    "taille_mo": 2.7,
+    "export_s": 21.2,
+    "unites_de_calcul": {
+     "chargement": "CPU_AND_NE",
+     "operations": {
+      "moteur_neuronal": 279,
+      "processeur": 2
+     }
+    },
+    "dossier": "poids/supervised_all/moins_de_pixels",
+    "forme": [
+     480,
+     480
+    ]
+   }
+  },
+  "320": {
+   "etape1": {
+    "fichier": "etape1_int8_320.mlpackage",
+    "sha256": "f1e9151adc224cf1a93be2da975c62e1a40e7cdbd2f43ee1fdea22948604cee9",
+    "taille_mo": 2.7,
+    "export_s": 18.3,
+    "unites_de_calcul": {
+     "chargement": "CPU_AND_NE",
+     "operations": {
+      "moteur_neuronal": 279,
+      "processeur": 2
+     }
+    },
+    "dossier": "poids/supervised_all/moins_de_pixels",
+    "forme": [
+     256,
+     320
+    ]
+   },
+   "etape2": {
+    "fichier": "etape2_type_int8_320.mlpackage",
+    "sha256": "0d9626aa9873ad3a7791ec034ecaf99781d65ba2db550979d5ad781ed38df94c",
+    "taille_mo": 2.7,
+    "export_s": 17.9,
+    "unites_de_calcul": {
+     "chargement": "CPU_AND_NE",
+     "operations": {
+      "moteur_neuronal": 279,
+      "processeur": 2
+     }
+    },
+    "dossier": "poids/supervised_all/moins_de_pixels",
+    "forme": [
+     320,
+     320
+    ]
+   }
+  }
+ }
+}
