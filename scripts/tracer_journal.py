@@ -465,7 +465,7 @@ def figure_11(f, theme):
     rangs = f["rangs"]
     p = Toile(theme, 50 + 12.5 * len(rangs) + (8 if f["decalee_p95"] else 0))
     haut = p.entete(etape(11), TITRES_AVANCEES[11], f["lecture"], f["etat"])
-    x0, largeur, y = 5, 90, haut + 10
+    x0, largeur, y = 5, 72, haut + 10      # les totaux s'alignent à droite, hors des deux repères en pointillé
     maximum, calcul = max(f["periode"], max(f["max"])) * 1.03, mean(f["calcul"])
 
     def x(valeur):
@@ -483,7 +483,7 @@ def figure_11(f, theme):
         if attente > 0.3:
             p.boite(x0, y, x(attente) - x0, 4.6, fond=p.t["retrait"], rayon=0.7, alpha=0.75)
         p.boite(x(attente), y, x(total) - x(attente), 4.6, fond=p.bleu, rayon=0.7)
-        p.texte(x(total) + 1.6, y + 2.4, _flux_plage(valeurs), taille=10.4, gras=True, bbox=fond)
+        p.texte(96, y + 2.4, _flux_plage(valeurs), taille=10.4, gras=True, ha="right")
         y += 12.5
     y = bas + 4.5
     p.boite(x0, y - 1.4, 5.5, 2.8, fond=p.t["retrait"], rayon=0.6, alpha=0.75)
