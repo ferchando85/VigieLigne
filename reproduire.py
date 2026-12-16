@@ -23,7 +23,7 @@ promotion, retour arrière) à partir des détections enregistrées, avec un flu
 puis trace le scénario et écrit le tableau de bord; l'étape « entrainer » y ajoute le challenger écourté et l'étape
 « inferer », les détections du flux de vigilance. Elle rejoue aussi le second scénario (un nouveau défaut arrive,
 le cycle réentraîne) à partir de ses détections et de ses entraînements versionnés : ses deux entraînements se
-refont à part (docs/cycle_mlops.md). L'étape « readme » remplit le README et les pages de docs/.
+refont à part (docs/cycle_mlops.md). L'étape « readme » retrace les figures du journal, puis remplit le README et les pages de docs/.
 """
 import argparse
 import shlex
@@ -119,6 +119,7 @@ def commandes(etape, a):
         c.append(["scripts/cycle_mlops.py", "--scenario", SECOND_SCENARIO, "--decoupage", base])
         c.append(["scripts/tracer_cycle.py", "--scenario", SECOND_SCENARIO, "--decoupage", base])
     elif etape == "readme":
+        c.append(["scripts/tracer_journal.py", "--decoupage", base])      # les figures des étapes, avant les pages qui les montrent
         c.append(["scripts/remplir_readme.py"])
     return c
 

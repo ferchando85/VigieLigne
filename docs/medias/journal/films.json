@@ -1,0 +1,29 @@
+{
+ "note": "Les films des étapes sont des montages faits à part, à partir des fichiers de resultats/ et d'images du jeu de données ConveyorAD (CC BY 4.0) : aucune commande du dépôt ne les produit. Leur animation, elle, se refait : python scripts/tracer_journal.py --films",
+ "films": [
+  {
+   "fichier": "etape3_reentrainement.mp4",
+   "etape": 3,
+   "titre": "Le cycle réentraîne pour de bon",
+   "duree_s": 40.0
+  },
+  {
+   "fichier": "etape3_poids_v2.mp4",
+   "etape": 3,
+   "titre": "Les chiffres du cycle se vérifient sans entraîner",
+   "duree_s": 40.0
+  },
+  {
+   "fichier": "etape5_core_ml.mp4",
+   "etape": 5,
+   "titre": "Le budget de cadence avec Core ML",
+   "duree_s": 40.0
+  },
+  {
+   "fichier": "etape6_dinomaly.mp4",
+   "etape": 6,
+   "titre": "Dinomaly face à la marque d'encre",
+   "duree_s": 40.0
+  }
+ ]
+}

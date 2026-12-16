@@ -136,7 +136,7 @@ GitHub n'affiche un lecteur (pause, barre de défilement) dans une page que pour
 
 Les vidéos courtes sont encodées sous la taille maximale que GitHub accepte pour un compte gratuit.
 
-La vidéo de présentation, en tête du README, est le seul média que `python reproduire.py --depuis medias` ne refait pas : c'est un montage fait à part, à partir des vidéos de `docs/medias/` et des fichiers de `resultats/`. Son titre et son adresse sur YouTube sont notés dans `docs/medias/presentation.json`, que le README relit : l'affiche y mène à la vidéo sur YouTube, et le fichier reste dans le dépôt.
+La vidéo de présentation, en tête du README, et les films des étapes du journal (`docs/medias/journal/*.mp4`) sont les seuls médias que `python reproduire.py --depuis medias` ne refait pas : ce sont des montages faits à part, à partir des vidéos de `docs/medias/`, des fichiers de `resultats/` et d'images du jeu de données. Les figures des étapes, elles, se retracent (`python scripts/tracer_journal.py`), et l'animation de chaque film se tire de son fichier (`python scripts/tracer_journal.py --films`). Son titre et son adresse sur YouTube sont notés dans `docs/medias/presentation.json`, que le README relit : l'affiche y mène à la vidéo sur YouTube, et le fichier reste dans le dépôt.
 
 <a id="organisation-du-depot" name="organisation-du-depot"></a>
 
@@ -186,6 +186,7 @@ docs/medias/presentation.*    vidéo de présentation, son affiche et sa fiche :
 docs/medias/etapes/           une image par étape de la chaîne : la même pièce, maillon après maillon
 docs/medias/cycle/            graphique, animation et tableau de bord du cycle MLOps
 docs/medias/cycle_reentrainement/  graphique du second scénario du cycle MLOps
+docs/medias/journal/          une figure par étape du journal, et les films des étapes : des montages faits à part
 notebooks/                    notebook Kaggle T4 pour TensorRT
 tests/                        tests automatisés, sans données ni GPU
 crochets/pre-commit           recherche de secrets avant chaque commit

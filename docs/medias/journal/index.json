@@ -1,0 +1,532 @@
+{
+ "decoupage": "supervised_all",
+ "fichiers": {
+  "bilan": [
+   "bilan.png",
+   "bilan_sombre.png"
+  ],
+  "etape1": [
+   "etape1.png",
+   "etape1_sombre.png"
+  ],
+  "etape2": [
+   "etape2.png",
+   "etape2_sombre.png"
+  ],
+  "etape3": [
+   "etape3.png",
+   "etape3_sombre.png"
+  ],
+  "etape4": [
+   "etape4.png",
+   "etape4_sombre.png"
+  ],
+  "etape5": [
+   "etape5.png",
+   "etape5_sombre.png"
+  ],
+  "etape6": [
+   "etape6.png",
+   "etape6_sombre.png"
+  ],
+  "etape7": [
+   "etape7.png",
+   "etape7_sombre.png"
+  ],
+  "etape8": [
+   "etape8.png",
+   "etape8_sombre.png"
+  ],
+  "etape9": [
+   "etape9.png",
+   "etape9_sombre.png"
+  ],
+  "etape10": [
+   "etape10.png",
+   "etape10_sombre.png"
+  ],
+  "etape11": [
+   "etape11.png",
+   "etape11_sombre.png"
+  ],
+  "etape12": [
+   "etape12.png",
+   "etape12_sombre.png"
+  ]
+ },
+ "figures": {
+  "bilan": {
+   "etapes": [
+    {
+     "numero": 1,
+     "titre": "Surveiller le modèle après le déploiement",
+     "etat": "bon",
+     "lecture": "dérive repérée, version dégradée retirée"
+    },
+    {
+     "numero": 2,
+     "titre": "Des chiffres que chacun peut vérifier",
+     "etat": "bon",
+     "lecture": "des mesures qu'on refait sans entraîner"
+    },
+    {
+     "numero": 3,
+     "titre": "Le cycle réentraîne pour de bon",
+     "etat": "bon",
+     "lecture": "version réentraînée promue par le cycle"
+    },
+    {
+     "numero": 4,
+     "titre": "Une branche d'anomalies : PatchCore",
+     "etat": "attention",
+     "lecture": "résultat partagé"
+    },
+    {
+     "numero": 5,
+     "titre": "Le budget de cadence avec Core ML",
+     "etat": "bon",
+     "lecture": "budget tenu"
+    },
+    {
+     "numero": 6,
+     "titre": "Le défaut jamais vu avec Dinomaly",
+     "etat": "attention",
+     "lecture": "résultat partagé"
+    },
+    {
+     "numero": 7,
+     "titre": "Un défaut ne compte que sur la pièce",
+     "etat": "bon",
+     "lecture": "règle confirmée"
+    },
+    {
+     "numero": 8,
+     "titre": "La branche ne note que la pièce",
+     "etat": "attention",
+     "lecture": "cause non confirmée"
+    },
+    {
+     "numero": 9,
+     "titre": "La chaîne, version 2",
+     "etat": "attention",
+     "lecture": "tenue pour la chaîne, pas partout"
+    },
+    {
+     "numero": 10,
+     "titre": "La latence avec Core ML, répétée",
+     "etat": "neutre",
+     "lecture": "pas de différence mesurable"
+    },
+    {
+     "numero": 11,
+     "titre": "Les trois caméras livrent ensemble",
+     "etat": "attention",
+     "lecture": "flux suivi, budget par image dépassé une fois l'attente comptée"
+    },
+    {
+     "numero": 12,
+     "titre": "La chaîne avec moins de pixels",
+     "etat": "attention",
+     "lecture": "plus rapide, mêmes verdicts, budget dépassé de la livraison au résultat"
+    }
+   ]
+  },
+  "etape1": {
+   "etat": "bon",
+   "lecture": "dérive repérée, version dégradée retirée",
+   "fenetres": 25,
+   "pieces_par_fenetre": 15,
+   "versions": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    3,
+    3,
+    3,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "derive": [
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "alerte": 6,
+   "demande": 7,
+   "refus": 16,
+   "promotion_forcee": 18,
+   "retour_arriere": 20,
+   "retiree": 3,
+   "retablie": 1
+  },
+  "etape2": {
+   "etat": "bon",
+   "lecture": "des mesures qu'on refait sans entraîner",
+   "versions": [
+    {
+     "nom": "poids-v1",
+     "fichiers": 5,
+     "octets": 27520609
+    },
+    {
+     "nom": "poids-v2",
+     "fichiers": 4,
+     "octets": 21923408
+    }
+   ]
+  },
+  "etape3": {
+   "etat": "bon",
+   "lecture": "version réentraînée promue par le cycle",
+   "defaut": "vis manquante",
+   "fenetres": 18,
+   "promue": true,
+   "avant": [
+    27,
+    29
+   ],
+   "apres": [
+    0,
+    55
+   ],
+   "alerte": 6,
+   "demande": 7,
+   "reentrainement": 9,
+   "promotion": 9,
+   "duree_min": 94.7
+  },
+  "etape4": {
+   "etat": "attention",
+   "lecture": "résultat partagé",
+   "methode": "PatchCore",
+   "interceptes": [
+    6,
+    6
+   ],
+   "conformes_rejetees": [
+    3,
+    5
+   ],
+   "sur_l_encre": [
+    1,
+    18
+   ],
+   "conclusion": "partage"
+  },
+  "etape5": {
+   "etat": "bon",
+   "lecture": "budget tenu",
+   "materiel": "Apple M4 Pro (processeur et moteur neuronal)",
+   "budget": 22.2,
+   "citee": "Core ML INT8",
+   "variantes": [
+    {
+     "nom": "PyTorch (référence)",
+     "reference": true,
+     "citee": false,
+     "mediane": 19.32,
+     "p95": 26.03
+    },
+    {
+     "nom": "Core ML FP32",
+     "reference": false,
+     "citee": false,
+     "mediane": 34.31,
+     "p95": 39.15
+    },
+    {
+     "nom": "Core ML FP16",
+     "reference": false,
+     "citee": false,
+     "mediane": 14.42,
+     "p95": 19.47
+    },
+    {
+     "nom": "Core ML INT8",
+     "reference": false,
+     "citee": true,
+     "mediane": 14.44,
+     "p95": 19.23
+    }
+   ],
+   "verdicts": [
+    25,
+    25
+   ]
+  },
+  "etape6": {
+   "etat": "attention",
+   "lecture": "résultat partagé",
+   "methode": "Dinomaly",
+   "interceptes": [
+    6,
+    6
+   ],
+   "conformes_rejetees": [
+    1,
+    5
+   ],
+   "sur_l_encre": [
+    18,
+    18
+   ],
+   "conclusion": "partage",
+   "avant": {
+    "interceptes": [
+     6,
+     6
+    ],
+    "conformes_rejetees": [
+     3,
+     5
+    ],
+    "sur_l_encre": [
+     1,
+     18
+    ],
+    "conclusion": "partage"
+   }
+  },
+  "etape7": {
+   "etat": "bon",
+   "lecture": "règle confirmée",
+   "plis": 4,
+   "defectueuses": [
+    57,
+    57,
+    80
+   ],
+   "perdues": 0,
+   "conformes_rejetees": [
+    1,
+    0,
+    14
+   ]
+  },
+  "etape8": {
+   "etat": "attention",
+   "lecture": "cause non confirmée",
+   "score_boite": 0.2981,
+   "score": 0.2063,
+   "seuil": 0.1961,
+   "seuil_boite": 0.19961666666666666,
+   "rejete": true,
+   "verdicts_changes": 0
+  },
+  "etape9": {
+   "etat": "attention",
+   "lecture": "tenue pour la chaîne, pas partout",
+   "conformes": [
+    4,
+    5,
+    5
+   ],
+   "defectueuses": [
+    14,
+    14,
+    20
+   ],
+   "jugements": 370,
+   "perdues": 0,
+   "moteurs": [
+    5,
+    9
+   ]
+  },
+  "etape10": {
+   "etat": "neutre",
+   "lecture": "pas de différence mesurable",
+   "nom": "Core ML INT8",
+   "budget": 22.2,
+   "mediane": {
+    "ordinaire": [
+     14.3,
+     14.4,
+     14.6,
+     14.5,
+     14.5
+    ],
+    "dedie": [
+     14.2,
+     14.1,
+     14.2,
+     14.2,
+     15.1
+    ]
+   },
+   "p95": {
+    "ordinaire": [
+     19.3,
+     19.3,
+     19.4,
+     19.5,
+     19.8
+    ],
+    "dedie": [
+     19.0,
+     19.0,
+     19.2,
+     19.1,
+     20.1
+    ]
+   },
+   "budget_tenu": [
+    10,
+    10
+   ]
+  },
+  "etape11": {
+   "etat": "attention",
+   "lecture": "flux suivi, budget par image dépassé une fois l'attente comptée",
+   "nom": "Core ML INT8, une image à la fois",
+   "repetitions": 5,
+   "budget": 22.2,
+   "periode": 66.7,
+   "rangs": {
+    "1": [
+     17.07,
+     17.2,
+     17.13,
+     16.88,
+     17.09
+    ],
+    "2": [
+     32.56,
+     32.51,
+     32.52,
+     32.47,
+     32.24
+    ],
+    "3": [
+     48.14,
+     48.3,
+     48.35,
+     48.75,
+     48.29
+    ]
+   },
+   "mediane": [
+    31.41,
+    31.52,
+    31.51,
+    31.48,
+    31.46
+   ],
+   "p95": [
+    52.75,
+    52.61,
+    52.55,
+    52.77,
+    52.55
+   ],
+   "max": [
+    60.98,
+    62.37,
+    61.82,
+    60.53,
+    61.01
+   ],
+   "calcul": [
+    15.41,
+    15.37,
+    15.34,
+    15.48,
+    15.29
+   ],
+   "perdues": 0,
+   "decalee_p95": [
+    21.26,
+    21.44,
+    21.38,
+    21.58,
+    21.48
+   ]
+  },
+  "etape12": {
+   "etat": "attention",
+   "lecture": "plus rapide, mêmes verdicts, budget dépassé de la livraison au résultat",
+   "nom": "Core ML INT8",
+   "repetitions": 5,
+   "budget": 22.2,
+   "periode": 66.7,
+   "passages": 25,
+   "reference": {
+    "tailles": {
+     "etape1": 640,
+     "etape2": 640
+    },
+    "mediane": [
+     14.6,
+     14.2,
+     14.5,
+     14.4,
+     14.4
+    ],
+    "p95": [
+     19.6,
+     19.1,
+     19.3,
+     19.3,
+     19.3
+    ]
+   },
+   "lue": {
+    "tailles": {
+     "etape1": 320,
+     "etape2": 640
+    },
+    "mediane": [
+     11.4,
+     11.1,
+     11.2,
+     11.1,
+     11.1
+    ],
+    "p95": [
+     16.2,
+     16.0,
+     16.0,
+     16.1,
+     16.0
+    ],
+    "verdicts_identiques": [
+     25,
+     25,
+     25,
+     25,
+     25
+    ]
+   },
+   "flux_p95": [
+    45.78,
+    45.91,
+    45.94,
+    46.2,
+    46.07
+   ],
+   "flux_suivi": true,
+   "plus_rapide": true
+  }
+ }
+}

@@ -19,7 +19,8 @@ def test_la_commande_unique_enchaine_toutes_les_etapes_et_ses_scripts_existent()
     for attendu in ("telecharger_conveyorad", "conveyorad_vers_yolo", "entrainer", "inferer_passages",
                     "evaluer_passages", "comparer_suiveurs", "ablations", "agreger_plis", "mesurer_latence",
                     "mesurer_mouvement", "inspecter_en_direct", "banc_onnxruntime", "banc_tensorrt", "generer_medias",
-                    "tracer_graphiques", "inferer_derive", "cycle_mlops", "tracer_cycle", "remplir_readme"):
+                    "tracer_graphiques", "inferer_derive", "cycle_mlops", "tracer_cycle", "tracer_journal",
+                    "remplir_readme"):
         assert f"scripts/{attendu}.py" in scripts, attendu
     assert all((RACINE / s).is_file() for s in scripts), [s for s in scripts if not (RACINE / s).is_file()]
     # l'entraînement vient après la conversion, l'évaluation après l'inférence
@@ -36,7 +37,9 @@ def test_la_commande_unique_enchaine_toutes_les_etapes_et_ses_scripts_existent()
     assert scripts.index("scripts/inferer_derive.py") < scripts.index("scripts/cycle_mlops.py") \
         < scripts.index("scripts/tracer_cycle.py") < scripts.index("scripts/remplir_readme.py")
     apres = [c[0] for etape in reproduire.ETAPES[reproduire.ETAPES.index("cycle"):] for c in reproduire.commandes(etape, options)]
-    assert apres == ["scripts/cycle_mlops.py", "scripts/tracer_cycle.py"] * 2 + ["scripts/remplir_readme.py"]
+    # les figures du journal sont retracées juste avant les pages qui les montrent : elles lisent aussi le cycle
+    assert apres == ["scripts/cycle_mlops.py", "scripts/tracer_cycle.py"] * 2 + ["scripts/tracer_journal.py",
+                                                                              "scripts/remplir_readme.py"]
     # le second scénario est rejoué, jamais réentraîné, par la commande unique : aucun de ses entraînements n'y figure
     second = [c for c in reproduire.commandes("cycle", options) if "--scenario" in c]
     assert [c[0] for c in second] == ["scripts/cycle_mlops.py", "scripts/tracer_cycle.py"]

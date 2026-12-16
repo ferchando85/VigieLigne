@@ -13,10 +13,11 @@ import pytest
 from scripts.evaluer_passages import construire_rapport
 from scripts.generer_medias import POIDS_MAX_ANIMATION_MO
 from inspection.quantification import REFERENCE
-from scripts.remplir_readme import (BLOC, BLOCS, DECIMALES_SCORE, ETAPES_JOURNAL, IMAGES_ETAPES, PAGES,
-                                    SECTIONS_ANOMALIES, SECTIONS_CYCLE, SECTIONS_DINOMALY, SECTIONS_JOURNAL, SECTIONS_MEDIAS,
-                                    SECTIONS_REENTRAINEMENT, Mesures, cadence, nombre, pluriel, pourcent, remplir, score,
-                                    sur)
+from scripts.remplir_readme import (BLOC, BLOCS, COMMANDE_AVANCEES, COMMANDE_FILMS, DECIMALES_SCORE, DOSSIER_AVANCEES,
+                                    ETAPES_JOURNAL, FAITS_AVANCEES, FICHE_FILMS, IMAGES_ETAPES, PAGES, SECTIONS_ANOMALIES,
+                                    SECTIONS_AVANCEES, SECTIONS_CYCLE, SECTIONS_DINOMALY, SECTIONS_JOURNAL,
+                                    SECTIONS_MEDIAS, SECTIONS_REENTRAINEMENT, Mesures, cadence, faits_des_avancees, nombre,
+                                    pluriel, pourcent, remplir, score, sur)
 from tests.imitation import IMAGES, PASSAGES, vues_brutes
 
 META = {"poids": {"etape1": "etape1.pt", "etape2": "etape2_type.pt"}, "appareil": "machine d'imitation",
@@ -26,6 +27,16 @@ META = {"poids": {"etape1": "etape1.pt", "etape2": "etape2_type.pt"}, "appareil"
 SECTIONS = [*SECTIONS_MEDIAS, "complet", "direct", "presentation"]          # toutes les sections du bloc « medias »
 SECTIONS_ETAPES = [*IMAGES_ETAPES, "piece"]                                 # toutes les sections du bloc « etapes »
 SECTIONS_BRANCHE = [*SECTIONS_ANOMALIES, "protocole"]                       # toutes les sections du bloc « anomalies »
+
+
+TITRE_AVANCEES = "Amélioration continue : le projet, étape par étape"       # la section du README qui grandit
+
+
+def decouper_les_avancees(readme):
+    """(ce qui précède la section des étapes, la section, ce qui la suit) : elle va de son ancre au titre suivant."""
+    debut = readme.index(f'<a id="{ancre_sans_accent(TITRE_AVANCEES)}"')
+    fin = readme.index("\n## ", readme.index(f"## {TITRE_AVANCEES}") + 1) + 1
+    return readme[:debut], readme[debut:fin], readme[fin:]
 
 
 def gabarit():
@@ -38,6 +49,7 @@ def gabarit():
     blocs += [f"<!-- debut:etapes {section} -->\n<!-- fin:etapes -->" for section in SECTIONS_ETAPES]
     blocs += [f"<!-- debut:cycle {section} -->\n<!-- fin:cycle -->" for section in SECTIONS_CYCLE]
     blocs += [f"<!-- debut:reentrainement {section} -->\n<!-- fin:reentrainement -->" for section in SECTIONS_REENTRAINEMENT]
+    blocs += [f"<!-- debut:avancees {section} -->\n<!-- fin:avancees -->" for section in SECTIONS_AVANCEES]
     return "# Titre écrit à la main\n\n" + "\n\ntexte entre deux blocs\n\n".join(blocs) + "\n\nfin écrite à la main\n"
 
 
@@ -503,6 +515,7 @@ def test_les_pages_publiees_utilisent_tous_les_blocs_et_correspondent_aux_fichie
     assert {argument for nom, argument in noms if nom == "dinomaly"} == set(SECTIONS_DINOMALY)
     assert {argument for nom, argument in noms if nom == "journal"} == set(SECTIONS_JOURNAL)
     assert {argument for nom, argument in noms if nom == "journal"} == set(SECTIONS_JOURNAL)
+    assert {argument for nom, argument in noms if nom == "avancees"} == set(SECTIONS_AVANCEES)
     if sans_videos():
         pytest.skip("copie du dépôt sans les vidéos (image Docker) : les blocs de médias ne peuvent pas être comparés")
     mesures = Mesures()
@@ -773,13 +786,25 @@ def test_les_liens_de_section_sont_sans_accent_et_menent_au_titre_annonce():
     # le menu du README, sous l'affiche, mène aux sections du projet, dans l'ordre de la page
     readme = (RACINE / "README.md").read_text()
     menu = re.findall(r"\]\(#([^)\s]+)\)", readme[:readme.index("## Ce que fait VigieLigne")])
-    assert [titres_par_ancre(readme)[fragment] for fragment in menu] == re.findall(r"^## (.+)$", readme, flags=re.M)[:7]
+    # les sept premières sections, puis le chemin parcouru, étape par étape
+    assert [titres_par_ancre(readme)[fragment] for fragment in menu] \
+        == [*re.findall(r"^## (.+)$", readme, flags=re.M)[:7], TITRE_AVANCEES]
 
 
 def test_le_readme_reste_court_et_dit_ce_que_le_projet_est():
     readme = (RACINE / "README.md").read_text()
-    assert len(readme.split("\n")) <= 280, "le README renvoie aux pages de docs/ pour le détail"
-    assert len(readme.split()) <= 3100, "le README renvoie aux pages de docs/ pour le détail"
+    # la section des étapes grandit avec le projet, une fiche par étape : la limite vaut pour tout le reste de la page
+    avant, etapes, apres = decouper_les_avancees(readme)
+    reste = avant + apres
+    assert len(reste.split("\n")) <= 280, "le README renvoie aux pages de docs/ pour le détail"
+    assert len(reste.split()) <= 3105, "le README renvoie aux pages de docs/ pour le détail"      # 3 100, et le menu
+    # et chaque fiche reste courte : la question et la décision en quelques phrases, le détail dans le journal. La
+    # phrase qui ferme la section n'est à aucune fiche : elle dit où s'ajoutent les étapes à venir
+    fiches, fin, _ = etapes.partition("\nLes étapes à venir s'ajouteront ici, à la suite.")
+    assert fin, "la section dit où s'ajoutent les étapes à venir"
+    for fiche in re.split(r"^### ", fiches, flags=re.M)[1:]:
+        a_la_main = BLOC.sub("", fiche)
+        assert len(a_la_main.split()) <= 110, fiche.split("\n")[0]
     assert "projet personnel d'apprentissage" in readme.lower() and "lié à aucune entreprise" in readme
     assert "Ce n'est pas un produit" in readme
     for page in PAGES[1:]:
@@ -792,7 +817,7 @@ def test_le_readme_montre_d_abord_ce_que_fait_le_systeme_et_garde_les_mises_en_g
     # l'ordre de lecture : ce que fait le système, comment, le voir fonctionner, les mesures; les précisions à la fin
     assert titres == ["Ce que fait VigieLigne", "Comment ça marche", "Voir le système fonctionner", "Résultats",
                       "Après le déploiement : le cycle MLOps", "Essayer le projet", "Documentation", "Limites connues",
-                      "À propos du projet", "Licences", "Auteur"]
+                      TITRE_AVANCEES, "À propos du projet", "Licences", "Auteur"]
     haut = readme[:readme.index("## Ce que fait VigieLigne")]
     assert "<!-- debut:medias presentation -->" in haut and "sans son" not in readme
     # une image par étape, dans l'ordre de la chaîne
@@ -810,3 +835,121 @@ def test_le_readme_montre_d_abord_ce_que_fait_le_systeme_et_garde_les_mises_en_g
             # sous le poids limite : trop lourde, l'application mobile de GitHub ne l'affiche pas
             assert (RACINE / lignes[0][lignes[0].rindex("(") + 1:-1]).stat().st_size <= POIDS_MAX_ANIMATION_MO * 1e6, section
             assert lignes[-1].startswith("[▶ La même séquence en vidéo") and lignes[-1].endswith(".mp4)"), section
+
+
+# ------------------------------------------------------------------ le journal en images (README)
+def test_avancees_rien_n_est_montre_sans_mesures_ni_figure(tmp_path):
+    mesures, _ = mesures_imitation(tmp_path)
+    texte = remplir(gabarit(), mesures)
+    for section in SECTIONS_AVANCEES:
+        contenu = bloc(texte, "avancees", section)
+        assert "à mesurer" in contenu.lower() and "<picture>" not in contenu and ".webp" not in contenu, section
+    # sans fichier de mesures, la fiche nomme la commande de la mesure, pas celle qui trace la figure
+    assert "banc_flux.py mesurer`" in bloc(texte, "avancees", "etape11")
+    assert COMMANDE_AVANCEES not in bloc(texte, "avancees", "etape11")
+    # la liste des poids publiés est versionnée avec le dépôt : seule la figure de cette étape reste à tracer
+    assert f"`{COMMANDE_AVANCEES}`" in bloc(texte, "avancees", "etape2") and "**Publié.**" in bloc(texte, "avancees", "etape2")
+
+
+def test_avancees_la_section_suit_le_journal_etape_par_etape():
+    readme = (RACINE / "README.md").read_text()
+    journal = (RACINE / "docs" / "amelioration_continue.md").read_text()
+    _, etapes, _ = decouper_les_avancees(readme)
+    # le chemin d'abord, puis une fiche par étape, dans l'ordre, chacune avec son bloc
+    assert [argument for _, nom, argument, _, _ in BLOC.findall(etapes) if nom == "avancees"] \
+        == ["chemin", *(f"etape{numero}" for numero in FAITS_AVANCEES)]
+    assert [argument for _, nom, argument, _, _ in BLOC.findall(readme) if nom == "avancees"] \
+        == ["chemin", *(f"etape{numero}" for numero in FAITS_AVANCEES)]
+    fiches = re.split(r"^### ", etapes, flags=re.M)[1:]
+    assert [fiche.split(" :")[0] for fiche in fiches] == [f"Étape {numero}" for numero in FAITS_AVANCEES]
+    for numero, fiche in zip(FAITS_AVANCEES, fiches):
+        assert f"<!-- debut:avancees etape{numero} -->" in fiche, numero
+        assert "**La question.**" in fiche and "**La décision.**" in fiche, numero
+        if numero in ETAPES_JOURNAL:      # une étape mesurée porte le titre que le journal lui donne, et y mène
+            assert f"### {fiche.splitlines()[0]}\n" in journal, numero
+            assert f"](docs/amelioration_continue.md#{ETAPES_JOURNAL[numero]})" in fiche, numero
+        else:                             # une étape déclarée mène à sa déclaration
+            assert "](docs/amelioration_continue.md#la-suite)" in fiche, numero
+    # toutes les étapes du journal après le point de départ ont leur fiche
+    assert set(ETAPES_JOURNAL) - {0} <= set(FAITS_AVANCEES)
+
+
+def test_avancees_une_figure_ne_parait_que_si_elle_montre_les_faits_du_jour(tmp_path):
+    from scripts import tracer_journal
+    mesures = Mesures(medias=tmp_path)
+    faits = faits_des_avancees(mesures)
+    assert "etape5" in faits and "bilan" in faits
+    assert f"`{COMMANDE_AVANCEES}`" in BLOCS["avancees"](mesures, "etape5")
+    index = tracer_journal.tracer(mesures, tmp_path / DOSSIER_AVANCEES)
+    assert index["figures"] == faits and set(index["fichiers"]) == set(faits)
+    for nom, fichiers in index["fichiers"].items():
+        assert fichiers == [f"{nom}.png", f"{nom}_sombre.png"]
+        assert all((tmp_path / DOSSIER_AVANCEES / f).stat().st_size > 10_000 for f in fichiers), nom
+    figure = BLOCS["avancees"](mesures, "etape5")
+    assert "<picture>" in figure and "docs/medias/journal/etape5.png" in figure and "etape5_sombre.png" in figure
+    assert "à mesurer" not in figure.lower() and "**budget tenu**" in figure
+    assert "<picture>" in BLOCS["avancees"](mesures) and "bilan.png" in BLOCS["avancees"](mesures)
+    # la figure a été tracée avec d'autres faits que ceux d'aujourd'hui : elle n'est plus montrée, le texte reste
+    index["figures"]["etape5"]["budget"] += 1
+    (tmp_path / DOSSIER_AVANCEES / "index.json").write_text(json.dumps(index))
+    perimee = BLOCS["avancees"](mesures, "etape5")
+    assert "<picture>" not in perimee and f"`{COMMANDE_AVANCEES}`" in perimee and "**budget tenu**" in perimee
+    assert "<picture>" in BLOCS["avancees"](mesures, "etape4")
+
+
+def test_avancees_les_figures_publiees_sont_celles_des_mesures_publiees():
+    """Une mesure qui change sans que les figures soient retracées fait échouer ce test : la page dirait « à mesurer »."""
+    fichier = RACINE / "docs" / "medias" / DOSSIER_AVANCEES / "index.json"
+    index = json.loads(fichier.read_text())
+    assert index["figures"] == faits_des_avancees(Mesures()), f"figures périmées : lancer « {COMMANDE_AVANCEES} »"
+    for nom, fichiers in index["fichiers"].items():
+        assert all((fichier.parent / f).exists() for f in fichiers), nom
+    # chaque étape du journal après le point de départ a sa figure
+    assert {f"etape{numero}" for numero in ETAPES_JOURNAL if numero} <= set(index["figures"])
+
+
+def test_avancees_un_film_parait_en_animation_avec_un_lien_vers_son_fichier(tmp_path):
+    mesures = Mesures(medias=tmp_path)
+    dossier = tmp_path / DOSSIER_AVANCEES
+    dossier.mkdir()
+    sans_film = BLOCS["avancees"](mesures, "etape5")
+    (dossier / FICHE_FILMS).write_text(json.dumps({"films": [
+        {"fichier": "etape5_a.mp4", "etape": 5, "titre": "Premier film", "duree_s": 40.0},
+        {"fichier": "etape5_b.mp4", "etape": 5, "titre": "Second film", "duree_s": 21.4},
+        {"fichier": "etape6_a.mp4", "etape": 6, "titre": "Film d'une autre étape", "duree_s": 40.0}]}))
+    # noté dans la fiche mais sans fichier : rien n'est montré
+    assert BLOCS["avancees"](mesures, "etape5") == sans_film
+    (dossier / "etape5_a.mp4").write_bytes(b"film")
+    assert f"`{COMMANDE_FILMS}`" in BLOCS["avancees"](mesures, "etape5")           # le film est là, pas son animation
+    (dossier / "etape5_a.webp").write_bytes(b"animation")
+    un = BLOCS["avancees"](mesures, "etape5")
+    assert '<img src="docs/medias/journal/etape5_a.webp" alt="Premier film" width="360">' in un
+    assert "[▶ Premier film, en vidéo (40 s)](docs/medias/journal/etape5_a.mp4)" in un and "montage fait à part" in un
+    assert "Second film" not in un and "autre étape" not in un
+    for nom in ("etape5_b.mp4", "etape5_b.webp"):
+        (dossier / nom).write_bytes(b"film")
+    deux = BLOCS["avancees"](mesures, "etape5")
+    assert deux.count('width="48%"') == 2 and "[▶ Second film, en vidéo (21 s)]" in deux and "montages faits à part" in deux
+    assert "Film d'une autre étape" not in deux
+
+
+def test_avancees_les_films_publies_ont_leur_fiche_et_une_animation_legere():
+    dossier = RACINE / "docs" / "medias" / DOSSIER_AVANCEES
+    films = json.loads((dossier / FICHE_FILMS).read_text())["films"]
+    assert len({f["fichier"] for f in films}) == len(films) and all(f["etape"] in FAITS_AVANCEES for f in films)
+    readme = (RACINE / "README.md").read_text()
+    if sans_videos():
+        pytest.skip("copie du dépôt sans les vidéos (image Docker) : les films ne peuvent pas être comparés")
+    # aucun fichier vidéo du dossier sans fiche : le README ne montrerait pas ce film
+    assert {f.name for f in dossier.glob("*.mp4")} <= {f["fichier"] for f in films}
+    import imageio.v2 as imageio
+    for film in films:
+        video = dossier / film["fichier"]
+        if not video.exists():
+            continue
+        animation = video.with_suffix(".webp")
+        assert animation.exists(), f"animation absente : lancer « {COMMANDE_FILMS} »"
+        assert animation.stat().st_size <= POIDS_MAX_ANIMATION_MO * 1e6, animation.name
+        with imageio.get_reader(str(video), format="ffmpeg") as lecteur:
+            assert abs(lecteur.get_meta_data()["duration"] - film["duree_s"]) < 0.5, film["fichier"]
+        assert f"docs/medias/journal/{animation.name}" in readme and f"docs/medias/journal/{video.name}" in readme

@@ -6,7 +6,7 @@
 [![Présentation du projet en vidéo](docs/medias/presentation.jpg)](https://youtu.be/K0pbDxGmwhU)
 <!-- fin:medias -->
 
-[Ce que fait VigieLigne](#ce-que-fait-vigieligne) · [Comment ça marche](#comment-ca-marche) · [Voir le système fonctionner](#voir-le-systeme-fonctionner) · [Résultats](#resultats) · [Cycle MLOps](#apres-le-deploiement-le-cycle-mlops) · [Essayer](#essayer-le-projet) · [Documentation](#documentation)
+[Ce que fait VigieLigne](#ce-que-fait-vigieligne) · [Comment ça marche](#comment-ca-marche) · [Voir le système fonctionner](#voir-le-systeme-fonctionner) · [Résultats](#resultats) · [Cycle MLOps](#apres-le-deploiement-le-cycle-mlops) · [Essayer](#essayer-le-projet) · [Documentation](#documentation) · [Amélioration continue](#amelioration-continue-le-projet-etape-par-etape)
 
 ## Ce que fait VigieLigne
 
@@ -242,6 +242,201 @@ La dernière commande télécharge les données, entraîne, mesure, fabrique les
 <!-- fin:limites -->
 
 Toutes les limites et les prochaines étapes : [docs/resultats.md](docs/resultats.md#limites). Celles du cycle MLOps : [docs/cycle_mlops.md](docs/cycle_mlops.md#limites).
+
+<a id="amelioration-continue-le-projet-etape-par-etape" name="amelioration-continue-le-projet-etape-par-etape"></a>
+
+## Amélioration continue : le projet, étape par étape
+
+Les sections plus haut décrivent le point de départ et où en sont les chiffres. Celle-ci montre le chemin, une étape à la fois, dans l'ordre où elles ont été faites. Chaque étape suit la même discipline : une question, un protocole entré dans le dépôt avant la mesure, puis le résultat publié tel qu'il sort, y compris quand il contredit l'hypothèse. Les figures et les chiffres sont tirés des fichiers de mesures par le code, jamais écrits à la main. Chaque nouvelle étape s'ajoute à la suite, sous les précédentes. Le journal complet, avec chaque protocole : [docs/amelioration_continue.md](docs/amelioration_continue.md).
+
+<!-- debut:avancees chemin -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/medias/journal/bilan_sombre.png">
+  <img alt="Le chemin parcouru : chaque étape du journal et la lecture de sa mesure" src="docs/medias/journal/bilan.png" width="720">
+</picture>
+<!-- fin:avancees -->
+
+### Étape 1 : le modèle est surveillé après le déploiement
+
+*4 décembre 2026.* **La question.** Un modèle en service peut se dégrader sans bruit. Le système le voit-il seul, et retire-t-il seul une version dégradée?
+
+<!-- debut:avancees etape1 -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/medias/journal/etape1_sombre.png">
+  <img alt="Le scénario du cycle fenêtre par fenêtre : dérive repérée, alerte, version refusée, retour arrière" src="docs/medias/journal/etape1.png" width="720">
+</picture>
+
+**Mesuré**, sur un scénario rejoué en laboratoire (25 fenêtres de 15 pièces). La dérive des images est repérée sans étiquette dès la fenêtre 5 : alerte à la fenêtre 6, demande de réentraînement à la fenêtre 7. La porte de qualité refuse une version insuffisante avant la fenêtre 16. Une version dégradée, promue à dessein avant la fenêtre 18, est retirée sans intervention à la fin de la fenêtre 20.
+<!-- fin:avancees -->
+
+**La décision.** Adopté : le cycle fait partie du projet. Il reste une démonstration de laboratoire, pas une vigilance en production. [Le détail dans le journal](docs/amelioration_continue.md#etape-1-le-modele-est-surveille-apres-le-deploiement).
+
+### Étape 2 : des chiffres que chacun peut vérifier
+
+*5 et 6 décembre 2026.* **La question.** Un lecteur peut-il refaire les mesures sans entraîner, et lire partout le même nombre écrit de la même façon?
+
+<!-- debut:avancees etape2 -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/medias/journal/etape2_sombre.png">
+  <img alt="Schéma : les poids publiés, leur empreinte vérifiée, puis les mesures refaites sans entraîner" src="docs/medias/journal/etape2.png" width="720">
+</picture>
+
+**Publié.** 2 versions de poids (`poids-v1` et `poids-v2`), 9 fichiers, 49 Mo en tout, chacun avec son empreinte SHA-256. `python scripts/telecharger_poids.py` refuse un fichier dont l'empreinte ne correspond pas, et les pages écrivent chaque grandeur avec une seule précision.
+<!-- fin:avancees -->
+
+**La décision.** Adopté. Depuis, des poids publiés ne sont jamais remplacés : une nouvelle version s'ajoute à côté. [Le détail dans le journal](docs/amelioration_continue.md#etape-2-des-chiffres-que-chacun-peut-verifier).
+
+### Étape 3 : le cycle réentraîne pour de bon
+
+*6 et 7 décembre 2026.* **La question.** À l'étape 1, la demande de réentraînement restait sans suite. Quand un type de défaut jamais vu arrive en service, le cycle le remarque-t-il, réentraîne-t-il, et la nouvelle version passe-t-elle la porte de qualité?
+
+<!-- debut:avancees etape3 -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/medias/journal/etape3_sombre.png">
+  <img alt="Les pièces au défaut jamais vu : acceptées par le modèle de départ, rejetées par la version réentraînée" src="docs/medias/journal/etape3.png" width="720">
+</picture>
+
+**Mesuré**, sur un scénario rejoué en laboratoire (18 fenêtres). Un défaut jamais vu arrive (vis manquante) : le modèle de départ accepte 27 des 29 pièces qui le portent. Le cycle le remarque (alerte à la fenêtre 6), demande un réentraînement (fenêtre 7) et le lance lui-même. La version réentraînée passe la porte de qualité et entre en service avant la fenêtre 9 : elle accepte 0 sur 55 de ces pièces.
+<!-- fin:avancees -->
+
+**La décision.** Adopté : la version réentraînée est promue par le cycle. Les pièces qui arrivent sont des passages retenus d'avance, pas des pièces réellement nouvelles, et le cycle a relancé la même recette sur les mêmes passages : ce n'est pas un modèle amélioré. [Le détail dans le journal](docs/amelioration_continue.md#etape-3-le-cycle-reentraine-pour-de-bon).
+
+### Étape 4 : une branche d'anomalies pour le défaut jamais vu
+
+*7 décembre 2026.* **La question.** La chaîne accepte toutes les pièces à marque d'encre, un défaut absent de l'entraînement. Une branche qui n'apprend que des pièces conformes les intercepte-t-elle?
+
+<!-- debut:avancees etape4 -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/medias/journal/etape4_sombre.png">
+  <img alt="Ce que la branche d'anomalies PatchCore rejette, et où tombe sa zone la plus anormale" src="docs/medias/journal/etape4.png" width="720">
+</picture>
+
+**Mesuré.** PatchCore rejette la pièce à marque d'encre à 6 de ses 6 passages, et 3 des 5 passages conformes du test. Sur les 18 images qui font le score de la pièce, la zone la plus anormale touche l'encre dans 1. Lecture, selon la grille fixée avant la mesure : **résultat partagé**.
+<!-- fin:avancees -->
+
+**La décision.** Hypothèse écartée sous cette forme : la branche rejette la pièce sans regarder l'encre, et rejette aussi des pièces conformes. Elle n'entre pas dans la chaîne, et les chiffres du point de départ ne changent pas. [Le détail dans le journal](docs/amelioration_continue.md#etape-4-une-branche-danomalies-pour-le-defaut-jamais-vu).
+
+### Étape 5 : le budget de cadence avec Core ML
+
+*7 décembre 2026.* **La question.** Depuis le point de départ, la chaîne tient le budget de cadence à la médiane et le dépasse au 95e centile. Sur la machine de développement, les mêmes poids, exécutés par Core ML, tiennent-ils le budget au 95e centile sans changer un seul verdict?
+
+<!-- debut:avancees etape5 -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/medias/journal/etape5_sombre.png">
+  <img alt="Latence de la chaîne avec PyTorch et avec Core ML, face au budget de cadence" src="docs/medias/journal/etape5.png" width="720">
+</picture>
+
+**Mesuré**, sur Apple M4 Pro (processeur et moteur neuronal), pour un budget de 22,2 ms par image. Core ML INT8 : 14,4 ms à la médiane et 19,2 ms au 95e centile, contre 19,3 ms et 26,0 ms pour la référence PyTorch remesurée dans la même exécution; le verdict de la référence pour 25 sur 25 passages de test. Lecture, selon la grille fixée avant la mesure : **budget tenu**.
+<!-- fin:avancees -->
+
+**La décision.** Hypothèse confirmée sur cette machine, une image à la fois. Rien n'a été remesuré sur le GPU NVIDIA, et les poids publiés restent les fichiers PyTorch. [Le détail dans le journal](docs/amelioration_continue.md#etape-5-le-budget-de-cadence-avec-core-ml).
+
+### Étape 6 : le défaut jamais vu avec Dinomaly
+
+*8 décembre 2026.* **La question.** À l'étape 4, la branche rejette la pièce à marque d'encre presque sans jamais regarder l'encre. Une méthode plus récente, Dinomaly, sépare-t-elle mieux la marque du reste de la pièce?
+
+<!-- debut:avancees etape6 -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/medias/journal/etape6_sombre.png">
+  <img alt="PatchCore puis Dinomaly : pièces conformes rejetées et images où l'encre est touchée" src="docs/medias/journal/etape6.png" width="720">
+</picture>
+
+**Mesuré.** Dinomaly rejette la pièce à marque d'encre à 6 de ses 6 passages, et 1 des 5 passages conformes du test. Sur les 18 images qui font le score de la pièce, la zone la plus anormale touche l'encre dans 18. À l'étape 4 : 3 des 5 passages conformes rejetés, et l'encre touchée dans 1 image sur 18. Lecture, selon la grille fixée avant la mesure : **résultat partagé**.
+<!-- fin:avancees -->
+
+**La décision.** Confirmé sur le contrôle de l'encre, pas sur la grille : celle-ci n'admet aucune pièce conforme rejetée sur le test. Dinomaly n'entre pas dans la chaîne. Déplacer le seuil pour sauver cette pièce serait s'ajuster au test : ce n'est pas fait. [Le détail dans le journal](docs/amelioration_continue.md#etape-6-le-defaut-jamais-vu-avec-dinomaly).
+
+### Étape 7 : un défaut ne compte que s'il est sur la pièce
+
+*8 décembre 2026.* **La question.** Depuis le point de départ, la chaîne rejette un passage conforme du test, enregistré avec des objets parasites sur le convoyeur : les détections qui font le rejet sont à côté de la pièce. Ne compter un défaut que s'il est sur la pièce rétablit-il ce passage sans perdre une pièce défectueuse?
+
+<!-- debut:avancees etape7 -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/medias/journal/etape7_sombre.png">
+  <img alt="Schéma de la règle : un défaut ne compte que s'il est sur la pièce, et ce qu'elle change dans les plis" src="docs/medias/journal/etape7.png" width="720">
+</picture>
+
+**Mesuré**, dans les 4 plis officiels, sans rien réentraîner. Pièces défectueuses interceptées : 57 sur 80 sans la règle, 57 sur 80 avec elle. Passages conformes rejetés : 1 sur 14 sans la règle, 0 sur 14 avec elle. Lecture, selon la grille fixée avant la mesure : **règle confirmée**.
+<!-- fin:avancees -->
+
+**La décision.** Règle confirmée dans les plis, et pas adoptée dans cette étape : le protocole le fixait d'avance. Elle est proposée pour une version 2 de la chaîne, mesurée à l'étape 9. [Le détail dans le journal](docs/amelioration_continue.md#etape-7-un-defaut-ne-compte-que-sil-est-sur-la-piece).
+
+### Étape 8 : la branche d'anomalies ne note que la pièce
+
+*8 décembre 2026.* **La question.** Dinomaly rejette le même passage conforme que la chaîne. Ce qui le fait rejeter est-il dans le reste de la boîte, autour de la pièce?
+
+<!-- debut:avancees etape8 -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/medias/journal/etape8_sombre.png">
+  <img alt="Le score du passage conforme rejeté, avec la boîte puis avec le seul contour de la pièce, face au seuil" src="docs/medias/journal/etape8.png" width="720">
+</picture>
+
+**Mesuré**, sur le passage conforme que la branche rejette. En ne notant que la pièce, son score passe de 0,30 à 0,21, pour un seuil de 0,20 : il reste rejeté. Aucun verdict du test ne change. Lecture, selon la grille fixée avant la mesure : **cause non confirmée**.
+<!-- fin:avancees -->
+
+**La décision.** Cause non confirmée : c'est une limite trouvée, et elle reste écrite avec sa mesure. Ce qui entoure la pièce pèse dans ce rejet, sans suffire à l'expliquer. La branche reste hors de la chaîne. [Le détail dans le journal](docs/amelioration_continue.md#etape-8-la-branche-danomalies-ne-note-que-la-piece).
+
+### Étape 9 : la chaîne, version 2
+
+*8 décembre 2026.* **La question.** La règle de l'étape 7 peut-elle devenir la version 2 de la chaîne partout où le dépôt rend un verdict : l'évaluation, les plis, les ablations, les moteurs exportés, l'inspection en ligne et le cycle?
+
+<!-- debut:avancees etape9 -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/medias/journal/etape9_sombre.png">
+  <img alt="Version 1 puis version 2 de la chaîne : pièces conformes acceptées, pièces défectueuses, moteurs exportés" src="docs/medias/journal/etape9.png" width="720">
+</picture>
+
+**Mesuré**, sans rien réentraîner. Sur le test, la version 2 accepte 5 sur 5 pièces conformes (version 1 : 4) et intercepte 14 sur 20 pièces défectueuses (version 1 : 14). Sur 370 jugements comparés partout où le dépôt rend un verdict, aucune pièce n'est perdue. Du côté des moteurs exportés, 5 sur 9 variantes rétablissent le passage conforme. Lecture, selon la grille fixée avant la mesure : **tenue pour la chaîne, pas partout**.
+<!-- fin:avancees -->
+
+**La décision.** Tenue pour la chaîne, pas partout : aucune pièce n'est perdue, mais une partie des moteurs exportés ne suit pas. L'écart est écrit à côté du résultat, et l'expliquer serait une étape, déclarée à son tour. [Le détail dans le journal](docs/amelioration_continue.md#etape-9-la-chaine-version-2).
+
+### Étape 10 : la latence avec Core ML, répétée
+
+*8 décembre 2026.* **La question.** L'étape 5 a publié une seule exécution. De combien ses chiffres bougent-ils d'une exécution à l'autre, et sont-ils plus bas sur une machine qui ne fait que mesurer?
+
+<!-- debut:avancees etape10 -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/medias/journal/etape10_sombre.png">
+  <img alt="La médiane et le 95e centile de chaque répétition, machine ordinaire et machine dédiée, face au budget" src="docs/medias/journal/etape10.png" width="720">
+</picture>
+
+**Mesuré**, 5 répétitions par état de la machine, avec Core ML INT8. Médiane : 14,3 à 14,6 ms sur la machine ordinaire, 14,1 à 15,1 ms sur la machine dédiée. 95e centile : 19,3 à 19,8 ms, puis 19,0 à 20,1 ms. Le budget de 22,2 ms par image est tenu à 10 sur 10 répétitions. Lecture, selon la grille fixée avant la mesure : **pas de différence mesurable**.
+<!-- fin:avancees -->
+
+**La décision.** Pas de différence mesurable : l'idée qu'une machine dédiée irait plus vite reste ouverte, ni confirmée ni écartée. Le chiffre de l'étape 5 n'est pas réécrit : la plage des répétitions s'écrit à côté de lui. [Le détail dans le journal](docs/amelioration_continue.md#etape-10-la-latence-avec-core-ml-repetee).
+
+### Étape 11 : de la livraison au résultat, les trois caméras ensemble
+
+*10 décembre 2026.* **La question.** Les étapes 5 et 10 ont mesuré la chaîne une image à la fois. Sur la ligne, les trois caméras livrent au même instant, et une image attend pendant que la chaîne traite celle d'une autre caméra. Que devient le budget quand on compte cette attente?
+
+<!-- debut:avancees etape11 -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/medias/journal/etape11_sombre.png">
+  <img alt="Trois images livrées au même instant : ce que chacune attend selon son rang de service, face au budget" src="docs/medias/journal/etape11.png" width="720">
+</picture>
+
+**Mesuré**, 5 répétitions, avec Core ML INT8, une image à la fois, les trois caméras livrant au même instant. Total à la médiane selon le rang de service de l'image : première servie, 16,9 à 17,2 ms; deuxième, 32,2 à 32,6 ms; troisième, 48,1 à 48,8 ms. 95e centile du total : 52,5 à 52,8 ms, pour un budget de 22,2 ms par image et une image par caméra toutes les 66,7 ms. Aucune image perdue. Contrôle simulé, caméras décalées : 21,3 à 21,6 ms au 95e centile, sans rien conclure pour une ligne réelle. Lecture, selon la grille fixée avant la mesure : **flux suivi, budget par image dépassé une fois l'attente comptée**.
+<!-- fin:avancees -->
+
+**La décision.** Le moteur suit le flux des trois caméras sans perdre d'image, mais le budget par image, tenu une image à la fois, ne tient pas de la livraison au résultat. La question reste ouverte : c'est l'objet de l'étape 12. [Le détail dans le journal](docs/amelioration_continue.md#etape-11-de-la-livraison-au-resultat-les-trois-cameras-ensemble).
+
+### Étape 12 : la chaîne avec moins de pixels
+
+*16 décembre 2026.* **La question.** Sans changer de machine ni de moteur, donner moins de pixels aux modèles raccourcit-il le calcul sans changer un seul verdict? La grille se lit sur une seule chaîne, nommée avant la mesure.
+
+<!-- debut:avancees etape12 -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/medias/journal/etape12_sombre.png">
+  <img alt="La chaîne avec moins de pixels à côté de sa référence, face au budget" src="docs/medias/journal/etape12.png" width="720">
+</picture>
+
+**Mesuré**, 5 répétitions, avec Core ML INT8, sans rien réentraîner. Avec l'étape 1 de la chaîne à 320 px et l'étape 2 inchangée : médiane de 11,1 à 11,4 ms contre 14,2 à 14,6 ms pour la chaîne à 640 px, 95e centile de 16,0 à 16,2 ms contre 19,1 à 19,6 ms; les 25 verdicts de la référence à chaque répétition. Les trois caméras ensemble, le 95e centile du total va de 45,8 à 46,2 ms, pour un budget de 22,2 ms par image. Lecture, selon la grille fixée avant la mesure : **plus rapide, mêmes verdicts, budget dépassé de la livraison au résultat**.
+<!-- fin:avancees -->
+
+**La décision.** La chaîne nommée d'avance est plus rapide, avec les mêmes verdicts : le journal le note. Le budget par image reste dépassé de la livraison au résultat. La chaîne publiée garde sa taille d'image : en changer serait une étape à part. Aucune autre chaîne n'est adoptée : ce serait choisir en regardant le test. [Le détail dans le journal](docs/amelioration_continue.md#etape-12-la-chaine-avec-moins-de-pixels).
+
+Les étapes à venir s'ajouteront ici, à la suite. Les pistes ouvertes : [docs/resultats.md](docs/resultats.md#prochaines-etapes).
 
 ## À propos du projet
 

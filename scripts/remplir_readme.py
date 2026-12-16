@@ -13,10 +13,16 @@ Vidéos : GitHub n'affiche un lecteur vidéo dans une page que pour un fichier t
 l'adresse obtenue est notée dans docs/medias/televersements.json ({"demonstration.mp4": "https://..."}), la page
 contient cette adresse et GitHub y met le lecteur; sinon, elle contient l'affiche de la vidéo, qui mène au fichier.
 
-La vidéo de présentation (docs/medias/presentation.mp4) est le seul média qu'aucune commande du dépôt ne produit : c'est
-un montage fait à part (docs/reproduire.md le dit). Sa légende tient en une ligne : son titre et sa durée, lus dans la
-fiche que le montage écrit à côté d'elle (presentation.json), et un lien. Quand la fiche donne l'adresse de la vidéo sur
-YouTube, l'affiche et le lien y mènent; sinon, ils mènent au fichier du dépôt.
+La vidéo de présentation (docs/medias/presentation.mp4) et les films des étapes (docs/medias/journal/*.mp4) sont les
+seuls médias qu'aucune commande du dépôt ne produit : ce sont des montages faits à part (docs/reproduire.md le dit). La
+légende de la vidéo de présentation tient en une ligne : son titre et sa durée, lus dans la fiche que le montage écrit
+à côté d'elle (presentation.json), et un lien. Quand la fiche donne l'adresse de la vidéo sur YouTube, l'affiche et le
+lien y mènent; sinon, ils mènent au fichier du dépôt.
+
+Le journal en images (bloc « avancees », dans le README) : une fiche par étape du journal d'amélioration continue. Sa
+figure est tracée par scripts/tracer_journal.py à partir des faits que ce fichier-ci lit dans les mesures; elle ne
+paraît que si elle a été tracée avec les faits d'aujourd'hui. Un film d'étape paraît en animation, avec un lien vers
+son fichier, s'il est noté dans la fiche docs/medias/journal/films.json et si son fichier existe.
 
 Tableau de bord : quand le dossier docs/ est servi en ligne, l'adresse du site est notée dans
 docs/medias/publication.json ({"site": "https://..."}) et la page mène au tableau de bord en ligne; sinon, elle
@@ -4603,6 +4609,499 @@ def bloc_journal(m, section=None):
     return SECTIONS_JOURNAL[section or "tableau"](m)
 
 
+# ------------------------------------------------------------------ les étapes en images (README)
+DOSSIER_AVANCEES = "journal"                     # docs/medias/journal/ : une figure par étape, et les films des étapes
+COMMANDE_AVANCEES = "python scripts/tracer_journal.py"
+COMMANDE_FILMS = "python scripts/tracer_journal.py --films"
+FICHE_FILMS = "films.json"                       # écrite à la main à côté des films : ce sont des montages faits à part
+BON, ATTENTION, CRITIQUE, NEUTRE = "bon", "attention", "critique", "neutre"      # la couleur d'une lecture dans sa figure
+AV_COREML = {"tenu": ("budget tenu", BON), "partagé": ("résultat partagé", ATTENTION),
+             "non tenu": ("budget non tenu", CRITIQUE)}
+AV_BRANCHE = {"voit_la_marque": BON, "partage": ATTENTION, "n_intercepte_pas": CRITIQUE}
+AV_POSITION = {"confirmee": BON, "sans_effet": ATTENTION, "non_confirmee": CRITIQUE}
+AV_CONTOUR = {"confirmee": BON, "coute": CRITIQUE, "non_confirmee": ATTENTION}
+AV_CHAINE_V2 = {"tenue": BON, "tenue_pour_la_chaine": ATTENTION, "non_tenue": CRITIQUE}
+AV_REPETITIONS = {repetitions.PLUS_RAPIDE: ("plus rapide sur la machine dédiée", BON),
+                  repetitions.PLUS_LENTE: ("plus lente sur la machine dédiée", ATTENTION),
+                  repetitions.PAS_DE_DIFFERENCE_MESURABLE: ("pas de différence mesurable", NEUTRE),
+                  repetitions.PARTAGE: ("résultat partagé", NEUTRE), repetitions.INCOMPLETE: ("lecture incomplète", NEUTRE)}
+AV_FLUX = {flux_cameras.TENU: BON, flux_cameras.SUIVI: ATTENTION, flux_cameras.NON_SUIVI: CRITIQUE,
+           flux_cameras.INCOMPLETE: NEUTRE}
+AV_PIXELS = {      # les mots de la grille du protocole, tels quels
+    moins_de_pixels.INCOMPLETE: ("incomplète", NEUTRE),
+    moins_de_pixels.VERDICTS_CHANGES: ("verdicts changés", CRITIQUE),
+    moins_de_pixels.PAS_PLUS_RAPIDE: ("pas plus rapide", ATTENTION),
+    moins_de_pixels.PLUS_RAPIDE_BUDGET_TENU: (
+        "plus rapide, mêmes verdicts, budget tenu de la livraison au résultat", BON),
+    moins_de_pixels.PLUS_RAPIDE_BUDGET_DEPASSE: (
+        "plus rapide, mêmes verdicts, budget dépassé de la livraison au résultat", ATTENTION)}
+
+
+def _av_surveillance(m):
+    """Étape 1 : ce que le premier scénario du cycle a fait seul, fenêtre par fenêtre."""
+    s, fenetres = m.lire(f"{DOSSIER_CYCLE}/{FICHIERS['scenario']}"), m.lire(f"{DOSSIER_CYCLE}/{FICHIERS['fenetres']}")
+    if not s or not fenetres:
+        return None
+    evenements = s["evenements"]
+    derive = [f["numero"] for f in fenetres if f["constat"]["derive_forte"]]
+
+    def fenetre(sorte, depuis=0):
+        return next((e["fenetre"] for e in evenements if e["type"] == sorte and e["fenetre"] >= depuis), None)
+    retour = next((e for e in evenements if e["type"] == "retour_arriere"), None)
+    forcee = next((e["fenetre"] for e in evenements
+                   if retour and e["type"] == "promotion_forcee" and e["vers"] == retour["de"]), None)
+    alerte = fenetre("alerte", derive[0]) if derive else None
+    complet = bool(derive and alerte and retour)
+    return {"etat": BON if complet else ATTENTION,
+            "lecture": "dérive repérée, version dégradée retirée" if complet else "scénario sans retour arrière",
+            "fenetres": len(fenetres), "pieces_par_fenetre": s["flux"]["taille_fenetre"],
+            "versions": [f["version"] for f in fenetres], "derive": derive, "alerte": alerte,
+            "demande": fenetre("demande_reentrainement", derive[0]) if derive else None, "refus": fenetre("refus"),
+            "promotion_forcee": forcee, "retour_arriere": retour and retour["fenetre"],
+            "retiree": retour and retour["de"], "retablie": retour and retour["vers"]}
+
+
+def _av_poids(_):
+    """Étape 2 : les poids publiés à part, version par version, d'après la liste que le dépôt versionne
+    (configs/poids_publies.json, tenue à chaque publication : ce n'est pas un fichier de mesures)."""
+    versions = json.loads((RACINE / "configs" / "poids_publies.json").read_text())["versions"]
+    return {"etat": BON, "lecture": "des mesures qu'on refait sans entraîner",
+            "versions": [{"nom": nom, "fichiers": len(v["fichiers"]),
+                          "octets": sum(f["octets"] for f in v["fichiers"].values())} for nom, v in versions.items()]}
+
+
+def _av_reentrainement(m):
+    """Étape 3 : les pièces au défaut qui arrive, jugées par le modèle de départ puis par la version réentraînée."""
+    s = _re_lire(m, "scenario")
+    if not s or s.get("arret") or not s["reentrainements"]:
+        return None
+    nouvelles, r = _re_au_nouveau_defaut(m, s), s["reentrainements"][-1]
+    if not nouvelles:
+        return None
+    promue = r["suite"].startswith("promue")
+
+    def fenetre(sorte):
+        return next((e["fenetre"] for e in s["evenements"] if e["type"] == sorte and e["fenetre"] > 0), None)
+    return {"etat": BON if promue else ATTENTION,
+            "lecture": "version réentraînée promue par le cycle" if promue else "version réentraînée refusée par la porte",
+            "defaut": _re_classes(s)[1], "fenetres": s["flux"]["fenetres"], "promue": promue,
+            "avant": list(_re_acceptees(nouvelles, s["porte"][0]["version"])),
+            "apres": list(_re_acceptees(nouvelles, r["version"])) if promue else None,
+            "alerte": fenetre("alerte"), "demande": fenetre("demande_reentrainement"),
+            "reentrainement": fenetre("reentrainement"), "promotion": fenetre("promotion") if promue else None,
+            "duree_min": r["entrainement"]["duree_totale_min"]}
+
+
+def _av_branche(lus):
+    """Étapes 4 et 6 : ce qu'une branche d'anomalies fait de la pièce à marque d'encre, des pièces conformes du test,
+    et où tombe sa zone la plus anormale. `lus` : ce que rend `_an_lire` ou `_dn_lire`."""
+    _, base, conclusion, _ = lus
+    if not base or not conclusion:
+        return None
+    c, encre = conclusion[PRINCIPALE], base["encre"]
+    return {"interceptes": [c["interceptes"], c["passages_de_la_piece"]],
+            "conformes_rejetees": [c["conformes_du_test_rejetees"], c["conformes_du_test"]],
+            "sur_l_encre": [encre["sur_l_encre"], encre["images"]], "conclusion": c["conclusion"]}
+
+
+def _av_anomalies(m):
+    f = _av_branche(_an_lire(m))
+    return f and {"etat": AV_BRANCHE[f["conclusion"]], "lecture": LIBELLES_LECTURE[f["conclusion"]], "methode": "PatchCore",
+                  **f}
+
+
+def _av_dinomaly(m):
+    f = _av_branche(_dn_lire(m))
+    return f and {"etat": AV_BRANCHE[f["conclusion"]], "lecture": LIBELLES_LECTURE[f["conclusion"]], "methode": "Dinomaly",
+                  **f, "avant": _av_branche(_an_lire(m))}
+
+
+def _av_coreml(m):
+    """Étape 5 : la latence de la chaîne avec chaque variante du banc Core ML, face au budget de cadence."""
+    banc, lecture = _jo_coreml(m)
+    if not banc:
+        return None
+    citee = (lecture["sous_le_budget_avec_d_autres_verdicts"][0] if lecture["lecture"] == "partagé"
+             else lecture["variante_citee"])
+    mesurees = {cle: v for cle, v in banc["variantes"].items() if v.get("latence")}
+    a = mesurees[citee].get("accord_avec_la_reference")
+    return {"etat": AV_COREML[lecture["lecture"]][1], "lecture": AV_COREML[lecture["lecture"]][0],
+            "materiel": banc["materiel"], "budget": mesurees[citee]["latence"]["budget_ms_par_image"],
+            "citee": _rep_nom(banc["moteur"], citee),
+            "variantes": [{"nom": _rep_nom(banc["moteur"], cle), "reference": cle == REFERENCE, "citee": cle == citee,
+                           "mediane": v["latence"]["chaine_sans_lecture"]["mediane"],
+                           "p95": v["latence"]["chaine_sans_lecture"]["p95"]} for cle, v in mesurees.items()],
+            "verdicts": [a["verdicts_identiques"], a["passages"]] if a else None}
+
+
+def _av_position(m):
+    """Étape 7 : la règle « un défaut ne compte que s'il est sur la pièce », dans les plis officiels."""
+    _, r = _po_lire(m)
+    if not r:
+        return None
+    b = r["bilan"]
+    return {"etat": AV_POSITION[r["lecture"]], "lecture": LIBELLES_POSITION[r["lecture"]], "plis": b["plis"],
+            "defectueuses": [b["defectueuses_interceptees_sans"],
+                             b["defectueuses_interceptees_sans"] - b["defectueuses_perdues"] + b["defectueuses_gagnees"],
+                             b["defectueuses_jugees"]],
+            "perdues": b["defectueuses_perdues"],
+            "conformes_rejetees": [b["conformes_rejetees_sans"], b["conformes_rejetees_avec"], b["conformes"]]}
+
+
+def _av_contour(m):
+    """Étape 8 : le score du passage conforme que la branche rejette, avec la boîte puis avec le seul contour."""
+    mesure = tomllib.loads(PROTOCOLE_CONTOUR.read_text())["mesure"]
+    r = m.lire(f"{mesure['decoupage']}/{mesure['dossier']}/{mesure['rapport']}", commun=True)
+    if not r:
+        return None
+    c = r["connu"]
+    return {"etat": AV_CONTOUR[r["lecture"]], "lecture": LIBELLES_CONTOUR[r["lecture"]], "score_boite": c["score_boite"],
+            "score": c["score"], "seuil": c["seuil"], "seuil_boite": r["seuil"]["boite"]["seuil"],
+            "rejete": c["verdict"] == NOK,
+            "verdicts_changes": sum(p["verdict"] != p["verdict_boite"] for p in r["passages_test"])}
+
+
+def _av_chaine_v2(m):
+    """Étape 9 : la version 2 de la chaîne à côté de la version 1, sur le test, et partout où le dépôt rend un verdict."""
+    _, r = _v2_lire(m)
+    if not r:
+        return None
+    e, moteurs, pieces = r["evaluation"], r["controles"]["moteurs"], r["pieces"]
+    return {"etat": AV_CHAINE_V2[r["lecture"]], "lecture": LIBELLES_CHAINE_V2[r["lecture"]],
+            "conformes": [e[V1]["ok_acceptees"], e[V2]["ok_acceptees"], e[V2]["ok"]],
+            "defectueuses": [_v2_comptes(e[V1])[0], _v2_comptes(e[V2])[0], e[V2]["nok"]],
+            "jugements": sum(pieces[partie]["jugements"] for partie in PARTIES_CHAINE_V2),
+            "perdues": sum(_v2_perdues(pieces).values()),
+            "moteurs": [moteurs["variantes"] - len(moteurs["en_dessous"]), moteurs["variantes"]]}
+
+
+def _av_repetitions(m):
+    """Étape 10 : la médiane et le 95e centile de chaque répétition, machine ordinaire puis machine dédiée."""
+    _, etape5, s = _rep_lire(m)
+    if not s:
+        return None
+    etats, lue = (repetitions.ORDINAIRE, repetitions.DEDIE), s["variantes"][s["lecture"]["variante"]]
+    if not all(lue[chiffre][etat] for chiffre in repetitions.CHIFFRES for etat in etats):
+        return None
+    tenu = lue.get("tient_le_budget") or {}
+    libelle, etat = AV_REPETITIONS[s["lecture"]["etape"]]
+    return {"etat": etat, "lecture": libelle, "nom": _rep_nom(etape5["moteur"]["nom"], s["lecture"]["variante"]),
+            "budget": s["budget_ms_par_image"],
+            **{chiffre: {e: lue[chiffre][e] for e in etats} for chiffre in repetitions.CHIFFRES},
+            "budget_tenu": [sum(tenu.values()), sum(s["repetitions_mesurees"].values())]}
+
+
+def _av_flux(m):
+    """Étape 11 : de la livraison de l'image au résultat, les trois caméras livrant au même instant."""
+    protocole, etape5, s = _flux_lire(m)
+    if not s:
+        return None
+    lecture = s["lecture"]
+    lue = s["combinaisons"][f"{lecture['traitement']}/{lecture['arrivee']}"]
+    if not lue["mesurees"] or not lue["total_par_rang_de_service"]:
+        return None
+    decalee = s["combinaisons"].get(f"{lecture['traitement']}/decalee") or {}
+    return {"etat": AV_FLUX[lecture["etape"]], "lecture": FLUX_EN_BREF[lecture["etape"]],
+            "nom": _flux_nom(protocole, etape5, lecture["traitement"]), "repetitions": lue["mesurees"],
+            "budget": s["budget_ms_par_image"], "periode": s["periode_ms"], "rangs": lue["total_par_rang_de_service"],
+            "mediane": lue["total"]["mediane"], "p95": lue["total"]["p95"], "max": lue["total"]["max"],
+            "calcul": lue["calcul"]["mediane"], "perdues": sum(lue["images"]["ecartees_tampon_plein"]),
+            "decalee_p95": (decalee.get("total") or {}).get("p95") or None}
+
+
+def _av_pixels(m):
+    """Étape 12 : la chaîne que la grille lit, à côté de sa référence, une image à la fois puis dans le flux."""
+    _, etape5, s = _pixels_lire(m)
+    if not s:
+        return None
+    lecture = s["lecture"]
+    lue, reference = s["chaines"][lecture["chaine"]], s["chaines"][lecture["reference"]]
+    rejeu = s["flux"][lecture["chaine"]]
+    if lecture["etape"] == moins_de_pixels.INCOMPLETE or not (lue["mediane"] and reference["mediane"]):
+        return None
+    libelle, etat = AV_PIXELS[lecture["etape"]]
+    return {"etat": etat, "lecture": libelle, "nom": _variante(etape5["moteur"]["nom"], s["variante"]),
+            "repetitions": s["repetitions_prevues"], "budget": s["budget_ms_par_image"], "periode": s["periode_ms"],
+            "passages": s["passages_de_test"],
+            "reference": {"tailles": reference["tailles"], "mediane": reference["mediane"], "p95": reference["p95"]},
+            "lue": {"tailles": lue["tailles"], "mediane": lue["mediane"], "p95": lue["p95"],
+                    "verdicts_identiques": lue["verdicts_identiques"]},
+            "flux_p95": rejeu["total"]["p95"] or None, "flux_suivi": rejeu["lecture"] == flux_cameras.SUIVI,
+            "plus_rapide": lecture["etape"] in PIXELS_ADOPTABLES}
+
+
+def _av_bilan(m):
+    """Le chemin parcouru, d'un coup d'œil : pour chaque étape mesurée, son numéro, son titre court et sa lecture."""
+    etapes = [{"numero": numero, "titre": TITRES_AVANCEES[numero], "etat": f["etat"], "lecture": f["lecture"]}
+              for numero, lire in FAITS_AVANCEES.items() for f in [lire(m)] if f]
+    return {"etapes": etapes} if etapes else None
+
+
+TITRES_AVANCEES = {1: "Surveiller le modèle après le déploiement", 2: "Des chiffres que chacun peut vérifier",
+                   3: "Le cycle réentraîne pour de bon", 4: "Une branche d'anomalies : PatchCore",
+                   5: "Le budget de cadence avec Core ML", 6: "Le défaut jamais vu avec Dinomaly",
+                   7: "Un défaut ne compte que sur la pièce", 8: "La branche ne note que la pièce",
+                   9: "La chaîne, version 2", 10: "La latence avec Core ML, répétée",
+                   11: "Les trois caméras livrent ensemble", 12: "La chaîne avec moins de pixels"}
+FAITS_AVANCEES = {1: _av_surveillance, 2: _av_poids, 3: _av_reentrainement, 4: _av_anomalies, 5: _av_coreml,
+                  6: _av_dinomaly, 7: _av_position, 8: _av_contour, 9: _av_chaine_v2, 10: _av_repetitions,
+                  11: _av_flux, 12: _av_pixels}
+
+
+def faits_des_avancees(m):
+    """{nom de figure: faits}, pour chaque figure dont les mesures existent : « bilan », puis « etape1 », « etape2 »...
+    C'est ce que scripts/tracer_journal.py dessine, et ce que les blocs du README écrivent : une seule lecture des
+    fichiers de mesures pour les deux. Les faits passent par JSON pour se comparer à ceux qu'une figure a dessinés."""
+    faits = {"bilan": _av_bilan(m), **{f"etape{numero}": lire(m) for numero, lire in FAITS_AVANCEES.items()}}
+    return {nom: json.loads(json.dumps(f)) for nom, f in faits.items() if f}
+
+
+def _av_fenetre(n):
+    return f"la fenêtre {n}"
+
+
+def _av_plage(valeurs):
+    """« 14,1 à 15,1 ms » : la plus petite et la plus grande valeur des répétitions."""
+    return _flux_plage(valeurs)
+
+
+def _av_texte_1(f):
+    texte = (f"**Mesuré**, sur un scénario rejoué {EN_LABORATOIRE} ({f['fenetres']} fenêtres de {f['pieces_par_fenetre']} "
+             "pièces).")
+    if f["derive"]:
+        texte += f" La dérive des images est repérée sans étiquette dès {_av_fenetre(f['derive'][0])}"
+        if f["alerte"]:
+            texte += f" : alerte à {_av_fenetre(f['alerte'])}"
+            if f["demande"]:
+                texte += f", demande de réentraînement à {_av_fenetre(f['demande'])}"
+        texte += "."
+    if f["refus"]:
+        texte += f" La porte de qualité refuse une version insuffisante avant {_av_fenetre(f['refus'])}."
+    if f["retour_arriere"]:
+        texte += (" Une version dégradée"
+                  + (f", promue à dessein avant {_av_fenetre(f['promotion_forcee'])}," if f["promotion_forcee"] else "")
+                  + f" est retirée sans intervention à la fin de {_av_fenetre(f['retour_arriere'])}.")
+    return texte
+
+
+def _av_texte_2(f):
+    versions = f["versions"]
+    fichiers, octets = sum(v["fichiers"] for v in versions), sum(v["octets"] for v in versions)
+    return (f"**Publié.** {pluriel(len(versions), 'version')} de poids ({_liste('`' + v['nom'] + '`' for v in versions)}), "
+            f"{pluriel(fichiers, 'fichier')}, {nombre(octets / 1e6, 0)} Mo en tout, chacun avec son empreinte SHA-256. "
+            "`python scripts/telecharger_poids.py` refuse un fichier dont l'empreinte ne correspond pas, et les pages "
+            "écrivent chaque grandeur avec une seule précision.")
+
+
+def _av_texte_3(f):
+    texte = (f"**Mesuré**, sur un scénario rejoué {EN_LABORATOIRE} ({f['fenetres']} fenêtres). Un défaut jamais vu arrive "
+             f"({f['defaut']}) : le modèle de départ accepte {f['avant'][0]} des {f['avant'][1]} pièces qui le portent.")
+    if f["alerte"] and f["demande"]:
+        texte += (f" Le cycle le remarque (alerte à {_av_fenetre(f['alerte'])}), demande un réentraînement "
+                  f"({_av_fenetre(f['demande'])[3:]}) et le lance lui-même.")
+    if f["promue"]:
+        return texte + (f" La version réentraînée passe la porte de qualité et entre en service avant "
+                        f"{_av_fenetre(f['promotion'])} : elle accepte {sur(*f['apres'])} de ces pièces.")
+    return texte + " La porte de qualité refuse la version réentraînée : le modèle de départ reste en service."
+
+
+def _av_phrase_branche(f):
+    return (f"{f['methode']} rejette la pièce à marque d'encre à {f['interceptes'][0]} de ses {f['interceptes'][1]} "
+            f"passages, et {f['conformes_rejetees'][0]} des {f['conformes_rejetees'][1]} passages conformes du test. Sur "
+            f"les {f['sur_l_encre'][1]} images qui font le score de la pièce, la zone la plus anormale touche l'encre "
+            f"dans {f['sur_l_encre'][0]}.")
+
+
+def _av_texte_4(f):
+    return f"**Mesuré.** {_av_phrase_branche(f)}"
+
+
+def _av_texte_5(f):
+    reference = next((v for v in f["variantes"] if v["reference"]), None)
+    citee = next(v for v in f["variantes"] if v["citee"])
+    texte = (f"**Mesuré**, sur {f['materiel']}, pour un budget de {nombre(f['budget'], 1)} ms par image. {citee['nom']} : "
+             f"{nombre(citee['mediane'], 1)} ms à la médiane et {nombre(citee['p95'], 1)} ms au 95e centile")
+    if reference:
+        texte += (f", contre {nombre(reference['mediane'], 1)} ms et {nombre(reference['p95'], 1)} ms pour la référence "
+                  "PyTorch remesurée dans la même exécution")
+    if f["verdicts"]:
+        texte += f"; le verdict de la référence pour {sur(*f['verdicts'])} passages de test"
+    return texte + "."
+
+
+def _av_texte_6(f):
+    texte = f"**Mesuré.** {_av_phrase_branche(f)}"
+    if f["avant"]:
+        a = f["avant"]
+        texte += (f" À l'étape 4 : {a['conformes_rejetees'][0]} des {a['conformes_rejetees'][1]} passages conformes "
+                  f"rejetés, et l'encre touchée dans {a['sur_l_encre'][0]} image sur {a['sur_l_encre'][1]}.")
+    return texte
+
+
+def _av_texte_7(f):
+    sans, avec, jugees = f["defectueuses"]
+    rejetees_sans, rejetees_avec, conformes = f["conformes_rejetees"]
+    return (f"**Mesuré**, dans les {f['plis']} plis officiels, sans rien réentraîner. Pièces défectueuses interceptées : "
+            f"{sur(sans, jugees)} sans la règle, {sur(avec, jugees)} avec elle. Passages conformes rejetés : "
+            f"{sur(rejetees_sans, conformes)} sans la règle, {sur(rejetees_avec, conformes)} avec elle.")
+
+
+def _av_texte_8(f):
+    return ("**Mesuré**, sur le passage conforme que la branche rejette. En ne notant que la pièce, son score passe de "
+            f"{score(f['score_boite'])} à {score(f['score'])}, pour un seuil de {score(f['seuil'])} : il "
+            + ("reste rejeté" if f["rejete"] else "est accepté") + ". "
+            + ("Aucun verdict du test ne change." if not f["verdicts_changes"] else
+               f"{pluriel(f['verdicts_changes'], 'verdict')} du test "
+               f"{'change' if f['verdicts_changes'] == 1 else 'changent'}."))
+
+
+def _av_texte_9(f):
+    c, d, (suivent, variantes) = f["conformes"], f["defectueuses"], f["moteurs"]
+    return (f"**Mesuré**, sans rien réentraîner. Sur le test, la version 2 accepte {sur(c[1], c[2])} pièces conformes "
+            f"(version 1 : {c[0]}) et intercepte {sur(d[1], d[2])} pièces défectueuses (version 1 : {d[0]}). Sur "
+            f"{nombre(f['jugements'])} jugements comparés partout où le dépôt rend un verdict, "
+            + ("aucune pièce n'est perdue" if not f["perdues"] else f"{pluriel(f['perdues'], 'pièce perdue', 'pièces perdues')}")
+            + f". Du côté des moteurs exportés, {sur(suivent, variantes)} variantes rétablissent le passage conforme.")
+
+
+def _av_texte_10(f):
+    ordinaire, dedie = repetitions.ORDINAIRE, repetitions.DEDIE
+    return (f"**Mesuré**, {len(f['mediane'][ordinaire])} répétitions par état de la machine, avec {f['nom']}. Médiane : "
+            f"{_av_plage(f['mediane'][ordinaire])} sur la machine ordinaire, {_av_plage(f['mediane'][dedie])} sur la "
+            f"machine dédiée. 95e centile : {_av_plage(f['p95'][ordinaire])}, puis {_av_plage(f['p95'][dedie])}. Le budget "
+            f"de {nombre(f['budget'], 1)} ms par image est tenu à {sur(*f['budget_tenu'])} répétitions.")
+
+
+def _av_texte_11(f):
+    rangs = "; ".join(f"{FLUX_RANGS.get(rang, f'rang {rang}')}, {_av_plage(valeurs)}" for rang, valeurs in f["rangs"].items())
+    texte = (f"**Mesuré**, {pluriel(f['repetitions'], 'répétition')}, avec {f['nom']}, les trois caméras livrant au même "
+             f"instant. Total à la médiane selon le rang de service de l'image : {rangs}. 95e centile du total : "
+             f"{_av_plage(f['p95'])}, pour un budget de {nombre(f['budget'], 1)} ms par image et une image par caméra "
+             f"toutes les {nombre(f['periode'], 1)} ms. "
+             + ("Aucune image perdue." if not f["perdues"] else f"{pluriel(f['perdues'], 'image perdue', 'images perdues')}."))
+    if f["decalee_p95"]:
+        texte += (f" Contrôle simulé, caméras décalées : {_av_plage(f['decalee_p95'])} au 95e centile, sans rien conclure "
+                  "pour une ligne réelle.")
+    return texte
+
+
+def _av_texte_12(f):
+    lue, reference = f["lue"], f["reference"]
+    memes = all(v == f["passages"] for v in lue["verdicts_identiques"])
+    texte = (f"**Mesuré**, {pluriel(f['repetitions'], 'répétition')}, avec {f['nom']}, sans rien réentraîner. Avec l'étape 1 "
+             f"de la chaîne à {lue['tailles']['etape1']} px et l'étape 2 inchangée : médiane de {_av_plage(lue['mediane'])} "
+             f"contre {_av_plage(reference['mediane'])} pour la chaîne à {reference['tailles']['etape1']} px, 95e centile "
+             f"de {_av_plage(lue['p95'])} contre {_av_plage(reference['p95'])}; "
+             + (f"les {f['passages']} verdicts de la référence à chaque répétition." if memes else
+                f"{_pixels_compte(lue['verdicts_identiques'], f['passages'])} verdicts de la référence."))
+    if f["plus_rapide"] and f["flux_p95"]:
+        texte += (f" Les trois caméras ensemble, le 95e centile du total {_pixels_va(f['flux_p95'])}, pour un budget de "
+                  f"{nombre(f['budget'], 1)} ms par image.")
+    return texte
+
+
+TEXTES_AVANCEES = {1: _av_texte_1, 2: _av_texte_2, 3: _av_texte_3, 4: _av_texte_4, 5: _av_texte_5, 6: _av_texte_6,
+                   7: _av_texte_7, 8: _av_texte_8, 9: _av_texte_9, 10: _av_texte_10, 11: _av_texte_11, 12: _av_texte_12}
+GRILLE_AVANT_LA_MESURE = (4, 5, 6, 7, 8, 9, 10, 11, 12)      # étapes dont la grille de lecture est fixée avant la mesure
+DESCRIPTIONS_AVANCEES = {
+    "bilan": "Le chemin parcouru : chaque étape du journal et la lecture de sa mesure",
+    1: "Le scénario du cycle fenêtre par fenêtre : dérive repérée, alerte, version refusée, retour arrière",
+    2: "Schéma : les poids publiés, leur empreinte vérifiée, puis les mesures refaites sans entraîner",
+    3: "Les pièces au défaut jamais vu : acceptées par le modèle de départ, rejetées par la version réentraînée",
+    4: "Ce que la branche d'anomalies PatchCore rejette, et où tombe sa zone la plus anormale",
+    5: "Latence de la chaîne avec PyTorch et avec Core ML, face au budget de cadence",
+    6: "PatchCore puis Dinomaly : pièces conformes rejetées et images où l'encre est touchée",
+    7: "Schéma de la règle : un défaut ne compte que s'il est sur la pièce, et ce qu'elle change dans les plis",
+    8: "Le score du passage conforme rejeté, avec la boîte puis avec le seul contour de la pièce, face au seuil",
+    9: "Version 1 puis version 2 de la chaîne : pièces conformes acceptées, pièces défectueuses, moteurs exportés",
+    10: "La médiane et le 95e centile de chaque répétition, machine ordinaire et machine dédiée, face au budget",
+    11: "Trois images livrées au même instant : ce que chacune attend selon son rang de service, face au budget",
+    12: "La chaîne avec moins de pixels à côté de sa référence, face au budget"}
+
+
+def _av_index(m):
+    fichier = m.medias / DOSSIER_AVANCEES / "index.json"
+    return json.loads(fichier.read_text()) if fichier.exists() else {}
+
+
+def _av_figure(m, nom, faits, description, largeur=720):
+    """La figure d'une étape, en deux thèmes, seulement si elle a été tracée à partir des faits qu'on lit aujourd'hui
+    dans les fichiers de mesures; sinon, la commande qui la retrace."""
+    clair = m.chemin_media(DOSSIER_AVANCEES, f"{nom}.png")
+    sombre = m.chemin_media(DOSSIER_AVANCEES, f"{nom}_sombre.png")
+    if not clair or (_av_index(m).get("figures") or {}).get(nom) != faits:
+        return a_mesurer(COMMANDE_AVANCEES, "la figure de cette étape" if nom != "bilan" else "la figure du chemin parcouru")
+    return _image_deux_themes(clair, sombre, description, largeur)
+
+
+def _av_films(m, numero):
+    """Les films d'une étape, s'il y en a : des montages faits à part, notés dans la fiche écrite à côté d'eux. Chacun
+    paraît en animation, qui joue seule dans la page, avec un lien vers le fichier vidéo. Rien sans le fichier."""
+    fichier = m.medias / DOSSIER_AVANCEES / FICHE_FILMS
+    films = [f for f in (json.loads(fichier.read_text()) if fichier.exists() else {}).get("films", [])
+             if f["etape"] == numero and m.chemin_media(DOSSIER_AVANCEES, f["fichier"])]
+    if not films:
+        return ""
+    images, liens = [], []
+    for film in films:
+        video = m.chemin_media(DOSSIER_AVANCEES, film["fichier"])
+        animation = m.chemin_media(DOSSIER_AVANCEES, Path(film["fichier"]).with_suffix(".webp").name)
+        if not animation:
+            return "\n\n" + a_mesurer(COMMANDE_FILMS, "l'animation du film de cette étape")
+        largeur = 'width="360"' if len(films) == 1 else 'width="48%"'
+        images.append(f'<a href="{video}"><img src="{animation}" alt="{film["titre"]}" {largeur}></a>')
+        liens.append(f"[▶ {film['titre']}, en vidéo ({nombre(film['duree_s'], 0)} s)]({video})")
+    return ('\n\n<p align="center">\n  ' + "\n  ".join(images) + "\n</p>\n\n" + " · ".join(liens)
+            + (" · montages faits à part" if len(films) > 1 else " · montage fait à part"))
+
+
+def _av_etape(m, numero):
+    faits = FAITS_AVANCEES[numero](m)
+    if not faits:
+        return a_mesurer(COMMANDES_AVANCEES[numero], QUOI_AVANCEES[numero])
+    faits = json.loads(json.dumps(faits))
+    texte = TEXTES_AVANCEES[numero](faits)
+    if numero in GRILLE_AVANT_LA_MESURE:
+        texte += f" Lecture, selon la grille fixée avant la mesure : **{faits['lecture']}**."
+    return (_av_figure(m, f"etape{numero}", faits, DESCRIPTIONS_AVANCEES[numero]) + "\n\n" + texte
+            + _av_films(m, numero))
+
+
+def _av_chemin(m):
+    faits = _av_bilan(m)
+    if not faits:
+        return a_mesurer("python reproduire.py", "les étapes du journal")
+    faits = json.loads(json.dumps(faits))
+    return _av_figure(m, "bilan", faits, DESCRIPTIONS_AVANCEES["bilan"])
+
+
+COMMANDES_AVANCEES = {1: COMMANDE_CYCLE, 3: "python reproduire.py --depuis cycle", 4: "python scripts/branche_anomalies.py",
+                      5: "python scripts/banc_coreml.py", 6: "python scripts/branche_anomalies_dinomaly.py",
+                      7: "python scripts/defaut_sur_la_piece.py", 8: "python scripts/branche_anomalies_contour.py",
+                      9: "python scripts/chaine_v2.py", 10: "python scripts/banc_coreml_repete.py dedie",
+                      11: "python scripts/banc_flux.py mesurer", 12: "python scripts/banc_pixels.py mesurer"}
+QUOI_AVANCEES = {1: "le scénario du cycle MLOps",
+                 3: "le second scénario du cycle, où un défaut jamais vu arrive",
+                 4: "la branche d'anomalies sur la pièce à marque d'encre",
+                 5: "la latence et la justesse de la chaîne avec Core ML",
+                 6: "la seconde branche d'anomalies sur la pièce à marque d'encre",
+                 7: "la règle « un défaut ne compte que s'il est sur la pièce » dans les plis officiels",
+                 8: "la seconde branche d'anomalies quand elle ne note que la pièce",
+                 9: "la version 2 de la chaîne à côté de la version 1",
+                 10: "la latence de la chaîne avec Core ML, répétée sur la machine ordinaire puis dédiée",
+                 11: "la latence de la livraison de l'image au résultat, les trois caméras livrant ensemble",
+                 12: "les verdicts et la latence de la chaîne quand ses deux étapes reçoivent moins de pixels"}
+SECTIONS_AVANCEES = {"chemin": _av_chemin, **{f"etape{numero}": (lambda m, n=numero: _av_etape(m, n))
+                                              for numero in FAITS_AVANCEES}}
+
+
+def bloc_avancees(m, section=None):
+    """Les étapes du journal en images, dans le README (« chemin » par défaut : le chemin parcouru d'un coup d'œil;
+    « etapeN » : la figure d'une étape, ce qu'elle a mesuré, et ses films). Rien n'y est écrit sans fichier de mesures,
+    et une figure ne paraît que si elle a été tracée à partir des faits qu'on lit aujourd'hui."""
+    return SECTIONS_AVANCEES[section or "chemin"](m)
+
+
 def _lire_index(self):
     fichier = self.medias / "index.json"
     return json.loads(fichier.read_text()) if fichier.exists() else None
@@ -4614,7 +5113,7 @@ BLOCS = {"resume": bloc_resume, "en_bref": bloc_en_bref, "donnees": bloc_donnees
          "verdicts": bloc_verdicts, "vues_images": bloc_vues_images, "suivi": bloc_suivi, "suiveurs": bloc_suiveurs,
          "ablations": bloc_ablations, "plis": bloc_plis, "latence": bloc_latence, "quantification": bloc_quantification,
          "en_ligne": bloc_en_ligne, "cycle": bloc_cycle, "reentrainement": bloc_reentrainement,
-         "anomalies": bloc_anomalies, "dinomaly": bloc_dinomaly, "journal": bloc_journal,
+         "anomalies": bloc_anomalies, "dinomaly": bloc_dinomaly, "journal": bloc_journal, "avancees": bloc_avancees,
          "medias": bloc_medias, "etapes": bloc_etapes, "provenance": bloc_provenance, "limites": bloc_limites}
 
 

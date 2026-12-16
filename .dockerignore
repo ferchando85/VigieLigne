@@ -18,3 +18,5 @@ mlflow.db
 docs/medias/*.mp4
 docs/medias/*.webp
 docs/medias/*.jpg
+docs/medias/journal/*.mp4
+docs/medias/journal/*.webp
