@@ -513,7 +513,8 @@ def test_la_commande_n_offre_que_ce_que_le_protocole_fixe(protocole, etape5, mon
     source = Path(commande.__file__).read_text()
     # un seul réglage offert, l'essai court; les arguments du rejeu sont ceux que « mesurer » passe à « executer »
     assert source.count('ap.add_argument("--') == 2 and '"--limite"' in source and "YOLO_AUTOINSTALL" in source
-    assert source.count("argparse.SUPPRESS") == 2 and "temps réel" in commande.__doc__
+    # (les deux tailles, que seule l'étape 12 du journal donne, sont des arguments du rejeu elles aussi)
+    assert source.count("argparse.SUPPRESS") == 3 and "temps réel" in commande.__doc__
     assert flux.COMMANDE == Path(commande.__file__) and protocole["mesure"]["commande"] == "python scripts/banc_flux.py"
     # hors de l'environnement du protocole, elle le dit au lieu de mesurer
     monkeypatch.setattr(commande, "ce_qui_manque", lambda e5: ["Core ML ne s'exécute que sous macOS"])
@@ -674,7 +675,7 @@ def mesures_des_pages(racine):
     s'y remplissent comme dans le dépôt, avec en plus ce que le test y dépose."""
     cible = racine / "resultats"
     if not cible.exists():
-        shutil.copytree(RESULTATS, cible, ignore=shutil.ignore_patterns("brut", "*.gz", "flux_cameras"))
+        shutil.copytree(RESULTATS, cible, ignore=shutil.ignore_patterns("brut", "*.gz", "flux_cameras", "moins_de_pixels"))
     return Mesures(resultats=cible)
 
 

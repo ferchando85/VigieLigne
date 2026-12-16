@@ -303,14 +303,19 @@ def synthese(protocole, etape5, rapports, etape_0=None, etape_10=None, chemin=PR
 
 # ------------------------------------------------------------------ la mesure
 
-def executer_dans_un_processus(protocole, etape5, traitement, arrivee, modeles, seuil, travail, limite=None):
-    """Un rejeu du flux, dans un processus à lui (scripts/banc_flux.py executer) : rend ce qu'il a relevé."""
+def executer_dans_un_processus(protocole, etape5, traitement, arrivee, modeles, seuil, travail, limite=None,
+                               tailles=None):
+    """Un rejeu du flux, dans un processus à lui (scripts/banc_flux.py executer) : rend ce qu'il a relevé.
+    `tailles` : (taille de l'étape 1, taille de l'étape 2), pour l'étape 12 du journal seulement; sans elles, le
+    rejeu garde les tailles de l'étape 5, celles de toutes les mesures de l'étape 11."""
     sortie = Path(travail) / "execution.json"
     sortie.parent.mkdir(parents=True, exist_ok=True)
     sortie.unlink(missing_ok=True)
     commande = [sys.executable, str(COMMANDE), "executer", "--traitement", traitement, "--arrivee", arrivee,
                 "--etape1", str(modeles["etape1"]), "--etape2", str(modeles["etape2"]), "--seuil", repr(float(seuil)),
                 "--sortie", str(sortie)] + (["--limite", str(limite)] if limite else [])
+    if tailles:
+        commande += ["--taille-etape1", str(tailles[0]), "--taille-etape2", str(tailles[1])]
     code = subprocess.run(commande, timeout=DELAI_D_UNE_EXECUTION_S).returncode
     if code != 0 or not sortie.exists():
         raise RuntimeError(f"le rejeu du flux a échoué (code {code})")

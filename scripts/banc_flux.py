@@ -67,9 +67,12 @@ def ce_qui_manque(etape5):
     return banc_coreml_repete.ce_qui_manque(etape5)
 
 
-def rejouer_le_flux(protocole, etape5, traitement, arrivee, etape1, etape2, seuil, travail, limite=None):
+def rejouer_le_flux(protocole, etape5, traitement, arrivee, etape1, etape2, seuil, travail, limite=None,
+                    tailles=None):
     """Une combinaison, dans ce processus : charge les deux modèles, les échauffe, rejoue le flux des trois caméras
-    à leur cadence et rend ce qui a été relevé. La boucle est celle de scripts/inspecter_en_direct.py."""
+    à leur cadence et rend ce qui a été relevé. La boucle est celle de scripts/inspecter_en_direct.py. `tailles` :
+    (taille de l'étape 1, taille de l'étape 2) quand l'étape 12 du journal rejoue le flux avec moins de pixels; sans
+    elles, les tailles sont celles de l'étape 5."""
     import cv2
 
     from inspection.chaine import ChaineInspection, reglages_de_la_version
@@ -92,7 +95,8 @@ def rejouer_le_flux(protocole, etape5, traitement, arrivee, etape1, etape2, seui
 
     # Core ML choisit lui-même ses unités de calcul : comme aux étapes 5 et 10, l'appareil demandé est le processeur
     appareil = etape5["reference"]["appareil"] if moteur == REFERENCE else "cpu"
-    modeles = ChaineInspection(etape1, etape2, appareil, etape5["moteur"]["taille_etape1"], etape5["moteur"]["taille_etape2"])
+    taille1, taille2 = tailles or (etape5["moteur"]["taille_etape1"], etape5["moteur"]["taille_etape2"])
+    modeles = ChaineInspection(etape1, etape2, appareil, taille1, taille2)
     releves, lots, retrait = [], [], [0.0]
 
     def inferer(lot):
@@ -169,6 +173,8 @@ def main(arguments=None):
     for option in ("--traitement", "--arrivee", "--etape1", "--etape2", "--sortie"):
         ap.add_argument(option, help=argparse.SUPPRESS)
     ap.add_argument("--seuil", type=float, help=argparse.SUPPRESS)
+    for option in ("--taille-etape1", "--taille-etape2"):          # données par l'étape 12 du journal seulement
+        ap.add_argument(option, type=int, help=argparse.SUPPRESS)
     a = ap.parse_args(arguments)
     try:
         if a.quoi == "relire":
@@ -189,8 +195,10 @@ def main(arguments=None):
             if None in (a.traitement, a.arrivee, a.etape1, a.etape2, a.seuil, a.sortie):
                 sys.exit("« executer » est lancée par « mesurer », avec ses arguments : elle ne se lance pas à la main.")
             sortie = Path(a.sortie)
+            if (a.taille_etape1 is None) != (a.taille_etape2 is None):
+                sys.exit("Les deux tailles se donnent ensemble, ou aucune.")
             brut = rejouer_le_flux(protocole, etape5, a.traitement, a.arrivee, a.etape1, a.etape2, a.seuil,
-                                   sortie.parent, a.limite)
+                                   sortie.parent, a.limite, a.taille_etape1 and (a.taille_etape1, a.taille_etape2))
             sortie.write_text(json.dumps(brut, ensure_ascii=False))
             return
         faits = flux.mesurer(protocole, etape5, limite=a.limite)

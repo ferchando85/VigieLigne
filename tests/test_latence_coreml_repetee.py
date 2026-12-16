@@ -494,7 +494,8 @@ def mesures_des_pages(racine):
     dans le dépôt, avec en plus ce que le test y dépose."""
     cible = racine / "resultats"
     if not cible.exists():
-        shutil.copytree(RESULTATS, cible, ignore=shutil.ignore_patterns("brut", "*.gz", "coreml_repetitions", "flux_cameras"))
+        shutil.copytree(RESULTATS, cible, ignore=shutil.ignore_patterns("brut", "*.gz", "coreml_repetitions", "flux_cameras",
+                                                                         "moins_de_pixels"))
     return Mesures(resultats=cible)
 
 
