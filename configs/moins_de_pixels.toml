@@ -1,0 +1,223 @@
+# Étape 12 du journal (docs/amelioration_continue.md) : la chaîne avec moins de pixels.
+#
+# La question. L'étape 11 a mesuré le temps qui passe de la livraison d'une image au résultat, les trois caméras
+# livrant ensemble : 52,5 à 52,8 ms au 95e centile avec Core ML « INT8 », pour un budget de 22,2 ms, parce que la
+# troisième image servie attend le calcul des deux autres. Sans changer de machine ni de moteur, une façon de
+# raccourcir chaque calcul n'a jamais été essayée : donner moins de pixels aux modèles. Depuis l'étape 0, l'étape 1 de
+# la chaîne reçoit l'image entière réduite à 640 px et l'étape 2 un recadrage de 640 px, et toutes les mesures
+# publiées gardent ces deux tailles. Tous ces pixels servent-ils au verdict? Avec moins de pixels, la chaîne rend-elle
+# les mêmes verdicts, et de combien le calcul raccourcit-il, une image à la fois, puis les trois caméras ensemble?
+#
+# PROTOCOLE ÉCRIT ET VERSIONNÉ AVANT TOUTE MESURE. Ce fichier est entré dans le dépôt avant la commande qui mesure,
+# avant qu'un seul modèle soit exporté à une autre taille et avant qu'une seule image soit passée dans un moteur pour
+# cette étape : `git log` le montre. À ce moment-là, seul tests/test_moins_de_pixels.py le lit, pour vérifier qu'il se
+# tient. Ce qui suit ne sera pas retouché pour faire dire à la mesure autre chose que ce qu'elle dit; si un point doit
+# changer, ce sera écrit ici, avec la raison et la date.
+#
+#  1. Ce qui change, et rien d'autre : deux nombres. La taille de l'étape 1, le plus grand côté de l'image réduite
+#     qu'elle reçoit pour situer la pièce, et la taille de l'étape 2, le côté du recadrage carré où elle cherche le
+#     défaut. Chacune prend trois valeurs : 640 px, celle de toutes les mesures publiées, puis 480 px et 320 px. Le
+#     recadrage reste celui de la chaîne publiée : un carré de 1,25 fois la boîte de la pièce, lu dans l'image
+#     d'origine. Réduire l'étape 1 ne retire donc aucun pixel au défaut; réduire l'étape 2 lui en retire. Les poids
+#     (version poids-v1), le moteur et sa variante (Core ML « INT8 », celle que les étapes 5, 10 et 11 lisent), la
+#     fonction d'export, le budget et l'environnement (requirements-coreml.txt) sont ceux de l'étape 5 : ce fichier
+#     les lit dans configs/latence_coreml.toml et n'en redéfinit aucun. La chaîne est la version 1, celle des latences
+#     publiées. Aucun modèle n'est réentraîné : des modèles entraînés à 640 px reçoivent des images plus petites.
+#  2. Neuf chaînes, fixées d'avance (section « chaines ») : les trois tailles de l'étape 1 croisées avec les trois
+#     tailles de l'étape 2, nommées par ces deux tailles, celle de l'étape 1 d'abord. « 640_640 » est la référence :
+#     la chaîne publiée, avec les fichiers de modèles mêmes des étapes 10 et 11, dont l'empreinte, publiée dans
+#     resultats/<découpage>/coreml_repetitions/modeles.json, est vérifiée avant chaque répétition. Les quatre autres
+#     modèles (l'étape 1 à 480 px et à 320 px, l'étape 2 à 480 px et à 320 px) sont exportés une seule fois pour cette
+#     étape, avant la première répétition, dans un dossier à eux; leur empreinte est écrite à l'export et vérifiée
+#     avant chaque répétition. Core ML garde des formes fixes : l'étape 1 est exportée à la forme que les poids
+#     PyTorch donneraient aux images des caméras à cette taille (384 x 480 px et 256 x 320 px, hauteur puis largeur),
+#     l'étape 2 au carré.
+#  3. Ce qui est mesuré une image à la fois, comme aux étapes 5 et 10. Chaque chaîne passe, dans un processus à elle,
+#     sur la validation puis sur le test, avec la commande d'inférence du banc. Elle choisit son seuil sur la
+#     validation, comme chaque moteur le fait depuis l'étape 0, puis rend son verdict pour les 25 passages de test.
+#     Sont relevés : ces verdicts et leurs scores; la latence de la chaîne (étape 1, recadrage et étape 2; lecture du
+#     fichier exclue; les 5 premières images exclues, comme dans tout le dépôt), à la médiane et au 95e centile, et
+#     celle de chacune de ses trois parties; et, pour dire ce que devient l'étape 1 quand elle reçoit moins de pixels,
+#     la part des images de test où sa détection la plus confiante recouvre la pièce annotée (rapport de
+#     l'intersection à l'union d'au moins 0,5), avec la médiane de ce rapport.
+#  4. Ce qui est mesuré les trois caméras ensemble, comme à l'étape 11. Trois chaînes, fixées d'avance, passent dans
+#     le flux : la référence « 640_640 », la chaîne lue « 320_640 » (point 5) et la plus légère, « 320_320 », qui
+#     borne ce que cette piste peut donner. Le flux, ses réglages, le traitement (Core ML « INT8 », une image à la
+#     fois) et l'arrivée (simultanée, celle que la grille de l'étape 11 lit) sont ceux de l'étape 11 : ce fichier les
+#     lit dans configs/latence_flux.toml et n'en redéfinit aucun. L'arrivée décalée n'est pas rejouée. Dans le flux,
+#     chaque chaîne garde le seuil qu'elle a choisi une image à la fois dans la même répétition, et le verdict de
+#     chaque pièce se compare à celui qu'elle y a rendu pour le même passage. Les trois durées de l'étape 11 sont
+#     relevées pour chaque image : l'attente dans la file, le calcul et le total, de la livraison au résultat.
+#  5. La chaîne que la grille lit, fixée d'avance : « 320_640 », l'étape 1 à 320 px, l'étape 2 inchangée. La raison
+#     est écrite avant la mesure. L'étape 1 ne fait que situer la pièce, et le recadrage est lu dans l'image d'origine
+#     : à 320 px comme à 640 px, le défaut arrive à l'étape 2 avec les pixels qu'il a aujourd'hui. C'est la chaîne où
+#     moins de pixels ne devrait rien coûter au verdict. Les huit autres sont jugées avec les mêmes conditions et
+#     montrées à côté : elles disent comment les verdicts et le temps bougent avec les pixels, elles ne changent pas
+#     la lecture de l'étape. Une chaîne plus légère que « 320_640 » qui garderait les verdicts du test ne serait pas
+#     adoptée ici : ce serait la choisir en regardant le test. Elle demanderait une étape à elle, confirmée sur des
+#     passages qui n'ont pas servi à la choisir.
+#  6. Les répétitions, fixées d'avance : 5. Chacune relève l'état de la machine, fait passer les 9 chaînes une image à
+#     la fois, puis rejoue le flux avec les 3 chaînes du point 4; chaque exécution tourne dans un processus à elle.
+#     Dans chaque répétition, l'ordre des 9 chaînes et l'ordre des 3 rejeux ont été tirés au sort une seule fois,
+#     avant toute mesure, et ils sont écrits ici (section « ordre ») : une dérive de la machine pendant la mesure ne
+#     tombe donc pas toujours sur la même chaîne. Toutes les répétitions sont publiées; aucune n'est écartée, aucune
+#     n'est choisie. Une exécution qui échoue est publiée avec son échec. Une répétition complète n'est jamais
+#     refaite; une répétition interrompue (panne, machine reprise par quelqu'un) est refaite en entier, ce qui en
+#     était mesuré reste publié à côté, et le journal en donne la raison. Un essai court (`--limite`) est permis
+#     avant, pour vérifier que la commande tourne : il s'écrit hors des mesures publiées.
+#  7. L'état de la machine : ordinaire, comme aux étapes 5 et 11, ses applications ouvertes, personne au clavier,
+#     aucun calcul lourd lancé. Avant chaque répétition, la commande relève pendant 10 secondes ce que les étapes 10
+#     et 11 relevaient : la part du processeur occupée, la part de la mémoire disponible, la charge moyenne sur une
+#     minute et le nombre de processus. Aucun nom de processus n'est relevé ni publié.
+#  8. La grille de lecture, fixée d'avance (section « lecture »), lue sur « 320_640 » face à la référence « 640_640 »
+#     des mêmes répétitions. (a) Les mêmes verdicts : à chacune des 5 répétitions, pour chacun des 25 passages de
+#     test, le verdict que la référence rend dans la même répétition. (b) Plus rapide, une image à la fois : les 5
+#     médianes de la latence de la chaîne sont toutes sous les 5 médianes de la référence, et ses 5 95e centiles tous
+#     sous les 5 de la référence. C'est la règle de séparation de l'étape 10 : par le hasard seul, 5 valeurs se
+#     rangent toutes sous 5 autres 1 fois sur 252. Les latences se lisent à 0,1 ms, la précision des pages : deux
+#     valeurs égales à cette précision se chevauchent. (c) Dans le flux, la grille de l'étape 11, telle quelle : «
+#     tenu » si, à chacune des 5 répétitions, aucune image n'est perdue, les verdicts sont ceux que la chaîne rend une
+#     image à la fois et le 95e centile du total reste dans le budget (22,2 ms); « suivi » si, aux mêmes conditions,
+#     ce 95e centile reste sous la période d'une caméra (66,7 ms) sans que le budget tienne à chacune; « non suivi »
+#     autrement. La lecture de l'étape : « incomplète », moins de 5 répétitions complètes, et aucune autre lecture
+#     n'est alors donnée; « verdicts changés », (a) manque à une répétition au moins : quel que soit le temps gagné,
+#     ce n'est plus la même chaîne; « pas plus rapide », (a) tient et (b) ne tient pas; « plus rapide, mêmes verdicts,
+#     budget tenu de la livraison au résultat », (a) et (b) tiennent et le flux se lit « tenu »; « plus rapide, mêmes
+#     verdicts, budget dépassé de la livraison au résultat », (a) et (b) tiennent et le flux ne se lit pas « tenu » :
+#     le journal dit alors s'il est suivi, et de combien le 95e centile du total s'est rapproché du budget, face à la
+#     référence rejouée dans les mêmes répétitions.
+#  9. Ce qui était connu avant la mesure. Une image à la fois, l'étape 5 a publié pour Core ML « INT8 » 14,4 ms à la
+#     médiane : 5,4 ms pour l'étape 1, 2,9 ms pour le recadrage et 5,9 ms pour l'étape 2, chacune à sa médiane. La
+#     chaîne lue ne touche que la première de ces trois parties : même si l'étape 1 ne coûtait plus rien, il resterait
+#     le recadrage et l'étape 2. Dans le flux de l'étape 11, la troisième image servie sort, à la médiane, 48,1 à 48,8
+#     ms après sa livraison, après trois calculs de 15,3 à 15,5 ms : pour que le 95e centile du total tienne dans 22,2
+#     ms, il faudrait trois calculs en 22,2 ms, soit 7 ms environ par image. Avec « 320_640 », la lecture « budget
+#     tenu de la livraison au résultat » n'est donc pas attendue : l'arithmétique le dit, la mesure dira de combien on
+#     s'en rapproche. Le recadrage lit les mêmes pixels d'origine quelle que soit la taille visée : il n'est pas
+#     attendu qu'il raccourcisse beaucoup avec la taille de l'étape 2. Le temps d'une étape n'est pas seulement celui
+#     du réseau : réduire l'image, la convertir, relire les sorties prennent aussi du temps, et cette part ne diminue
+#     pas comme les pixels; cette mesure ne la sépare pas. Les modèles ont été entraînés à 640 px, avec l'augmentation
+#     d'échelle par défaut de la bibliothèque (0,5) : ils ont vu des objets de la moitié à une fois et demie leur
+#     taille. À 320 px, tout est à la moitié : à la limite de ce qu'ils ont vu. Avec un recadrage de 320 px, un défaut
+#     a deux fois moins de pixels de côté : des verdicts qui changent sont attendus pour les chaînes les plus légères,
+#     et c'est pourquoi la chaîne lue ne touche pas à l'étape 2. La référence, remesurée ici, devrait tomber près des
+#     valeurs des étapes 10 (14,1 à 15,1 ms à la médiane, 19,0 à 20,1 ms au 95e centile) et 11; les comparaisons ne se
+#     font qu'entre les exécutions de cette étape. Rien de tout cela n'est une mesure de cette étape.
+# 10. Ce qui sera publié, quoi qu'il arrive : la fiche des modèles et leur empreinte; les 5 répétitions, avec pour
+#     chaque chaîne son seuil, ses verdicts, son accord avec la référence, ses latences et ce que fait son étape 1, et
+#     pour chaque rejeu du flux ce que l'étape 11 publiait; le détail (par image de test, la durée de chaque partie de
+#     la chaîne; par passage, le verdict et le score; par image du flux, ses trois durées), de quoi recalculer chaque
+#     chiffre; les détections brutes de la première répétition, pour chaque chaîne, de quoi relire les verdicts
+#     autrement sans rien remesurer; et la synthèse. Les mesures des étapes 0, 5, 10 et 11 ne sont pas réécrites :
+#     tout s'écrit dans un dossier à part.
+# 11. Ce que la mesure ne dira pas, connu d'avance. Elle vaut pour cette machine, ce jour-là, dans son état ordinaire,
+#     et pour Core ML « INT8 » : rien n'est remesuré avec Core ML FP16 ni sur le GPU NVIDIA. Aucun modèle n'est
+#     réentraîné à une taille plus petite : un modèle entraîné à 480 ou à 320 px pourrait rendre d'autres verdicts que
+#     le modèle publié réduit, et ce n'est pas essayé. La forme du recadrage ne change pas : un recadrage ajusté à la
+#     pièce plutôt que carré demanderait un modèle par forme, et n'est pas essayé; les carrés plus petits diront
+#     comment le temps de l'étape 2 bouge avec le nombre de pixels, pas quels verdicts un recadrage ajusté rendrait.
+#     Les plis ne sont pas rejoués : les verdicts sont ceux des 25 passages du test. La règle de la version 2 de la
+#     chaîne (étape 9) n'est pas relue ici. Comme à l'étape 11, aucune caméra n'est branchée : des fils relisent les
+#     enregistrements du test, et le total part de leur livraison. Avec 5 répétitions, un écart plus petit que la
+#     dispersion d'une répétition à l'autre ne se verrait pas. Quel que soit le résultat, la chaîne n'est pas
+#     présentée comme temps réel.
+# 12. Ce qui suivra la mesure. Dans tous les cas, le journal écrit la mesure et sa lecture à l'étape 12. « Plus
+#     rapide, mêmes verdicts », budget tenu ou dépassé : dans le tableau du journal, les lignes « Cadence » et « De la
+#     livraison de l'image au résultat » gagnent, à côté des mesures des étapes 5, 10 et 11, celles de la chaîne «
+#     320_640 », la plus petite et la plus grande valeur des 5 répétitions. La chaîne publiée, ses commandes et ses
+#     autres mesures gardent 640 px : faire de « 320_640 » la chaîne des mesures de latence serait une étape à elle,
+#     décidée à part. « Verdicts changés » ou « pas plus rapide » : l'hypothèse est écartée et reste écrite, avec sa
+#     mesure; le tableau ne change pas. Le résumé du README n'est pas modifié dans cette étape.
+
+[mesure]
+nom = "moins_de_pixels"
+etape_du_journal = 12
+commande = "python scripts/banc_pixels.py"
+dossier = "moins_de_pixels"            # resultats/<découpage>/moins_de_pixels/ : rien n'est écrit ailleurs
+modeles = "modeles.json"               # les fichiers de modèles et leur empreinte
+rapport = "repetition_{numero}.json"   # les 9 chaînes une image à la fois, puis les 3 rejeux du flux
+detail = "detail_{numero}.json.gz"     # par image, ses durées; par passage ou par pièce, verdict et score
+brut = "brut/{partition}_{chaine}.json.gz"   # les détections brutes de la première répétition
+synthese = "synthese.json"             # les 5 répétitions côte à côte et la lecture
+
+# ---------------------------------------------------------------- ce qui ne change pas : les étapes 5, 10 et 11
+[etape_5]
+protocole = "latence_coreml.toml"      # poids, moteur, export, budget, environnement et découpage
+variante = "int8"                      # celle que sa grille cite, et que les étapes 10 et 11 lisent
+
+[etape_10]
+protocole = "latence_coreml_repetee.toml"
+dossier = "coreml_repetitions"
+modeles = "modeles.json"               # les fichiers de la référence et leur empreinte : rien n'en est réexporté
+
+[etape_11]
+protocole = "latence_flux.toml"        # le flux et ses réglages, le budget par image et la période d'une caméra
+dossier = "flux_cameras"
+traitement = "coreml_int8"             # une image à la fois, dans l'ordre d'arrivée
+arrivee = "simultanee"                 # celle que sa grille lit
+
+# ---------------------------------------------------------------- ce qui change : les deux tailles
+[pixels]
+tailles = [640, 480, 320]              # px; pour l'étape 1, le plus grand côté de l'image réduite; pour l'étape 2, le côté du recadrage
+publiee = 640                          # celle de toutes les mesures publiées
+dossier_des_modeles = "moins_de_pixels"   # dans poids/<découpage>/ : à côté des modèles des étapes 5 et 10
+
+[pixels.forme_de_l_etape1]             # hauteur, largeur : la forme que la référence PyTorch donne aux images des caméras
+640 = [480, 640]
+480 = [384, 480]
+320 = [256, 320]
+
+[chaines]
+noms = ["640_640", "640_480", "640_320", "480_640", "480_480", "480_320", "320_640", "320_480", "320_320"]
+reference = "640_640"                  # la chaîne publiée, avec les fichiers de modèles des étapes 10 et 11
+flux = ["640_640", "320_640", "320_320"]   # celles qui passent aussi dans le flux des trois caméras
+
+[localisation]
+iou_min = 0.5                          # la détection la plus confiante de l'étape 1 recouvre la pièce annotée
+
+[repetitions]
+nombre = 5
+processus = "un par exécution"
+partitions = ["val", "test"]           # dans cet ordre, comme le banc; la latence se lit sur le test
+
+[ordre]
+tirage = "random.Random(12), une fois; pour chaque répétition, à la suite : sample(chaînes, 9), puis sample(chaînes du flux, 3)"
+graine = 12
+chaines = [
+    ["320_480", "480_480", "480_320", "320_320", "640_320", "640_480", "480_640", "640_640", "320_640"],
+    ["480_640", "640_640", "480_320", "480_480", "640_480", "320_320", "320_640", "320_480", "640_320"],
+    ["640_480", "480_320", "320_480", "480_640", "640_640", "480_480", "320_640", "640_320", "320_320"],
+    ["320_640", "640_320", "480_480", "320_480", "320_320", "640_480", "480_320", "640_640", "480_640"],
+    ["320_640", "320_480", "480_640", "480_480", "320_320", "640_640", "640_320", "480_320", "640_480"],
+]
+flux = [
+    ["320_640", "320_320", "640_640"],
+    ["640_640", "320_320", "320_640"],
+    ["320_640", "320_320", "640_640"],
+    ["320_320", "640_640", "320_640"],
+    ["320_320", "320_640", "640_640"],
+]
+
+[etat_de_la_machine]
+etat = "ordinaire : la machine comme aux étapes 5 et 11, au repos, ses applications ouvertes, personne au clavier, aucun calcul lourd lancé"
+fenetre_s = 10                         # durée du relevé, avant chaque répétition
+releves = ["processeur_occupe_pct", "memoire_disponible_pct", "charge_1_min", "processus"]
+noms_de_processus = false              # aucun nom de processus n'est relevé ni publié
+
+# ---------------------------------------------------------------- la grille de lecture
+[lecture]
+chaine = "320_640"                     # l'étape 1 à 320 px, l'étape 2 inchangée : le défaut garde ses pixels
+reference = "640_640"                  # celle des mêmes répétitions
+chiffres = ["mediane", "p95"]          # de la latence de la chaîne une image à la fois, lecture du fichier exclue
+precision_ms = 0.1                     # celle des pages : deux valeurs égales à cette précision se chevauchent
+passages_de_test = 25
+memes_verdicts = "à chacune des 5 répétitions, pour chacun des 25 passages de test, le verdict que la référence rend dans la même répétition"
+plus_rapide = "les 5 médianes de la chaîne sont toutes sous les 5 médianes de la référence, et ses 5 95e centiles tous sous les 5 de la référence"
+rangements = 252                       # façons de ranger 10 valeurs en deux blocs de 5
+separations_dans_ce_sens = 1           # celle où le bloc de la chaîne est tout entier sous celui de la référence
+flux = "la grille de l'étape 11, telle quelle : tenu, suivi ou non suivi"
+incomplete = "moins de 5 répétitions complètes"
+verdicts_changes = "un verdict de la référence manque à une répétition au moins"
+pas_plus_rapide = "les mêmes verdicts, mais la médiane ou le 95e centile ne se sépare pas de la référence vers le bas"
+plus_rapide_budget_tenu = "les mêmes verdicts, plus rapide une image à la fois, et le flux se lit « tenu »"
+plus_rapide_budget_depasse = "les mêmes verdicts, plus rapide une image à la fois, et le flux ne se lit pas « tenu »"
