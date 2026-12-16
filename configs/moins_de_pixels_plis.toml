@@ -1,0 +1,159 @@
+# Étape 13 du journal (docs/amelioration_continue.md) : la chaîne à 320 px dans les plis.
+#
+# D'où l'on part. L'étape 12 a donné moins de pixels aux deux étapes de la chaîne, sans rien réentraîner, avec Core ML
+# « INT8 ». Sa grille ne lisait qu'une chaîne, nommée d'avance : l'étape 1 à 320 px, l'étape 2 inchangée. Montrée à
+# côté, la chaîne la plus légère, les deux étapes à 320 px, est la plus rapide des neuf. Mais elle ne rend pas les
+# verdicts de la chaîne à 640 px pour 3 des 25 passages du test, et elle n'a pas été adoptée : la retenir sur cette
+# foi serait la choisir en regardant le test. L'étape 12 l'écrivait d'avance : une telle chaîne demanderait une étape
+# à elle, confirmée sur des passages qui n'ont pas servi à la choisir.
+#
+# La question. Quand ce sont d'autres modèles qui jugent, la chaîne à 320 px laisse-t-elle passer une pièce
+# défectueuse que la chaîne à 640 px intercepte, ou rejette-t-elle une pièce conforme que la chaîne à 640 px accepte?
+#
+# PROTOCOLE ÉCRIT ET VERSIONNÉ AVANT TOUTE MESURE. Ce fichier est entré dans le dépôt avant la commande qui mesure,
+# avant qu'un seul modèle des plis soit exporté et avant qu'une seule image soit passée, pour un pli, dans un modèle
+# Core ML ou à une autre taille que 640 px : `git log` le montre. À ce moment-là, seul
+# tests/test_moins_de_pixels_plis.py le lit, pour vérifier qu'il se tient. Ce qui suit ne sera pas retouché pour faire
+# réussir la mesure; si un point doit changer, ce sera écrit ici, avec la raison et la date.
+#
+#  1. Ce qui était connu en écrivant ce protocole, le 16 décembre 2026. Tout vient de fichiers déjà publiés.
+#     a) L'étape 12 (resultats/supervised_all/moins_de_pixels/), sur le test du découpage principal : la chaîne
+#        « 320_320 » intercepte 16 des 20 pièces défectueuses et accepte 5 des 5 pièces conformes; la chaîne
+#        « 640_640 », 14 et 4. Les 3 verdicts qui changent vont tous vers le verdict attendu, et aucune pièce
+#        interceptée ou acceptée à 640 px n'est perdue à 320 px. Deux sont des passages de la pièce à marque d'encre,
+#        un défaut jamais vu à l'entraînement : ils passent le seuil de peu (scores de 0,41 et de 0,42 pour un seuil
+#        de 0,40). Le troisième est le passage conforme filmé avec des objets parasites sur le convoyeur, qui repasse
+#        sous ce seuil de peu aussi (score de 0,38). Pourquoi un recadrage plus petit monte le score de la marque
+#        d'encre n'est pas expliqué.
+#     b) Sa latence, à la même étape, en 5 répétitions : 6,1 à 6,2 ms à la médiane et 10,1 à 10,3 ms au 95e centile,
+#        une image à la fois, contre 14,2 à 14,6 ms et 19,1 à 19,6 ms pour « 640_640 »; les trois caméras ensemble,
+#        32,2 à 32,3 ms au 95e centile du total contre 52,4 à 53,0 ms, pour un budget de 22,2 ms par image, qui reste
+#        donc dépassé de la livraison au résultat.
+#     c) Les plis publiés à l'étape 0 (resultats/plis.json), avec PyTorch à 640 px : des 20 passages défectueux, les
+#        mêmes dans les 4 plis, 14, 14, 15 et 14 sont interceptés, soit 57 jugements sur 80; la marque d'encre l'est 1
+#        fois sur 24. Des 14 passages conformes, 13 sont acceptés; le rejet est au pli 1, et c'est l'enregistrement
+#        aux objets parasites que le test rejette aussi.
+#     d) Ce qui n'a pas été regardé : aucun modèle des plis n'a été exporté vers Core ML, et aucune image n'a été
+#        passée, pour un pli, à une autre taille que 640 px.
+#  2. Ce qui change, et rien d'autre : les deux tailles de l'étape 12, pour trois de ses neuf chaînes (section
+#     « chaines »). « 640_640 » est la référence : la chaîne publiée, l'étape 1 et l'étape 2 à 640 px. « 320_320 » est
+#     la chaîne lue : les deux étapes à 320 px. « 320_640 », celle que la grille de l'étape 12 lisait, est jugée aux
+#     mêmes conditions et montrée à côté : elle ne change pas la lecture. Le moteur et sa variante (Core ML « INT8 »),
+#     la fonction d'export, les formes fixes de l'étape 1 (480 x 640 px et 256 x 320 px, hauteur puis largeur), le
+#     recadrage (un carré de 1,25 fois la boîte de la pièce, lu dans l'image d'origine) et l'environnement sont ceux
+#     de l'étape 12 : ce fichier les lit dans configs/moins_de_pixels.toml et dans configs/latence_coreml.toml, et
+#     n'en redéfinit aucun. La chaîne est la version 1, comme à l'étape 12. Aucun modèle n'est réentraîné : des
+#     modèles entraînés à 640 px reçoivent des images plus petites.
+#  3. Où la chaîne est jugée : dans les 4 plis officiels (supervised_all_fold0 à fold3), et pas sur le test qui l'a
+#     fait remarquer. Chaque pli a ses deux détecteurs, entraînés à part le 4 décembre 2026, à 640 px, avec deux fois
+#     moins d'époques que ceux du découpage principal (15 et 40 au lieu de 30 et 80). Leurs poids ne sont pas
+#     publiés : seuls ceux du découpage principal le sont. Les modèles Core ML sont donc exportés sur la machine de
+#     mesure, à partir des poids qui y sont restés depuis l'entraînement : 16 exports, soit 4 plis, 2 étapes et 2
+#     tailles. L'empreinte de chaque fichier de poids et de chaque modèle exporté est écrite dans la fiche des
+#     modèles, et les détections brutes de chaque chaîne sont publiées : sans ces poids, chacun peut refaire les
+#     verdicts et la lecture, pas l'inférence.
+#  4. Ce que les plis peuvent dire, et ce qu'ils ne peuvent pas dire, connu d'avance.
+#     Ils disent si le résultat de l'étape 12 tient à une seule paire de modèles : 4 autres paires jugent, chacune
+#     avec les seuils que ses chaînes choisissent sur la validation de son pli.
+#     Ils jugent 14 passages conformes, chacun une seule fois, par un modèle qui n'a jamais vu son connecteur. De ces
+#     14, 9 ne sont pas dans le test du découpage principal : ceux-là n'ont pas servi à remarquer la chaîne. Les 5
+#     autres sont ceux du test.
+#     Ce ne sont pas des pièces défectueuses nouvelles : les 20 passages défectueux sont ceux du test, les mêmes dans
+#     chaque pli. Le jeu de données compte 32 passages défectueux; les 12 autres servent à l'entraînement et à la
+#     validation de tous les découpages, et aucun modèle ne peut les juger sans les avoir vus. Du côté défectueux, ce
+#     qui est nouveau, ce sont les modèles et les seuils, pas les pièces.
+#     La validation d'un pli compte 4 passages, 2 défectueux et 2 conformes : un seuil choisi sur si peu peut bouger
+#     beaucoup d'une chaîne à l'autre. C'est la règle du dépôt depuis l'étape 0, elle n'est pas changée ici, et le
+#     seuil de chaque chaîne est publié.
+#  5. Ce qui est mesuré. Dans chaque pli, chaque chaîne passe une seule fois, dans un processus à elle, sur la
+#     validation puis sur le test du pli, avec la commande d'inférence du banc, celle de l'étape 12. Elle choisit son
+#     seuil sur la validation, puis rend son verdict pour chaque passage de test : 24, 24, 24 et 22 passages. Une
+#     passe suffit : à l'étape 12, les verdicts et les scores de chacune des neuf chaînes ont été les mêmes aux 5
+#     répétitions. L'ordre est fixe : pli après pli, la référence d'abord, puis « 320_640 », puis « 320_320 ». Aucune
+#     durée n'est lue (point 10).
+#  6. Ce qui est compté dans chaque pli, passage par passage, entre la référence « 640_640 » et la chaîne lue
+#     « 320_320 », toutes deux mesurées ici avec les modèles du pli :
+#     a) les pièces défectueuses perdues : interceptées par la référence (verdict autre que OK), acceptées par la
+#        chaîne lue;
+#     b) les pièces conformes perdues : acceptées par la référence, et qui ne le sont plus avec la chaîne lue;
+#     c) et, pour dire ce qui bouge dans l'autre sens, les pièces défectueuses gagnées (acceptées par la référence,
+#        interceptées par la chaîne lue) et les pièces conformes rétablies (rejetées par la référence, acceptées par
+#        la chaîne lue).
+#  7. Rapporté à côté, hors de la grille de lecture : les mêmes comptes pour « 320_640 »; le seuil de chaque chaîne
+#     dans chaque pli; pour chaque passage dont le verdict change, son score avec les deux chaînes et son écart au
+#     seuil; ce que fait l'étape 1 à 320 px, comme à l'étape 12 (les images de test où sa détection la plus confiante
+#     recouvre la pièce annotée, et la médiane de ce recouvrement); les mêmes comptes relus avec la règle de la
+#     version 2 de la chaîne (étape 9), à partir des mêmes détections; enfin l'accord de la référence Core ML avec les
+#     verdicts que les plis ont publiés à l'étape 0 avec PyTorch, passage par passage. Un écart sur ce dernier point
+#     ne change pas la lecture : les comparaisons ne se font qu'entre les chaînes de cette étape, avec le même moteur.
+#  8. La grille de lecture, fixée d'avance (section « lecture »), sur les 4 plis réunis. « Incomplète » : une des deux
+#     chaînes comparées n'a pas rendu ses verdicts dans un pli au moins, et aucune autre lecture n'est alors donnée.
+#     « Non confirmée » : au moins une pièce perdue, défectueuse ou conforme, dans un pli au moins; la chaîne à 320 px
+#     a alors un coût, quel que soit ce qu'elle gagne ailleurs. « Confirmée » : aucune pièce perdue, ni défectueuse ni
+#     conforme, dans aucun des 4 plis. Les pièces gagnées et rétablies ne comptent pas dans la lecture : elles sont
+#     rapportées.
+#  9. Ce qui suivra, fixé d'avance. Quelle que soit la lecture, la chaîne publiée, ses commandes et ses mesures
+#     gardent 640 px, et le tableau du journal ne change pas dans cette étape. « Confirmée » : la chaîne à 320 px est
+#     proposée. L'adopter serait une autre étape, déclarée à son tour : le seuil, les plis, les ablations, le cycle,
+#     les séquences publiées et toutes les latences dépendent des deux tailles. « Non confirmée » ou « incomplète » :
+#     la chaîne à 320 px n'est pas proposée; l'hypothèse reste écrite, avec sa mesure.
+# 10. Ce que la mesure ne dira pas, connu d'avance. Elle ne remesure aucune latence : celles de la chaîne à 320 px
+#     sont celles de l'étape 12, et les modèles des plis ont la même architecture que les modèles publiés. La machine
+#     n'est pas tenue au calme pour cette mesure; les durées par image restent dans les détections brutes, telles que
+#     la commande d'inférence les écrit, et rien n'en est lu. Elle vaut pour Core ML « INT8 » sur cette machine. Aucun
+#     modèle n'est réentraîné à 320 px : un modèle entraîné à cette taille pourrait rendre d'autres verdicts, et ce
+#     n'est pas essayé. Chaque pli n'a qu'un entraînement, d'une seule graine. Et 14 passages conformes jugés par 4
+#     paires de modèles ne font pas un taux : « confirmée » voudrait dire qu'aucune perte n'a été vue ici, pas qu'il
+#     n'y en aura pas sur d'autres pièces. Quel que soit le résultat, la chaîne n'est pas présentée comme temps réel.
+# 11. Ce qui sera publié, quoi qu'il arrive : la fiche des modèles (l'empreinte des poids de chaque pli et celle des
+#     16 modèles exportés); le rapport (pour chaque pli et chaque chaîne, le seuil, le verdict et le score de chaque
+#     passage de test, puis les comptes, ce qui est rapporté à côté et la lecture); et les détections brutes de chaque
+#     chaîne dans chaque pli, validation et test, de quoi refaire chaque verdict sans rien remesurer. Une chaîne qui
+#     échoue est publiée avec son échec. La mesure n'est faite qu'une fois : si le rapport existe, la commande ne
+#     refait rien; une mesure interrompue avant son rapport est refaite en entier, et ce qui en était écrit est mis de
+#     côté. Un essai court (`--limite`) est permis avant, pour vérifier que les 16 modèles se chargent : il s'écrit
+#     hors des mesures publiées. Les fichiers des plis publiés à l'étape 0 et ceux de l'étape 12 ne sont pas
+#     réécrits : tout s'écrit dans resultats/moins_de_pixels_plis/.
+
+[mesure]
+nom = "moins_de_pixels_plis"
+etape_du_journal = 13
+commande = "python scripts/banc_pixels_plis.py"
+dossier = "moins_de_pixels_plis"       # resultats/moins_de_pixels_plis/ : rien n'est écrit ailleurs
+modeles = "modeles.json"               # les poids de chaque pli, les 16 modèles exportés et leur empreinte
+rapport = "rapport.json"               # par pli et par chaîne : seuil, verdicts, comptes; puis la lecture
+brut = "brut/{pli}/{partition}_{chaine}.json.gz"   # les détections brutes de chaque chaîne dans chaque pli
+
+# ---------------------------------------------------------------- ce qui ne change pas : les étapes 5 et 12
+[etape_12]
+protocole = "moins_de_pixels.toml"     # le moteur et sa variante, les formes fixes, le recadrage, la chaîne
+dossier = "moins_de_pixels"            # resultats/<découpage principal>/moins_de_pixels/ : ce qui était connu d'avance
+
+# ---------------------------------------------------------------- où la chaîne est jugée
+[plis]
+noms = ["supervised_all_fold0", "supervised_all_fold1", "supervised_all_fold2", "supervised_all_fold3"]
+bilan_publie = "plis.json"             # resultats/plis.json : les plis de l'étape 0, avec PyTorch à 640 px
+evaluation_publiee = "evaluation.json" # resultats/<pli>/ : les verdicts publiés, que la référence retrouve ou non
+dossier_des_modeles = "moins_de_pixels_plis"   # dans poids/<pli>/ : à côté des poids du pli
+partitions = ["val", "test"]           # dans cet ordre, comme le banc; le seuil se choisit sur la validation
+passages_de_test = [24, 24, 24, 22]    # 20 défectueux dans chaque pli, les mêmes; 4, 4, 4 et 2 conformes
+passes = 1                             # à l'étape 12, verdicts et scores ont été les mêmes aux 5 répétitions
+
+# ---------------------------------------------------------------- ce qui change : les deux tailles
+[chaines]
+ordre = ["640_640", "320_640", "320_320"]   # dans chaque pli; aucune durée n'est lue
+reference = "640_640"                  # la chaîne publiée : les deux étapes à 640 px
+lue = "320_320"                        # les deux étapes à 320 px : la plus légère de l'étape 12
+a_cote = ["320_640"]                   # celle que la grille de l'étape 12 lisait : montrée, hors de la lecture
+
+[a_cote]
+version_de_la_chaine = 2               # les mêmes comptes relus avec sa règle (étape 9), à partir des mêmes détections
+
+# ---------------------------------------------------------------- la grille de lecture
+[lecture]
+sur = "les 4 plis réunis"
+defectueuse_perdue = "interceptée par la référence (verdict autre que OK), acceptée par la chaîne lue"
+conforme_perdue = "acceptée par la référence, et qui ne l'est plus avec la chaîne lue"
+incomplete = "une des deux chaînes comparées n'a pas rendu ses verdicts dans un pli au moins"
+non_confirmee = "au moins une pièce perdue, défectueuse ou conforme, dans un pli au moins"
+confirmee = "aucune pièce perdue, ni défectueuse ni conforme, dans aucun des 4 plis"
