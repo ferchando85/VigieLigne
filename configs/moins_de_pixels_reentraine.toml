@@ -1,0 +1,190 @@
+# Étape 14 du journal (docs/amelioration_continue.md) : le détecteur de défauts réentraîné à 320 px.
+#
+# D'où l'on part. L'étape 12 a donné moins de pixels aux deux étapes de la chaîne, et la chaîne dont les deux étapes
+# passent à 320 px y est la plus rapide. L'étape 13 l'a jugée dans les 4 plis officiels, face à la chaîne à 640 px :
+# « non confirmée », parce qu'elle y perd une pièce défectueuse et un passage conforme. Dans ces deux étapes, aucun
+# modèle n'était réentraîné : des détecteurs entraînés à 640 px recevaient des recadrages de 320 px. L'étape 13
+# l'écrivait d'avance : un modèle entraîné à cette taille pourrait rendre d'autres verdicts, et ce n'était pas essayé.
+#
+# La question. Avec une étape 2 entraînée à 320 px, la chaîne dont les deux étapes passent à 320 px laisse-t-elle
+# passer une pièce défectueuse que la chaîne à 640 px intercepte, ou rejette-t-elle une pièce conforme que la chaîne à
+# 640 px accepte?
+#
+# PROTOCOLE ÉCRIT ET VERSIONNÉ AVANT TOUT ENTRAÎNEMENT ET TOUTE MESURE. Ce fichier est entré dans le dépôt avant la
+# commande qui entraîne et qui mesure, avant qu'un seul détecteur soit entraîné à 320 px et avant qu'une seule image
+# soit passée dans un tel modèle : `git log` le montre. À ce moment-là, seul tests/test_moins_de_pixels_reentraine.py
+# le lit, pour vérifier qu'il se tient. Ce qui suit ne sera pas retouché pour faire réussir la mesure; si un point
+# doit changer, ce sera écrit ici, avec la raison et la date.
+#
+#  1. Ce qui était connu en écrivant ce protocole, le 18 décembre 2026. Tout vient de fichiers déjà publiés.
+#     a) L'étape 13 (resultats/moins_de_pixels_plis/), dans les 4 plis, avec Core ML « INT8 », sans rien réentraîner :
+#        face à « 640_640 », la chaîne « 320_320 » rend le même verdict pour 89 des 94 passages. Elle intercepte 58
+#        des 80 jugements de passages défectueux, contre 57; elle perd 1 pièce défectueuse et 1 passage conforme,
+#        gagne 2 pièces défectueuses et rétablit 1 passage conforme. Les 3 pièces défectueuses dont le verdict change
+#        portent la marque d'encre, un défaut jamais vu à l'entraînement. La chaîne « 320_640 », dont seule l'étape 1
+#        passe à 320 px, rend les 94 verdicts de la référence.
+#     b) L'étape 12 (resultats/supervised_all/moins_de_pixels/), sur le test du découpage principal, aux mêmes
+#        conditions : « 320_320 » intercepte 16 des 20 pièces défectueuses et accepte 5 des 5 pièces conformes;
+#        « 640_640 », 14 et 4; aucune pièce interceptée ou acceptée à 640 px n'y est perdue à 320 px. Sa latence, en
+#        5 répétitions : 6,1 à 6,2 ms à la médiane et 10,1 à 10,3 ms au 95e centile, une image à la fois, contre
+#        14,2 à 14,6 ms et 19,1 à 19,6 ms pour « 640_640 ».
+#     c) Les entraînements publiés de l'étape 2 (resultats/<découpage>/entrainement_etape2_type.json) : tous à
+#        640 px, le 4 décembre 2026, sur la machine de mesure, à partir des mêmes poids de départ, avec la graine 0,
+#        des lots de 16 images et une patience de 25 époques; 80 époques pour le découpage principal, 40 pour
+#        chaque pli. Ils ont duré 89,9 min pour le premier, de 48,1 à 67,1 min pour les plis.
+#     d) Ce qui n'a pas été regardé : aucun détecteur de la chaîne n'a été entraîné à une autre taille que 640 px, et
+#        aucune image n'a été passée dans un modèle entraîné à 320 px.
+#  2. Ce qui change, et rien d'autre : la taille des images à l'entraînement de l'étape 2, 320 px au lieu de 640
+#     (section « entrainement »). La commande est celle du dépôt (scripts/entrainer.py, jeu « etape2_type »), et la
+#     recette est celle que chaque découpage a publiée pour son étape 2 à 640 px, relue dans son fichier
+#     d'entraînement : les poids de départ, le nombre d'époques, la patience, le lot et la graine. Aucun réglage
+#     n'est cherché pour 320 px : en essayer plusieurs et garder le meilleur serait choisir en regardant le test.
+#     Les versions d'Ultralytics, de PyTorch et de numpy doivent être celles de l'entraînement à 640 px : sinon la
+#     commande s'arrête avant d'entraîner. Les images d'entraînement sont les mêmes fichiers : les recadrages déjà
+#     écrits à 640 px, que l'entraînement réduit de moitié. En inférence, la chaîne réduit le recadrage à 320 px
+#     en une fois, à partir de l'image d'origine : les deux chemins ne passent pas par les mêmes arrondis, et
+#     c'est noté ici plutôt que corrigé, pour que la taille reste le seul réglage qui bouge.
+#     L'étape 1 n'est pas réentraînée : à l'étape 13, la réduire à 320 px ne changeait aucun verdict. Le moteur et sa
+#     variante (Core ML « INT8 »), la fonction d'export, les formes fixes, le recadrage (un carré de 1,25 fois la
+#     boîte de la pièce) et l'environnement de mesure sont ceux de l'étape 12 : ce fichier les lit dans
+#     configs/moins_de_pixels.toml et dans configs/latence_coreml.toml, et n'en redéfinit aucun. La chaîne est la
+#     version 1, comme aux étapes 12 et 13.
+#  3. Les chaînes (section « chaines »). « 640_640 » est la référence : la chaîne publiée, les deux étapes
+#     entraînées et servies à 640 px. « 320_320 » est la chaîne de l'étape 13 : les mêmes poids, servis à 320 px;
+#     elle est jugée aux mêmes conditions et montrée à côté, sans changer la lecture. « 320_320r » est la chaîne
+#     lue : l'étape 1 du découpage servie à 320 px, inchangée, et l'étape 2 réentraînée à 320 px, servie à 320 px.
+#     Le « r » nomme le modèle réentraîné : la taille reste 320 px.
+#  4. Où la chaîne est jugée (section « decoupages ») : dans les 4 plis officiels, où l'étape 13 a vu les pertes, et
+#     dans le découpage principal, celui de la chaîne publiée. Cinq découpages, donc cinq détecteurs de défauts à
+#     réentraîner, chacun avec les passages d'entraînement et de validation de son découpage.
+#     Ce que ces découpages peuvent dire : si une étape 2 entraînée à 320 px, avec la recette d'origine, garde les
+#     verdicts de la chaîne à 640 px, et cela pour cinq paires de modèles. Ce qu'ils ne peuvent pas dire, connu
+#     d'avance : les 20 passages défectueux du test sont les mêmes dans les cinq découpages; les passages conformes
+#     sont 14 dans les plis, chacun jugé une fois, et les 5 du test principal sont de ceux-là : le découpage
+#     principal les juge une seconde fois. Et cette étape est née de ce que les étapes 12 et 13 ont montré sur ces
+#     mêmes passages : ce n'est pas une confirmation sur des pièces nouvelles, le jeu de données n'en a pas.
+#  5. L'entraînement. Cinq entraînements, un à la fois, chacun dans un processus à lui, dans l'ordre de la section
+#     « decoupages » : les 4 plis, puis le découpage principal. Les poids gardés sont ceux de la meilleure époque
+#     sur la validation, comme à 640 px; ils s'écrivent à côté des poids du découpage, sous le nom
+#     « etape2_type_320.pt », et ne remplacent rien. Le fichier d'entraînement et la courbe d'apprentissage de
+#     chacun sont publiés comme ceux de tout entraînement du dépôt : resultats/<découpage>/. Un entraînement fait
+#     n'est pas refait : une seule graine, la graine 0, celle de tous les modèles du dépôt, et un seul essai. Un
+#     entraînement interrompu avant d'avoir écrit ses poids est relancé tel quel, sans rien changer. Tant qu'un
+#     des cinq manque, rien n'est exporté ni mesuré : l'étape reste à mesurer.
+#  6. Les modèles. Les deux étapes de chaque découpage sont exportées aux deux tailles, et l'étape 2 réentraînée à
+#     320 px : 25 exports, par la même commande, sur la machine de mesure. Les poids des plis et les poids
+#     réentraînés ne sont pas publiés; ceux du découpage principal le sont (version « poids-v1 »). La fiche des
+#     modèles écrit l'empreinte de chaque fichier de poids et de chaque modèle exporté et, pour le découpage
+#     principal, si le fichier de poids est celui de la version publiée.
+#  7. Ce qui est mesuré. Dans chaque découpage, chaque chaîne passe une seule fois, dans un processus à elle, sur la
+#     validation puis sur le test, avec la commande d'inférence du banc, celle des étapes 12 et 13. Elle choisit son
+#     seuil sur la validation, puis rend son verdict pour chaque passage de test : 24, 24, 24, 22 et 25 passages.
+#     L'ordre est fixe : découpage après découpage, la référence d'abord, puis « 320_320 », puis « 320_320r ».
+#  8. Ce qui est compté dans chaque découpage, passage par passage, entre la référence « 640_640 » et la chaîne lue
+#     « 320_320r », toutes deux mesurées ici avec les modèles du découpage :
+#     a) les pièces défectueuses perdues : interceptées par la référence (verdict autre que OK), acceptées par la
+#        chaîne lue;
+#     b) les pièces conformes perdues : acceptées par la référence, et qui ne le sont plus avec la chaîne lue;
+#     c) et, pour dire ce qui bouge dans l'autre sens, les pièces défectueuses gagnées (acceptées par la référence,
+#        interceptées par la chaîne lue) et les pièces conformes rétablies (rejetées par la référence, acceptées par
+#        la chaîne lue).
+#  9. Rapporté à côté, hors de la grille de lecture : les mêmes comptes pour « 320_320 », la chaîne non réentraînée;
+#     le seuil de chaque chaîne dans chaque découpage; pour chaque passage dont le verdict change, son score avec
+#     les deux chaînes et son écart au seuil; ce que fait l'étape 1 à 320 px; les mêmes comptes relus avec la règle
+#     de la version 2 de la chaîne (étape 9), à partir des mêmes détections; l'accord de la référence avec les
+#     verdicts que chaque découpage a publiés à l'étape 0 avec PyTorch; pour chaque découpage, ce que l'entraînement
+#     a mesuré de l'étape 2 à 640 px et à 320 px, sur la validation et sur le test; enfin la durée par image de
+#     chaque chaîne sur le test, à la médiane et au 95e centile, dans cette seule passe. Cette durée est une
+#     indication : la machine n'est pas tenue au calme et rien n'est répété. Aucun de ces points ne change la
+#     lecture.
+# 10. La grille de lecture, fixée d'avance (section « lecture »), sur les 5 découpages réunis. « Incomplète » : une
+#     des deux chaînes comparées n'a pas rendu ses verdicts dans un découpage au moins, et aucune autre lecture
+#     n'est alors donnée. « Non confirmée » : au moins une pièce perdue, défectueuse ou conforme, dans un découpage
+#     au moins. « Confirmée » : aucune pièce perdue, ni défectueuse ni conforme, dans aucun des 5 découpages. Les
+#     pièces gagnées et rétablies ne comptent pas dans la lecture : elles sont rapportées.
+# 11. Ce qui suivra, fixé d'avance. Quelle que soit la lecture, la chaîne publiée, ses poids, ses commandes et ses
+#     mesures gardent 640 px, et le tableau du journal ne change pas dans cette étape. « Confirmée » : la chaîne à
+#     320 px, avec son étape 2 réentraînée, est proposée. L'adopter serait une autre étape, déclarée à son tour :
+#     les poids publiés, le seuil, les plis, les ablations, le cycle, les séquences publiées et toutes les latences
+#     en dépendent. « Non confirmée » ou « incomplète » : elle n'est pas proposée; l'hypothèse reste écrite, avec sa
+#     mesure. Dans les deux cas, ce que la chaîne non réentraînée perd et ce que la chaîne réentraînée perd sont
+#     écrits côte à côte : c'est ce qui dit si les pertes de l'étape 13 tenaient à des modèles entraînés à une
+#     autre taille, pour cette recette et cette graine.
+# 12. Ce que la mesure ne dira pas, connu d'avance. Chaque découpage n'a qu'un entraînement à 320 px, d'une seule
+#     graine : un autre tirage pourrait rendre d'autres verdicts. La recette est celle de 640 px, sans rien
+#     d'ajusté : une recette faite pour 320 px pourrait faire mieux, et ce n'est pas essayé. Elle ne mesure pas la
+#     latence comme les étapes 5, 10 et 12 la mesurent : une seule passe, sur une machine qui n'est pas tenue au
+#     calme; le modèle réentraîné a l'architecture et la taille d'entrée de celui de l'étape 12, et sa durée par
+#     image est rapportée pour le vérifier, pas pour en tirer une lecture. Elle vaut pour Core ML « INT8 » sur
+#     cette machine. Et 14 passages conformes ne font pas un taux : « confirmée » voudrait dire qu'aucune perte
+#     n'a été vue ici, pas qu'il n'y en aura pas sur d'autres pièces. Quel que soit le résultat, la chaîne n'est pas
+#     présentée comme temps réel.
+# 13. Ce qui sera publié, quoi qu'il arrive : le fichier d'entraînement et la courbe de chacun des cinq modèles; la
+#     fiche des modèles; le rapport (pour chaque découpage et chaque chaîne, le seuil, le verdict et le score de
+#     chaque passage de test, puis les comptes, ce qui est rapporté à côté et la lecture); et les détections brutes
+#     de chaque chaîne dans chaque découpage, validation et test, de quoi refaire chaque verdict sans rien
+#     remesurer. Une chaîne qui échoue est publiée avec son échec. La mesure n'est faite qu'une fois : si le rapport
+#     existe, la commande ne refait rien; une mesure interrompue avant son rapport est refaite en entier, et ce qui
+#     en était écrit est mis de côté. Un essai court (`--limite`) est permis avant, pour vérifier que les 25 modèles
+#     se chargent : il s'écrit hors des mesures publiées. Aucun fichier des étapes 0, 12 et 13 n'est réécrit : la
+#     mesure s'écrit dans resultats/moins_de_pixels_reentraine/, et les fichiers d'entraînement portent un nom
+#     nouveau.
+
+[mesure]
+nom = "moins_de_pixels_reentraine"
+etape_du_journal = 14
+commande = "python scripts/banc_pixels_reentraine.py"
+dossier = "moins_de_pixels_reentraine" # resultats/moins_de_pixels_reentraine/ : la fiche, le rapport et le brut
+modeles = "modeles.json"               # les poids de chaque découpage, les 25 modèles exportés et leur empreinte
+rapport = "rapport.json"               # par découpage et par chaîne : seuil, verdicts, comptes; puis la lecture
+brut = "brut/{decoupage}/{partition}_{chaine}.json.gz"   # les détections brutes de chaque chaîne
+
+# ---------------------------------------------------------------- ce qui ne change pas : les étapes 5, 12 et 13
+[etape_12]
+protocole = "moins_de_pixels.toml"     # le moteur et sa variante, les formes fixes, le recadrage, la chaîne
+dossier = "moins_de_pixels"            # resultats/<découpage principal>/moins_de_pixels/ : connu d'avance
+
+[etape_13]
+protocole = "moins_de_pixels_plis.toml"   # les plis, ce qui est compté et la grille : les mêmes ici
+dossier = "moins_de_pixels_plis"       # resultats/moins_de_pixels_plis/ : ce que la chaîne non réentraînée y perd
+
+# ---------------------------------------------------------------- ce qui change : la taille à l'entraînement
+[entrainement]
+commande = "python scripts/entrainer.py"
+jeu = "etape2_type"                    # l'étape 2 de la chaîne publiée : le défaut et son type
+taille = 320                           # px : le seul réglage qui change
+suffixe = "_320"                       # poids/<découpage>/etape2_type_320.pt, entrainement_etape2_type_320.json
+recette = "entrainement_etape2_type.json"   # resultats/<découpage>/ : l'entraînement publié à 640 px
+repris_de_la_recette = ["modele_de_depart", "epoques_demandees", "patience", "lot", "graine"]
+memes_versions = ["ultralytics", "torch", "numpy"]   # celles de la recette, sinon rien n'est entraîné
+
+# ---------------------------------------------------------------- où la chaîne est jugée
+[decoupages]
+noms = ["supervised_all_fold0", "supervised_all_fold1", "supervised_all_fold2", "supervised_all_fold3",
+        "supervised_all"]              # les 4 plis officiels, puis le découpage principal
+principal = "supervised_all"           # ses poids à 640 px sont publiés (configs/poids_publies.json)
+evaluation_publiee = "evaluation.json" # resultats/<découpage>/ : les verdicts publiés à l'étape 0, avec PyTorch
+dossier_des_modeles = "moins_de_pixels_reentraine"   # dans poids/<découpage>/ : à côté des poids du découpage
+partitions = ["val", "test"]           # dans cet ordre, comme le banc; le seuil se choisit sur la validation
+passages_de_test = [24, 24, 24, 22, 25]   # 20 défectueux dans chacun, les mêmes; 4, 4, 4, 2 et 5 conformes
+passes = 1                             # aux étapes 12 et 13, une passe redonne les mêmes verdicts
+
+# ---------------------------------------------------------------- les chaînes
+[chaines]
+ordre = ["640_640", "320_320", "320_320r"]   # dans chaque découpage
+reference = "640_640"                  # la chaîne publiée : les deux étapes entraînées et servies à 640 px
+lue = "320_320r"                       # les deux étapes servies à 320 px, l'étape 2 réentraînée à 320 px
+a_cote = ["320_320"]                   # la chaîne de l'étape 13, non réentraînée : montrée, hors de la lecture
+marque_du_reentrainement = "r"         # après la taille de l'étape 2 : le modèle réentraîné à cette taille
+
+[a_cote]
+version_de_la_chaine = 2               # les mêmes comptes relus avec sa règle (étape 9), à partir des mêmes détections
+
+# ---------------------------------------------------------------- la grille de lecture
+[lecture]
+sur = "les 5 découpages réunis"
+defectueuse_perdue = "interceptée par la référence (verdict autre que OK), acceptée par la chaîne lue"
+conforme_perdue = "acceptée par la référence, et qui ne l'est plus avec la chaîne lue"
+incomplete = "une des deux chaînes comparées n'a pas rendu ses verdicts dans un découpage au moins"
+non_confirmee = "au moins une pièce perdue, défectueuse ou conforme, dans un découpage au moins"
+confirmee = "aucune pièce perdue, ni défectueuse ni conforme, dans aucun des 5 découpages"
