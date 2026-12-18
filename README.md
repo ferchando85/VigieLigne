@@ -487,13 +487,18 @@ Les sections plus haut décrivent le point de départ et où en sont les chiffre
 
 ### Étape 15 : les trois images d'un instant en un seul appel
 
-*Déclarée le 18 décembre 2026.* **La question.** Les trois caméras regardent la même pièce au même instant, et la chaîne traite leurs images l'une après l'autre : la troisième attend le calcul des deux autres. Données au moteur en un seul appel, avec les mêmes fichiers de modèles, les trois images d'un instant ont-elles leur résultat plus tôt?
+*18 décembre 2026.* **La question.** Les trois caméras livrent ensemble, et la chaîne traite leurs images l'une après l'autre : la troisième attend les deux autres. Données au moteur en un seul appel, avec les mêmes fichiers de modèles, ont-elles leur résultat plus tôt?
 
 <!-- debut:avancees etape15 -->
-*À mesurer : la latence de la livraison au résultat quand les trois images d'un instant sont données au moteur en un seul appel.* Commande qui produit le fichier manquant : `python scripts/banc_un_seul_appel.py mesurer`
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/medias/journal/etape15_sombre.png">
+  <img alt="Le total d'une image, de sa livraison au résultat : une image à la fois, puis les images d'un instant en un seul appel, face au budget" src="docs/medias/journal/etape15.png" width="720">
+</picture>
+
+**Mesuré**, 5 répétitions, avec Core ML INT8, les trois caméras livrant au même instant. Les images d'un même instant données au moteur en un seul appel : 95e centile du total de 51,6 à 52,4 ms, contre 52,3 à 52,5 ms une image à la fois, dans les mêmes répétitions, pour un budget de 22,2 ms par image; médiane de 47,1 à 47,5 ms, contre 30,6 à 31,1 ms. Aucune image perdue. Aux instants où les 3 caméras ont livré une image, hors de la grille : 52,0 à 52,9 ms au 95e centile, contre 52,5 à 52,7 ms. Lecture, selon la grille fixée avant la mesure : **pas plus court en un seul appel**.
 <!-- fin:avancees -->
 
-**La décision.** À venir : le protocole et la commande sont publiés avant la mesure. Rien n'est exporté ni réentraîné, et le budget n'est pas attendu. [L'étape déclarée dans le journal](docs/amelioration_continue.md#la-suite).
+**La décision.** Le traitement en un seul appel n'est pas proposé : l'inspection en direct ne change pas. Avec ces fichiers, un lot de trois images coûte presque trois calculs d'une image. Les trois résultats sortent ensemble, quand le troisième sortait déjà : les deux premiers perdent leur avance. [Le détail dans le journal](docs/amelioration_continue.md#etape-15-les-trois-images-dun-instant-en-un-seul-appel).
 
 Les étapes à venir s'ajouteront ici, à la suite. Les pistes ouvertes : [docs/resultats.md](docs/resultats.md#prochaines-etapes).
 

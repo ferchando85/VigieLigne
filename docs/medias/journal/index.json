@@ -60,6 +60,10 @@
   "etape14": [
    "etape14.png",
    "etape14_sombre.png"
+  ],
+  "etape15": [
+   "etape15.png",
+   "etape15_sombre.png"
   ]
  },
  "figures": {
@@ -148,6 +152,12 @@
      "titre": "Le détecteur réentraîné à 320 px",
      "etat": "critique",
      "lecture": "chaîne à 320 px réentraînée non confirmée"
+    },
+    {
+     "numero": 15,
+     "titre": "Trois images en un seul appel",
+     "etat": "critique",
+     "lecture": "pas plus court en un seul appel"
     }
    ]
   },
@@ -610,6 +620,62 @@
     "conformes_perdues": 0,
     "defectueuses_gagnees": 1,
     "conformes_retablies": 2
+   }
+  },
+  "etape15": {
+   "etat": "critique",
+   "lecture": "pas plus court en un seul appel",
+   "nom": "Core ML INT8",
+   "repetitions": 5,
+   "budget": 22.2,
+   "lot_max": 3,
+   "plus_court": false,
+   "perdues": 0,
+   "en_un_appel": {
+    "mediane": [
+     47.39,
+     47.33,
+     47.15,
+     47.51,
+     47.39
+    ],
+    "p95": [
+     51.64,
+     52.43,
+     52.04,
+     51.81,
+     52.35
+    ],
+    "complets_p95": [
+     51.95,
+     52.79,
+     52.2,
+     52.21,
+     52.88
+    ]
+   },
+   "une_a_la_fois": {
+    "mediane": [
+     30.68,
+     31.11,
+     30.79,
+     31.02,
+     30.57
+    ],
+    "p95": [
+     52.34,
+     52.39,
+     52.44,
+     52.39,
+     52.53
+    ],
+    "complets_p95": [
+     52.52,
+     52.61,
+     52.61,
+     52.58,
+     52.69
+    ]
    }
   }
  }
