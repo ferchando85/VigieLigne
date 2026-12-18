@@ -1,0 +1,199 @@
+# Étape 15 du journal (docs/amelioration_continue.md) : les trois images d'un instant en un seul appel.
+#
+# La question. L'étape 11 a mesuré le temps qui passe de la livraison d'une image au résultat, les trois caméras
+# livrant ensemble : avec Core ML « INT8 », une image à la fois, la première image servie sort 16,9 à 17,2 ms après
+# sa livraison, la deuxième 32,2 à 32,6 ms et la troisième 48,1 à 48,8 ms, à la médiane; le 95e centile du total est
+# de 52,5 à 52,8 ms, pour un budget de 22,2 ms. Sur une ligne, les trois caméras regardent la même pièce au même
+# instant : leurs trois images arrivent ensemble, et rien n'oblige à les donner au moteur l'une après l'autre.
+# L'étape 11 l'écrivait : aucun lot n'a été essayé avec Core ML. Données à chaque modèle en un seul appel, les trois
+# images d'un instant ont-elles leurs résultats plus tôt?
+#
+# PROTOCOLE ÉCRIT ET VERSIONNÉ AVANT TOUTE MESURE. Ce fichier est entré dans le dépôt avant la commande qui mesure et
+# avant qu'une seule durée soit relevée pour cette étape : `git log` le montre. À ce moment-là, seul
+# tests/test_un_seul_appel.py le lit, pour vérifier qu'il se tient. Ce qui suit ne sera pas retouché pour faire dire
+# à la mesure autre chose que ce qu'elle dit; si un point doit changer, ce sera écrit ici, avec la raison et la date.
+#
+#  1. Ce qui change, et rien d'autre : la façon de donner les images au moteur. Au lieu d'un appel de chaque modèle
+#     par image, un appel de chaque modèle pour les images d'un même instant : l'étape 1 reçoit les trois images
+#     ensemble, puis l'étape 2 reçoit ensemble les recadrages des pièces situées. Les fichiers de modèles sont ceux
+#     des étapes 10 et 11, Core ML « INT8 », exportés une seule fois, pour une image, à 640 px : leur empreinte,
+#     publiée dans resultats/<découpage>/coreml_repetitions/modeles.json, est vérifiée avant chaque répétition, et
+#     rien n'est exporté ici. Les poids, les formes, le budget et l'environnement sont ceux de l'étape 5; le flux,
+#     ses réglages, la chaîne (version 1, celle des latences publiées), le seuil et les verdicts de comparaison sont
+#     ceux de l'étape 11 : ce fichier les lit dans configs/latence_flux.toml et n'en redéfinit aucun.
+#  2. Comment les trois images sont données en un seul appel. La chaîne du dépôt a, depuis l'étape 0, un chemin par
+#     lots (un appel de chaque modèle pour plusieurs images), mesuré jusqu'ici avec les poids PyTorch seulement.
+#     Avec un modèle Core ML aux formes fixes, la bibliothèque (Ultralytics, avec Core ML Tools) remet les images du
+#     lot à Core ML dans une seule requête de prédiction, comme une liste d'entrées, et Core ML rend un résultat par
+#     image. Ce n'est pas un modèle exporté pour un tenseur de trois images : un tel export demande des dimensions
+#     libres, qui peuvent écarter le moteur neuronal (étape 5, point 4), et il n'est pas essayé ici.
+#  3. Deux traitements, fixés d'avance, et aucun autre. « coreml_int8 » : une image à la fois, dans l'ordre
+#     d'arrivée; c'est le traitement de l'étape 11, lu dans son protocole, et la référence de cette étape, rejouée
+#     dans les mêmes répétitions. « coreml_int8_lots » : les mêmes fichiers, par lots de 3 images au plus, la
+#     boucle attendant au plus 10 ms que le lot se complète. Ces deux réglages sont ceux de l'inspection en direct
+#     publiée à l'étape 0 et du traitement « pytorch_lots » de l'étape 11 : ils ne sont pas ajustés pour cette
+#     mesure, et aucune autre valeur n'est essayée. C'est le traitement que la grille lit.
+#  4. Une seule façon d'arriver : « simultanee », les trois caméras livrant au même instant, comme celles du jeu de
+#     données, qui sont synchronisées, et comme celles d'une ligne qui regardent la même pièce. L'arrivée décalée
+#     de l'étape 11 était un contrôle simulé : elle n'est pas rejouée.
+#  5. Ce qui est mesuré, comme à l'étape 11. Pour chaque image passée dans les modèles : l'attente dans la file, le
+#     calcul et le total, de la livraison au résultat de la chaîne pour cette image. Dans un lot, les images
+#     partagent le calcul : chacune porte la durée du lot entier, et le résultat de chacune sort quand le lot est
+#     fini. Le total est aussi donné selon le rang de service de l'image parmi celles du même instant. Pour le
+#     traitement par lots, la taille de chaque lot est publiée. Aucune image n'est écartée du calcul des centiles.
+#     Pour chaque pièce : le verdict, le délai de l'alerte et le délai du verdict après la dernière image. Les
+#     mêmes durées sont aussi données à part pour les images des instants complets, ceux dont les trois caméras
+#     ont livré une image, et pour celles des autres instants (point 10).
+#  6. Les répétitions, fixées d'avance : 5. Chacune relève l'état de la machine puis rejoue les 2 traitements,
+#     chacun dans un processus à lui. L'ordre alterne d'une répétition à l'autre, pour qu'une dérive de la machine
+#     pendant la mesure ne tombe pas toujours sur le même traitement; le traitement qui ouvre la première
+#     répétition a été tiré au sort une seule fois, avant toute mesure, et l'ordre est écrit ici (section
+#     « ordre »). Toutes les répétitions sont publiées; aucune n'est écartée, aucune n'est choisie. Un traitement
+#     qui échoue est publié avec son échec. Une répétition complète n'est jamais refaite; une répétition
+#     interrompue (panne, machine reprise par quelqu'un) est refaite en entier, ce qui en était mesuré reste publié
+#     à côté, et le journal en donne la raison. Un essai court (`--limite`) est permis avant, pour vérifier que la
+#     commande tourne : il s'écrit hors des mesures publiées.
+#  7. L'état de la machine : ordinaire, comme aux étapes 5 et 11, ses applications ouvertes, personne au clavier,
+#     aucun calcul lourd lancé. Avant chaque répétition, la commande relève pendant 10 secondes ce que l'étape 11
+#     relevait. Aucun nom de processus n'est relevé ni publié.
+#  8. Les seuils et les verdicts de comparaison, comme à l'étape 11 : les deux traitements chargent les mêmes
+#     fichiers de modèles, gardent le seuil que ce moteur a choisi sur la validation à l'étape 10, et le verdict de
+#     chaque pièce du flux se compare à celui que ce moteur a rendu hors ligne à l'étape 10 pour le même passage,
+#     une image à la fois.
+#  9. La grille de lecture, fixée d'avance (section « lecture »), lue sur « coreml_int8_lots » face à
+#     « coreml_int8 » rejoué dans les mêmes répétitions. Elle se lit sur le 95e centile du total, comme le budget
+#     et comme la grille de l'étape 11. Pour une exécution, les quatre conditions de l'étape 11, telles quelles.
+#     (a) Aucune image perdue. (b) Les mêmes verdicts : une pièce rendue par passage, et pour chacun des 25
+#     passages le verdict que ce moteur rend hors ligne. (c) Le résultat avant l'image suivante : le 95e centile du
+#     total ne dépasse pas la période d'une caméra, 66,7 ms. (d) Le budget par image : le 95e centile du total ne
+#     dépasse pas 22,2 ms. Et une cinquième, entre les deux traitements. (e) Plus court : les 5 95e centiles du
+#     total du traitement par lots sont tous sous les 5 de la référence. C'est la règle de séparation de l'étape
+#     10 : par le hasard seul, 5 valeurs se rangent toutes sous 5 autres 1 fois sur 252. Les durées se lisent à
+#     0,1 ms, la précision des pages : deux valeurs égales à cette précision se chevauchent. La lecture de
+#     l'étape : « incomplète », moins de 5 répétitions mesurées pour l'un des deux traitements, et aucune autre
+#     lecture n'est alors donnée; « non suivi », (a), (b) ou (c) manque au traitement par lots à une répétition au
+#     moins; « tenu », (a), (b) et (d) à chacune des 5 répétitions; « plus court, budget dépassé », (a), (b) et (c)
+#     à chacune des 5 répétitions, (e) tient, et (d) ne tient pas à chacune; « pas plus court », (a), (b) et (c) à
+#     chacune des 5 répétitions, et (e) ne tient pas. À côté, hors de la grille et fixé d'avance lui aussi : la
+#     règle (e) relue sur les seules images des instants complets (section « instants_complets »), pour la raison
+#     donnée au point 10. La lecture de l'étape ne se fait pas sur ce constat.
+# 10. Ce qui était connu avant la mesure. Avec un seul appel, les trois résultats d'un instant sortent ensemble,
+#     quand le lot est fini : la première image servie ne peut plus sortir 17 ms après sa livraison. La médiane du
+#     total peut donc monter même si le 95e centile baisse; c'est attendu, et c'est pourquoi la grille dit d'avance
+#     où elle se lit : au 95e centile, là où le budget se lit, et parce qu'un poste à trois caméras n'a le résultat
+#     d'un instant qu'une fois ses trois images traitées. La médiane et le total par rang de service sont publiés
+#     à côté. Rien ne garantit qu'un lot de trois coûte moins que trois appels : le réseau calcule autant de
+#     pixels; ce qu'un seul appel peut épargner, c'est une part de ce qui entoure le réseau (préparer les images,
+#     les convertir, relire les sorties), et cette part n'est pas connue. Avec les poids PyTorch, l'étape 11 a
+#     mesuré un lot : 40,0 à 40,5 ms de calcul à la médiane, contre 19,8 à 19,9 ms pour une image seule, soit un
+#     total de 43,8 à 44,3 ms à la médiane et de 51,6 à 52,9 ms au 95e centile. Avec Core ML « INT8 », une image à
+#     la fois, le calcul prend 15,3 à 15,5 ms à la médiane : pour que le 95e centile du total tienne dans 22,2 ms,
+#     il faudrait le lot entier en 22 ms environ, soit 7 ms par image. La lecture « tenu » n'est donc pas
+#     attendue : l'arithmétique le dit, la mesure dira si le lot raccourcit le 95e centile, et de combien. Dans le
+#     test, tous les instants n'ont pas trois images : pour un passage, le jeu de données ne garde pas les mêmes
+#     numéros d'image de chaque caméra. D'après le détail publié de l'étape 11, 713 instants sur 926 en ont trois,
+#     70 en ont deux et 143 une seule, soit 283 images sur 2 422 dans un instant incomplet. À ces instants-là, la
+#     boucle attend un lot qui ne se complète pas. Avec les poids PyTorch par lots, à l'étape 11, ces images ont
+#     attendu 15,1 ms dans la file à la médiane, contre 0,1 ms pour les autres, et le 95e centile de leur total,
+#     56,1 à 57,6 ms, dépasse celui des instants complets, 51,0 à 52,0 ms. Elles comptent pour plus de 5 images
+#     sur 100 : le 95e centile de toutes les images peut se lire sur elles. Sur une ligne, des caméras qui filment
+#     en continu livrent chacune une image à chaque instant : un instant incomplet ne s'y présente que si une image
+#     manque. C'est pourquoi les durées des instants complets sont publiées à part, pour les deux traitements; la
+#     grille, elle, se lit sur toutes les images, comme à l'étape 11. Rien de tout cela n'est une mesure de cette
+#     étape.
+# 11. Ce qui a été vérifié sur la machine avant que ce fichier entre dans le dépôt, sans rien chronométrer : que la
+#     bibliothèque accepte un lot de trois images pour ces fichiers de modèles et rend un résultat par image. Ce
+#     chemin n'avait jamais tourné avec Core ML dans ce dépôt. Aucune durée n'a été relevée à cette occasion.
+# 12. Ce qui sera publié, quoi qu'il arrive : les 5 répétitions, avec pour chaque exécution ce que l'étape 11
+#     publiait (les images livrées, écartées et traitées, les trois durées, le total selon le rang de service, les
+#     quatre conditions, les verdicts) et, pour le traitement par lots, la taille des lots; pour chaque image
+#     traitée, ses trois durées, de quoi recalculer chaque chiffre; et la synthèse, avec la lecture, les durées des
+#     instants complets et des autres, et le constat à côté. Les mesures des étapes 0, 5, 10 et 11 ne sont pas
+#     réécrites : tout s'écrit dans un dossier à part.
+# 13. Ce que la mesure ne dira pas, connu d'avance. Elle vaut pour cette machine, ce jour-là, dans son état
+#     ordinaire, pour Core ML « INT8 » et pour la chaîne à 640 px : Core ML FP16 n'est pas rejoué, rien n'est
+#     remesuré sur le GPU NVIDIA, et la chaîne à 320 px, que les étapes 13 et 14 n'ont pas confirmée, n'est pas
+#     combinée au lot. Un modèle exporté pour un lot n'est pas essayé (point 2), ni une autre attente que 10 ms,
+#     ni un autre moteur. Comme à l'étape 11, aucune caméra n'est branchée : des fils relisent les enregistrements
+#     du test et les livrent à la cadence des caméras; le total part de cette livraison et ne couvre ni
+#     l'exposition du capteur, ni le transfert, ni le décodage. Avec 5 répétitions, un écart plus petit que la
+#     dispersion d'une répétition à l'autre ne se verrait pas. Quel que soit le résultat, la chaîne n'est pas
+#     présentée comme temps réel.
+# 14. Ce qui suivra la mesure. Dans tous les cas, le journal écrit la mesure et sa lecture à l'étape 15, et le
+#     tableau du journal ne change pas dans cette étape. « Tenu » ou « plus court, budget dépassé » : le traitement
+#     en un seul appel est proposé pour l'inspection en direct avec Core ML; en faire le traitement des mesures
+#     publiées serait une étape à elle, décidée à part. « Pas plus court » ou « non suivi » : l'hypothèse est
+#     écartée et reste écrite, avec sa mesure. Si la grille et le constat sur les instants complets ne disent pas
+#     la même chose, le journal écrit les deux, et rien n'est proposé au-delà de ce que la grille dit. Le résumé du
+#     README n'est pas modifié dans cette étape.
+
+[mesure]
+nom = "un_seul_appel"
+etape_du_journal = 15
+commande = "python scripts/banc_un_seul_appel.py"
+dossier = "un_seul_appel"              # resultats/<découpage>/un_seul_appel/ : rien n'est écrit ailleurs
+rapport = "repetition_{numero}.json"   # les 2 exécutions d'une répétition
+detail = "detail_{numero}.json.gz"     # par image traitée, ses trois durées; par pièce, verdict et score; les lots
+synthese = "synthese.json"             # les 5 répétitions côte à côte et la lecture
+
+# ---------------------------------------------------------------- ce qui ne change pas : l'étape 11 et ce qu'elle lit
+[etape_11]
+protocole = "latence_flux.toml"        # le flux, la chaîne, les étapes 5 et 10, l'état de la machine, la précision
+dossier = "flux_cameras"               # sa mesure publiée, rappelée à côté : elle n'est pas réécrite
+synthese = "synthese.json"
+detail = "detail_{numero}.json.gz"
+traitement = "coreml_int8"             # le traitement que sa grille lisait : la référence de cette étape
+traitement_par_lots = "pytorch_lots"   # celui dont le lot et l'attente sont repris tels quels
+arrivee = "simultanee"                 # la seule arrivée rejouée : celle de caméras qui regardent la même pièce
+
+# ---------------------------------------------------------------- ce qui change : un appel pour les images d'un instant
+[traitements]
+reference = "coreml_int8"              # une image à la fois : lu dans le protocole de l'étape 11
+lu = "coreml_int8_lots"
+
+[traitements.coreml_int8_lots]
+moteur = "coreml_int8"                 # les mêmes fichiers de modèles que la référence
+lot_max = 3                            # une image par caméra
+regroupement_ms = 10.0                 # la boucle attend au plus ce délai que le lot se complète
+
+[repetitions]
+nombre = 5
+processus = "un par exécution"
+
+[ordre]
+tirage = "random.Random(15).choice(traitements) ouvre la première répétition, traitements dans l'ordre référence puis lu; l'ordre alterne ensuite d'une répétition à l'autre"
+graine = 15
+repetitions = [
+    ["coreml_int8/simultanee", "coreml_int8_lots/simultanee"],
+    ["coreml_int8_lots/simultanee", "coreml_int8/simultanee"],
+    ["coreml_int8/simultanee", "coreml_int8_lots/simultanee"],
+    ["coreml_int8_lots/simultanee", "coreml_int8/simultanee"],
+    ["coreml_int8/simultanee", "coreml_int8_lots/simultanee"],
+]
+
+# ---------------------------------------------------------------- la grille de lecture
+[lecture]
+traitement = "coreml_int8_lots"        # les trois images d'un instant en un seul appel
+reference = "coreml_int8"              # une image à la fois, rejouée dans les mêmes répétitions
+arrivee = "simultanee"
+duree = "total"                        # de la livraison de l'image au résultat de la chaîne pour cette image
+centile = 95                           # là où le budget se lit
+conditions = ["aucune_image_perdue", "memes_verdicts", "avant_l_image_suivante", "budget_par_image", "plus_court"]
+aucune_image_perdue = "le tampon n'a écarté aucune image"
+memes_verdicts = "une pièce rendue par passage, et pour chacun des 25 passages le verdict que ce moteur rend hors ligne (étape 10)"
+avant_l_image_suivante = "le 95e centile du total ne dépasse pas la période d'une caméra"
+budget_par_image = "le 95e centile du total ne dépasse pas le budget de cadence"
+plus_court = "les 5 95e centiles du total du traitement par lots sont tous sous les 5 de la référence, lus à la précision des pages"
+tenu = "aucune image perdue, les mêmes verdicts et le budget par image, à chacune des 5 répétitions"
+plus_court_budget_depasse = "aucune image perdue, les mêmes verdicts et le résultat avant l'image suivante, à chacune des 5 répétitions; les 5 95e centiles du total tous sous les 5 de la référence; mais pas le budget par image à chacune"
+pas_plus_court = "aucune image perdue, les mêmes verdicts et le résultat avant l'image suivante, à chacune des 5 répétitions; mais les 5 95e centiles du total ne sont pas tous sous les 5 de la référence"
+non_suivi = "une image perdue, un verdict changé ou un résultat après l'image suivante, à une répétition au moins du traitement par lots"
+incomplete = "moins de 5 répétitions mesurées pour l'un des deux traitements"
+
+# ---------------------------------------------------------------- à côté, hors de la grille
+[instants_complets]
+images = 3                             # un instant est complet quand chacune des trois caméras y a une image traitée
+duree = "total"
+centile = 95
+plus_court = "sur les seules images des instants complets, les 5 95e centiles du total du traitement par lots sont tous sous les 5 de la référence, lus à la précision des pages"
+pourquoi = "sur une ligne, des caméras qui filment en continu livrent chacune une image à chaque instant; dans le test, le jeu de données ne garde pas toujours les trois"
