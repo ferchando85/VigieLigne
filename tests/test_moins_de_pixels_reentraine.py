@@ -2,18 +2,31 @@
 
 Le protocole est écrit avant la commande qui entraîne et qui mesure : ces tests vérifient qu'il se tient, qu'il ne
 redéfinit rien de ce que fixent les étapes 5, 12 et 13, et que ce qu'il dit connu d'avance se retrouve dans les
-fichiers déjà publiés.
+fichiers déjà publiés. Puis ils font tourner la commande sans rien entraîner ni mesurer : l'entraînement avec un
+lanceur d'imitation, l'export, l'ordre de la mesure avec des détections d'imitation, chaque lecture de la grille, la
+relecture, et ce que les pages en écrivent.
 """
+import copy
+import gzip
+import hashlib
 import json
 import re
+import shutil
+import sys
 import tomllib
+from pathlib import Path
 
 import pytest
 
+from inspection import pixels, pixels_plis, pixels_reentraine
 from inspection.chaine import VERSIONS
 from inspection.chemins import DECOUPAGE_PAR_DEFAUT, JEU_ETAPE2, RACINE, RESULTATS, fichier_decoupage
+from scripts import banc_pixels_reentraine as commande
+from scripts import remplir_readme as pages
 from scripts.agreger_plis import PLIS
 from scripts.entrainer import REGLAGES
+from scripts.remplir_readme import ETAPES_JOURNAL, FAITS_AVANCEES, SECTIONS_JOURNAL, Mesures
+from tests.imitation import PASSAGES, vues_brutes
 
 PROTOCOLE = RACINE / "configs" / "moins_de_pixels_reentraine.toml"
 NOK, OK = "/NOK/", "/OK/"
@@ -278,3 +291,967 @@ def test_le_protocole_ne_promet_pas_plus_que_la_mesure():
     assert max(len(ligne) for ligne in brut.splitlines() if ligne.startswith("#")) <= 118
     # aucun guillemet séparé de ce qu'il entoure par un retour à la ligne
     assert not any(ligne.rstrip().endswith("«") for ligne in brut.splitlines())
+
+
+# ------------------------------------------------------------------ l'entraînement : la recette publiée, à 320 px
+
+DECOUPAGES = (*PLIS, DECOUPAGE_PAR_DEFAUT)
+REFERENCE, A_COTE, LUE = "640_640", "320_320", "320_320r"
+NOK_DU_TEST, OK_DU_TEST = PASSAGES["test"]
+PERD_UNE_DEFECTUEUSE = {"test": (0.3, 0.1)}       # la pièce défectueuse du test passe sous le seuil : acceptée
+PERD_UNE_CONFORME = {"test": (0.8, 0.6)}          # la pièce conforme du test passe au-dessus du seuil : rejetée
+# la référence rate une pièce défectueuse au pli 0 et rejette une pièce conforme au pli 2 : les autres chaînes, qui
+# les jugent bien, « gagnent » l'une et « rétablissent » l'autre
+LA_REFERENCE_RATE = {(PLIS[0], REFERENCE): PERD_UNE_DEFECTUEUSE, (PLIS[2], REFERENCE): PERD_UNE_CONFORME}
+VERSIONS_DE_LA_RECETTE = {"ultralytics": "8.4.226", "torch": "2.15.0", "numpy": "2.5.5"}
+
+
+def publier_les_recettes(racine):
+    """Dans `racine`, ce que chaque découpage a publié de l'entraînement de son étape 2 à 640 px : la recette."""
+    for decoupage in DECOUPAGES:
+        (racine / decoupage).mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(RESULTATS / decoupage / "entrainement_etape2_type.json",
+                        racine / decoupage / "entrainement_etape2_type.json")
+    return racine
+
+
+def faux_entrainement(protocole, racine, poids, decoupage, **autrement):
+    """Ce que scripts/entrainer.py écrit pour un découpage : les poids réentraînés et leur fichier d'entraînement."""
+    e = protocole["entrainement"]
+    fait = {**json.loads((racine / decoupage / e["recette"]).read_text()), "taille": e["taille"], "suffixe": e["suffixe"],
+            "duree_min": 20.5, "date": "2026-12-18 09:00", **autrement}
+    pixels_reentraine.fichier_d_entrainement(protocole, decoupage, racine).write_text(json.dumps(fait))
+    cible = pixels_reentraine.poids_reentraines(protocole, decoupage, poids)
+    cible.parent.mkdir(parents=True, exist_ok=True)
+    cible.write_text(f"poids réentraînés du découpage {decoupage}")
+
+
+def faux_lanceur(protocole, racine, poids, codes=None, muets=(), **autrement):
+    """La commande d'entraînement, remplacée : elle note ce qu'on lui demande et écrit ce que le vrai script écrit.
+    `codes` : {découpage: code de retour}; `muets` : les découpages où elle n'écrit rien. Rend (appels, fonction)."""
+    appels = []
+
+    def lancer(arguments, env=None):
+        decoupage = arguments[arguments.index("--decoupage") + 1]
+        appels.append((decoupage, arguments, env))
+        code = (codes or {}).get(decoupage, 0)
+        if code == 0 and decoupage not in muets:
+            faux_entrainement(protocole, racine, poids, decoupage, **autrement)
+        return type("Fini", (), {"returncode": code})()
+    return appels, lancer
+
+
+def test_l_entrainement_reprend_la_recette_publiee_et_ne_change_que_la_taille(protocole, tmp_path, capsys):
+    racine, poids = publier_les_recettes(tmp_path / "resultats"), tmp_path / "poids"
+    appels, lancer = faux_lanceur(protocole, racine, poids)
+    faits = pixels_reentraine.entrainer(protocole, racine, poids, lancer, lambda: dict(VERSIONS_DE_LA_RECETTE))
+    # un entraînement par découpage, dans l'ordre du protocole : les 4 plis, puis le découpage principal
+    assert [decoupage for decoupage, _, _ in appels] == list(DECOUPAGES) == [f["decoupage"] for f in faits]
+    assert all(f["etat"] == pixels_reentraine.FAIT and f["duree_min"] >= 0 for f in faits)
+    for decoupage, arguments, env in appels:
+        # la commande d'entraînement du dépôt, pour l'étape 2, avec la recette publiée; seule la taille change
+        assert arguments[:2] == [sys.executable, str(RACINE / "scripts" / "entrainer.py")]
+        options = dict(zip(arguments[2::2], arguments[3::2]))
+        publiee = recette_publiee(protocole, decoupage)
+        assert options == {"--jeu": "etape2_type", "--decoupage": decoupage, "--taille": "320", "--suffixe": "_320",
+                           "--modele": publiee["modele_de_depart"], "--epoques": str(publiee["epoques_demandees"]),
+                           "--patience": str(publiee["patience"]), "--lot": str(publiee["lot"]),
+                           "--graine": str(publiee["graine"])}
+        assert options["--epoques"] == ("80" if decoupage == DECOUPAGE_PAR_DEFAUT else "40")
+        assert env["VIGIELIGNE_RESULTATS"] == str(racine)
+    # chaque option passée existe dans la commande d'entraînement, et aucune autre n'y change la recette
+    source = (RACINE / "scripts" / "entrainer.py").read_text()
+    assert all(f'ap.add_argument("{option}"' in source for option in dict(zip(appels[0][1][2::2], appels[0][1][3::2])))
+    # rien de publié n'est remplacé : l'entraînement à 640 px de chaque découpage est toujours là, tel quel
+    for decoupage in DECOUPAGES:
+        assert json.loads((racine / decoupage / "entrainement_etape2_type.json").read_text()) == recette_publiee(protocole, decoupage)
+        assert pixels_reentraine.etat_de_l_entrainement(protocole, decoupage, racine, poids) == pixels_reentraine.FAIT
+    # un entraînement fait n'est pas refait, même dans un environnement qui n'est plus celui de la recette
+    faits = pixels_reentraine.entrainer(protocole, racine, poids, lancer, lambda: {"numpy": "2.3.5"})
+    assert len(appels) == 5 and [f["etat"] for f in faits] == [pixels_reentraine.DEJA_FAIT] * 5
+    assert "déjà entraîné à 320 px, rien n'est refait" in capsys.readouterr().out
+    assert commande.dire_les_entrainements(faits, protocole).splitlines()[1] == (
+        f"  {PLIS[0]} : déjà entraînée, rien n'a été refait")
+
+
+def test_l_entrainement_s_arrete_avant_de_commencer_si_l_environnement_n_est_pas_celui_de_la_recette(protocole, tmp_path):
+    racine, poids = publier_les_recettes(tmp_path / "resultats"), tmp_path / "poids"
+    appels, lancer = faux_lanceur(protocole, racine, poids)
+    # l'environnement de Core ML a un autre numpy : rien n'est entraîné, pas même le premier découpage
+    with pytest.raises(pixels_reentraine.Arret, match="numpy 2.3.5 ici, 2.5.5 pour la recette.* : rien n'est entraîné"):
+        pixels_reentraine.entrainer(protocole, racine, poids, lancer, lambda: {**VERSIONS_DE_LA_RECETTE, "numpy": "2.3.5"})
+    assert appels == []
+    # une recette qui manque, ou qui ne dit pas tout : arrêt avant le premier entraînement aussi
+    recette = racine / PLIS[3] / protocole["entrainement"]["recette"]
+    publiee = json.loads(recette.read_text())
+    recette.write_text(json.dumps({cle: valeur for cle, valeur in publiee.items() if cle != "graine"}))
+    with pytest.raises(pixels_reentraine.Arret, match=f"du découpage {PLIS[3]} ne donne pas la recette de l'étape 2 \\(graine\\)"):
+        pixels_reentraine.entrainer(protocole, racine, poids, lancer, lambda: dict(VERSIONS_DE_LA_RECETTE))
+    recette.rename(recette.with_name("ailleurs.json"))
+    with pytest.raises(pixels_reentraine.Arret, match=f"manque pour le découpage {PLIS[3]}"):
+        pixels_reentraine.entrainer(protocole, racine, poids, lancer, lambda: dict(VERSIONS_DE_LA_RECETTE))
+    assert appels == []
+
+
+def test_un_entrainement_qui_echoue_arrete_la_suite_et_rien_n_est_remplace(protocole, tmp_path):
+    racine, poids = publier_les_recettes(tmp_path / "resultats"), tmp_path / "poids"
+    ici = lambda: dict(VERSIONS_DE_LA_RECETTE)  # noqa: E731
+    appels, lancer = faux_lanceur(protocole, racine, poids, codes={PLIS[1]: 2})
+    with pytest.raises(pixels_reentraine.Arret, match=f"du découpage {PLIS[1]} a échoué \\(code 2\\) : les suivants ne sont pas"):
+        pixels_reentraine.entrainer(protocole, racine, poids, lancer, ici)
+    assert [decoupage for decoupage, _, _ in appels] == list(PLIS[:2])
+    # relancée, la commande ne refait pas le premier et reprend au second
+    appels, lancer = faux_lanceur(protocole, racine, poids, muets={PLIS[2]})
+    with pytest.raises(pixels_reentraine.Arret, match=f"du découpage {PLIS[2]} n'a écrit ni ses poids ni son fichier"):
+        pixels_reentraine.entrainer(protocole, racine, poids, lancer, ici)
+    assert [decoupage for decoupage, _, _ in appels] == list(PLIS[1:3])
+    # des poids sans leur fichier d'entraînement (ou l'inverse) : rien n'est remplacé ni deviné, tout s'arrête
+    orphelin = pixels_reentraine.poids_reentraines(protocole, PLIS[2], poids)
+    orphelin.parent.mkdir(parents=True, exist_ok=True)
+    orphelin.write_text("des poids d'on ne sait où")
+    appels, lancer = faux_lanceur(protocole, racine, poids)
+    with pytest.raises(pixels_reentraine.Arret, match="etape2_type_320.pt est là sans entrainement_etape2_type_320.json"):
+        pixels_reentraine.entrainer(protocole, racine, poids, lancer, ici)
+    assert appels == [] and orphelin.read_text() == "des poids d'on ne sait où"
+    orphelin.rename(orphelin.with_name("ailleurs.pt"))
+    # un entraînement qui n'a pas suivi la recette (une autre taille, un autre nombre d'époques) arrête tout
+    appels, lancer = faux_lanceur(protocole, racine, poids, taille=640, epoques_demandees=10)
+    with pytest.raises(pixels_reentraine.Arret, match="ne suit pas la recette publiée à 640 px : taille : 640 au lieu de 320; "
+                                                      "epoques_demandees : 10 au lieu de 40"):
+        pixels_reentraine.entrainer(protocole, racine, poids, lancer, ici)
+    assert [decoupage for decoupage, _, _ in appels] == [PLIS[2]]
+    # ou d'autres versions que celles de la recette
+    fichier = pixels_reentraine.fichier_d_entrainement(protocole, PLIS[2], racine)
+    fichier.write_text(json.dumps({**recette_publiee(protocole, PLIS[2]), "taille": 320,
+                                   "versions": {**VERSIONS_DE_LA_RECETTE, "torch": "2.16.0"}}))
+    with pytest.raises(pixels_reentraine.Arret, match="torch 2.16.0 au lieu de 2.15.0"):
+        pixels_reentraine.verifier_l_entrainement(protocole, PLIS[2], racine)
+
+
+# ------------------------------------------------------------------ les modèles : cinq exports par découpage
+
+def faux_dossier_de_poids(protocole, etape5, racine, monkeypatch, cameras=(1842, 2456)):
+    """Les poids d'imitation de chaque découpage, ceux de l'étape 2 réentraînée compris, et leurs fichiers
+    d'entraînement; l'export est remplacé par une fonction qui écrit un petit fichier et note ce qu'on lui demande.
+    Rend (dossier des poids, résultats publiés, exports)."""
+    exports, publie = [], publier_les_recettes(racine / "publie")
+    for decoupage in DECOUPAGES:
+        (racine / "poids" / decoupage).mkdir(parents=True)
+        for etape in pixels_reentraine.ETAPES:
+            (racine / "poids" / decoupage / etape5["poids"][etape]).write_text(f"poids {etape} du découpage {decoupage}")
+        faux_entrainement(protocole, publie, racine / "poids", decoupage)
+
+    def faux_export(poids, moteur, precision, taille, calibration, fraction, cible, appareil):
+        exports.append((Path(poids).parent.name, Path(poids).name, moteur, precision, tuple(taille), calibration, fraction,
+                        Path(cible).name, appareil))
+        Path(cible).write_text(f"{Path(poids).parent.name} {Path(poids).stem} à {taille}")
+        return 1.5
+    monkeypatch.setattr(pixels_reentraine, "exporter", faux_export)
+    monkeypatch.setattr(pixels_reentraine, "tailles_des_passages", lambda decoupage: {cameras})
+    monkeypatch.setattr(pixels_reentraine, "unites_de_calcul", lambda modele: {"chargement": "CPU_AND_NE"})
+    monkeypatch.setattr(pixels_reentraine, "versions_moteur", lambda moteur: {"coremltools": "9.0"})
+    return racine / "poids", publie, exports
+
+
+def test_l_export_ecrit_l_empreinte_des_poids_de_chaque_decoupage_et_des_vingt_cinq_modeles(protocole, etape12, etape5,
+                                                                                             tmp_path, monkeypatch):
+    poids, publie, exports = faux_dossier_de_poids(protocole, etape5, tmp_path, monkeypatch)
+    fiche = pixels_reentraine.exporter_les_modeles(protocole, etape12, etape5, tmp_path / "resultats", poids, publie)
+    # par découpage : 2 étapes à 2 tailles, puis l'étape 2 réentraînée à sa taille; la fonction d'export de l'étape 5,
+    # les formes de l'étape 12, sans calibration
+    formes = {("etape1.pt", 640): (480, 640), ("etape1.pt", 320): (256, 320),
+              ("etape2_type.pt", 640): (640, 640), ("etape2_type.pt", 320): (320, 320)}
+    assert exports == [ligne for d in DECOUPAGES for ligne in (
+        *[(d, nom, "coreml", "int8", formes[(nom, taille)], None, 0.5, f"{Path(nom).stem}_int8_{taille}.mlpackage", "cpu")
+          for taille in (640, 320) for nom in ("etape1.pt", "etape2_type.pt")],
+        (d, "etape2_type_320.pt", "coreml", "int8", (320, 320), None, 0.5, "etape2_type_320_int8_320.mlpackage", "cpu"))]
+    assert len(exports) == 25
+    sortie = tmp_path / "resultats" / protocole["mesure"]["dossier"] / protocole["mesure"]["modeles"]
+    assert json.loads(sortie.read_text()) == fiche and list(fiche["decoupages"]) == list(DECOUPAGES)
+    assert fiche["variante"] == "coreml_int8"
+    assert fiche["meta"]["commande"] == "python scripts/banc_pixels_reentraine.py exporter"
+    assert fiche["meta"]["protocole_sha256"] == hashlib.sha256(PROTOCOLE.read_bytes()).hexdigest()
+    dossier_des_modeles = protocole["decoupages"]["dossier_des_modeles"]
+    for decoupage in DECOUPAGES:
+        du_decoupage = fiche["decoupages"][decoupage]
+        assert du_decoupage["images_des_cameras"] == [[1842, 2456]] and list(du_decoupage["modeles"]) == ["640", "320", "320r"]
+        assert set(du_decoupage["modeles"]["320r"]) == {"etape2"} and set(du_decoupage["modeles"]["320"]) == {"etape1", "etape2"}
+        for etape, nom in (("etape1", "etape1.pt"), ("etape2", "etape2_type.pt"), ("etape2_reentrainee", "etape2_type_320.pt")):
+            assert du_decoupage["poids"][etape]["fichier"] == nom
+            assert du_decoupage["poids"][etape]["sha256"] == hashlib.sha256((poids / decoupage / nom).read_bytes()).hexdigest()
+        # les poids réentraînés portent l'empreinte du fichier d'entraînement qui les décrit
+        reentrainee = du_decoupage["poids"]["etape2_reentrainee"]
+        entrainement = publie / decoupage / "entrainement_etape2_type_320.json"
+        assert reentrainee["entrainement"] == entrainement.name and "non publiés" in reentrainee["note"]
+        assert reentrainee["entrainement_sha256"] == hashlib.sha256(entrainement.read_bytes()).hexdigest()
+        for cle, etapes in du_decoupage["modeles"].items():
+            for modele in etapes.values():
+                chemin = poids / decoupage / dossier_des_modeles / modele["fichier"]
+                assert modele["sha256"] == hashlib.sha256(chemin.read_bytes()).hexdigest()
+                assert modele["dossier"] == f"poids/{decoupage}/{dossier_des_modeles}"
+        assert du_decoupage["modeles"]["320r"]["etape2"]["forme"] == du_decoupage["modeles"]["320"]["etape2"]["forme"] == [320, 320]
+    # les poids des plis ne sont pas publiés; ceux du découpage principal sont comparés à la version publiée, sans
+    # rien affirmer : ici, ce ne sont pas ses fichiers
+    assert all("non publiés" in fiche["decoupages"][pli]["poids"][etape]["note"] for pli in PLIS for etape in ("etape1", "etape2"))
+    for etape in ("etape1", "etape2"):
+        du_principal = fiche["decoupages"][DECOUPAGE_PAR_DEFAUT]["poids"][etape]
+        assert du_principal["version_publiee"] is None and "empreinte différente de celle du fichier de la version" in du_principal["note"]
+    # deux découpages n'ont jamais le même modèle, et l'étape 2 réentraînée n'est pas l'étape 2 réduite
+    assert len({m["sha256"] for d in fiche["decoupages"].values() for t in d["modeles"].values() for m in t.values()}) == 25
+    assert str(tmp_path) not in json.dumps(fiche)
+    # la fiche écrite, rien n'est refait; et les fichiers sur le disque sont vérifiés avant la mesure
+    with pytest.raises(pixels_reentraine.Arret, match="déjà exportés"):
+        pixels_reentraine.exporter_les_modeles(protocole, etape12, etape5, tmp_path / "resultats", poids, publie)
+    assert len(exports) == 25
+    chemins = pixels_reentraine.verifier_les_modeles(fiche, protocole, etape5, poids, publie)
+    dossier = poids / PLIS[3] / dossier_des_modeles
+    assert chemins[PLIS[3]]["320r"] == {"etape2": dossier / "etape2_type_320_int8_320.mlpackage"}
+    # la chaîne lue : l'étape 1 à 320 px, celle de la chaîne montrée à côté, et l'étape 2 réentraînée
+    assert pixels.modeles_de_la_chaine(chemins[PLIS[3]], LUE) == {
+        "etape1": dossier / "etape1_int8_320.mlpackage", "etape2": dossier / "etape2_type_320_int8_320.mlpackage"}
+    assert pixels.modeles_de_la_chaine(chemins[PLIS[3]], A_COTE) == {
+        "etape1": dossier / "etape1_int8_320.mlpackage", "etape2": dossier / "etape2_type_int8_320.mlpackage"}
+    assert pixels.modeles_de_la_chaine(chemins[PLIS[3]], REFERENCE) == chemins[PLIS[3]]["640"]
+    # un fichier d'entraînement, un modèle ou des poids qui ne sont plus ceux de la fiche arrêtent la mesure
+    entrainement = publie / PLIS[0] / "entrainement_etape2_type_320.json"
+    contenu = entrainement.read_text()
+    entrainement.write_text(contenu + " ")
+    with pytest.raises(pixels_reentraine.Arret, match=f"du découpage {PLIS[0]} n'est plus le fichier de la fiche"):
+        pixels_reentraine.verifier_les_modeles(fiche, protocole, etape5, poids, publie)
+    entrainement.write_text(contenu)
+    chemins[PLIS[2]]["320r"]["etape2"].write_text("un autre modèle")
+    with pytest.raises(pixels_reentraine.Arret, match="etape2_type_320_int8_320.mlpackage du découpage .* n'est plus le fichier"):
+        pixels_reentraine.verifier_les_modeles(fiche, protocole, etape5, poids, publie)
+    (poids / PLIS[1] / "etape2_type_320.pt").write_text("d'autres poids")
+    with pytest.raises(pixels_reentraine.Arret, match=f"etape2_type_320.pt du découpage {PLIS[1]} ne sont plus ceux de la fiche"):
+        pixels_reentraine.verifier_les_modeles(fiche, protocole, etape5, poids, publie)
+
+
+def test_la_fiche_dit_si_les_poids_du_decoupage_principal_sont_ceux_de_la_version_publiee(protocole, etape12, etape5,
+                                                                                         tmp_path, monkeypatch):
+    poids, publie, _ = faux_dossier_de_poids(protocole, etape5, tmp_path, monkeypatch)
+    empreintes = {etape: (etape5["poids"][etape], hashlib.sha256(
+        (poids / DECOUPAGE_PAR_DEFAUT / etape5["poids"][etape]).read_bytes()).hexdigest()) for etape in ("etape1", "etape2")}
+    # l'étape 2 est le fichier publié, l'étape 1 ne l'est pas : la fiche le dit étape par étape
+    empreintes["etape1"] = (empreintes["etape1"][0], "0" * 64)
+    monkeypatch.setattr(pixels_reentraine.repetitions, "_poids_publies", lambda e5: empreintes)
+    fiche = pixels_reentraine.exporter_les_modeles(protocole, etape12, etape5, tmp_path / "resultats", poids, publie)
+    du_principal = fiche["decoupages"][DECOUPAGE_PAR_DEFAUT]["poids"]
+    version = etape5["poids"]["version"]
+    assert du_principal["etape2"]["version_publiee"] == version and du_principal["etape2"]["note"] == (
+        f"le fichier de la version {version} publiée")
+    assert du_principal["etape1"]["version_publiee"] is None
+    assert "version_publiee" not in fiche["decoupages"][PLIS[0]]["poids"]["etape2"]
+    # la version publiée existe bien, avec ses deux fichiers
+    publies = json.loads((RACINE / "configs" / "poids_publies.json").read_text())["versions"][version]["fichiers"]
+    assert {etape5["poids"]["etape1"], etape5["poids"]["etape2"]} <= set(publies)
+
+
+def test_l_export_s_arrete_avant_le_premier_modele_si_quelque_chose_manque(protocole, etape12, etape5, tmp_path, monkeypatch):
+    poids, publie, exports = faux_dossier_de_poids(protocole, etape5, tmp_path, monkeypatch)
+
+    def exporter():
+        return pixels_reentraine.exporter_les_modeles(protocole, etape12, etape5, tmp_path / "resultats", poids, publie)
+    # des poids réentraînés qui manquent dans le dernier découpage : aucun modèle n'est exporté
+    reentraines = poids / DECOUPAGE_PAR_DEFAUT / "etape2_type_320.pt"
+    reentraines.rename(reentraines.with_name("ailleurs.pt"))
+    with pytest.raises(pixels_reentraine.Arret, match=f"les poids etape2_type_320.pt du découpage {DECOUPAGE_PAR_DEFAUT} manquent"):
+        exporter()
+    assert exports == [] and not (tmp_path / "resultats").exists()
+    reentraines.with_name("ailleurs.pt").rename(reentraines)
+    # un entraînement qui n'a pas suivi la recette : pas d'export non plus
+    faux_entrainement(protocole, publie, poids, PLIS[3], graine=7)
+    with pytest.raises(pixels_reentraine.Arret, match=f"du découpage {PLIS[3]} ne suit pas la recette publiée à 640 px : graine"):
+        exporter()
+    assert exports == []
+    faux_entrainement(protocole, publie, poids, PLIS[3])
+    # des images d'une autre taille ne mènent pas à la forme que le protocole de l'étape 12 écrit
+    monkeypatch.setattr(pixels_reentraine, "tailles_des_passages", lambda decoupage: {(1000, 1000)})
+    with pytest.raises(pixels_reentraine.Arret, match="mènent à la forme"):
+        exporter()
+    assert exports == []
+    # un modèle déjà là sans sa fiche n'est pas remplacé
+    monkeypatch.setattr(pixels_reentraine, "tailles_des_passages", lambda decoupage: {(1842, 2456)})
+    reste = poids / PLIS[0] / protocole["decoupages"]["dossier_des_modeles"] / "etape1_int8_640.mlpackage"
+    reste.parent.mkdir(parents=True, exist_ok=True)
+    reste.write_text("un export d'avant")
+    with pytest.raises(pixels_reentraine.Arret, match="rien n'est remplacé ici"):
+        exporter()
+    assert reste.read_text() == "un export d'avant"
+
+
+def test_le_nom_d_une_chaine_dit_ses_tailles_et_le_modele_reentraine(protocole, tmp_path, monkeypatch):
+    # la lettre nomme un autre modèle servi à cette taille, pas une autre taille; les noms des étapes 12 et 13 se
+    # lisent comme avant
+    assert pixels.tailles(LUE) == pixels.tailles(A_COTE) == (320, 320) and pixels.tailles("320_640") == (320, 640)
+    assert pixels_reentraine.cle_reentrainee(protocole) == LUE.split("_")[1] == "320r"
+    assert pixels_plis.tailles_des_modeles(protocole) == [640, 320]
+    assert pixels_reentraine.nom_reentraine(protocole) == "etape2_type_320"
+    # la chaîne lue passe avec la commande du banc, aux tailles de la chaîne non réentraînée, sous son propre nom
+    lancees = []
+
+    def faux_processus(arguments, env=None):
+        lancees.append((arguments, env))
+        return type("Fini", (), {"returncode": 0})()
+    monkeypatch.setattr(pixels_plis.subprocess, "run", faux_processus)
+    modeles = {"etape1": tmp_path / "etape1_int8_320.mlpackage", "etape2": tmp_path / "etape2_type_320_int8_320.mlpackage"}
+    pixels_plis.mesurer_une_chaine(DECOUPAGE_PAR_DEFAUT, LUE, modeles, tmp_path / "banc", limite=12)
+    arguments, env = lancees[0]
+
+    def valeur(option):
+        return arguments[arguments.index(option) + 1]
+    assert valeur("--decoupage") == DECOUPAGE_PAR_DEFAUT and env["VIGIELIGNE_RESULTATS"] == str(tmp_path / "banc")
+    assert (valeur("--taille-etape1"), valeur("--taille-etape2")) == ("320", "320")
+    assert (valeur("--etape1"), valeur("--etape2")) == tuple(str(modeles[etape]) for etape in pixels_reentraine.ETAPES)
+    assert valeur("--suffixe") == f"_{LUE}" and valeur("--appareil") == "cpu" and valeur("--limite") == "12"
+
+
+# ------------------------------------------------------------------ des détections d'imitation, découpage par découpage
+
+@pytest.fixture()
+def imite(protocole):
+    """Le protocole, avec le nombre de passages de test du jeu d'imitation : la grille s'y lit comme sur les découpages."""
+    copie = copy.deepcopy(protocole)
+    copie["decoupages"]["passages_de_test"] = [len(PASSAGES["test"])] * len(DECOUPAGES)
+    return copie
+
+
+def ecrire_des_vues(fichier, partition, scores, ms=None):
+    fichier.parent.mkdir(parents=True, exist_ok=True)
+    vues = vues_brutes(partition, *scores)
+    if ms:                                          # les durées que la commande d'inférence écrit, image par image
+        for vue in vues:
+            for rang, image in enumerate(vue["images"]):
+                image["ms"] = {"lecture": 9.0, "etape1": ms, "recadrage": 1.0, "etape2": ms + rang}
+    with gzip.open(fichier, "wt", encoding="utf-8") as f:
+        json.dump({"meta": {}, "vues": vues}, f)
+
+
+def imiter(protocole, dossier, autrement=None, ms=None):
+    """Écrit dans `dossier`, rangées comme les mesures publiées, les détections brutes de chaque chaîne dans chaque
+    découpage. `autrement` : {(découpage, chaîne): {partition: (score des défectueuses, score des conformes)}}, ou
+    None pour une chaîne qui n'a rien écrit. Sans rien d'autre, chaque chaîne intercepte la pièce défectueuse et
+    accepte la conforme. `ms` : {chaîne: durée de chaque étape}, pour des détections qui portent leurs durées."""
+    for decoupage in protocole["decoupages"]["noms"]:
+        for chaine in protocole["chaines"]["ordre"]:
+            reglages = (autrement or {}).get((decoupage, chaine), {})
+            if reglages is None:
+                continue
+            for partition in protocole["decoupages"]["partitions"]:
+                ecrire_des_vues(pixels_reentraine.fichier_brut(protocole, dossier, decoupage, partition, chaine), partition,
+                                reglages.get(partition, (0.8, 0.1)), (ms or {}).get(chaine))
+
+
+def faux_banc(protocole, autrement=None, echecs=()):
+    """La commande d'inférence, remplacée : elle note ce qu'on lui demande et écrit des détections d'imitation là où
+    le banc les range. Rend (appels, fonction)."""
+    appels = []
+
+    def mesurer_chaine(decoupage, chaine, modeles, racine_brut, limite=None):
+        appels.append((decoupage, chaine, limite, {etape: Path(modele).name for etape, modele in modeles.items()}))
+        if (decoupage, chaine) in echecs:
+            raise RuntimeError("l'inférence des passages a échoué (code 1)")
+        reglages = (autrement or {}).get((decoupage, chaine), {})
+        for partition in protocole["decoupages"]["partitions"]:
+            ecrire_des_vues(Path(racine_brut) / decoupage / "brut" / f"{partition}_{chaine}.json.gz", partition,
+                            reglages.get(partition, (0.8, 0.1)))
+    return appels, mesurer_chaine
+
+
+def chemins_d_imitation():
+    return {decoupage: {"640": {"etape1": Path("etape1_int8_640.mlpackage"), "etape2": Path("etape2_type_int8_640.mlpackage")},
+                        "320": {"etape1": Path("etape1_int8_320.mlpackage"), "etape2": Path("etape2_type_int8_320.mlpackage")},
+                        "320r": {"etape2": Path("etape2_type_320_int8_320.mlpackage")}} for decoupage in DECOUPAGES}
+
+
+def preparer(protocole, racine):
+    """Une fiche des modèles d'imitation dans les mesures publiées. Rend (dossier des mesures, fiche)."""
+    fiche = {"decoupages": {decoupage: {"modeles": {cle: {etape: {"sha256": f"{decoupage}-{etape}-{cle}"} for etape in etapes}
+                                                    for cle, etapes in modeles.items()}}
+                            for decoupage, modeles in chemins_d_imitation().items()}}
+    dossier = pixels_reentraine.dossier_des_mesures(protocole, racine)
+    dossier.mkdir(parents=True)
+    (dossier / protocole["mesure"]["modeles"]).write_text(json.dumps(fiche))
+    return dossier, fiche
+
+
+def mesurer(protocole, etape12, etape5, racine, autrement=None, echecs=(), **options):
+    appels, mesurer_chaine = faux_banc(protocole, autrement, echecs)
+    if not pixels_reentraine.dossier_des_mesures(protocole, racine).exists():
+        preparer(protocole, racine)
+    rapport = pixels_reentraine.mesurer(
+        protocole, etape12, etape5, racine=racine, travail=racine.parent / "travail", mesurer_chaine=mesurer_chaine,
+        verifier=lambda fiche, protocole, etape5, dossier_poids, racine_publiee: chemins_d_imitation(),
+        racine_publiee=racine.parent / "rien", **options)
+    return rapport, appels
+
+
+# ------------------------------------------------------------------ le jugement et la grille
+
+def test_un_decoupage_se_compte_passage_par_passage_face_a_la_reference(imite, etape12, tmp_path):
+    imiter(imite, tmp_path, {(PLIS[1], LUE): PERD_UNE_DEFECTUEUSE, (DECOUPAGE_PAR_DEFAUT, LUE): PERD_UNE_CONFORME,
+                             **LA_REFERENCE_RATE})
+    juge = pixels_reentraine.juger(imite, etape12, tmp_path, tmp_path / "rien")
+    assert juge["chaines"] == {"reference": REFERENCE, "lue": LUE, "a_cote": [A_COTE]}
+    assert list(juge["decoupages"]) == list(DECOUPAGES) and "plis" not in juge
+    # pli 1 : la référence intercepte la pièce défectueuse, la chaîne lue l'accepte; les écarts au seuil sont écrits
+    pli1 = juge["decoupages"][PLIS[1]]
+    assert pli1["comparaisons"][LUE] == {
+        "passages": 2, "verdicts_identiques": 1, "conformes_perdues": [], "defectueuses_gagnees": [],
+        "conformes_retablies": [],
+        "defectueuses_perdues": [{"cle": NOK_DU_TEST, "condition": "inc_speed", "types_defaut": ["missing_screw"],
+                                  "reference": {"verdict": "NOK", "score": 0.8, "ecart_au_seuil": 0.35},
+                                  "chaine": {"verdict": "OK", "score": 0.3, "ecart_au_seuil": -0.15}}]}
+    assert pli1["comparaisons"][A_COTE]["verdicts_identiques"] == 2 and pli1["passages_de_test"] == 2
+    # la chaîne lue a les tailles de la chaîne montrée à côté : seul son modèle de l'étape 2 est un autre
+    assert pli1["chaines"][LUE]["tailles"] == pli1["chaines"][A_COTE]["tailles"] == {"etape1": 320, "etape2": 320}
+    assert pli1["chaines"][LUE]["verdicts"]["seuil"] == 0.45
+    assert pli1["chaines"][LUE]["passages"] == [
+        {"cle": NOK_DU_TEST, "verite": "NOK", "verdict": "OK", "score": 0.3},
+        {"cle": OK_DU_TEST, "verite": "OK", "verdict": "OK", "score": 0.1}]
+    assert "reference_et_evaluation_publiee" in pli1 and "reference_et_pli_publie" not in pli1
+    # découpage principal : la référence accepte la pièce conforme, la chaîne lue ne l'accepte plus
+    perdue = juge["decoupages"][DECOUPAGE_PAR_DEFAUT]["comparaisons"][LUE]["conformes_perdues"]
+    assert [(p["cle"], p["condition"], p["types_defaut"]) for p in perdue] == [(OK_DU_TEST, "closed_shutter", [])]
+    assert perdue[0]["chaine"] == {"verdict": "NOK", "score": 0.6, "ecart_au_seuil": 0.15}
+    # plis 0 et 2 : ce que la référence rate et que les autres chaînes rattrapent est rapporté, dans l'autre sens
+    pli0, pli2 = (juge["decoupages"][pli]["comparaisons"][LUE] for pli in (PLIS[0], PLIS[2]))
+    assert [p["cle"] for p in pli0["defectueuses_gagnees"]] == [NOK_DU_TEST] and pli0["conformes_retablies"] == []
+    assert [p["cle"] for p in pli2["conformes_retablies"]] == [OK_DU_TEST] and pli2["defectueuses_gagnees"] == []
+    # les découpages réunis : la chaîne lue, puis la chaîne non réentraînée, qui ne perd rien ici
+    assert juge["bilan"][LUE] == {
+        "decoupages": 5, "passages": 10, "verdicts_identiques": 6, "defectueuses_jugees": 5,
+        "defectueuses_interceptees_reference": 4, "defectueuses_interceptees": 4, "conformes": 5,
+        "conformes_acceptees_reference": 4, "conformes_acceptees": 4, "defectueuses_perdues": 1, "conformes_perdues": 1,
+        "defectueuses_gagnees": 1, "conformes_retablies": 1}
+    assert list(juge["bilan"]) == [LUE, A_COTE]
+    assert juge["bilan"][A_COTE]["defectueuses_perdues"] == juge["bilan"][A_COTE]["conformes_perdues"] == 0
+    assert juge["bilan"][A_COTE]["defectueuses_gagnees"] == juge["bilan"][A_COTE]["conformes_retablies"] == 1
+    assert juge["lecture"] == {"chaine": LUE, "reference": REFERENCE, "etape": pixels_reentraine.NON_CONFIRMEE}
+    # la règle de la version 2, relue sur les mêmes détections : ici, chaque défaut est sur la pièce, rien ne bouge
+    assert juge["bilan_version_2"] == juge["bilan"]
+    # le même jugement chaque fois : une fonction des fichiers publiés
+    assert pixels_reentraine.juger(imite, etape12, tmp_path, tmp_path / "rien") == juge
+
+
+@pytest.mark.parametrize("autrement, lecture", [
+    ({}, pixels_reentraine.CONFIRMEE),
+    ({(PLIS[1], LUE): PERD_UNE_DEFECTUEUSE}, pixels_reentraine.NON_CONFIRMEE),
+    ({(PLIS[3], LUE): PERD_UNE_CONFORME}, pixels_reentraine.NON_CONFIRMEE),
+    # le découpage principal compte comme les plis : une pièce perdue là suffit
+    ({(DECOUPAGE_PAR_DEFAUT, LUE): PERD_UNE_DEFECTUEUSE}, pixels_reentraine.NON_CONFIRMEE),
+    # ce que la chaîne gagne ou rétablit ne rachète pas une pièce perdue, et ne compte pas dans la lecture
+    (LA_REFERENCE_RATE, pixels_reentraine.CONFIRMEE),
+    ({**LA_REFERENCE_RATE, (PLIS[3], LUE): PERD_UNE_CONFORME}, pixels_reentraine.NON_CONFIRMEE),
+    # la chaîne non réentraînée, montrée à côté, ne change pas la lecture, qu'elle perde une pièce ou qu'elle manque
+    ({(PLIS[2], A_COTE): PERD_UNE_DEFECTUEUSE}, pixels_reentraine.CONFIRMEE),
+    ({(PLIS[2], A_COTE): None}, pixels_reentraine.CONFIRMEE),
+    # une des deux chaînes comparées manque dans un découpage : aucune autre lecture n'est donnée
+    ({(DECOUPAGE_PAR_DEFAUT, LUE): None}, pixels_reentraine.INCOMPLETE),
+    ({(PLIS[2], REFERENCE): None, (PLIS[1], LUE): PERD_UNE_DEFECTUEUSE}, pixels_reentraine.INCOMPLETE),
+    # une validation où plus aucun défaut n'est détecté : le seuil de la chaîne tombe à zéro, elle rejette tout, et
+    # la pièce conforme du découpage est perdue
+    ({(PLIS[0], LUE): {"val": (0.0, 0.0)}}, pixels_reentraine.NON_CONFIRMEE)])
+def test_chaque_lecture_de_la_grille(imite, etape12, tmp_path, autrement, lecture):
+    imiter(imite, tmp_path, autrement)
+    juge = pixels_reentraine.juger(imite, etape12, tmp_path, tmp_path / "rien")
+    assert juge["lecture"]["etape"] == lecture
+    for (decoupage, chaine), reglages in autrement.items():
+        if reglages is None:
+            assert juge["decoupages"][decoupage]["chaines"][chaine] == {
+                "tailles": dict(zip(pixels_reentraine.ETAPES, pixels.tailles(chaine))), "echec": pixels_plis.SANS_BRUT}
+
+
+def test_des_passages_qui_manquent_donnent_une_lecture_incomplete(protocole, etape12, tmp_path):
+    # avec le protocole tel quel, les découpages comptent 24, 24, 24, 22 et 25 passages : le jeu d'imitation, 2
+    imiter(protocole, tmp_path)
+    juge = pixels_reentraine.juger(protocole, etape12, tmp_path, tmp_path / "rien")
+    assert juge["lecture"]["etape"] == pixels_reentraine.INCOMPLETE and juge["bilan"][LUE]["defectueuses_perdues"] == 0
+
+
+def test_la_duree_par_image_de_chaque_chaine_est_rapportee_a_cote(imite, etape12, tmp_path):
+    # des détections qui portent leurs durées, comme la commande d'inférence les écrit : 1 ms de recadrage, et pour
+    # chaque étape 4 ms à 640 px, 2 ms à 320 px; l'étape 2 prend 1 ms de plus à chaque image d'un passage
+    imiter(imite, tmp_path, ms={REFERENCE: 4.0, A_COTE: 2.0, LUE: 2.0})
+    juge = pixels_reentraine.juger(imite, etape12, tmp_path, tmp_path / "rien")
+    for decoupage in DECOUPAGES:
+        durees = {chaine: juge["decoupages"][decoupage]["chaines"][chaine]["duree_par_image"] for chaine in (REFERENCE, A_COTE, LUE)}
+        # 2 passages de test, 3 caméras, 8 images, moins les 5 premières; la lecture du disque ne compte pas
+        assert all(d["images"] == 2 * 3 * 8 - 5 for d in durees.values())
+        assert durees[REFERENCE]["mediane"] == 13.0 and durees[LUE] == durees[A_COTE] == {"images": 43, "mediane": 9.0, "p95": 12.0}
+        assert set(durees[REFERENCE]) == {"images", "mediane", "p95"}
+    # la durée ne change ni les comptes ni la lecture
+    assert juge["lecture"]["etape"] == pixels_reentraine.CONFIRMEE
+    # des détections sans durée (un essai d'avant, une imitation) : rien n'est inventé
+    imiter(imite, tmp_path / "sans")
+    sans = pixels_reentraine.juger(imite, etape12, tmp_path / "sans", tmp_path / "rien")
+    assert sans["decoupages"][PLIS[0]]["chaines"][LUE]["duree_par_image"] is None
+    assert sans["bilan"] == juge["bilan"]
+
+
+def test_le_rapport_porte_ce_que_les_entrainements_ont_publie(imite, etape12, tmp_path):
+    imiter(imite, tmp_path / "mesures")
+    publie = publier_les_recettes(tmp_path / "publie")
+    for decoupage in DECOUPAGES[:-1]:
+        faux_entrainement(imite, publie, tmp_path / "poids", decoupage, validation={"map50": 0.9}, test={"map50": 0.5})
+    juge = pixels_reentraine.juger(imite, etape12, tmp_path / "mesures", publie)
+    assert list(juge["entrainements"]) == list(DECOUPAGES)
+    du_pli = juge["entrainements"][PLIS[0]]
+    publiee = recette_publiee(imite, PLIS[0])
+    # la recette, telle que le pli l'a publiée à 640 px, et l'entraînement à 320 px, côte à côte
+    assert du_pli["recette"] == {cle: publiee.get(cle) for cle in pixels_reentraine.RESUME_D_UN_ENTRAINEMENT}
+    assert du_pli["recette"]["taille"] == 640 and du_pli["reentraine"]["taille"] == 320
+    assert du_pli["reentraine"]["validation"] == {"map50": 0.9} and du_pli["reentraine"]["test"] == {"map50": 0.5}
+    for cle in ("modele_de_depart", "epoques_demandees", "patience", "lot", "graine", "versions"):
+        assert du_pli["reentraine"][cle] == du_pli["recette"][cle]
+    assert du_pli["recette"]["test"]["par_classe"]["marque_encre"] == publiee["test"]["par_classe"]["marque_encre"]
+    # un entraînement qui manque est dit tel quel
+    assert juge["entrainements"][DECOUPAGE_PAR_DEFAUT]["reentraine"] is None
+    assert juge["entrainements"][DECOUPAGE_PAR_DEFAUT]["recette"]["epoques_demandees"] == 80
+    assert str(tmp_path) not in json.dumps(juge["entrainements"])
+
+
+def test_la_reference_se_compare_aux_verdicts_que_le_decoupage_a_publies(imite, etape12, tmp_path):
+    imiter(imite, tmp_path / "mesures")
+    publie = tmp_path / "publie" / DECOUPAGE_PAR_DEFAUT
+    publie.mkdir(parents=True)
+    (publie / imite["decoupages"]["evaluation_publiee"]).write_text(json.dumps({
+        "seuil": {"seuil": 0.41624}, "passages_test": [{"cle": NOK_DU_TEST, "verdict": "NOK", "score": 0.79},
+                                                       {"cle": OK_DU_TEST, "verdict": "NOK", "score": 0.52}]}))
+    juge = pixels_reentraine.juger(imite, etape12, tmp_path / "mesures", tmp_path / "publie")
+    assert juge["decoupages"][PLIS[0]]["reference_et_evaluation_publiee"] is None
+    assert juge["decoupages"][DECOUPAGE_PAR_DEFAUT]["reference_et_evaluation_publiee"] == {
+        "passages": 2, "verdicts_identiques": 1, "seuil_publie": 0.4162, "seuil": 0.45,
+        "differents": [{"cle": OK_DU_TEST, "publie": {"verdict": "NOK", "score": 0.52},
+                        "reference": {"verdict": "OK", "score": 0.1}}]}
+    # un écart sur ce point ne change pas la lecture
+    assert juge["lecture"]["etape"] == pixels_reentraine.CONFIRMEE
+
+
+# ------------------------------------------------------------------ la mesure, puis sa relecture
+
+def test_la_mesure_suit_l_ordre_du_protocole_et_n_est_faite_qu_une_fois(imite, etape12, etape5, tmp_path):
+    racine = tmp_path / "resultats"
+    with pytest.raises(pixels_reentraine.Arret, match="lancer d'abord la sous-commande « exporter »"):
+        pixels_reentraine.mesurer(imite, etape12, etape5, racine=racine, travail=tmp_path / "travail")
+    rapport, appels = mesurer(imite, etape12, etape5, racine)
+    # découpage après découpage : la référence, puis la chaîne non réentraînée, puis la chaîne lue; jamais d'essai
+    assert [(d, chaine) for d, chaine, _, _ in appels] == [(d, chaine) for d in DECOUPAGES for chaine in (REFERENCE, A_COTE, LUE)]
+    assert all(limite is None for _, _, limite, _ in appels)
+    assert appels[0][3] == {"etape1": "etape1_int8_640.mlpackage", "etape2": "etape2_type_int8_640.mlpackage"}
+    assert appels[1][3] == {"etape1": "etape1_int8_320.mlpackage", "etape2": "etape2_type_int8_320.mlpackage"}
+    assert appels[2][3] == {"etape1": "etape1_int8_320.mlpackage", "etape2": "etape2_type_320_int8_320.mlpackage"}
+    dossier = racine / imite["mesure"]["dossier"]
+    assert json.loads((dossier / imite["mesure"]["rapport"]).read_text()) == rapport
+    assert sorted(f.relative_to(dossier).as_posix() for f in dossier.rglob("*.gz")) == sorted(
+        f"brut/{d}/{partition}_{chaine}.json.gz" for d in DECOUPAGES for chaine in (REFERENCE, A_COTE, LUE)
+        for partition in ("val", "test"))
+    assert rapport["lecture"]["etape"] == pixels_reentraine.CONFIRMEE and "limite_vues" not in rapport
+    assert rapport["meta"]["commande"] == "python scripts/banc_pixels_reentraine.py mesurer" and rapport["variante"] == "coreml_int8"
+    assert rapport["meta"]["protocole_sha256"] == hashlib.sha256(PROTOCOLE.read_bytes()).hexdigest()
+    assert rapport["modeles"][PLIS[2]] == {
+        "640": {"etape1": f"{PLIS[2]}-etape1-640", "etape2": f"{PLIS[2]}-etape2-640"},
+        "320": {"etape1": f"{PLIS[2]}-etape1-320", "etape2": f"{PLIS[2]}-etape2-320"},
+        "320r": {"etape2": f"{PLIS[2]}-etape2-320r"}}
+    assert set(rapport) >= {"meta", "materiel", "versions", "variante", "modeles", "chaines", "decoupages", "bilan",
+                            "bilan_version_2", "entrainements", "lecture"}
+    assert str(tmp_path) not in json.dumps(rapport) and "/Users/" not in json.dumps(rapport)
+    # la mesure n'est faite qu'une fois
+    with pytest.raises(pixels_reentraine.Arret, match="la mesure est déjà faite"):
+        mesurer(imite, etape12, etape5, racine)
+    # la relecture refait chaque verdict à partir des détections publiées : 5 découpages, 3 chaînes, 2 passages
+    relu, verdicts = pixels_reentraine.relire(imite, etape12, racine, tmp_path / "rien")
+    assert relu == rapport and verdicts == 30
+    # des détections qui ne sont plus celles de la mesure : le rapport ne s'y retrouve pas
+    ecrire_des_vues(pixels_reentraine.fichier_brut(imite, dossier, PLIS[1], "test", LUE), "test", (0.3, 0.1))
+    with pytest.raises(pixels_reentraine.Arret, match="ne redonnent pas le rapport : decoupages, bilan, bilan_version_2, lecture"):
+        pixels_reentraine.relire(imite, etape12, racine, tmp_path / "rien")
+    # un fichier d'entraînement qui n'est plus celui de la mesure non plus
+    ecrire_des_vues(pixels_reentraine.fichier_brut(imite, dossier, PLIS[1], "test", LUE), "test", (0.8, 0.1))
+    assert pixels_reentraine.relire(imite, etape12, racine, tmp_path / "rien")[0] == rapport
+    with pytest.raises(pixels_reentraine.Arret, match="ne redonnent pas le rapport : entrainements"):
+        pixels_reentraine.relire(imite, etape12, racine, publier_les_recettes(tmp_path / "publie"))
+    with pytest.raises(pixels_reentraine.Arret, match="la mesure n'est pas faite"):
+        pixels_reentraine.relire(imite, etape12, tmp_path / "ailleurs")
+
+
+def test_une_chaine_qui_echoue_est_publiee_avec_son_echec(imite, etape12, etape5, tmp_path):
+    racine = tmp_path / "resultats"
+    rapport, appels = mesurer(imite, etape12, etape5, racine, echecs={(PLIS[2], LUE)})
+    assert len(appels) == 15                                   # les autres chaînes passent quand même
+    du_pli = rapport["decoupages"][PLIS[2]]
+    assert du_pli["chaines"][LUE] == {"tailles": {"etape1": 320, "etape2": 320},
+                                      "echec": "RuntimeError: l'inférence des passages a échoué (code 1)"}
+    assert LUE not in du_pli["comparaisons"] and A_COTE in du_pli["comparaisons"]
+    assert rapport["lecture"]["etape"] == pixels_reentraine.INCOMPLETE and rapport["bilan"][LUE]["decoupages"] == 4
+    assert not pixels_reentraine.fichier_brut(imite, racine / imite["mesure"]["dossier"], PLIS[2], "test", LUE).exists()
+    # la relecture garde l'échec tel qu'il a été publié
+    relu, verdicts = pixels_reentraine.relire(imite, etape12, racine, tmp_path / "rien")
+    assert relu == rapport and verdicts == 28
+
+
+def test_une_mesure_interrompue_est_mise_de_cote_et_refaite_en_entier(imite, etape12, etape5, tmp_path):
+    racine, travail = tmp_path / "resultats", tmp_path / "travail"
+    dossier, _ = preparer(imite, racine)
+    # ce qu'une mesure interrompue a laissé : des détections publiées sans rapport, et celles du banc
+    ecrire_des_vues(pixels_reentraine.fichier_brut(imite, dossier, PLIS[0], "val", REFERENCE), "val", (0.2, 0.1))
+    ecrire_des_vues(travail / "banc" / PLIS[0] / "brut" / f"val_{REFERENCE}.json.gz", "val", (0.2, 0.1))
+    rapport, appels = mesurer(imite, etape12, etape5, racine)
+    assert len(appels) == 15 and rapport["lecture"]["etape"] == pixels_reentraine.CONFIRMEE
+    # rien n'est effacé : les restes sont dans le dossier de travail, hors des mesures publiées
+    cote = travail / "mis_de_cote"
+    assert (cote / "brut_abandonne_1" / PLIS[0] / f"val_{REFERENCE}.json.gz").exists()
+    assert (cote / "banc_abandonne_1" / PLIS[0] / "brut" / f"val_{REFERENCE}.json.gz").exists()
+    assert pixels_reentraine.relire(imite, etape12, racine, tmp_path / "rien")[0] == rapport
+
+
+def test_un_essai_s_ecrit_hors_des_mesures_publiees(imite, etape12, etape5, tmp_path):
+    racine, travail = tmp_path / "resultats", tmp_path / "travail"
+    dossier, _ = preparer(imite, racine)
+    for _ in range(2):                                         # un essai se refait autant de fois qu'on veut
+        rapport, appels = mesurer(imite, etape12, etape5, racine, limite=12)
+        assert all(limite == 12 for _, _, limite, _ in appels) and rapport["limite_vues"] == 12
+    assert sorted(f.name for f in dossier.iterdir()) == [imite["mesure"]["modeles"]]
+    assert json.loads((travail / "essai" / imite["mesure"]["rapport"]).read_text()) == rapport
+    assert (travail / "essai" / "brut" / DECOUPAGE_PAR_DEFAUT / f"test_{LUE}.json.gz").exists()
+    # l'essai ne compte pas : la mesure reste à faire, et elle se fait
+    assert pixels_reentraine.rapport_publie(imite, racine) is None
+    rapport, _ = mesurer(imite, etape12, etape5, racine)
+    assert "limite_vues" not in rapport and pixels_reentraine.rapport_publie(imite, racine) == rapport
+
+
+# ------------------------------------------------------------------ la commande
+
+def test_la_commande_n_offre_que_ce_que_le_protocole_fixe(protocole, monkeypatch, capsys):
+    assert commande.SOUS_COMMANDES == ("entrainer", "exporter", "mesurer", "relire")
+    source = Path(commande.__file__).read_text()
+    # un seul réglage offert, l'essai court : ni taille, ni époques, ni graine
+    assert source.count("ap.add_argument(\"--") == 1 and "\"--limite\"" in source and "YOLO_AUTOINSTALL" in source
+    assert "temps réel" in commande.__doc__ and commande.__doc__.count("temps réel") == 1
+    assert protocole["mesure"]["commande"] == "python scripts/banc_pixels_reentraine.py"
+    assert pixels_reentraine.PROTOCOLE == PROTOCOLE
+    assert pixels_reentraine.dossier_de_travail().name == protocole["mesure"]["dossier"]
+    assert set(commande.LECTURES) == {pixels_reentraine.INCOMPLETE, pixels_reentraine.NON_CONFIRMEE, pixels_reentraine.CONFIRMEE}
+    # hors de l'environnement de Core ML, l'export et la mesure le disent au lieu de mesurer
+    monkeypatch.setattr(commande, "ce_qui_manque", lambda e5: ["Core ML ne s'exécute que sous macOS"])
+    for quoi in ("exporter", "mesurer"):
+        with pytest.raises(SystemExit, match="Rien n'a été écrit"):
+            commande.main([quoi])
+    for quoi in ("entrainer", "exporter"):
+        with pytest.raises(SystemExit, match="l'entraînement et l'export se font une fois"):
+            commande.main([quoi, "--limite", "12"])
+    with pytest.raises(SystemExit):
+        commande.main(["mesurer_bis"])
+    # l'entraînement ne demande pas Core ML : il lance les entraînements du protocole et dit ce qui est fait
+    monkeypatch.setattr(pixels_reentraine, "entrainer", lambda p: [
+        {"decoupage": PLIS[0], "etat": pixels_reentraine.DEJA_FAIT},
+        {"decoupage": DECOUPAGE_PAR_DEFAUT, "etat": pixels_reentraine.FAIT, "duree_min": 31.2}])
+    commande.main(["entrainer"])
+    assert capsys.readouterr().out.splitlines() == [
+        "L'étape 2 à 320 px, découpage par découpage :", f"  {PLIS[0]} : déjà entraînée, rien n'a été refait",
+        f"  {DECOUPAGE_PAR_DEFAUT} : entraînée en 31.2 min"]
+    # un arrêt de l'entraînement est dit en une ligne
+    def arret(p):
+        raise pixels_reentraine.Arret("l'environnement n'est pas celui de l'entraînement à 640 px")
+    monkeypatch.setattr(pixels_reentraine, "entrainer", arret)
+    with pytest.raises(SystemExit, match="Arrêt : l'environnement n'est pas celui de l'entraînement à 640 px."):
+        commande.main(["entrainer"])
+
+
+def test_relire_se_lance_partout_et_dit_la_lecture(imite, etape12, etape5, tmp_path, monkeypatch, capsys):
+    racine = tmp_path / "resultats"
+    mesurer(imite, etape12, etape5, racine, {(PLIS[1], A_COTE): PERD_UNE_DEFECTUEUSE, **LA_REFERENCE_RATE})
+    relire = pixels_reentraine.relire
+    monkeypatch.setattr(pixels_reentraine, "relire", lambda p, e12: relire(imite, e12, racine, tmp_path / "rien"))
+    commande.main(["relire"])
+    sortie = capsys.readouterr().out
+    assert "30 verdicts se refont à partir des détections brutes publiées, et le rapport s'y retrouve" in sortie
+    assert "Face à la chaîne 640_640, les découpages réunis :" in sortie
+    assert ("  320_320r (la chaîne lue, étape 2 réentraînée, 5 découpages) : pièces défectueuses interceptées 5 sur 5 "
+            "(référence : 4), perdues 0, gagnées 1; pièces conformes acceptées 5 sur 5 (référence : 4), perdues 0, "
+            "rétablies 1") in sortie
+    assert ("  320_320 (montrée à côté, sans réentraînement, 5 découpages) : pièces défectueuses interceptées 4 sur 5 "
+            "(référence : 4), perdues 1, gagnées 1") in sortie
+    assert sortie.strip().endswith("Lecture de l'étape, selon la grille fixée avant la mesure (chaîne 320_320r, face à "
+                                   "640_640) : confirmée")
+    (racine / imite["mesure"]["dossier"] / imite["mesure"]["rapport"]).rename(racine / "ailleurs.json")
+    with pytest.raises(SystemExit, match="Arrêt : la mesure n'est pas faite"):
+        commande.main(["relire"])
+
+
+# ------------------------------------------------------------------ les pages
+
+def mesures_des_pages(racine):
+    """Des mesures où les pages ne trouvent que ce que le test y dépose."""
+    return Mesures(resultats=racine / "resultats")
+
+
+def test_avant_la_mesure_les_pages_disent_a_mesurer(protocole, tmp_path):
+    mesures = mesures_des_pages(tmp_path)
+    texte = pages.bloc_journal(mesures, "pixels_reentraine")
+    assert texte.startswith("*À mesurer : ce que la chaîne à 320 px perd ou garde face à la chaîne à 640 px, quand son "
+                            "étape 2 est réentraînée à 320 px")
+    assert "« entrainer » puis « exporter » d'abord" in texte
+    assert texte.endswith(f"`{protocole['mesure']['commande']} mesurer`") and "pixels_reentraine" in SECTIONS_JOURNAL
+    # la fiche du README : ni figure ni chiffre tant que la mesure n'est pas faite
+    assert pages._av_pixels_reentraine(mesures) is None and 14 in FAITS_AVANCEES
+    fiche = pages.bloc_avancees(mesures, "etape14")
+    assert fiche.startswith("*À mesurer : la chaîne à 320 px face à la chaîne à 640 px, avec son étape 2 réentraînée à "
+                            "320 px.*")
+    assert fiche.endswith("`python scripts/banc_pixels_reentraine.py mesurer`")
+    # la provenance : l'entraînement de chaque découpage, la fiche des modèles, le rapport et les détections brutes
+    provenance = pages.bloc_provenance(mesures)
+    commande_ = "python scripts/banc_pixels_reentraine.py"
+    for decoupage in DECOUPAGES:
+        assert (f"| `resultats/{decoupage}/entrainement_etape2_type_320.json` | `{commande_} entrainer` | à mesurer |"
+                in provenance)
+    dossier = f"resultats/{protocole['mesure']['dossier']}"
+    assert f"| `{dossier}/modeles.json` | `{commande_} exporter` | à mesurer |" in provenance
+    assert f"| `{dossier}/rapport.json` | `{commande_} mesurer` | à mesurer |" in provenance
+    assert f"| `{dossier}/brut/` | `{commande_} mesurer` | à mesurer |" in provenance
+
+
+def mesurer_pour_les_pages(imite, etape12, etape5, racine, monkeypatch, autrement=None, echecs=(), entraines=DECOUPAGES):
+    """Une mesure d'imitation telle que les pages la liront : les recettes publiées, les entraînements à 320 px et le
+    rapport, tous sous la même racine."""
+    resultats = publier_les_recettes(racine / "resultats")
+    for decoupage in entraines:
+        faux_entrainement(imite, resultats, racine / "poids", decoupage,
+                          validation={"map50": 0.95123, "map50_95": 0.5}, test={"map50": 0.5, "map50_95": 0.25})
+    appels, mesurer_chaine = faux_banc(imite, autrement, echecs)
+    preparer(imite, resultats)
+    rapport = pixels_reentraine.mesurer(
+        imite, etape12, etape5, racine=resultats, travail=racine / "travail", mesurer_chaine=mesurer_chaine,
+        verifier=lambda *a: chemins_d_imitation(), racine_publiee=resultats)
+    monkeypatch.setattr(pages.pixels_reentraine, "charger_protocoles", lambda: (imite, etape12, etape5))
+    return rapport, mesures_des_pages(racine)
+
+
+SANS_PERTE = ("aucune n'est perdue; 5 sur 5 jugements de passages conformes acceptés, contre 5 : aucun n'est perdu.")
+
+
+@pytest.mark.parametrize("autrement, echecs, phrases, lecture", [
+    ({}, (), ("Avec l'étape 2 réentraînée à 320 px : 5 sur 5 jugements de passages défectueux interceptés, contre 5 pour "
+              "la référence : " + SANS_PERTE,
+              "Sans réentraînement, les mêmes poids servis à 320 px : 5 sur 5 jugements de passages défectueux "
+              "interceptés, contre 5 pour la référence : " + SANS_PERTE),
+     "chaîne à 320 px réentraînée confirmée"),
+    # la chaîne non réentraînée perd une pièce, la chaîne réentraînée n'en perd pas : les deux sont écrites côte à côte
+    ({(PLIS[1], A_COTE): PERD_UNE_DEFECTUEUSE}, (),
+     ("Avec l'étape 2 réentraînée à 320 px : 5 sur 5 jugements de passages défectueux interceptés, contre 5 pour la "
+      "référence : aucune n'est perdue;",
+      "Sans réentraînement, les mêmes poids servis à 320 px : 4 sur 5 jugements de passages défectueux interceptés, "
+      "contre 5 pour la référence : 1 est perdue;",
+      "Passage par passage : pièce défectueuse perdue (pli 1, pièce 2, vis manquante, condition « convoyeur 1,55 fois "
+      "plus rapide ») : score de 0,80 pour un seuil de 0,45 à 640 px, de 0,30 pour un seuil de 0,45 ici."),
+     "chaîne à 320 px réentraînée confirmée"),
+    # la chaîne réentraînée perd une pièce défectueuse dans le découpage principal : non confirmée, sans adoucir
+    ({(DECOUPAGE_PAR_DEFAUT, LUE): PERD_UNE_DEFECTUEUSE}, (),
+     ("Avec l'étape 2 réentraînée à 320 px : 4 sur 5 jugements de passages défectueux interceptés, contre 5 pour la "
+      "référence : 1 est perdue;",
+      "Passage par passage : pièce défectueuse perdue (découpage principal, pièce 2, vis manquante, condition "
+      "« convoyeur 1,55 fois plus rapide ») : score de 0,80 pour un seuil de 0,45 à 640 px, de 0,30 pour un seuil de "
+      "0,45 ici."), "chaîne à 320 px réentraînée non confirmée"),
+    ({(PLIS[3], LUE): PERD_UNE_CONFORME, (PLIS[2], LUE): PERD_UNE_CONFORME}, (),
+     ("3 sur 5 jugements de passages conformes acceptés, contre 5 : 2 sont perdus.",
+      "pièce conforme perdue (pli 3, condition « volet fermé (peu de lumière) ») : score de 0,10 pour un seuil de 0,45 à "
+      "640 px, de 0,60 pour un seuil de 0,45 ici"), "chaîne à 320 px réentraînée non confirmée"),
+    (LA_REFERENCE_RATE, (),
+     ("Avec l'étape 2 réentraînée à 320 px : 5 sur 5 jugements de passages défectueux interceptés, contre 4 pour la "
+      "référence : aucune n'est perdue, 1 de plus est interceptée; 5 sur 5 jugements de passages conformes acceptés, "
+      "contre 4 : aucun n'est perdu, 1 de plus est accepté.",
+      "pièce défectueuse gagnée (pli 0, pièce 2, vis manquante, condition « convoyeur 1,55 fois plus rapide »)",
+      "pièce conforme rétablie (pli 2, condition « volet fermé (peu de lumière) »)"),
+     "chaîne à 320 px réentraînée confirmée"),
+    ({}, {(PLIS[2], LUE)}, ("La mesure est incomplète : pli 2, 320 px, 320 px réentraînée, échec. Aucune autre lecture "
+                            "n'est donnée.",), "incomplète")])
+def test_chaque_lecture_s_ecrit_sans_etre_adoucie(imite, etape12, etape5, tmp_path, monkeypatch, autrement, echecs, phrases,
+                                                  lecture):
+    _, mesures = mesurer_pour_les_pages(imite, etape12, etape5, tmp_path, monkeypatch, autrement, echecs)
+    texte = pages.bloc_journal(mesures, "pixels_reentraine")
+    assert texte.startswith("**Vérifier.** Sur ")
+    assert ", avec Core ML INT8, dans 5 découpages, les 4 plis officiels puis le découpage principal." in texte
+    assert ("L'étape 2 de chaque découpage est réentraînée à 320 px, avec la recette que ce découpage a publiée à 640 px; "
+            "l'étape 1 n'est pas réentraînée.") in texte
+    for phrase in phrases:
+        assert phrase in texte, phrase
+    assert texte.endswith(f"Lecture, selon la grille fixée avant la mesure : {lecture}.")
+    assert "temps réel" not in texte
+    # un tableau : une ligne par découpage et par chaîne, la chaîne lue en gras, la chaîne non réentraînée à côté
+    lignes = [ligne for ligne in texte.splitlines() if ligne.startswith(("| pli ", "| découpage principal | "))]
+    verdicts = [ligne for ligne in lignes if " px, " in ligne]
+    assert len(verdicts) == 15 and sum("**320 px, 320 px réentraînée**" in ligne for ligne in verdicts) == 5
+    assert sum("| 320 px, 320 px |" in ligne for ligne in verdicts) == 5
+    assert "| pli 0 | 640 px, 640 px | 0,45 | " in texte and "| découpage principal | 640 px, 640 px | 0,45 | " in texte
+    assert "une indication, dont la grille ne lit rien" in texte
+    # un second tableau : ce que chaque entraînement a publié, à 640 px puis à 320 px, découpage par découpage
+    entrainements = [ligne for ligne in lignes if ligne not in verdicts]
+    assert len(entrainements) == 10
+    publiee = recette_publiee(imite, DECOUPAGE_PAR_DEFAUT)
+    assert (f"| découpage principal | 640 px | 80 sur 80 | {fr(publiee['duree_min'])} | "
+            f"{fr(publiee['validation']['map50'], 3)} / {fr(publiee['validation']['map50_95'], 3)} | "
+            f"{fr(publiee['test']['map50'], 3)} / {fr(publiee['test']['map50_95'], 3)} |") in texte
+    assert "| découpage principal | 320 px | 80 sur 80 | 20,5 | 0,951 / 0,500 | 0,500 / 0,250 |" in texte
+    assert "| pli 3 | 320 px | 40 sur 40 | 20,5 | 0,951 / 0,500 | 0,500 / 0,250 |" in texte
+    assert "ce ne sont pas des verdicts de pièce, et la grille n'en lit rien" in texte
+    faits = pages._av_pixels_reentraine(mesures)
+    if lecture == "incomplète":
+        assert "| pli 2 | **320 px, 320 px réentraînée** | échec | — | — | — | — | — | — |" in texte
+        assert "Relue" not in texte and "Sans réentraînement" not in texte
+        assert faits is None and pages.bloc_avancees(mesures, "etape14").startswith("*À mesurer")
+        return
+    assert "Relue sur les mêmes détections avec la règle de la version 2 de la chaîne, avec l'étape 2 réentraînée : " in texte
+    # la fiche du README dit la même lecture, et ce qui est perdu n'y est pas adouci
+    assert faits["lecture"] == lecture and (faits["decoupages"], faits["plis"]) == (5, 4) and faits["nom"] == "Core ML INT8"
+    assert (faits["taille"], faits["taille_reference"]) == (320, 640)
+    assert (faits["defectueuses_jugees"], faits["conformes_jugees"]) == (5, 5)
+    # le jeu d'imitation n'a qu'un passage défectueux et un passage conforme, jugés dans chaque découpage
+    assert (faits["passages_defectueux"], faits["passages_conformes"]) == (1, 1)
+    fiche = pages._av_texte_14(json.loads(json.dumps(faits)))
+    assert fiche.startswith("**Mesuré**, dans 5 découpages, les 4 plis officiels et le découpage principal, avec Core ML "
+                            "INT8 : l'étape 2 y est réentraînée à 320 px, avec la recette de 640 px.")
+
+    def perdus(chaine, reglage):
+        return sum(r == reglage for (_, c), r in autrement.items() if c == chaine)
+    for qui, chaine in (("reentrainee", LUE), ("sans", A_COTE)):
+        assert faits[qui]["defectueuses_perdues"] == perdus(chaine, PERD_UNE_DEFECTUEUSE)
+        assert faits[qui]["conformes_perdues"] == perdus(chaine, PERD_UNE_CONFORME)
+    for chaine, comment in ((A_COTE, "sans réentraînement"), (LUE, "avec l'étape 2 réentraînée")):
+        defectueuses = 5 - perdus(chaine, PERD_UNE_DEFECTUEUSE)
+        conformes = 5 - perdus(chaine, PERD_UNE_CONFORME)
+        assert (f"{defectueuses} fois {comment} "
+                f"({['aucune perdue', '1 perdue'][perdus(chaine, PERD_UNE_DEFECTUEUSE)]})") in fiche
+        assert (f"{conformes} fois {comment} "
+                f"({['aucun perdu', '1 perdu', '2 perdus'][perdus(chaine, PERD_UNE_CONFORME)]})") in fiche
+    assert faits["etat"] == (pages.BON if lecture.endswith("réentraînée confirmée") else pages.CRITIQUE)
+    assert f"**{lecture}**" in pages.bloc_avancees(mesures, "etape14")
+
+
+def test_la_chaine_non_reentrainee_ne_se_met_a_cote_que_si_elle_est_jugee_partout(imite, etape12, etape5, tmp_path,
+                                                                                 monkeypatch):
+    # la chaîne montrée à côté échoue dans un pli : la lecture ne change pas, mais ses comptes ne portent plus sur les
+    # mêmes découpages, et la fiche ne les met pas à côté de ceux de la chaîne lue
+    _, mesures = mesurer_pour_les_pages(imite, etape12, etape5, tmp_path, monkeypatch, echecs={(PLIS[0], A_COTE)})
+    faits = json.loads(json.dumps(pages._av_pixels_reentraine(mesures)))
+    assert faits["sans"] is None and faits["lecture"] == "chaîne à 320 px réentraînée confirmée"
+    fiche = pages._av_texte_14(faits)
+    assert "sans réentraînement" not in fiche and "à 320 px, 5 fois avec l'étape 2 réentraînée (aucune perdue)." in fiche
+    texte = pages.bloc_journal(mesures, "pixels_reentraine")
+    assert "| pli 0 | 320 px, 320 px | échec | — | — | — | — | — | — |" in texte
+    assert "Sans réentraînement, les mêmes poids servis à 320 px : 4 sur 4 jugements de passages défectueux" in texte
+    from scripts import tracer_journal
+    for theme in tracer_journal.THEMES:
+        fichier = tmp_path / tracer_journal.FIGURES["etape14"](faits, theme).enregistrer(tmp_path, "etape14", theme)
+        assert fichier.stat().st_size > 10_000
+
+
+def test_la_figure_de_l_etape_se_trace_avec_les_faits_de_la_mesure(imite, etape12, etape5, tmp_path, monkeypatch):
+    from scripts import tracer_journal
+    _, mesures = mesurer_pour_les_pages(imite, etape12, etape5, tmp_path, monkeypatch,
+                                        {(PLIS[1], A_COTE): PERD_UNE_DEFECTUEUSE, **LA_REFERENCE_RATE})
+    faits = json.loads(json.dumps(pages._av_pixels_reentraine(mesures)))
+    assert faits["reference"] == {"defectueuses": 4, "conformes": 4}
+    assert faits["sans"] == {"defectueuses": 4, "conformes": 5, "defectueuses_perdues": 1, "conformes_perdues": 0,
+                             "defectueuses_gagnees": 1, "conformes_retablies": 1}
+    assert faits["reentrainee"] == {"defectueuses": 5, "conformes": 5, "defectueuses_perdues": 0, "conformes_perdues": 0,
+                                    "defectueuses_gagnees": 1, "conformes_retablies": 1}
+    for theme in tracer_journal.THEMES:
+        fichier = tmp_path / tracer_journal.FIGURES["etape14"](faits, theme).enregistrer(tmp_path, "etape14", theme)
+        assert fichier.stat().st_size > 10_000
+    assert pages.TITRES_AVANCEES[14] == "Le détecteur réentraîné à 320 px" and 14 in pages.GRILLE_AVANT_LA_MESURE
+    assert set(tracer_journal.FIGURES) == {"bilan", *(f"etape{numero}" for numero in FAITS_AVANCEES)}
+    # les mots de la figure et de la fiche pour ce qui est perdu : jamais adoucis
+    assert [pages._reentraine_perdues(n) for n in (0, 1, 2)] == ["aucune perdue", "1 perdue", "2 perdues"]
+    assert [pages._reentraine_perdues(n, feminin=False) for n in (0, 1, 3)] == ["aucun perdu", "1 perdu", "3 perdus"]
+
+
+def test_le_journal_declare_l_etape_avant_sa_mesure(protocole, etape13):
+    mesure = protocole["mesure"]
+    journal = (RACINE / "docs" / "amelioration_continue.md").read_text()
+    assert journal.count("<!-- debut:journal pixels_reentraine -->") == 1 and f"(../configs/{PROTOCOLE.name})" in journal
+    dossier = pixels_reentraine.dossier_des_mesures(protocole)
+    mesuree = (dossier / mesure["rapport"]).exists()
+    suite = journal[journal.index("## La suite"):]
+    # avant la mesure, l'étape est déclarée dans « La suite » et son bloc dit « à mesurer »; ensuite, elle a sa section
+    assert ("<!-- debut:journal pixels_reentraine -->" in suite) == (not mesuree) == (14 not in ETAPES_JOURNAL)
+    if not mesuree:
+        assert "L'étape 14 est déclarée" in suite and "*À mesurer : ce que la chaîne à 320 px perd ou garde" in suite
+        assert f"`{mesure['commande']} mesurer`" in suite
+        # ce qui est fixé et connu d'avance est écrit avant la mesure : ce qui change, où la chaîne est jugée, la
+        # grille, ses limites
+        for phrase in ("L'étape 14 réentraîne l'étape 2 à 320 px, et rien d'autre ne change",
+                       "la recette que chaque découpage a publiée à 640 px",
+                       "Aucun réglage n'est cherché pour 320 px", "L'étape 1 n'est pas réentraînée",
+                       "dans cinq découpages, les 4 plis officiels puis le découpage principal",
+                       "la chaîne à 320 px de l'étape 13, sans réentraînement, montrée à côté",
+                       "Pour une seule pièce perdue dans un seul découpage, la chaîne est dite non confirmée",
+                       "ce n'est pas une confirmation sur des pièces nouvelles",
+                       "Chaque découpage n'a qu'un entraînement à 320 px, d'une seule graine",
+                       "c'est noté plutôt que corrigé", "une indication, pas une mesure de latence",
+                       "Les poids des plis et les poids réentraînés ne sont pas publiés",
+                       "la chaîne publiée garde 640 px et le tableau ne change pas dans cette étape",
+                       "l'adopter serait une autre étape, déclarée à son tour", "seront écrits côte à côte"):
+            assert phrase in suite, phrase
+        # ce que « La suite » rappelle de l'étape 13 se retrouve dans son rapport publié
+        r13 = json.loads((RESULTATS / protocole["etape_13"]["dossier"] / etape13["mesure"]["rapport"]).read_text())
+        b13 = r13["bilan"][r13["chaines"]["lue"]]
+        assert r13["lecture"]["etape"] == "non_confirmee" and (b13["defectueuses_perdues"], b13["conformes_perdues"]) == (1, 1)
+        assert "n'est pas confirmée dans les plis : elle y perd une pièce défectueuse et un passage conforme" in suite
+        autre = r13["bilan"][etape13["chaines"]["a_cote"][0]]
+        assert autre["verdicts_identiques"] == autre["passages"] and "la servir à 320 px ne changeait aucun verdict" in suite
+        # rien n'est entraîné ni mesuré d'avance : aucun fichier de l'étape n'est dans le dépôt
+        assert not dossier.exists()
+        assert not any(pixels_reentraine.fichier_d_entrainement(protocole, d).exists() for d in DECOUPAGES)
+        readme = (RACINE / "README.md").read_text()
+        assert "### Étape 14 : le détecteur de défauts réentraîné à 320 px\n" in readme
+        assert "*Déclarée le 18 décembre 2026.*" in readme
+        fiche = readme.split("### Étape 14 : ")[1].split("Les étapes à venir")[0]
+        assert "(docs/amelioration_continue.md#la-suite)" in fiche and "*À mesurer : la chaîne à 320 px face" in fiche
+    assert "temps réel" not in suite
+    provenance = (RACINE / "docs" / "resultats.md").read_text()
+    assert provenance.count(f"`{mesure['commande']} mesurer`") == 2
+    assert provenance.count(f"`{mesure['commande']} exporter`") == 1
+    assert provenance.count(f"`{mesure['commande']} entrainer`") == len(DECOUPAGES)
+    reproduire = (RACINE / "docs" / "reproduire.md").read_text()
+    assert f"`{mesure['commande']} relire`" in reproduire and "La sous-commande `entrainer` réentraîne l'étape 2" in reproduire
+
+
+def test_les_mesures_publiees_de_l_etape_se_relisent(protocole, etape12):
+    mesure, dossier = protocole["mesure"], pixels_reentraine.dossier_des_mesures(protocole)
+    if not (dossier / mesure["rapport"]).exists():
+        pytest.skip("étape 14 pas encore mesurée")
+    rapport, verdicts = pixels_reentraine.relire(protocole, etape12)
+    assert verdicts == len(protocole["chaines"]["ordre"]) * sum(protocole["decoupages"]["passages_de_test"])
+    assert rapport["lecture"]["etape"] in (pixels_reentraine.CONFIRMEE, pixels_reentraine.NON_CONFIRMEE)
+    assert "limite_vues" not in rapport and not rapport["meta"]["code"]["modifie"]
+    assert rapport["meta"]["protocole_sha256"] == hashlib.sha256(PROTOCOLE.read_bytes()).hexdigest()
+    # la fiche des modèles : les poids de chaque découpage et ses cinq modèles, ceux que la mesure a chargés
+    fiche = json.loads((dossier / mesure["modeles"]).read_text())
+    assert list(fiche["decoupages"]) == list(DECOUPAGES) and not fiche["meta"]["code"]["modifie"]
+    assert rapport["modeles"] == {d: {cle: {etape: modele["sha256"] for etape, modele in etapes.items()}
+                                      for cle, etapes in du_decoupage["modeles"].items()}
+                                  for d, du_decoupage in fiche["decoupages"].items()}
+    assert len({empreinte for du_decoupage in rapport["modeles"].values() for etapes in du_decoupage.values()
+                for empreinte in etapes.values()}) == 25
+    # chaque entraînement à 320 px est publié, suit la recette de son découpage, et c'est le fichier que la fiche nomme
+    for decoupage in DECOUPAGES:
+        fait = pixels_reentraine.verifier_l_entrainement(protocole, decoupage)
+        fichier = pixels_reentraine.fichier_d_entrainement(protocole, decoupage)
+        reentrainee = fiche["decoupages"][decoupage]["poids"]["etape2_reentrainee"]
+        assert reentrainee["entrainement_sha256"] == hashlib.sha256(fichier.read_bytes()).hexdigest()
+        assert fait["suffixe"] == protocole["entrainement"]["suffixe"] and not fait["code"]["modifie"]
+        assert (fichier.parent / "courbes" / f"{pixels_reentraine.nom_reentraine(protocole)}.csv").exists()
+        assert rapport["entrainements"][decoupage]["reentraine"]["date"] == fait["date"]
+    # aucun chemin de la machine
+    assert "/Users/" not in json.dumps(rapport) and "/Users/" not in json.dumps(fiche)
+    # les détections brutes : un fichier par découpage, par chaîne et par partition, rien d'autre
+    attendus = {mesure["brut"].format(decoupage=d, partition=partition, chaine=chaine) for d in DECOUPAGES
+                for chaine in protocole["chaines"]["ordre"] for partition in protocole["decoupages"]["partitions"]}
+    assert {f.relative_to(dossier).as_posix() for f in (dossier / "brut").rglob("*") if f.is_file()} == attendus
+    for fichier in attendus:
+        with gzip.open(dossier / fichier, "rt", encoding="utf-8") as f:
+            meta = json.load(f)["meta"]
+        decoupage, nom = fichier.split("/")[1:]
+        assert meta["decoupage"] == decoupage and "/Users/" not in json.dumps(meta)
+        chaine = nom.removesuffix(".json.gz").split("_", 1)[1]
+        assert (meta["tailles"]["etape1"], meta["tailles"]["etape2"]) == pixels.tailles(chaine)

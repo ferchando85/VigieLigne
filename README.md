@@ -470,6 +470,16 @@ Les sections plus haut décrivent le point de départ et où en sont les chiffre
 
 **La décision.** La chaîne à 320 px n'est pas proposée : la chaîne publiée garde 640 px. Une seule pièce perdue suffisait. Les défauts appris restent tous interceptés; ce qui bouge, c'est la marque d'encre, jamais vue à l'entraînement, et un passage conforme, rejeté à 320 px. [Le détail dans le journal](docs/amelioration_continue.md#etape-13-la-chaine-a-320-px-dans-les-plis).
 
+### Étape 14 : le détecteur de défauts réentraîné à 320 px
+
+*Déclarée le 18 décembre 2026.* **La question.** À l'étape 13, la chaîne à 320 px perdait une pièce défectueuse et un passage conforme, avec des détecteurs entraînés à 640 px. Avec une étape 2 réentraînée à 320 px, même recette et même graine, perd-elle encore une pièce que la chaîne à 640 px intercepte ou accepte?
+
+<!-- debut:avancees etape14 -->
+*À mesurer : la chaîne à 320 px face à la chaîne à 640 px, avec son étape 2 réentraînée à 320 px.* Commande qui produit le fichier manquant : `python scripts/banc_pixels_reentraine.py mesurer`
+<!-- fin:avancees -->
+
+**La décision.** À venir : le protocole et la commande sont publiés avant l'entraînement et la mesure. Une seule pièce perdue, et la chaîne sera dite non confirmée. [L'étape déclarée dans le journal](docs/amelioration_continue.md#la-suite).
+
 Les étapes à venir s'ajouteront ici, à la suite. Les pistes ouvertes : [docs/resultats.md](docs/resultats.md#prochaines-etapes).
 
 ## À propos du projet

@@ -34,7 +34,8 @@ from matplotlib.patches import Circle, FancyArrowPatch, FancyBboxPatch, Rectangl
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from inspection.chemins import DECOUPAGE_PAR_DEFAUT, MEDIAS, RESULTATS  # noqa: E402
 from scripts.remplir_readme import (ATTENTION, BON, CRITIQUE, DOSSIER_AVANCEES, FICHE_FILMS,  # noqa: E402
-                                    TITRES_AVANCEES, Mesures, _flux_plage, faits_des_avancees, nombre, score, sur)
+                                    TITRES_AVANCEES, Mesures, _flux_plage, _reentraine_perdues,
+                                    faits_des_avancees, nombre, score, sur)
 from scripts.tracer_graphiques import ENCRE_SUR, ETATS, PPP, THEMES  # noqa: E402
 
 LARGEUR_FILM = 480        # en pixels : l'animation d'un film s'affiche sur un tiers à la moitié de la page
@@ -578,9 +579,52 @@ def figure_13(f, theme):
     return p
 
 
+def figure_14(f, theme):
+    """Les découpages réunis : ce que la chaîne à 320 px intercepte et accepte, sans réentraînement puis avec son
+    étape 2 réentraînée, à côté de la chaîne à 640 px."""
+    p = Toile(theme, 109)
+    haut = p.entete(etape(14), TITRES_AVANCEES[14], f["lecture"], f["etat"])
+    grande, petite = f["taille_reference"], f["taille"]
+    y, cote = haut + 1, 20
+    petit = cote * petite / grande                                           # les deux recadrages, à l'échelle
+    p.boite(6, y, cote, cote, contour=p.t["retrait"], epaisseur=2.2, rayon=0.8)
+    p.texte(6 + cote / 2, y + cote / 2, f"{grande} px", taille=11, gras=True, ha="center")
+    p.fleche(6 + cote + 2.5, y + cote / 2, 6 + cote + 8, y + cote / 2)
+    p.boite(36, y + (cote - petit) / 2, petit, petit, contour=p.bleu, epaisseur=2.4, rayon=0.6)
+    p.texte(36 + petit / 2, y + cote / 2, f"{petite} px", taille=9.2, gras=True, ha="center", couleur=p.bleu)
+    p.texte(51, y + 4.5, "Images d'entraînement de l'étape 2", taille=9.6, couleur=p.t["encre2"])
+    p.texte(51, y + 10, "Réentraînée à sa taille", taille=12.5, gras=True)
+    p.texte(51, y + 15.5, "même recette, même graine", taille=9.6, couleur=p.t["encre2"])
+    y += cote + 7
+    p.texte(5, y, f"Dans {f['decoupages']} découpages : les {f['plis']} plis officiels et le découpage principal",
+            taille=10.5, couleur=p.t["encre2"])
+    chaines = [(f"à {grande} px, la référence", "reference"), (f"à {petite} px, sans réentraînement", "sans"),
+               (f"à {petite} px, étape 2 réentraînée", "reentrainee")]
+    for titre, cle, passages, total, feminin in (
+            ("Passages défectueux interceptés", "defectueuses", f["passages_defectueux"], f["defectueuses_jugees"], True),
+            ("Passages conformes acceptés", "conformes", f["passages_conformes"], f["conformes_jugees"], False)):
+        y += 8.8
+        p.texte(5, y, titre, taille=11, gras=True)
+        p.texte(95, y, f"{passages} passages, jugés {total} fois en tout", taille=9, ha="right", couleur=p.t["encre2"])
+        for libelle, qui in chaines:
+            comptes = f[qui]
+            if not comptes:                        # la chaîne non réentraînée n'a pas été jugée partout : pas de ligne
+                continue
+            y += 5.4
+            lue = qui == "reentrainee"
+            p.texte(7, y, libelle, taille=10, gras=lue)
+            p.texte(70, y, f"{comptes[cle]} sur {total}", taille=11.5 if lue else 10.5, gras=lue, ha="right")
+            if qui != "reference":
+                perdues = comptes[f"{cle}_perdues"]
+                p.texte(95, y, _reentraine_perdues(perdues, feminin), taille=9.6, gras=lue, ha="right",
+                        couleur=ETATS[CRITIQUE] if perdues else ETATS[BON])
+    return p
+
+
 FIGURES = {"bilan": figure_bilan, "etape1": figure_1, "etape2": figure_2, "etape3": figure_3, "etape4": figure_4,
            "etape5": figure_5, "etape6": figure_6, "etape7": figure_7, "etape8": figure_8, "etape9": figure_9,
-           "etape10": figure_10, "etape11": figure_11, "etape12": figure_12, "etape13": figure_13}
+           "etape10": figure_10, "etape11": figure_11, "etape12": figure_12, "etape13": figure_13,
+           "etape14": figure_14}
 
 
 def tracer(mesures, sortie):

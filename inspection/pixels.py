@@ -24,6 +24,7 @@ import json
 import os
 import shutil
 import statistics
+import string
 import subprocess
 import time
 from pathlib import Path
@@ -55,8 +56,9 @@ def charger_protocoles(chemin=PROTOCOLE):
 
 
 def tailles(chaine):
-    """« 320_640 » -> (320, 640) : la taille de l'étape 1, puis celle de l'étape 2."""
-    etape1, etape2 = chaine.split("_")
+    """« 320_640 » -> (320, 640) : la taille de l'étape 1, puis celle de l'étape 2. Une lettre après une taille
+    (« 320_320r », à l'étape 14) nomme un autre modèle servi à cette taille, pas une autre taille."""
+    etape1, etape2 = (cle.rstrip(string.ascii_letters) for cle in chaine.split("_"))
     return int(etape1), int(etape2)
 
 
@@ -179,8 +181,9 @@ def verifier_les_modeles(fiche, etape5, dossier_poids=None):
 
 
 def modeles_de_la_chaine(chemins, chaine):
-    """Les deux fichiers d'une chaîne : l'étape 1 à sa taille, l'étape 2 à la sienne."""
-    return {etape: chemins[str(taille)][etape] for etape, taille in zip(ETAPES, tailles(chaine))}
+    """Les deux fichiers d'une chaîne : l'étape 1 à sa taille, l'étape 2 à la sienne. `chemins` se lit par les deux
+    morceaux du nom de la chaîne : une taille, ou une taille suivie de la lettre d'un autre modèle."""
+    return {etape: chemins[cle][etape] for etape, cle in zip(ETAPES, chaine.split("_"))}
 
 
 # ------------------------------------------------------------------ une chaîne, une image à la fois
