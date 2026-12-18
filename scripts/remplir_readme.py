@@ -59,6 +59,7 @@ from inspection import pixels as moins_de_pixels  # noqa: E402
 from inspection import pixels_plis  # noqa: E402
 from inspection import pixels_reentraine  # noqa: E402
 from inspection import repetitions  # noqa: E402
+from inspection import un_seul_appel  # noqa: E402
 from inspection.vigilance import LIBELLES_SIGNAL, lisible  # noqa: E402
 
 BLOC = re.compile(r"(<!-- debut:(\w+)(?: ([\w-]+))? -->)(.*?)(<!-- fin:\2 -->)", re.S)
@@ -1429,6 +1430,7 @@ def bloc_provenance(m, _=None):
         *_pixels_provenance(),
         *_plis320_provenance(),
         *_reentraine_provenance(),
+        *_appel_provenance(),
         ("mouvement.json", "scripts/mesurer_mouvement.py", False),
         ("en_ligne_rejoue.json", "scripts/inspecter_en_direct.py --rejouer", False),
         ("en_ligne.json", "scripts/inspecter_en_direct.py", False),
@@ -4203,6 +4205,196 @@ def _jo_pixels_reentraine(m):
     return texte + f" Lecture, selon la grille fixée avant la mesure : {LIBELLES_PIXELS_REENTRAINE[lecture]}."
 
 
+# ------------------------------------------------------------------ étape 15 : les trois images d'un instant en un seul appel
+LIBELLES_UN_SEUL_APPEL = {un_seul_appel.TENU: "budget tenu en un seul appel",
+                          un_seul_appel.PLUS_COURT: "plus court en un seul appel, budget dépassé",
+                          un_seul_appel.PAS_PLUS_COURT: "pas plus court en un seul appel",
+                          un_seul_appel.NON_SUIVI: "flux non suivi en un seul appel",
+                          un_seul_appel.INCOMPLETE: "lecture incomplète"}
+QUOI_UN_SEUL_APPEL = ("la latence de la livraison de l'image au résultat, les trois caméras livrant ensemble, quand les "
+                      "images d'un même instant sont données au moteur en un seul appel")
+
+
+def _appel_lire(m):
+    """(protocole de l'étape 15, protocole que lisent les fonctions de l'étape 11, protocole de l'étape 5, synthèse
+    des répétitions). La synthèse vaut None tant qu'aucune répétition n'est mesurée, ou pour un autre découpage que
+    celui de la mesure."""
+    protocole, etape11, etape5, _ = un_seul_appel.charger_protocoles()
+    mesure, decoupage = protocole["mesure"], etape5["mesure"]["decoupage"]
+    synthese = m.lire(f"{decoupage}/{mesure['dossier']}/{mesure['synthese']}", commun=True)
+    return (protocole, un_seul_appel.protocole_du_flux(protocole, etape11), etape5,
+            synthese if m.decoupage == decoupage else None)
+
+
+def _appel_provenance():
+    """Les fichiers de l'étape 15 du journal : un rapport et un détail par répétition, la synthèse avec la dernière."""
+    protocole = un_seul_appel.charger_protocoles()[0]
+    mesure, prevues = protocole["mesure"], protocole["repetitions"]["nombre"]
+    commande = f"{mesure['commande'].removeprefix('python ')} mesurer"
+    return [(", ".join(f"{mesure['dossier']}/{mesure[cle].format(numero=numero)}" for cle in ("rapport", "detail"))
+             + (f", {mesure['dossier']}/{mesure['synthese']}" if numero == prevues else ""), commande, False)
+            for numero in range(1, prevues + 1)]
+
+
+def _appel_les_deux(s):
+    """(le traitement que la grille lit, sa référence), tels que la synthèse les met côte à côte."""
+    lecture = s["lecture"]
+    return tuple(s["combinaisons"][f"{lecture[cle]}/{lecture['arrivee']}"] for cle in ("traitement", "reference"))
+
+
+def _appel_a_combien(manquees, prevues):
+    """« chacune des 5 répétitions », « 3 sur 5 répétitions » : à combien de répétitions une condition manque."""
+    return f"chacune des {prevues} répétitions" if manquees == prevues else f"{sur(manquees, prevues)} répétitions"
+
+
+def _appel_lecture(s):
+    """La lecture de l'étape 15 selon la grille fixée dans configs/un_seul_appel.toml, en une phrase."""
+    lecture, prevues = s["lecture"], s["repetitions_prevues"]
+    lue, reference = _appel_les_deux(s)
+    budget, periode = nombre(s["budget_ms_par_image"], 1), nombre(s["periode_ms"], 1)
+    libelle, ou = f"**{LIBELLES_UN_SEUL_APPEL[lecture['etape']]}**", "Les trois caméras livrant au même instant"
+    if lecture["etape"] == un_seul_appel.INCOMPLETE:
+        return (f"{libelle}. {sur(lue['mesurees'], prevues)} répétitions sont mesurées en un seul appel et "
+                f"{sur(reference['mesurees'], prevues)} une image à la fois : la grille ne se lit pas")
+    hors_ligne = "les verdicts sont ceux que ce moteur rend hors ligne"
+    p95, p95_reference, conditions = _flux_plage(lue["total"]["p95"]), _flux_plage(reference["total"]["p95"]), lue["conditions"]
+    if lecture["etape"] == un_seul_appel.NON_SUIVI:
+        manques = [texte.format(n=sur(prevues - conditions[condition], prevues)) for condition, texte in (
+            ("aucune_image_perdue", "des images sont perdues à {n} répétitions"),
+            ("memes_verdicts", "les verdicts ne sont pas ceux que ce moteur rend hors ligne à {n} répétitions"),
+            ("avant_l_image_suivante", f"le 95e centile du total ({p95}) dépasse la période d'une caméra ({periode} ms) à "
+                                       "{n} répétitions")) if conditions[condition] < prevues]
+        return f"{libelle}. {ou}, en un seul appel, {_liste(manques)}"
+    if lecture["etape"] == un_seul_appel.TENU:
+        return (f"{libelle}. {ou}, le 95e centile du total en un seul appel ({p95}) reste dans le budget de {budget} ms à "
+                f"chacune des {prevues} répétitions, aucune image n'est perdue et {hors_ligne}. Une image à la fois, dans "
+                f"les mêmes répétitions : {p95_reference}")
+    suivi = (f"Aucune image n'est perdue, {hors_ligne} et ce 95e centile reste sous la période d'une caméra ({periode} ms) "
+             f"à chacune des {prevues} répétitions; il dépasse le budget de {budget} ms par image à "
+             f"{_appel_a_combien(prevues - conditions['budget_par_image'], prevues)}")
+    if lecture["etape"] == un_seul_appel.PLUS_COURT:
+        return (f"{libelle}. {ou}, les {prevues} 95e centiles du total en un seul appel ({p95}) sont tous sous les "
+                f"{prevues} du traitement une image à la fois ({p95_reference}), mesurés dans les mêmes répétitions. {suivi}")
+    return (f"{libelle}. {ou}, les {prevues} 95e centiles du total en un seul appel ({p95}) ne sont pas tous sous les "
+            f"{prevues} du traitement une image à la fois ({p95_reference}), mesurés dans les mêmes répétitions et lus à "
+            f"{nombre(lecture['precision_ms'], 1)} ms. {suivi}")
+
+
+def _appel_instants(s):
+    """À côté, hors de la grille : les durées des instants complets (une image traitée par caméra), puis celles des
+    autres instants, où le lot ne se complète pas. Vide tant que la synthèse ne les porte pas."""
+    lue, reference = _appel_les_deux(s)
+    constat = s.get("instants_complets")
+    if not constat or not lue.get("instants") or not reference.get("instants"):
+        return ""
+    complets, incomplets = (tuple(c["instants"][groupe] for c in (lue, reference))
+                            for groupe in (un_seul_appel.COMPLETS, un_seul_appel.INCOMPLETS))
+    if not complets[0]["total"]["p95"] or not complets[1]["total"]["p95"]:
+        return ""
+    tous = [a + b for a, b in zip(complets[0]["instants"], incomplets[0]["instants"])]
+    prevues = s["repetitions_prevues"]
+    texte = (" À côté, hors de la grille : sur une ligne, des caméras qui filment en continu livrent chacune une image à "
+             "chaque instant; dans le test, le jeu de données ne garde pas toujours les trois. Aux instants complets, ceux "
+             f"dont les {constat['images_par_instant']} caméras ont une image traitée "
+             f"({_flux_plage(complets[0]['instants'], '')} instants sur {_flux_plage(tous, '')}), le total en un seul appel "
+             f"est de {_flux_plage(complets[0]['total']['mediane'])} à la médiane et de "
+             f"{_flux_plage(complets[0]['total']['p95'])} au 95e centile, contre "
+             f"{_flux_plage(complets[1]['total']['mediane'])} et {_flux_plage(complets[1]['total']['p95'])} une image à la "
+             "fois.")
+    if constat["plus_court"] is not None:
+        texte += (f" Sur ces seules images, les {prevues} 95e centiles du total en un seul appel "
+                  + ("sont tous" if constat["plus_court"] else "ne sont pas tous")
+                  + f" sous les {prevues} du traitement une image à la fois.")
+    if incomplets[0]["total"]["p95"] and incomplets[1]["total"]["p95"]:
+        texte += (" Aux autres instants, la boucle attend un lot qui ne se complète pas : en un seul appel, les images y "
+                  f"attendent {_flux_plage(incomplets[0]['file']['mediane'])} dans la file à la médiane, pour un total de "
+                  f"{_flux_plage(incomplets[0]['total']['mediane'])} à la médiane et de "
+                  f"{_flux_plage(incomplets[0]['total']['p95'])} au 95e centile, contre "
+                  f"{_flux_plage(incomplets[1]['total']['mediane'])} et {_flux_plage(incomplets[1]['total']['p95'])} une "
+                  "image à la fois.")
+    return texte + " La lecture de l'étape ne se fait pas sur ce constat."
+
+
+def _jo_un_seul_appel(m):
+    """Étape 15 : de la livraison de l'image au résultat, les trois caméras livrant ensemble, une image à la fois puis
+    les images d'un même instant en un seul appel, et la lecture qu'en donne la grille fixée d'avance."""
+    protocole, fusion, etape5, s = _appel_lire(m)
+    if not s:
+        return a_mesurer(f"{protocole['mesure']['commande']} mesurer", QUOI_UN_SEUL_APPEL)
+    lecture, prevues, mesurees = s["lecture"], s["repetitions_prevues"], s["repetitions_mesurees"]
+    lue, reference = _appel_les_deux(s)
+    budget, periode = nombre(s["budget_ms_par_image"], 1), nombre(s["periode_ms"], 1)
+    texte = (f"**Vérifier.** Sur {s['materiel']}, "
+             + (f"{prevues} répétitions" if mesurees == prevues else f"{prevues} répétitions prévues, {mesurees} mesurées")
+             + (", toutes avec les mêmes fichiers de modèles." if s["memes_modeles"] else
+                ". Les répétitions n'ont pas toutes chargé les mêmes fichiers de modèles : les comparer ne dit rien du "
+                "traitement.")
+             + f" Chacune rejoue les {s['passages']} passages de test comme le flux de trois caméras qui livrent au même "
+               f"instant, une fois avec chaque traitement. De la livraison de l'image au résultat, budget de {budget} ms "
+               f"par image, une image par caméra toutes les {periode} ms; chaque case donne la plus petite et la plus "
+               "grande valeur des répétitions :\n\n")
+    lignes = []
+    for c in (reference, lue):
+        gras = "**" if c is lue else ""
+        lignes.append((f"{gras}{_flux_nom(fusion, etape5, c['traitement'])}{gras}", _flux_plage(c["file"]["mediane"]),
+                       _flux_plage(c["calcul"]["mediane"]), _flux_plage(c["total"]["mediane"]),
+                       f"{gras}{_flux_plage(c['total']['p95'])}{gras}", _flux_ecartees(c) if c["mesurees"] else "—",
+                       sur(c["conditions"]["memes_verdicts"], c["mesurees"]) if c["mesurees"] else "—",
+                       FLUX_LECTURES[c["lecture"]]))
+    texte += tableau(["Traitement", "Attente dans la file, médiane", "Calcul, médiane", "Total, médiane",
+                      "Total, 95e centile", "Images écartées par le tampon",
+                      "Répétitions avec les verdicts du moteur hors ligne", "Selon la grille de l'étape 11"], lignes)
+    texte += ("\n\nLes deux traitements chargent les mêmes fichiers de modèles; seule change la façon de leur donner les "
+              "images. Le total va de la livraison de l'image par le fil de la caméra au résultat de la chaîne pour cette "
+              "image. Dans un lot, les images partagent le calcul : chacune porte la durée du lot entier, et son résultat "
+              "sort quand le lot est fini. Aucune image traitée n'est écartée des centiles. La dernière colonne applique à "
+              "chaque traitement la grille de l'étape 11; la lecture de cette étape compare les deux, sur le 95e centile "
+              "du total.")
+    if lue["mesurees"] and reference["mesurees"]:
+        def rangs(c):
+            return "; ".join(f"{FLUX_RANGS.get(rang, f'rang {rang}')}, {_flux_plage(valeurs)}"
+                             for rang, valeurs in c["total_par_rang_de_service"].items())
+        texte += (" Total à la médiane selon le rang de service de l'image parmi celles du même instant. Une image à la "
+                  f"fois : {rangs(reference)}. En un seul appel : {rangs(lue)}.")
+        tailles = (lue.get("lots") or {}).get("tailles")
+        if tailles:
+            texte += (f" Lots de chaque répétition : {_flux_plage(lue['lots']['nombre'], '')}, dont "
+                      + _liste(f"{_flux_plage(comptes, '')} " + ("d'une seule image" if taille == "1" else f"de {taille} images")
+                               for taille, comptes in sorted(tailles.items(), reverse=True)) + ".")
+        texte += (f" Images dont le total reste dans le budget : {_flux_plage(lue['images_sous_le_budget'], '')} sur "
+                  f"{_flux_plage(lue['images']['traitees'], '')} traitées en un seul appel, "
+                  f"{_flux_plage(reference['images_sous_le_budget'], '')} sur "
+                  f"{_flux_plage(reference['images']['traitees'], '')} une image à la fois. Total le plus long de chaque "
+                  f"répétition : {_flux_plage(lue['total']['max'])}, contre {_flux_plage(reference['total']['max'])}.")
+    e11 = s.get("etape_11")
+    if e11:
+        texte += (f" À l'étape 11, le traitement une image à la fois donnait {nombre(e11['total']['mediane']['min'], 1)} à "
+                  f"{nombre(e11['total']['mediane']['max'], 1)} ms à la médiane et {nombre(e11['total']['p95']['min'], 1)} à "
+                  f"{nombre(e11['total']['p95']['max'], 1)} ms au 95e centile.")
+    texte += _appel_instants(s)
+    retards = sum(sum(c["images"]["livrees_en_retard"]) for c in (lue, reference))
+    if retards:
+        texte += (f" Les fils de caméra ont livré {pluriel(retards, 'image')} plus d'une demi-période après l'instant "
+                  f"prévu, sur l'ensemble des exécutions, dont {sum(lue['images']['livrees_en_retard'])} pour le traitement "
+                  "que la grille lit : le rejeu lui-même a pris du retard à ces moments-là.")
+    else:
+        texte += " Les fils de caméra ont livré chaque image à l'instant prévu, à moins d'une demi-période près."
+    echecs = [f"{_flux_nom(fusion, etape5, c['traitement'])} ({pluriel(c['echecs'], 'échec')})"
+              for c in (reference, lue) if c["echecs"]]
+    if echecs:
+        texte += f" Exécutions qui ont échoué, publiées avec leur échec : {_liste(echecs)}."
+    etat = s.get("etat_de_la_machine")
+    if etat:
+        texte += (" Avant chaque répétition, la commande a relevé l'état de la machine. Processeur occupé : "
+                  f"{_flux_plage(list(etat['processeur_occupe_pct'].values()), ' %')}. Mémoire disponible : "
+                  f"{_flux_plage(list(etat['memoire_disponible_pct'].values()), ' %')}. Processus : "
+                  f"{_flux_plage(list(etat['processus'].values()), '')}.")
+    dates = [r for r in s["meta"]["repetitions"].values() if r.get("date") and r.get("fin")]
+    if dates:
+        texte += f" Répétitions mesurées du {dates[0]['date']} au {dates[-1]['fin']}."
+    return texte + f" Lecture, selon la grille fixée avant la mesure : {_appel_lecture(s)}."
+
+
 def _jo_surveillance(m):
     """Ce que le premier scénario du cycle a montré, en une phrase, ou None sans ses mesures."""
     s = m.lire(f"{DOSSIER_CYCLE}/{FICHIERS['scenario']}")
@@ -4901,7 +5093,7 @@ SECTIONS_JOURNAL = {"tableau": _jo_tableau, "depart": _jo_depart, "anomalies": _
                     "coreml": _jo_latence_coreml, "dinomaly": _jo_dinomaly, "position": _jo_position,
                     "contour": _jo_contour, "chaine_v2": _jo_chaine_v2, "repetitions": _jo_repetitions,
                     "flux": _jo_flux, "pixels": _jo_pixels, "pixels_plis": _jo_pixels_plis,
-                    "pixels_reentraine": _jo_pixels_reentraine}
+                    "pixels_reentraine": _jo_pixels_reentraine, "un_seul_appel": _jo_un_seul_appel}
 
 
 def bloc_journal(m, section=None):
@@ -4941,6 +5133,8 @@ AV_PIXELS = {      # les mots de la grille du protocole, tels quels
 AV_PIXELS_PLIS = {pixels_plis.CONFIRMEE: BON, pixels_plis.NON_CONFIRMEE: CRITIQUE, pixels_plis.INCOMPLETE: NEUTRE}
 AV_PIXELS_REENTRAINE = {pixels_reentraine.CONFIRMEE: BON, pixels_reentraine.NON_CONFIRMEE: CRITIQUE,
                         pixels_reentraine.INCOMPLETE: NEUTRE}
+AV_UN_SEUL_APPEL = {un_seul_appel.TENU: BON, un_seul_appel.PLUS_COURT: ATTENTION, un_seul_appel.PAS_PLUS_COURT: CRITIQUE,
+                    un_seul_appel.NON_SUIVI: CRITIQUE, un_seul_appel.INCOMPLETE: NEUTRE}
 
 
 def _av_surveillance(m):
@@ -5183,6 +5377,25 @@ def _av_pixels_reentraine(m):
             "sans": comptes(sans) if sans else None, "reentrainee": comptes(b)}
 
 
+def _av_un_seul_appel(m):
+    """Étape 15 : le total d'une image, de sa livraison au résultat, une image à la fois puis les images d'un même
+    instant en un seul appel, dans les mêmes répétitions."""
+    _, fusion, etape5, s = _appel_lire(m)
+    if not s or s["lecture"]["etape"] == un_seul_appel.INCOMPLETE:
+        return None
+    lecture = s["lecture"]
+    lue, reference = _appel_les_deux(s)
+
+    def chiffres(c):
+        complets = ((c.get("instants") or {}).get(un_seul_appel.COMPLETS) or {}).get("total") or {}
+        return {"mediane": c["total"]["mediane"], "p95": c["total"]["p95"], "complets_p95": complets.get("p95") or None}
+    return {"etat": AV_UN_SEUL_APPEL[lecture["etape"]], "lecture": LIBELLES_UN_SEUL_APPEL[lecture["etape"]],
+            "nom": _variante(etape5["moteur"]["nom"], lue["moteur"]), "repetitions": lue["mesurees"],
+            "budget": s["budget_ms_par_image"], "lot_max": fusion["traitements"][lecture["traitement"]]["lot_max"],
+            "plus_court": lecture["plus_court"], "perdues": sum(lue["images"]["ecartees_tampon_plein"]),
+            "en_un_appel": chiffres(lue), "une_a_la_fois": chiffres(reference)}
+
+
 def _av_bilan(m):
     """Le chemin parcouru, d'un coup d'œil : pour chaque étape mesurée, son numéro, son titre court et sa lecture."""
     etapes = [{"numero": numero, "titre": TITRES_AVANCEES[numero], "etat": f["etat"], "lecture": f["lecture"]}
@@ -5196,10 +5409,12 @@ TITRES_AVANCEES = {1: "Surveiller le modèle après le déploiement", 2: "Des ch
                    7: "Un défaut ne compte que sur la pièce", 8: "La branche ne note que la pièce",
                    9: "La chaîne, version 2", 10: "La latence avec Core ML, répétée",
                    11: "Les trois caméras livrent ensemble", 12: "La chaîne avec moins de pixels",
-                   13: "La chaîne à 320 px dans les plis", 14: "Le détecteur réentraîné à 320 px"}
+                   13: "La chaîne à 320 px dans les plis", 14: "Le détecteur réentraîné à 320 px",
+                   15: "Trois images en un seul appel"}
 FAITS_AVANCEES = {1: _av_surveillance, 2: _av_poids, 3: _av_reentrainement, 4: _av_anomalies, 5: _av_coreml,
                   6: _av_dinomaly, 7: _av_position, 8: _av_contour, 9: _av_chaine_v2, 10: _av_repetitions,
-                  11: _av_flux, 12: _av_pixels, 13: _av_pixels_plis, 14: _av_pixels_reentraine}
+                  11: _av_flux, 12: _av_pixels, 13: _av_pixels_plis, 14: _av_pixels_reentraine,
+                  15: _av_un_seul_appel}
 
 
 def faits_des_avancees(m):
@@ -5385,10 +5600,24 @@ def _av_texte_14(f):
             f"{f['taille']} px, {chaines('conformes', False)}.")
 
 
+def _av_texte_15(f):
+    lots, seule = f["en_un_appel"], f["une_a_la_fois"]
+    texte = (f"**Mesuré**, {pluriel(f['repetitions'], 'répétition')}, avec {f['nom']}, les trois caméras livrant au même "
+             f"instant. Les images d'un même instant données au moteur en un seul appel : 95e centile du total de "
+             f"{_av_plage(lots['p95'])}, contre {_av_plage(seule['p95'])} une image à la fois, dans les mêmes répétitions, "
+             f"pour un budget de {nombre(f['budget'], 1)} ms par image; médiane de {_av_plage(lots['mediane'])}, contre "
+             f"{_av_plage(seule['mediane'])}. "
+             + ("Aucune image perdue." if not f["perdues"] else f"{pluriel(f['perdues'], 'image perdue', 'images perdues')}."))
+    if lots["complets_p95"] and seule["complets_p95"]:
+        texte += (f" Aux instants où les {f['lot_max']} caméras ont livré une image, hors de la grille : "
+                  f"{_av_plage(lots['complets_p95'])} au 95e centile, contre {_av_plage(seule['complets_p95'])}.")
+    return texte
+
+
 TEXTES_AVANCEES = {1: _av_texte_1, 2: _av_texte_2, 3: _av_texte_3, 4: _av_texte_4, 5: _av_texte_5, 6: _av_texte_6,
                    7: _av_texte_7, 8: _av_texte_8, 9: _av_texte_9, 10: _av_texte_10, 11: _av_texte_11, 12: _av_texte_12,
-                   13: _av_texte_13, 14: _av_texte_14}
-GRILLE_AVANT_LA_MESURE = (4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14)     # étapes dont la grille de lecture est fixée avant la mesure
+                   13: _av_texte_13, 14: _av_texte_14, 15: _av_texte_15}
+GRILLE_AVANT_LA_MESURE = (4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15)     # étapes dont la grille est fixée avant la mesure
 DESCRIPTIONS_AVANCEES = {
     "bilan": "Le chemin parcouru : chaque étape du journal et la lecture de sa mesure",
     1: "Le scénario du cycle fenêtre par fenêtre : dérive repérée, alerte, version refusée, retour arrière",
@@ -5405,7 +5634,9 @@ DESCRIPTIONS_AVANCEES = {
     12: "La chaîne avec moins de pixels à côté de sa référence, face au budget",
     13: "Dans les plis : ce que la chaîne à 320 px intercepte et accepte, à côté de la chaîne à 640 px",
     14: "Ce que la chaîne à 320 px intercepte et accepte, sans réentraînement puis avec son étape 2 réentraînée, à "
-        "côté de la chaîne à 640 px"}
+        "côté de la chaîne à 640 px",
+    15: "Le total d'une image, de sa livraison au résultat : une image à la fois, puis les images d'un instant en un "
+        "seul appel, face au budget"}
 
 
 def _av_index(m):
@@ -5470,7 +5701,8 @@ COMMANDES_AVANCEES = {1: COMMANDE_CYCLE, 3: "python reproduire.py --depuis cycle
                       9: "python scripts/chaine_v2.py", 10: "python scripts/banc_coreml_repete.py dedie",
                       11: "python scripts/banc_flux.py mesurer", 12: "python scripts/banc_pixels.py mesurer",
                       13: "python scripts/banc_pixels_plis.py mesurer",
-                      14: "python scripts/banc_pixels_reentraine.py mesurer"}
+                      14: "python scripts/banc_pixels_reentraine.py mesurer",
+                      15: "python scripts/banc_un_seul_appel.py mesurer"}
 QUOI_AVANCEES = {1: "le scénario du cycle MLOps",
                  3: "le second scénario du cycle, où un défaut jamais vu arrive",
                  4: "la branche d'anomalies sur la pièce à marque d'encre",
@@ -5483,7 +5715,9 @@ QUOI_AVANCEES = {1: "le scénario du cycle MLOps",
                  11: "la latence de la livraison de l'image au résultat, les trois caméras livrant ensemble",
                  12: "les verdicts et la latence de la chaîne quand ses deux étapes reçoivent moins de pixels",
                  13: "la chaîne à 320 px face à la chaîne à 640 px, dans les plis officiels",
-                 14: "la chaîne à 320 px face à la chaîne à 640 px, avec son étape 2 réentraînée à 320 px"}
+                 14: "la chaîne à 320 px face à la chaîne à 640 px, avec son étape 2 réentraînée à 320 px",
+                 15: "la latence de la livraison au résultat quand les trois images d'un instant sont données au moteur "
+                     "en un seul appel"}
 SECTIONS_AVANCEES = {"chemin": _av_chemin, **{f"etape{numero}": (lambda m, n=numero: _av_etape(m, n))
                                               for numero in FAITS_AVANCEES}}
 

@@ -621,10 +621,56 @@ def figure_14(f, theme):
     return p
 
 
+def figure_15(f, theme):
+    """Le total d'une image, de sa livraison au résultat : une image à la fois, puis les images d'un instant en un seul
+    appel, face au budget."""
+    seule, lots = f["une_a_la_fois"], f["en_un_appel"]
+    lignes = [("Une image à la fois", seule, False),
+              (f"Les {f['lot_max']} images d'un instant en un seul appel", lots, True)]
+    complets = lots["complets_p95"] and seule["complets_p95"]
+    p = Toile(theme, 33 + 12 * len(lignes) + (22 if complets else 16))
+    haut = p.entete(etape(15), TITRES_AVANCEES[15], f["lecture"], f["etat"])
+    x0, largeur = 5, 62
+    maximum = max(max(seule["p95"]), max(lots["p95"]), f["budget"]) * 1.06
+
+    def x(valeur):
+        return x0 + largeur * valeur / maximum
+    y = haut + 8
+    xb = x(f["budget"])
+    p.trait(xb, y - 6.5, xb, y - 4.8, couleur=p.t["encre"], epaisseur=1.6, linestyle=(0, (4, 3)))
+    p.texte(xb, y - 8.6, f"budget : {ms(f['budget'])}", taille=9.8, gras=True, ha="center")
+    for titre, traitement, nouveau in lignes:
+        # le trait du budget s'interrompt devant le titre de chaque ligne
+        p.trait(xb, y - 1.1, xb, y + 5.6, couleur=p.t["encre"], epaisseur=1.6, linestyle=(0, (4, 3)))
+        # vert seulement si le 95e centile est plus court et que le flux est suivi
+        couleur = (ETATS[BON] if f["plus_court"] and f["etat"] != CRITIQUE else p.bleu) if nouveau else p.t["retrait"]
+        mediane, p95 = mean(traitement["mediane"]), mean(traitement["p95"])
+        p.texte(x0, y - 2.8, titre, taille=10.6, gras=nouveau)
+        p.boite(x0, y, x(mediane) - x0, 4.2, fond=couleur, rayon=0.7)
+        p.trait(x(mediane), y + 2.1, x(p95), y + 2.1, couleur=couleur, epaisseur=2.2)
+        p.trait(x(p95), y + 0.4, x(p95), y + 3.8, couleur=couleur, epaisseur=2.6)
+        p.texte(96, y + 0.6, _flux_plage(traitement["mediane"]), taille=9.2, ha="right", couleur=p.t["encre2"])
+        p.texte(96, y + 4.4, _flux_plage(traitement["p95"]), taille=10, gras=nouveau, ha="right")
+        y += 12
+    y += 1.5
+    p.boite(x0, y - 1.4, 5.5, 2.8, fond=p.t["retrait"], rayon=0.6)
+    p.texte(x0 + 7.5, y, "médiane", taille=9.6, couleur=p.t["encre2"])
+    p.trait(x0 + 26, y, x0 + 31, y, couleur=p.t["retrait"], epaisseur=2.2)
+    p.trait(x0 + 31, y - 1.4, x0 + 31, y + 1.4, couleur=p.t["retrait"], epaisseur=2.6)
+    p.texte(x0 + 33, y, "95e centile, là où le budget se lit", taille=9.6, couleur=p.t["encre2"])
+    p.texte(x0, y + 6.2, f"{f['repetitions']} répétitions, {f['nom']}, les trois caméras ensemble; "
+            + ("aucune image perdue" if not f["perdues"] else f"{f['perdues']} images perdues"), taille=9.6,
+            couleur=p.t["encre2"])
+    if complets:
+        p.texte(x0, y + 11.6, f"Instants à {f['lot_max']} images, 95e centile : {_flux_plage(lots['complets_p95'])} "
+                f"contre {_flux_plage(seule['complets_p95'])}", taille=9.6, couleur=p.t["encre2"])
+    return p
+
+
 FIGURES = {"bilan": figure_bilan, "etape1": figure_1, "etape2": figure_2, "etape3": figure_3, "etape4": figure_4,
            "etape5": figure_5, "etape6": figure_6, "etape7": figure_7, "etape8": figure_8, "etape9": figure_9,
            "etape10": figure_10, "etape11": figure_11, "etape12": figure_12, "etape13": figure_13,
-           "etape14": figure_14}
+           "etape14": figure_14, "etape15": figure_15}
 
 
 def tracer(mesures, sortie):

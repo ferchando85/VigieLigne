@@ -30,7 +30,7 @@ from pathlib import Path
 from . import repetitions
 from .chemins import EXECUTIONS, RACINE, RESULTATS, nom_appareil, versions
 from .metriques import centile_95
-from .quantification import MOTEURS, sans_chemins, versions_moteur
+from .quantification import MOTEURS, REFERENCE, sans_chemins, versions_moteur
 
 PROTOCOLE = RACINE / "configs" / "latence_flux.toml"
 COMMANDE = RACINE / "scripts" / "banc_flux.py"
@@ -255,7 +255,7 @@ def synthese(protocole, etape5, rapports, etape_0=None, etape_10=None, chemin=PR
                                  for r in rapports}},
         "decoupage": etape5["mesure"]["decoupage"],
         "materiel": rapports[0]["materiel"] if rapports else None,
-        "materiel_de_la_reference": rapports[0]["materiel_de_la_reference"] if rapports else None,
+        "materiel_de_la_reference": rapports[0].get("materiel_de_la_reference") if rapports else None,
         "budget_ms_par_image": round(budget_ms(etape5), 1), "periode_ms": round(periode_ms(protocole), 1),
         "passages": protocole["flux"]["passages"],
         "repetitions_prevues": prevues, "repetitions_mesurees": len(rapports),
@@ -396,6 +396,8 @@ def mesurer(protocole, etape5, racine=RESULTATS, limite=None, travail=None, doss
                    "etat": protocole["etat_de_la_machine"]["etat"],
                    "etat_de_la_machine": relever(protocole["etat_de_la_machine"]["fenetre_s"]),
                    "ordre": list(protocole["ordre"]["repetitions"][numero - 1]), "executions": [], "complete": False}
+        if all(protocole["traitements"][c.split("/")[0]]["moteur"] != REFERENCE for c in rapport["ordre"]):
+            del rapport["materiel_de_la_reference"]      # aucun traitement de cette mesure ne tourne avec ces poids
         if limite:
             rapport["limite_passages"] = limite          # essai : pas une mesure à publier
         details = []

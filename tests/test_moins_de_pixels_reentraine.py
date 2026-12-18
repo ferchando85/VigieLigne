@@ -1394,7 +1394,7 @@ def test_ce_que_le_journal_ecrit_a_la_main_de_l_etape_se_retrouve_dans_les_fichi
     assert "la chaîne à 320 px n'est pas proposée" in agir and "le tableau du journal ne change pas" in agir
     tableau = journal.split("<!-- debut:journal tableau -->")[1].split("<!-- fin:journal -->")[0]
     assert "étape 14" not in tableau and ETAPES_JOURNAL[14] not in tableau
-    for phrase in ("Aucune étape n'est déclarée pour l'instant.", "ni avec une étape 2 réentraînée à 320 px",
+    for phrase in ("ni avec une étape 2 réentraînée à 320 px",
                    "elle ne perd plus de passage conforme, mais elle perd encore une marque d'encre",
                    "ce qu'une autre graine changerait à ce passage, à 320 px comme à 640 px, n'a pas été mesuré"):
         assert phrase in suite, phrase
@@ -1405,7 +1405,8 @@ def test_ce_que_le_journal_ecrit_a_la_main_de_l_etape_se_retrouve_dans_les_fichi
     assert ("Le déclenchement décalé des caméras, que le contrôle de l'étape 11 simulait en décalant des images "
             "enregistrées, n'est plus retenu comme piste : les trois caméras regardent la même pièce au même instant, "
             "et la chaîne se mesure dans ces conditions.") in suite
-    assert "Une piste reste ouverte depuis l'étape 11 : un traitement par lots avec Core ML" in suite
+    # la piste du lot avec Core ML, que l'étape 11 laissait ouverte, reste écrite : ouverte, puis mesurée à l'étape 15
+    assert "un traitement par lots avec Core ML" in suite
     # ce que l'étape ne dit pas
     for phrase in ("les passages défectueux sont ceux du test, les mêmes dans les cinq découpages",
                    "chaque découpage n'a qu'un entraînement à 320 px, d'une seule graine",
@@ -1452,7 +1453,7 @@ def test_ce_que_le_journal_ecrit_a_la_main_de_l_etape_se_retrouve_dans_les_fichi
     assert "`python scripts/banc_pixels_reentraine.py relire`" in realiser
     # la fiche du README : le titre du journal, sa date, sa décision et le lien vers la section
     readme = (RACINE / "README.md").read_text()
-    carte = readme.split(titre)[1].split("Les étapes à venir")[0]
+    carte = readme.split(titre)[1].split("Les étapes à venir")[0].split("\n### ")[0]      # la fiche, sans la suivante
     assert carte.startswith("\n*18 décembre 2026.* **La question.**") and "Déclarée" not in carte
     assert f"(docs/amelioration_continue.md#{ETAPES_JOURNAL[14]})" in carte and "#la-suite" not in carte
     assert "**chaîne à 320 px réentraînée non confirmée**" in carte

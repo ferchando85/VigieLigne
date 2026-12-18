@@ -485,6 +485,16 @@ Les sections plus haut décrivent le point de départ et où en sont les chiffre
 
 **La décision.** La chaîne à 320 px n'est pas proposée : la chaîne publiée garde 640 px. Le réentraînement efface une des deux pertes, le passage conforme, et laisse l'autre : une marque d'encre, jamais vue à l'entraînement. Les défauts appris restent tous interceptés. [Le détail dans le journal](docs/amelioration_continue.md#etape-14-le-detecteur-de-defauts-reentraine-a-320-px).
 
+### Étape 15 : les trois images d'un instant en un seul appel
+
+*Déclarée le 18 décembre 2026.* **La question.** Les trois caméras regardent la même pièce au même instant, et la chaîne traite leurs images l'une après l'autre : la troisième attend le calcul des deux autres. Données au moteur en un seul appel, avec les mêmes fichiers de modèles, les trois images d'un instant ont-elles leur résultat plus tôt?
+
+<!-- debut:avancees etape15 -->
+*À mesurer : la latence de la livraison au résultat quand les trois images d'un instant sont données au moteur en un seul appel.* Commande qui produit le fichier manquant : `python scripts/banc_un_seul_appel.py mesurer`
+<!-- fin:avancees -->
+
+**La décision.** À venir : le protocole et la commande sont publiés avant la mesure. Rien n'est exporté ni réentraîné, et le budget n'est pas attendu. [L'étape déclarée dans le journal](docs/amelioration_continue.md#la-suite).
+
 Les étapes à venir s'ajouteront ici, à la suite. Les pistes ouvertes : [docs/resultats.md](docs/resultats.md#prochaines-etapes).
 
 ## À propos du projet

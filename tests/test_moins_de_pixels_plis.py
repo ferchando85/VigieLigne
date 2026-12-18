@@ -971,7 +971,7 @@ def test_ce_que_le_journal_ecrit_a_la_main_de_l_etape_se_retrouve_dans_les_fichi
     assert "la chaîne à 320 px n'est pas proposée" in agir and "le tableau du journal ne change pas" in agir
     tableau = journal.split("<!-- debut:journal tableau -->")[1].split("<!-- fin:journal -->")[0]
     assert "étape 13" not in tableau and ETAPES_JOURNAL[13] not in tableau
-    assert "Aucune étape n'est déclarée pour l'instant." in suite and "n'est pas confirmée dans les plis" in suite
+    assert "n'est pas confirmée dans les plis" in suite
     # ce que l'étape ne dit pas
     for phrase in ("les passages défectueux des plis sont ceux du test, les mêmes dans chaque pli",
                    "chaque pli n'a qu'un entraînement", "aucun modèle n'a été réentraîné à 320 px",
