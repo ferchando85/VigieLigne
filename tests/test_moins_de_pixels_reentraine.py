@@ -4,7 +4,7 @@ Le protocole est écrit avant la commande qui entraîne et qui mesure : ces test
 redéfinit rien de ce que fixent les étapes 5, 12 et 13, et que ce qu'il dit connu d'avance se retrouve dans les
 fichiers déjà publiés. Puis ils font tourner la commande sans rien entraîner ni mesurer : l'entraînement avec un
 lanceur d'imitation, l'export, l'ordre de la mesure avec des détections d'imitation, chaque lecture de la grille, la
-relecture, et ce que les pages en écrivent.
+relecture, et ce que les pages en écrivent, à la main comme par le générateur.
 """
 import copy
 import gzip
@@ -1255,3 +1255,208 @@ def test_les_mesures_publiees_de_l_etape_se_relisent(protocole, etape12):
         assert meta["decoupage"] == decoupage and "/Users/" not in json.dumps(meta)
         chaine = nom.removesuffix(".json.gz").split("_", 1)[1]
         assert (meta["tailles"]["etape1"], meta["tailles"]["etape2"]) == pixels.tailles(chaine)
+
+
+def test_ce_que_le_journal_ecrit_a_la_main_de_l_etape_se_retrouve_dans_les_fichiers_publies(protocole, etape12, etape13,
+                                                                                           etape5):
+    mesure, dossier = protocole["mesure"], pixels_reentraine.dossier_des_mesures(protocole)
+    if not (dossier / mesure["rapport"]).exists():
+        pytest.skip("étape 14 pas encore mesurée")
+    rapport, fiche = (json.loads((dossier / mesure[nom]).read_text()) for nom in ("rapport", "modeles"))
+    journal = (RACINE / "docs" / "amelioration_continue.md").read_text()
+    titre = "### Étape 14 : le détecteur de défauts réentraîné à 320 px\n"
+    section = journal[journal.index(titre):journal.index("## La suite")]
+    suite = journal[journal.index("## La suite"):]
+    assert f'<a id="{ETAPES_JOURNAL[14]}" name="{ETAPES_JOURNAL[14]}"></a>\n\n{titre}' in journal
+    assert journal.index("### Étape 13 : ") < journal.index(titre) and "*18 décembre 2026*" in section
+    planifier, realiser, agir = (section.split(f"**{mot}.**")[1].split("\n\n")[0] for mot in ("Planifier", "Réaliser", "Agir"))
+    decoupages, principal = rapport["decoupages"], protocole["decoupages"]["principal"]
+    assert list(decoupages) == list(DECOUPAGES)
+    bilan, sans = rapport["bilan"][LUE], rapport["bilan"][A_COTE]
+
+    def changes(liste, chaine=LUE, comparaisons="comparaisons"):
+        return [(d, passage) for d, juge in decoupages.items() for passage in juge[comparaisons][chaine][liste]]
+
+    def passages(decoupage, chaine):
+        return {p["cle"]: p for p in decoupages[decoupage]["chaines"][chaine]["passages"]}
+
+    def seuil(decoupage, chaine):
+        return decoupages[decoupage]["chaines"][chaine]["verdicts"]["seuil"]
+    # la lecture, et ce qui la fait : une seule pièce défectueuse perdue, aucun passage conforme
+    assert rapport["lecture"]["etape"] == pixels_reentraine.NON_CONFIRMEE
+    assert agir.startswith(" Chaîne à 320 px réentraînée non confirmée.")
+    assert [bilan[nom] for nom in pixels_reentraine.PERDUES] == [1, 0]
+    assert "laisse encore passer une pièce défectueuse que la chaîne à 640 px intercepte : une seule suffisait" in agir
+    # le passage perdu : celui de l'étape 13, dans le même pli, une marque d'encre
+    r13 = json.loads((RESULTATS / protocole["etape_13"]["dossier"] / etape13["mesure"]["rapport"]).read_text())
+    lue13 = r13["chaines"]["lue"]
+    perdus13 = {liste: [(pli, p["cle"]) for pli, juge in r13["plis"].items() for p in juge["comparaisons"][lue13][liste]]
+                for liste in pixels_reentraine.PERDUES}
+    (ou, perdue), = changes("defectueuses_perdues")
+    assert perdus13["defectueuses_perdues"] == [(ou, perdue["cle"])] and ou in PLIS
+    assert perdue["types_defaut"] == ["ink_mark"]
+    assert ("C'est le passage que la chaîne non réentraînée perdait déjà à l'étape 13, dans le même pli : une marque d'encre, "
+            "le défaut qu'aucun modèle n'a vu à l'entraînement.") in agir
+    # sans réentraînement, mesurées de nouveau ici : les deux pertes de l'étape 13; réentraînée, plus aucun passage conforme
+    for liste in pixels_reentraine.PERDUES:
+        assert [(d, p["cle"]) for d, p in changes(liste, A_COTE)] == perdus13[liste], liste
+    assert ("Sans réentraînement, la chaîne à 320 px perd ce passage et un passage conforme, les deux pertes de l'étape 13; "
+            "réentraînée, elle ne perd plus aucun passage conforme.") in agir
+    (pli_conforme, cle_conforme), = perdus13["conformes_perdues"]
+    retrouve = passages(pli_conforme, LUE)[cle_conforme]
+    assert "/nominal/" in cle_conforme and retrouve["verdict"] == "OK"
+    assert seuil(pli_conforme, LUE) - retrouve["score"] > 0.15
+    assert "Celui qu'elle rejetait, filmé en condition nominale, repasse nettement sous le seuil." in agir
+    # tous les passages conformes acceptés, dont celui de l'étape 7, que la référence rejette partout où il est jugé
+    assert bilan["conformes_acceptees"] == bilan["conformes"] > bilan["conformes_acceptees_reference"]
+    retablis = changes("conformes_retablies")
+    etape7 = json.loads((RESULTATS / DECOUPAGE_PAR_DEFAUT / "defaut_sur_la_piece" / "confirmation.json").read_text())
+    parasites = {p["cle"] for du_pli in etape7["plis"].values() for p in du_pli["conformes_retablies"]}
+    assert len(parasites) == 1 and {p["cle"] for _, p in retablis} == parasites
+    assert all(p["condition"] == "with_background_objects" for _, p in retablis)
+    juges = [d for d in decoupages if parasites <= set(passages(d, REFERENCE))]
+    assert juges == [d for d, _ in retablis] and len(juges) == 2
+    assert all(passages(d, REFERENCE)[cle]["verdict"] != "OK" for d in juges for cle in parasites)
+    assert ("Elle accepte même tous les passages conformes, y compris celui aux objets parasites de l'étape 7, que la "
+            "référence rejette dans les deux découpages qui le jugent.") in agir
+    # le défaut de chaque passage, lu dans les détections brutes publiées
+    types, appris, jamais_vu = {}, {"broken_terminal_slot", "missing_screw"}, {"ink_mark"}
+    for d in decoupages:
+        with gzip.open(pixels_reentraine.fichier_brut(protocole, dossier, d, "test", REFERENCE), "rt", encoding="utf-8") as f:
+            for vue in json.load(f)["vues"]:
+                types.setdefault(vue["cle"], set()).update(vue["types_defaut"])
+        assert json.loads(fichier_decoupage(d).read_text())["novel_defect_classes_in_test"] == sorted(jamais_vu)
+    assert all(t <= appris or t == jamais_vu for cle, t in types.items() if NOK in cle)
+    # les deux défauts appris : dans chaque découpage, les trois chaînes interceptent chacun de ces passages
+    connus = [p for juge in decoupages.values() for resultat in juge["chaines"].values() for p in resultat["passages"]
+              if p["verite"] == "NOK" and types[p["cle"]] <= appris]
+    assert len(connus) == 3 * len(DECOUPAGES) * len({p["cle"] for p in connus}) and all(p["verdict"] != "OK" for p in connus)
+    assert ("Pour les deux défauts que les modèles ont appris, la fente brisée et la vis manquante, rien ne bouge : dans "
+            "chaque découpage, les trois chaînes interceptent chacun de ces passages.") in agir
+    # la marque d'encre : trente jugements; un intercepté par la référence, un autre par la chaîne réentraînée, quatre sans
+    encre = {chaine: [(d, p) for d in decoupages for p in passages(d, chaine).values() if types.get(p["cle"]) == jamais_vu]
+             for chaine in (REFERENCE, A_COTE, LUE)}
+    interceptes = {chaine: [(d, p["cle"]) for d, p in liste if p["verdict"] != "OK"] for chaine, liste in encre.items()}
+    assert [len(liste) for liste in encre.values()] == [30, 30, 30]
+    assert [len(interceptes[chaine]) for chaine in (REFERENCE, LUE, A_COTE)] == [1, 1, 4]
+    assert interceptes[REFERENCE] != interceptes[LUE] and interceptes[REFERENCE] == [(ou, perdue["cle"])]
+    assert ("Sur les trente jugements de ces passages, la référence en intercepte un seul, la chaîne réentraînée un seul "
+            "aussi, qui n'est pas le même, et la chaîne non réentraînée quatre.") in agir
+    # le passage perdu, jugé par les cinq modèles à 640 px : un seul le note au-dessus de son seuil
+    au_dessus = [d for d in decoupages if passages(d, REFERENCE)[perdue["cle"]]["score"] >= seuil(d, REFERENCE)]
+    assert au_dessus == [ou] and len(decoupages) - len(au_dessus) == 4
+    assert ("Le passage perdu est justement le seul que la référence intercepte : le modèle à 640 px d'un pli le note "
+            "au-dessus de son seuil, et ceux des quatre autres découpages notent ce même passage sous le leur.") in agir
+    assert "on ne peut pas compter dessus, à 640 px pas plus qu'à 320 px" in agir
+    # sans réentraînement, l'étape 2 note plus haut les marques d'encre et les passages conformes; réentraînée, non
+    paires = {"encre": [], "conformes": []}
+    for d in decoupages:
+        a, b, c = (passages(d, chaine) for chaine in (REFERENCE, A_COTE, LUE))
+        for cle in a:
+            nom = "encre" if types.get(cle) == jamais_vu else "conformes" if a[cle]["verite"] == "OK" else None
+            if nom:
+                paires[nom].append((a[cle]["score"], b[cle]["score"], c[cle]["score"]))
+    assert len(paires["conformes"]) == bilan["conformes"]
+    for liste in paires.values():
+        assert sum(sans_r > ref for ref, sans_r, _ in liste) > 0.7 * len(liste)        # ce que l'étape 13 relevait
+        assert sum(avec < sans_r for _, sans_r, avec in liste) > 0.7 * len(liste)      # et que le réentraînement défait
+    gagnees_sans = changes("defectueuses_gagnees", A_COTE)
+    assert len(gagnees_sans) == 4 and all(p["types_defaut"] == ["ink_mark"] for _, p in gagnees_sans)
+    assert all(passages(d, LUE)[p["cle"]]["verdict"] == "OK" for d, p in gagnees_sans)
+    assert ("L'étape 13 relevait qu'à 320 px, sans réentraînement, l'étape 2 note plus haut les marques d'encre et les "
+            "passages conformes. Réentraînée, elle ne le fait plus : pour la plupart de ces passages, son score retombe "
+            "sous celui de la chaîne non réentraînée, et les quatre marques d'encre que celle-ci interceptait en plus ne le "
+            "sont plus.") in agir
+    assert "Des deux pertes de l'étape 13, le réentraînement en efface donc une et laisse l'autre." in agir
+    # avec la règle de la version 2 : le même passage perdu, et tous les passages conformes acceptés par les deux chaînes
+    cle_v2 = f"comparaisons_version_{protocole['a_cote']['version_de_la_chaine']}"
+    for liste in pixels_reentraine.PERDUES:
+        assert [(d, p["cle"]) for d, p in changes(liste, LUE, cle_v2)] == [(d, p["cle"]) for d, p in changes(liste)]
+    v2 = rapport[f"bilan_version_{protocole['a_cote']['version_de_la_chaine']}"][LUE]
+    assert v2["conformes_acceptees"] == v2["conformes_acceptees_reference"] == v2["conformes"]
+    assert ("Relue avec la règle de la version 2 de la chaîne, la chaîne réentraînée perd le même passage, et les deux "
+            "chaînes acceptent alors tous les passages conformes.") in agir
+    # ce que chaque entraînement a mesuré : sur le test, une précision moyenne un peu plus basse à 320 px
+    entrainements = rapport["entrainements"]
+    for d in DECOUPAGES:
+        a_640, a_320 = entrainements[d]["recette"]["test"], entrainements[d]["reentraine"]["test"]
+        for mesure_ in ("map50", "map50_95"):
+            assert 0 < a_640[mesure_] - a_320[mesure_] < 0.07, (d, mesure_)
+    assert ("sur le test de chaque découpage, la précision moyenne du modèle entraîné à 320 px est un peu plus basse que "
+            "celle du modèle entraîné à 640 px, sans qu'aucun verdict sur un défaut appris en change") in agir
+    # la durée par image : une indication, moins de la moitié à la médiane, réentraînée ou non
+    for d, juge in decoupages.items():
+        durees = {chaine: juge["chaines"][chaine]["duree_par_image"]["mediane"] for chaine in (REFERENCE, A_COTE, LUE)}
+        assert max(durees[A_COTE], durees[LUE]) < durees[REFERENCE] / 2, d
+    assert ("reste une indication : à la médiane, la chaîne à 320 px y met moins de la moitié du temps de la chaîne à "
+            "640 px, réentraînée ou non") in agir
+    # ce qui suit, comme le protocole le fixait : rien n'est proposé, le tableau ne change pas
+    assert "la chaîne à 320 px n'est pas proposée" in agir and "le tableau du journal ne change pas" in agir
+    tableau = journal.split("<!-- debut:journal tableau -->")[1].split("<!-- fin:journal -->")[0]
+    assert "étape 14" not in tableau and ETAPES_JOURNAL[14] not in tableau
+    for phrase in ("Aucune étape n'est déclarée pour l'instant.", "ni avec une étape 2 réentraînée à 320 px",
+                   "elle ne perd plus de passage conforme, mais elle perd encore une marque d'encre",
+                   "ce qu'une autre graine changerait à ce passage, à 320 px comme à 640 px, n'a pas été mesuré"):
+        assert phrase in suite, phrase
+    # le déclenchement décalé des caméras sort des pistes : le protocole de l'étape 11 le disait simulé, mêmes images
+    flux = tomllib.loads((RACINE / "configs" / "latence_flux.toml").read_text(encoding="utf-8"))
+    assert "décalage simulé, mêmes images" in flux["arrivees"]["decalee"]
+    assert "au même instant, comme celles du jeu de données" in flux["arrivees"]["simultanee"]
+    assert ("Le déclenchement décalé des caméras, que le contrôle de l'étape 11 simulait en décalant des images "
+            "enregistrées, n'est plus retenu comme piste : les trois caméras regardent la même pièce au même instant, "
+            "et la chaîne se mesure dans ces conditions.") in suite
+    assert "Une piste reste ouverte depuis l'étape 11 : un traitement par lots avec Core ML" in suite
+    # ce que l'étape ne dit pas
+    for phrase in ("les passages défectueux sont ceux du test, les mêmes dans les cinq découpages",
+                   "chaque découpage n'a qu'un entraînement à 320 px, d'une seule graine",
+                   "rien ne dit ce qu'une autre graine changerait au passage perdu",
+                   "La mesure vaut pour Core ML INT8 sur cette machine."):
+        assert phrase in agir, phrase
+    assert len({e["reentraine"]["graine"] for e in entrainements.values()}) == 1
+    # la chaîne n'est dite temps réel nulle part : la seule mention est la négation
+    assert agir.count("temps réel") == 1 and agir.rstrip().endswith("La chaîne n'est pas présentée comme temps réel.")
+    assert "temps réel" not in planifier + realiser + suite
+    # « Planifier » reprend ce que le protocole fixait avant la mesure
+    for phrase in ("la taille est le seul réglage qui bouge", "Aucun réglage n'est cherché pour 320 px",
+                   "L'étape 1 n'est pas réentraînée", "celle que la grille lit",
+                   "une seule pièce perdue dans un seul découpage suffit à dire la chaîne non confirmée",
+                   "ce n'est pas une confirmation sur des pièces nouvelles", "une indication, pas une mesure de latence",
+                   f"(../configs/{PROTOCOLE.name})"):
+        assert phrase in planifier, phrase
+    # « Réaliser » : les entraînements, les vingt-cinq modèles, la mesure faite avec le code publié avant elle
+    code = rapport["meta"]["code"]
+    assert not code["modifie"] and fiche["meta"]["code"] == code
+    faits = {d: entrainements[d]["reentraine"] for d in DECOUPAGES}
+    fichiers = {d: json.loads(pixels_reentraine.fichier_d_entrainement(protocole, d).read_text()) for d in DECOUPAGES}
+    assert all(f["code"] == code and f["taille"] == protocole["entrainement"]["taille"] for f in fichiers.values())
+    assert all(faits[pli]["epoques_faites"] == faits[pli]["epoques_demandees"] for pli in PLIS)
+    assert faits[principal]["epoques_faites"] < faits[principal]["epoques_demandees"]
+    assert faits[principal]["epoques_demandees"] - faits[principal]["epoques_faites"] < faits[principal]["patience"]
+    recette_principale = entrainements[principal]["recette"]
+    assert recette_principale["epoques_faites"] == recette_principale["epoques_demandees"]
+    assert ("Les quatre plis sont allés au bout de leurs époques; l'entraînement du découpage principal s'est arrêté avant "
+            "la dernière, la patience de la recette écoulée, alors que celui de 640 px était allé au bout") in realiser
+    assert f"[`{code['commit'][:7]}`]" in section.split("Commits : ")[1]
+    empreintes = {modele["sha256"] for du_decoupage in fiche["decoupages"].values()
+                  for etapes in du_decoupage["modeles"].values() for modele in etapes.values()}
+    assert len(empreintes) == 25 and "vingt-cinq fichiers en tout" in realiser
+    du_principal = fiche["decoupages"][principal]["poids"]
+    assert all(du_principal[etape]["version_publiee"] is None for etape in pixels_reentraine.ETAPES)
+    assert ("la fiche note que leur empreinte n'est pas celle des fichiers de la version publiée") in realiser
+    assert 15 * 60 < rapport["meta"]["duree_s"] < 20 * 60 and "elle a duré un peu plus d'un quart d'heure" in realiser
+    assert all("echec" not in resultat for juge in decoupages.values() for resultat in juge["chaines"].values())
+    assert "n'a pas été interrompue, et aucune chaîne n'a échoué" in realiser
+    accord = [juge["reference_et_evaluation_publiee"] for juge in decoupages.values()]
+    assert all(a["verdicts_identiques"] == a["passages"] and not a["differents"] for a in accord)
+    assert "rend pour chaque passage le verdict que son découpage avait publié à l'étape 0 avec PyTorch" in realiser
+    assert "`python scripts/banc_pixels_reentraine.py relire`" in realiser
+    # la fiche du README : le titre du journal, sa date, sa décision et le lien vers la section
+    readme = (RACINE / "README.md").read_text()
+    carte = readme.split(titre)[1].split("Les étapes à venir")[0]
+    assert carte.startswith("\n*18 décembre 2026.* **La question.**") and "Déclarée" not in carte
+    assert f"(docs/amelioration_continue.md#{ETAPES_JOURNAL[14]})" in carte and "#la-suite" not in carte
+    assert "**chaîne à 320 px réentraînée non confirmée**" in carte
+    for phrase in ("La chaîne à 320 px n'est pas proposée : la chaîne publiée garde 640 px.",
+                   "Le réentraînement efface une des deux pertes, le passage conforme, et laisse l'autre : une marque "
+                   "d'encre, jamais vue à l'entraînement.", "Les défauts appris restent tous interceptés."):
+        assert phrase in carte, phrase

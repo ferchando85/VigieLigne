@@ -493,14 +493,14 @@ Matériel : Apple M4 Pro (processeur et moteur neuronal); Core ML Tools 9.0, mac
 | `resultats/moins_de_pixels_plis/modeles.json` | `python scripts/banc_pixels_plis.py exporter` | 2026-12-16 07:14 |
 | `resultats/moins_de_pixels_plis/rapport.json` | `python scripts/banc_pixels_plis.py mesurer` | 2026-12-16 07:25 |
 | `resultats/moins_de_pixels_plis/brut/` | `python scripts/banc_pixels_plis.py mesurer` | présent |
-| `resultats/supervised_all_fold0/entrainement_etape2_type_320.json` | `python scripts/banc_pixels_reentraine.py entrainer` | à mesurer |
-| `resultats/supervised_all_fold1/entrainement_etape2_type_320.json` | `python scripts/banc_pixels_reentraine.py entrainer` | à mesurer |
-| `resultats/supervised_all_fold2/entrainement_etape2_type_320.json` | `python scripts/banc_pixels_reentraine.py entrainer` | à mesurer |
-| `resultats/supervised_all_fold3/entrainement_etape2_type_320.json` | `python scripts/banc_pixels_reentraine.py entrainer` | à mesurer |
-| `resultats/supervised_all/entrainement_etape2_type_320.json` | `python scripts/banc_pixels_reentraine.py entrainer` | à mesurer |
-| `resultats/moins_de_pixels_reentraine/modeles.json` | `python scripts/banc_pixels_reentraine.py exporter` | à mesurer |
-| `resultats/moins_de_pixels_reentraine/rapport.json` | `python scripts/banc_pixels_reentraine.py mesurer` | à mesurer |
-| `resultats/moins_de_pixels_reentraine/brut/` | `python scripts/banc_pixels_reentraine.py mesurer` | à mesurer |
+| `resultats/supervised_all_fold0/entrainement_etape2_type_320.json` | `python scripts/banc_pixels_reentraine.py entrainer` | 2026-12-18 00:55 |
+| `resultats/supervised_all_fold1/entrainement_etape2_type_320.json` | `python scripts/banc_pixels_reentraine.py entrainer` | 2026-12-18 01:09 |
+| `resultats/supervised_all_fold2/entrainement_etape2_type_320.json` | `python scripts/banc_pixels_reentraine.py entrainer` | 2026-12-18 01:22 |
+| `resultats/supervised_all_fold3/entrainement_etape2_type_320.json` | `python scripts/banc_pixels_reentraine.py entrainer` | 2026-12-18 01:36 |
+| `resultats/supervised_all/entrainement_etape2_type_320.json` | `python scripts/banc_pixels_reentraine.py entrainer` | 2026-12-18 01:59 |
+| `resultats/moins_de_pixels_reentraine/modeles.json` | `python scripts/banc_pixels_reentraine.py exporter` | 2026-12-18 01:59 |
+| `resultats/moins_de_pixels_reentraine/rapport.json` | `python scripts/banc_pixels_reentraine.py mesurer` | 2026-12-18 02:13 |
+| `resultats/moins_de_pixels_reentraine/brut/` | `python scripts/banc_pixels_reentraine.py mesurer` | présent |
 | `resultats/supervised_all/mouvement.json` | `python scripts/mesurer_mouvement.py` | 2026-12-04 04:11 |
 | `resultats/supervised_all/en_ligne_rejoue.json` | `python scripts/inspecter_en_direct.py --rejouer` | 2026-12-04 12:48 |
 | `resultats/supervised_all/en_ligne.json` | `python scripts/inspecter_en_direct.py` | 2026-12-04 04:29 |

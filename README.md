@@ -472,13 +472,18 @@ Les sections plus haut décrivent le point de départ et où en sont les chiffre
 
 ### Étape 14 : le détecteur de défauts réentraîné à 320 px
 
-*Déclarée le 18 décembre 2026.* **La question.** À l'étape 13, la chaîne à 320 px perdait une pièce défectueuse et un passage conforme, avec des détecteurs entraînés à 640 px. Avec une étape 2 réentraînée à 320 px, même recette et même graine, perd-elle encore une pièce que la chaîne à 640 px intercepte ou accepte?
+*18 décembre 2026.* **La question.** À l'étape 13, la chaîne à 320 px perdait une pièce défectueuse et un passage conforme, avec des détecteurs entraînés à 640 px. Son étape 2 réentraînée à 320 px, même recette et même graine, en perd-elle encore?
 
 <!-- debut:avancees etape14 -->
-*À mesurer : la chaîne à 320 px face à la chaîne à 640 px, avec son étape 2 réentraînée à 320 px.* Commande qui produit le fichier manquant : `python scripts/banc_pixels_reentraine.py mesurer`
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/medias/journal/etape14_sombre.png">
+  <img alt="Ce que la chaîne à 320 px intercepte et accepte, sans réentraînement puis avec son étape 2 réentraînée, à côté de la chaîne à 640 px" src="docs/medias/journal/etape14.png" width="720">
+</picture>
+
+**Mesuré**, dans 5 découpages, les 4 plis officiels et le découpage principal, avec Core ML INT8 : l'étape 2 y est réentraînée à 320 px, avec la recette de 640 px. Les 20 passages défectueux y sont jugés 100 fois en tout : la chaîne à 640 px les intercepte 71 fois; à 320 px, 74 fois sans réentraînement (1 perdue) et 71 fois avec l'étape 2 réentraînée (1 perdue). Les 14 passages conformes y sont jugés 19 fois : acceptés 17 fois à 640 px; à 320 px, 18 fois sans réentraînement (1 perdu) et 19 fois avec l'étape 2 réentraînée (aucun perdu). Lecture, selon la grille fixée avant la mesure : **chaîne à 320 px réentraînée non confirmée**.
 <!-- fin:avancees -->
 
-**La décision.** À venir : le protocole et la commande sont publiés avant l'entraînement et la mesure. Une seule pièce perdue, et la chaîne sera dite non confirmée. [L'étape déclarée dans le journal](docs/amelioration_continue.md#la-suite).
+**La décision.** La chaîne à 320 px n'est pas proposée : la chaîne publiée garde 640 px. Le réentraînement efface une des deux pertes, le passage conforme, et laisse l'autre : une marque d'encre, jamais vue à l'entraînement. Les défauts appris restent tous interceptés. [Le détail dans le journal](docs/amelioration_continue.md#etape-14-le-detecteur-de-defauts-reentraine-a-320-px).
 
 Les étapes à venir s'ajouteront ici, à la suite. Les pistes ouvertes : [docs/resultats.md](docs/resultats.md#prochaines-etapes).
 

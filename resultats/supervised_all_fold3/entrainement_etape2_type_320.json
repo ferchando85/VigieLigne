@@ -1,0 +1,62 @@
+{
+ "jeu": "etape2_type",
+ "suffixe": "_320",
+ "decoupage": "supervised_all_fold3",
+ "modele_de_depart": "yolo26n.pt",
+ "taille": 320,
+ "epoques_demandees": 40,
+ "epoques_faites": 40,
+ "patience": 25,
+ "lot": 16,
+ "graine": 0,
+ "appareil": "Apple M4 Pro (GPU Apple, MPS)",
+ "duree_min": 13.7,
+ "versions": {
+  "ultralytics": "8.4.226",
+  "torch": "2.15.0",
+  "numpy": "2.5.5"
+ },
+ "parametres": 2534858,
+ "validation": {
+  "map50": 0.9586,
+  "map50_95": 0.4677,
+  "precision": 0.9459,
+  "rappel": 0.9742,
+  "par_classe": {
+   "fente_brisee": {
+    "ap50": 0.9387,
+    "ap50_95": 0.4322
+   },
+   "vis_manquante": {
+    "ap50": 0.9784,
+    "ap50_95": 0.5032
+   }
+  }
+ },
+ "test": {
+  "map50": 0.5066,
+  "map50_95": 0.2512,
+  "precision": 0.5796,
+  "rappel": 0.4554,
+  "par_classe": {
+   "fente_brisee": {
+    "ap50": 0.7832,
+    "ap50_95": 0.3101
+   },
+   "vis_manquante": {
+    "ap50": 0.7365,
+    "ap50_95": 0.4435
+   },
+   "marque_encre": {
+    "ap50": 0.0,
+    "ap50_95": 0.0
+   }
+  }
+ },
+ "empreinte_donnees": "89cc9e05c5f1579455a7ce09567631b096b90b6aa74edbee22357bf1805eb0a6",
+ "code": {
+  "commit": "d8d6a41b941d49561a99e5db490e51fab7c7e371",
+  "modifie": false
+ },
+ "date": "2026-12-18 01:36"
+}

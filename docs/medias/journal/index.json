@@ -56,6 +56,10 @@
   "etape13": [
    "etape13.png",
    "etape13_sombre.png"
+  ],
+  "etape14": [
+   "etape14.png",
+   "etape14_sombre.png"
   ]
  },
  "figures": {
@@ -138,6 +142,12 @@
      "titre": "La chaîne à 320 px dans les plis",
      "etat": "critique",
      "lecture": "chaîne à 320 px non confirmée"
+    },
+    {
+     "numero": 14,
+     "titre": "Le détecteur réentraîné à 320 px",
+     "etat": "critique",
+     "lecture": "chaîne à 320 px réentraînée non confirmée"
     }
    ]
   },
@@ -568,6 +578,39 @@
    ],
    "conformes_perdues": 1,
    "conformes_retablies": 1
+  },
+  "etape14": {
+   "etat": "critique",
+   "lecture": "chaîne à 320 px réentraînée non confirmée",
+   "nom": "Core ML INT8",
+   "decoupages": 5,
+   "plis": 4,
+   "taille": 320,
+   "taille_reference": 640,
+   "passages_defectueux": 20,
+   "passages_conformes": 14,
+   "defectueuses_jugees": 100,
+   "conformes_jugees": 19,
+   "reference": {
+    "defectueuses": 71,
+    "conformes": 17
+   },
+   "sans": {
+    "defectueuses": 74,
+    "conformes": 18,
+    "defectueuses_perdues": 1,
+    "conformes_perdues": 1,
+    "defectueuses_gagnees": 4,
+    "conformes_retablies": 2
+   },
+   "reentrainee": {
+    "defectueuses": 71,
+    "conformes": 19,
+    "defectueuses_perdues": 1,
+    "conformes_perdues": 0,
+    "defectueuses_gagnees": 1,
+    "conformes_retablies": 2
+   }
   }
  }
 }
