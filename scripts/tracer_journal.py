@@ -671,9 +671,9 @@ def _figure_plusieurs(numero, f, theme):
     """Le total d'une image, de sa livraison au résultat : la référence, une image à la fois, puis chaque traitement de
     l'étape, face au budget (étapes 16 et 17)."""
     reference, traitements = f["reference"], f["traitements"]
-    lignes = [(reference["titre"], reference, None), *((f"{t['titre']} : {t['lecture']}", t, t) for t in traitements)]
+    lignes = [(reference["titre"], reference, None), *((t["titre"], t, t) for t in traitements)]
     complets = reference["complets_p95"] and all(t["complets_p95"] for t in traitements)
-    p = Toile(theme, 33 + 12 * len(lignes) + (22 if complets else 16))
+    p = Toile(theme, 33 + 15.5 * len(lignes) + (27 if complets else 16))
     haut = p.entete(etape(numero), TITRES_AVANCEES[numero], f["lecture"], f["etat"])
     x0, largeur = 5, 62
     maximum = max(max(reference["p95"]), *(max(t["p95"]) for t in traitements), f["budget"]) * 1.06
@@ -701,7 +701,12 @@ def _figure_plusieurs(numero, f, theme):
         p.trait(x(p95), y + 0.4, x(p95), y + 3.8, couleur=couleur, epaisseur=2.6)
         p.texte(96, y + 0.6, _flux_plage(traitement["mediane"]), taille=9.2, ha="right", couleur=p.t["encre2"])
         p.texte(96, y + 4.4, _flux_plage(traitement["p95"]), taille=10, gras=lu is not None, ha="right")
-        y += 12
+        # la lecture de chaque traitement sous sa barre, sur une ligne à elle : à la suite du titre, elle dépassait
+        if lu is None:
+            p.texte(x0, y + 7.3, "la référence", taille=9.6, couleur=p.t["encre2"])
+        else:
+            p.texte(x0, y + 7.3, lu["lecture"], taille=9.6, gras=True)
+        y += 15.5
     y += 1.5
     p.boite(x0, y - 1.4, 5.5, 2.8, fond=p.t["retrait"], rayon=0.6)
     p.texte(x0 + 7.5, y, "médiane", taille=9.6, couleur=p.t["encre2"])
@@ -712,8 +717,9 @@ def _figure_plusieurs(numero, f, theme):
     p.texte(x0, y + 6.2, f"{f['repetitions']} répétitions, {f['nom']}, les trois caméras ensemble; "
             + ("aucune image perdue" if not perdues else f"{perdues} images perdues"), taille=9.6, couleur=p.t["encre2"])
     if complets:
-        p.texte(x0, y + 11.6, f"Instants à {f['cameras']} images, 95e centile : {_flux_plage(reference['complets_p95'])} "
-                "pour la référence; " + ", ".join(_flux_plage(t["complets_p95"]) for t in traitements),
+        p.texte(x0, y + 11.6, f"Instants à {f['cameras']} images, 95e centile, dans le même ordre :", taille=9.6,
+                couleur=p.t["encre2"])
+        p.texte(x0, y + 16.4, "; ".join(_flux_plage(t["complets_p95"]) for t in (reference, *traitements)),
                 taille=9.6, couleur=p.t["encre2"])
     return p
 

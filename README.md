@@ -502,13 +502,18 @@ Les sections plus haut décrivent le point de départ et où en sont les chiffre
 
 ### Étape 16 : un modèle exporté pour un lot de trois images
 
-*Déclarée le 19 décembre 2026.* **La question.** En un seul appel, les modèles exportés pour une image calculent trois fois : le lot coûte presque trois calculs. Exportés pour recevoir les trois images d'un instant dans une seule entrée, les deux modèles de la chaîne rendent-ils leurs résultats plus tôt?
+*19 décembre 2026.* **La question.** En un seul appel, les modèles exportés pour une image calculent trois fois. Exportés pour recevoir les trois images d'un instant dans une seule entrée, rendent-ils leurs résultats plus tôt?
 
 <!-- debut:avancees etape16 -->
-*À mesurer : la latence de la livraison au résultat avec des modèles exportés pour recevoir les trois images d'un instant.* Commande qui produit le fichier manquant : `python scripts/banc_lot_exporte.py mesurer`
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/medias/journal/etape16_sombre.png">
+  <img alt="Le total d'une image, de sa livraison au résultat : une image à la fois, puis avec chacun des deux modèles exportés pour trois images, face au budget" src="docs/medias/journal/etape16.png" width="720">
+</picture>
+
+**Mesuré**, 5 répétitions, avec Core ML INT8, les trois caméras livrant au même instant, pour un budget de 22,2 ms par image. Total de la livraison au résultat, au 95e centile puis à la médiane. Une image à la fois : 52,2 à 52,5 ms, puis 30,7 à 31,0 ms. Modèle exporté pour 3 images, traversé ensemble : 42,4 à 42,9 ms, puis 34,0 à 34,2 ms (**non suivi**, verdicts changés). Modèle exporté pour 3 images, traversé à tour de rôle : 38,6 à 39,7 ms, puis 33,7 à 34,0 ms (**plus court, budget dépassé**). Aucune image perdue. Aux instants où les 3 caméras ont livré une image, hors de la grille, 95e centile : 52,4 à 52,6 ms pour la référence, puis 43,4 à 44,0 ms et 38,6 à 39,6 ms. Lecture, selon la grille fixée avant la mesure : **plus court avec un modèle exporté pour trois images, budget dépassé**.
 <!-- fin:avancees -->
 
-**La décision.** À venir : le protocole et la commande sont publiés avant la mesure. Les poids ne changent pas, rien n'est réentraîné, et le budget n'est pas attendu. [L'étape déclarée dans le journal](docs/amelioration_continue.md#la-suite).
+**La décision.** L'export où chaque image traverse le réseau à son tour est proposé pour l'inspection en direct avec Core ML : mêmes verdicts, et le lot coûte moins que deux calculs d'une image. L'adopter serait une autre étape. L'export où les trois images traversent ensemble fausse des sorties : il n'est pas proposé. [Le détail dans le journal](docs/amelioration_continue.md#etape-16-un-modele-exporte-pour-un-lot-de-trois-images).
 
 ### Étape 17 : une copie du moteur par caméra
 

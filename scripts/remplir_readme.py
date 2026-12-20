@@ -3265,7 +3265,8 @@ ETAPES_JOURNAL = {0: "etape-0-le-point-de-depart",
                   12: "etape-12-la-chaine-avec-moins-de-pixels",
                   13: "etape-13-la-chaine-a-320-px-dans-les-plis",
                   14: "etape-14-le-detecteur-de-defauts-reentraine-a-320-px",
-                  15: "etape-15-les-trois-images-dun-instant-en-un-seul-appel"}
+                  15: "etape-15-les-trois-images-dun-instant-en-un-seul-appel",
+                  16: "etape-16-un-modele-exporte-pour-un-lot-de-trois-images"}
 
 
 def _jo_etape(numero):

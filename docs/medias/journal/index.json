@@ -64,6 +64,10 @@
   "etape15": [
    "etape15.png",
    "etape15_sombre.png"
+  ],
+  "etape16": [
+   "etape16.png",
+   "etape16_sombre.png"
   ]
  },
  "figures": {
@@ -158,6 +162,12 @@
      "titre": "Trois images en un seul appel",
      "etat": "critique",
      "lecture": "pas plus court en un seul appel"
+    },
+    {
+     "numero": 16,
+     "titre": "Un modèle exporté pour trois images",
+     "etat": "attention",
+     "lecture": "plus court avec un modèle exporté pour trois images, budget dépassé"
     }
    ]
   },
@@ -677,6 +687,99 @@
      52.69
     ]
    }
+  },
+  "etape16": {
+   "etat": "attention",
+   "lecture": "plus court avec un modèle exporté pour trois images, budget dépassé",
+   "nom": "Core ML INT8",
+   "repetitions": 5,
+   "budget": 22.2,
+   "cameras": 3,
+   "reference": {
+    "titre": "Une image à la fois",
+    "mediane": [
+     30.79,
+     30.94,
+     30.99,
+     30.96,
+     30.7
+    ],
+    "p95": [
+     52.38,
+     52.2,
+     52.35,
+     52.51,
+     52.31
+    ],
+    "complets_p95": [
+     52.6,
+     52.37,
+     52.5,
+     52.64,
+     52.53
+    ],
+    "perdues": 0
+   },
+   "traitements": [
+    {
+     "titre": "Modèle exporté pour 3 images, traversé ensemble",
+     "mediane": [
+      34.16,
+      34.21,
+      34.09,
+      34.23,
+      34.03
+     ],
+     "p95": [
+      42.44,
+      42.93,
+      42.62,
+      42.86,
+      42.61
+     ],
+     "complets_p95": [
+      44.0,
+      43.39,
+      43.66,
+      43.67,
+      43.59
+     ],
+     "perdues": 0,
+     "lecture": "non suivi",
+     "etat": "critique",
+     "plus_court": true,
+     "memes_verdicts": 0
+    },
+    {
+     "titre": "Modèle exporté pour 3 images, traversé à tour de rôle",
+     "mediane": [
+      33.78,
+      33.72,
+      33.66,
+      33.78,
+      33.95
+     ],
+     "p95": [
+      39.34,
+      38.84,
+      39.66,
+      38.59,
+      39.25
+     ],
+     "complets_p95": [
+      39.34,
+      38.68,
+      39.57,
+      38.59,
+      39.16
+     ],
+     "perdues": 0,
+     "lecture": "plus court, budget dépassé",
+     "etat": "attention",
+     "plus_court": true,
+     "memes_verdicts": 5
+    }
+   ]
   }
  }
 }

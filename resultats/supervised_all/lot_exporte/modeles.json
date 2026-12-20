@@ -1,0 +1,161 @@
+{
+ "meta": {
+  "protocole": "lot_exporte.toml",
+  "protocole_sha256": "7497e0608f2363a0af8cd0c14fe8b5a5d3bcc09d6d307d9de50923490a917751",
+  "commande": "python scripts/banc_lot_exporte.py exporter",
+  "code": {
+   "commit": "04f782a3d67af17fb5a5ab2c8fa248aff14873a5",
+   "modifie": false
+  },
+  "date": "2026-12-19 20:15"
+ },
+ "decoupage": "supervised_all",
+ "materiel": "Apple M4 Pro (processeur et moteur neuronal)",
+ "versions": {
+  "ultralytics": "8.4.226",
+  "torch": "2.15.0",
+  "numpy": "2.3.5",
+  "coremltools": "9.0",
+  "scikit-learn": "1.9.1",
+  "macos": "26.6.2"
+ },
+ "int8": "poids sur 8 bits par palettisation (k-moyennes), calculs en FP16, aucune image lue",
+ "lot": 3,
+ "formes": {
+  "etape1": [
+   480,
+   640
+  ],
+  "etape2": [
+   640,
+   640
+  ]
+ },
+ "dossier": "poids/supervised_all/lot_exporte",
+ "modeles": {
+  "coreml_int8_lot3": {
+   "etape1": {
+    "fichier": "etape1_int8_lot3.mlpackage",
+    "sha256": "c0174b94f3870c174ea86df2681d264885f171f239fac85e45a50e57a15ff11b",
+    "taille_mo": 2.7,
+    "export_s": 17.4,
+    "passage": "ensemble",
+    "entree": [
+     3,
+     3,
+     480,
+     640
+    ],
+    "sortie": [
+     3,
+     5,
+     6300
+    ],
+    "fiche_de_la_bibliotheque": {
+     "batch": "3",
+     "imgsz": "[480, 640]",
+     "end2end": "False",
+     "args": "{'batch': 3, 'quantize': 8, 'nms': None, 'dynamic': True}"
+    },
+    "unites_de_calcul": {
+     "chargement": "CPU_AND_NE",
+     "operations": {
+      "moteur_neuronal": 280
+     }
+    }
+   },
+   "etape2": {
+    "fichier": "etape2_type_int8_lot3.mlpackage",
+    "sha256": "9ac074df9fc2225dfd13fd032f099eb8396c03bee0d947c7d1b8dfe9d9f25acb",
+    "taille_mo": 2.7,
+    "export_s": 16.7,
+    "passage": "ensemble",
+    "entree": [
+     3,
+     3,
+     640,
+     640
+    ],
+    "sortie": [
+     3,
+     7,
+     8400
+    ],
+    "fiche_de_la_bibliotheque": {
+     "batch": "3",
+     "imgsz": "[640, 640]",
+     "end2end": "False",
+     "args": "{'batch': 3, 'quantize': 8, 'nms': None, 'dynamic': True}"
+    },
+    "unites_de_calcul": {
+     "chargement": "CPU_AND_NE",
+     "operations": {
+      "moteur_neuronal": 280
+     }
+    }
+   }
+  },
+  "coreml_int8_tours3": {
+   "etape1": {
+    "fichier": "etape1_int8_tours3.mlpackage",
+    "sha256": "0bd0da6aa4249ad603f3ea25c2e820601365764f1978c522f649efbffbc05df7",
+    "taille_mo": 3.0,
+    "export_s": 20.4,
+    "passage": "a_tour_de_role",
+    "entree": [
+     3,
+     3,
+     480,
+     640
+    ],
+    "sortie": [
+     3,
+     5,
+     6300
+    ],
+    "fiche_de_la_bibliotheque": {
+     "batch": "3",
+     "imgsz": "[480, 640]",
+     "end2end": "False",
+     "args": "{'batch': 3, 'quantize': 8, 'nms': None, 'dynamic': True}"
+    },
+    "unites_de_calcul": {
+     "chargement": "CPU_AND_NE",
+     "operations": {
+      "moteur_neuronal": 840
+     }
+    }
+   },
+   "etape2": {
+    "fichier": "etape2_type_int8_tours3.mlpackage",
+    "sha256": "3f044eecbee9c26465f3e201966d2ea35347b22320276e2643fb36574776d05d",
+    "taille_mo": 3.0,
+    "export_s": 20.5,
+    "passage": "a_tour_de_role",
+    "entree": [
+     3,
+     3,
+     640,
+     640
+    ],
+    "sortie": [
+     3,
+     7,
+     8400
+    ],
+    "fiche_de_la_bibliotheque": {
+     "batch": "3",
+     "imgsz": "[640, 640]",
+     "end2end": "False",
+     "args": "{'batch': 3, 'quantize': 8, 'nms': None, 'dynamic': True}"
+    },
+    "unites_de_calcul": {
+     "chargement": "CPU_AND_NE",
+     "operations": {
+      "moteur_neuronal": 840
+     }
+    }
+   }
+  }
+ }
+}
