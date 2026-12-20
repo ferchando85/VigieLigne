@@ -359,15 +359,17 @@ def _ligne(execution):
 
 def mesurer(protocole, etape5, racine=RESULTATS, limite=None, travail=None, dossier_poids=None,
             executer=executer_dans_un_processus, relever=repetitions.etat_de_la_machine,
-            verifier=repetitions.verifier_les_modeles, chemin=PROTOCOLE):
+            verifier=repetitions.verifier_les_modeles, chemin=PROTOCOLE, lire=None):
     """Les répétitions du protocole, dans l'ordre. Le rapport et le détail d'une répétition sont réécrits après chaque
     exécution. Une répétition complète n'est jamais refaite; une répétition interrompue est mise de côté et refaite en
     entier. Avec `limite`, c'est un essai : la première répétition, sur ce nombre de passages, écrite hors des mesures
-    publiées. Rend les rapports des répétitions mesurées dans cet appel."""
+    publiées. Rend les rapports des répétitions mesurées dans cet appel. `lire` : pour une étape qui ajoute ses
+    propres fichiers de modèles (l'étape 16 du journal), la fonction qui rend la fiche, les seuils et les verdicts
+    hors ligne de chaque moteur; sans elle, ceux que l'étape 10 a publiés."""
     mesure = protocole["mesure"]
     publie = dossier_des_mesures(protocole, etape5, racine)
     travail = Path(travail) if travail else dossier_de_travail()
-    etape10 = lire_l_etape_10(protocole, etape5, racine)
+    etape10 = (lire or lire_l_etape_10)(protocole, etape5, racine)
     dossier = travail / "essai" if limite else publie
     budget, periode, decimales = budget_ms(etape5), periode_ms(protocole), decimales_de_la_grille(protocole)
     moteur_coreml = etape5["moteur"]["nom"]

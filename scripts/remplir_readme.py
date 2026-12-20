@@ -55,6 +55,7 @@ from inspection.perturbations import LIBELLES_PERTURBATION  # noqa: E402
 from inspection.porte import decimales as decimales_du_controle  # noqa: E402
 from inspection.quantification import MOTEURS, REFERENCE, lecture_du_budget  # noqa: E402
 from inspection import flux as flux_cameras  # noqa: E402
+from inspection import lot_exporte  # noqa: E402
 from inspection import pixels as moins_de_pixels  # noqa: E402
 from inspection import pixels_plis  # noqa: E402
 from inspection import pixels_reentraine  # noqa: E402
@@ -1431,6 +1432,7 @@ def bloc_provenance(m, _=None):
         *_plis320_provenance(),
         *_reentraine_provenance(),
         *_appel_provenance(),
+        *_plusieurs_provenance(ETAPE_16),
         ("mouvement.json", "scripts/mesurer_mouvement.py", False),
         ("en_ligne_rejoue.json", "scripts/inspecter_en_direct.py --rejouer", False),
         ("en_ligne.json", "scripts/inspecter_en_direct.py", False),
@@ -4396,6 +4398,248 @@ def _jo_un_seul_appel(m):
     return texte + f" Lecture, selon la grille fixée avant la mesure : {_appel_lecture(s)}."
 
 
+# ------------------------------------------------------------------ étapes 16 et 17 : plusieurs traitements face à la même référence
+PLUSIEURS_EN_BREF = {un_seul_appel.TENU: "tenu", un_seul_appel.PLUS_COURT: "plus court, budget dépassé",
+                     un_seul_appel.PAS_PLUS_COURT: "pas plus court", un_seul_appel.NON_SUIVI: "non suivi",
+                     un_seul_appel.INCOMPLETE: "incomplète"}
+
+
+def _lot_exporte_modeles(s):
+    """Étape 16 : ce que la fiche des modèles exportés dit de leur entrée et des unités de calcul, en une phrase."""
+    modeles = s.get("modeles")
+    if not modeles:
+        return ""
+
+    def operations(modele):
+        annoncees = (modele.get("unites_de_calcul") or {}).get("operations")
+        if not annoncees:
+            return "non annoncé"
+        return sur(annoncees.get("moteur_neuronal", 0), sum(annoncees.values()))
+    entrees = {etape: " × ".join(str(cote) for cote in modele["entree"])
+               for etape, modele in next(iter(modeles["exports"].values())).items()}
+    return (f" Les modèles exportés reçoivent {modeles['lot']} images dans une seule entrée, de forme {entrees['etape1']} "
+            f"à l'étape 1 et {entrees['etape2']} à l'étape 2. Opérations que Core ML annonce pour le moteur neuronal, à "
+            "l'étape 1 puis à l'étape 2 : "
+            + "; ".join(f"{ETAPE_16['noms'][export][0].lower()}{ETAPE_16['noms'][export][1:]}, "
+                        f"{operations(etapes['etape1'])} et {operations(etapes['etape2'])}"
+                        for export, etapes in modeles["exports"].items()) + ".")
+
+
+ETAPE_16 = {
+    "numero": 16, "module": lot_exporte, "bloc": "lot_exporte", "exporter": True,
+    "quoi": "la latence de la livraison de l'image au résultat, les trois caméras livrant ensemble, avec des modèles "
+            "exportés pour un lot de trois images",
+    "quoi_en_bref": "la latence de la livraison au résultat avec des modèles exportés pour recevoir les trois images "
+                    "d'un instant",
+    "libelles": {un_seul_appel.TENU: "budget tenu avec un modèle exporté pour trois images",
+                 un_seul_appel.PLUS_COURT: "plus court avec un modèle exporté pour trois images, budget dépassé",
+                 un_seul_appel.PAS_PLUS_COURT: "pas plus court avec un modèle exporté pour trois images",
+                 un_seul_appel.NON_SUIVI: "flux non suivi avec un modèle exporté pour trois images",
+                 un_seul_appel.INCOMPLETE: "lecture incomplète"},
+    "noms": {"coreml_int8": "Une image à la fois", "coreml_int8_lot3": "Modèle exporté pour 3 images, traversé ensemble",
+             "coreml_int8_tours3": "Modèle exporté pour 3 images, traversé à tour de rôle"},
+    "explication": (
+        "Les trois traitements portent les mêmes poids, rangés de la même façon; seule change l'entrée des modèles. Les "
+        "deux exports reçoivent les trois images d'un instant dans une seule entrée : dans le premier, elles traversent "
+        "le réseau ensemble; dans le second, chacune le traverse seule, à son tour, dans le modèle. Un lot incomplet est "
+        "complété par des images noires : il coûte un lot entier. Le total va de la livraison de l'image par le fil de "
+        "la caméra au résultat de la chaîne pour cette image. Dans un lot, les images partagent le calcul : chacune "
+        "porte la durée du lot entier, et son résultat sort quand le lot est fini. Aucune image traitée n'est écartée "
+        "des centiles. Les verdicts se comparent à ceux que la référence rend hors ligne, avec son seuil : aucune "
+        "évaluation hors ligne n'est refaite avec les modèles exportés."),
+    "en_plus": _lot_exporte_modeles}
+PLUSIEURS = {16: ETAPE_16}
+
+
+def _plusieurs_lire(m, etape):
+    """(protocole de l'étape, protocole que lisent les fonctions de l'étape 11, protocole de l'étape 5, synthèse des
+    répétitions). La synthèse vaut None tant qu'aucune répétition n'est mesurée, ou pour un autre découpage que celui
+    de la mesure."""
+    protocole, etape11, etape5, _ = etape["module"].charger_protocoles()
+    mesure, decoupage = protocole["mesure"], etape5["mesure"]["decoupage"]
+    synthese = m.lire(f"{decoupage}/{mesure['dossier']}/{mesure['synthese']}", commun=True)
+    return (protocole, etape["module"].protocole_du_flux(protocole, etape11), etape5,
+            synthese if m.decoupage == decoupage else None)
+
+
+def _plusieurs_provenance(etape):
+    """Les fichiers d'une de ces étapes : la fiche des modèles si l'étape en exporte, puis un rapport et un détail par
+    répétition, la synthèse avec la dernière."""
+    protocole = etape["module"].charger_protocoles()[0]
+    mesure, prevues = protocole["mesure"], protocole["repetitions"]["nombre"]
+    commande = mesure["commande"].removeprefix("python ")
+    fiche = [(f"{mesure['dossier']}/{mesure['modeles']}", f"{commande} exporter", False)] if etape.get("exporter") else []
+    return fiche + [(", ".join(f"{mesure['dossier']}/{mesure[cle].format(numero=numero)}" for cle in ("rapport", "detail"))
+                     + (f", {mesure['dossier']}/{mesure['synthese']}" if numero == prevues else ""),
+                     f"{commande} mesurer", False) for numero in range(1, prevues + 1)]
+
+
+def _plusieurs_les_traitements(s):
+    """(la référence, {traitement lu: sa combinaison}), tels que la synthèse les met côte à côte."""
+    lecture = s["lecture"]
+    return (s["combinaisons"][f"{lecture['reference']}/{lecture['arrivee']}"],
+            {nom: s["combinaisons"][f"{nom}/{lecture['arrivee']}"] for nom in lecture["traitements"]})
+
+
+def _plusieurs_lecture_d_un(s, nom, lue, reference):
+    """La lecture d'un traitement face à la référence, selon la grille fixée avant la mesure, en une phrase."""
+    lecture, prevues = s["lecture"]["traitements"][nom]["lecture"], s["repetitions_prevues"]
+    budget, periode = nombre(s["budget_ms_par_image"], 1), nombre(s["periode_ms"], 1)
+    if lecture == un_seul_appel.INCOMPLETE:
+        return (f"**incomplète**, {sur(lue['mesurees'], prevues)} répétitions sont mesurées pour ce traitement et "
+                f"{sur(reference['mesurees'], prevues)} pour la référence : la grille ne se lit pas")
+    hors_ligne = "les verdicts sont ceux que la référence rend hors ligne"
+    p95, p95_reference, conditions = _flux_plage(lue["total"]["p95"]), _flux_plage(reference["total"]["p95"]), lue["conditions"]
+    if lecture == un_seul_appel.NON_SUIVI:
+        manques = [texte.format(n=sur(prevues - conditions[condition], prevues)) for condition, texte in (
+            ("aucune_image_perdue", "des images sont perdues à {n} répétitions"),
+            ("memes_verdicts", "les verdicts ne sont pas ceux que la référence rend hors ligne à {n} répétitions"),
+            ("avant_l_image_suivante", f"le 95e centile du total ({p95}) dépasse la période d'une caméra ({periode} ms) à "
+                                       "{n} répétitions")) if conditions[condition] < prevues]
+        return f"**non suivi**, {_liste(manques)}; son 95e centile du total est de {p95}, contre {p95_reference}"
+    if lecture == un_seul_appel.TENU:
+        return (f"**tenu**, le 95e centile du total ({p95}) reste dans le budget de {budget} ms à chacune des {prevues} "
+                f"répétitions, aucune image n'est perdue et {hors_ligne}; la référence, dans les mêmes répétitions : "
+                f"{p95_reference}")
+    suivi = (f"aucune image n'est perdue, {hors_ligne} et ce 95e centile reste sous la période d'une caméra ({periode} ms) "
+             f"à chacune des {prevues} répétitions; il dépasse le budget de {budget} ms par image à "
+             f"{_appel_a_combien(prevues - conditions['budget_par_image'], prevues)}")
+    if lecture == un_seul_appel.PLUS_COURT:
+        return (f"**plus court, budget dépassé**, les {prevues} 95e centiles du total ({p95}) sont tous sous les {prevues} "
+                f"de la référence ({p95_reference}), mesurés dans les mêmes répétitions; {suivi}")
+    return (f"**pas plus court**, les {prevues} 95e centiles du total ({p95}) ne sont pas tous sous les {prevues} de la "
+            f"référence ({p95_reference}), mesurés dans les mêmes répétitions et lus à "
+            f"{nombre(s['lecture']['precision_ms'], 1)} ms; {suivi}")
+
+
+def _plusieurs_instants(s, etape):
+    """À côté, hors de la grille : les durées des instants complets (une image traitée par caméra), pour chaque
+    traitement. Vide tant que la synthèse ne les porte pas."""
+    reference, lus = _plusieurs_les_traitements(s)
+    constat, noms = s.get("instants_complets"), etape["noms"]
+    if not constat or not all(c.get("instants") for c in (reference, *lus.values())):
+        return ""
+    complets = {nom: c["instants"][un_seul_appel.COMPLETS] for nom, c in lus.items()}
+    de_reference = reference["instants"][un_seul_appel.COMPLETS]
+    if not de_reference["total"]["p95"] or not all(c["total"]["p95"] for c in complets.values()):
+        return ""
+    tous = [a + b for a, b in zip(de_reference["instants"], reference["instants"][un_seul_appel.INCOMPLETS]["instants"])]
+    prevues = s["repetitions_prevues"]
+    texte = (" À côté, hors de la grille : sur une ligne, des caméras qui filment en continu livrent chacune une image à "
+             "chaque instant; dans le test, le jeu de données ne garde pas toujours les trois. Aux instants complets, ceux "
+             f"dont les {constat['images_par_instant']} caméras ont une image traitée "
+             f"({_flux_plage(de_reference['instants'], '')} instants sur {_flux_plage(tous, '')}), le total est de "
+             f"{_flux_plage(de_reference['total']['mediane'])} à la médiane et de "
+             f"{_flux_plage(de_reference['total']['p95'])} au 95e centile pour la référence.")
+    for nom, c in complets.items():
+        dessous = constat["plus_court"].get(nom)
+        texte += (f" {noms[nom]} : {_flux_plage(c['total']['mediane'])} et {_flux_plage(c['total']['p95'])}"
+                  + ("" if dessous is None else
+                     f"; sur ces seules images, ses {prevues} 95e centiles "
+                     + ("sont tous" if dessous else "ne sont pas tous") + f" sous les {prevues} de la référence") + ".")
+    return texte + " La lecture de l'étape ne se fait pas sur ce constat."
+
+
+def _jo_plusieurs(m, etape):
+    """Étapes 16 et 17 : de la livraison de l'image au résultat, les trois caméras livrant ensemble, une image à la
+    fois puis chaque traitement de l'étape, et la lecture qu'en donne la grille fixée d'avance."""
+    protocole, fusion, etape5, s = _plusieurs_lire(m, etape)
+    if not s:
+        return a_mesurer(f"{protocole['mesure']['commande']} mesurer", etape["quoi"])
+    lecture, prevues, mesurees = s["lecture"], s["repetitions_prevues"], s["repetitions_mesurees"]
+    reference, lus = _plusieurs_les_traitements(s)
+    noms, tous = etape["noms"], {lecture["reference"]: reference, **lus}
+    budget, periode = nombre(s["budget_ms_par_image"], 1), nombre(s["periode_ms"], 1)
+    texte = (f"**Vérifier.** Sur {s['materiel']}, "
+             + (f"{prevues} répétitions" if mesurees == prevues else f"{prevues} répétitions prévues, {mesurees} mesurées")
+             + (", toutes avec les mêmes fichiers de modèles." if s["memes_modeles"] else
+                ". Les répétitions n'ont pas toutes chargé les mêmes fichiers de modèles : les comparer ne dit rien des "
+                "traitements.")
+             + f" Chacune rejoue les {s['passages']} passages de test comme le flux de trois caméras qui livrent au même "
+               f"instant, une fois avec chaque traitement. De la livraison de l'image au résultat, budget de {budget} ms "
+               f"par image, une image par caméra toutes les {periode} ms; chaque case donne la plus petite et la plus "
+               "grande valeur des répétitions :\n\n")
+    lignes = []
+    for nom, c in tous.items():
+        gras = "**" if c is not reference else ""
+        lignes.append((f"{gras}{noms[nom]}{gras}", _flux_plage(c["file"]["mediane"]),
+                       _flux_plage(c["calcul"]["mediane"]), _flux_plage(c["total"]["mediane"]),
+                       f"{gras}{_flux_plage(c['total']['p95'])}{gras}", _flux_ecartees(c) if c["mesurees"] else "—",
+                       sur(c["conditions"]["memes_verdicts"], c["mesurees"]) if c["mesurees"] else "—",
+                       FLUX_LECTURES[c["lecture"]],
+                       "référence" if c is reference else PLUSIEURS_EN_BREF[lecture["traitements"][nom]["lecture"]]))
+    texte += tableau(["Traitement", "Attente dans la file, médiane", "Calcul, médiane", "Total, médiane",
+                      "Total, 95e centile", "Images écartées par le tampon",
+                      "Répétitions avec les verdicts de la référence hors ligne", "Selon la grille de l'étape 11",
+                      "Selon la grille de cette étape"], lignes)
+    texte += "\n\n" + etape["explication"] + etape["en_plus"](s)
+    if all(c["mesurees"] for c in tous.values()):
+        def rangs(c):
+            return "; ".join(f"{FLUX_RANGS.get(rang, f'rang {rang}')}, {_flux_plage(valeurs)}"
+                             for rang, valeurs in c["total_par_rang_de_service"].items())
+        texte += (" Total à la médiane selon le rang de service de l'image parmi celles du même instant. "
+                  + " ".join(f"{noms[nom]} : {rangs(c)}." for nom, c in tous.items()))
+        par_lots = {nom: c["lots"] for nom, c in lus.items() if (c.get("lots") or {}).get("tailles")}
+        for rang, (nom, lots) in enumerate(par_lots.items()):
+            if rang and lots == next(iter(par_lots.values())):
+                continue                                        # les mêmes lots que le premier traitement : dits une fois
+            pour = ("" if len(par_lots) == 1 else
+                    f" ({noms[nom][0].lower()}{noms[nom][1:]})" if any(l != lots for l in par_lots.values()) else
+                    ", pour chaque export")
+            texte += (f" Lots de chaque répétition{pour} : {_flux_plage(lots['nombre'], '')}, dont "
+                      + _liste(f"{_flux_plage(comptes, '')} " + ("d'une seule image" if taille == "1" else f"de {taille} images")
+                               for taille, comptes in sorted(lots["tailles"].items(), reverse=True)) + ".")
+        texte += (" Images dont le total reste dans le budget, sur "
+                  f"{_flux_plage([n for c in tous.values() for n in c['images']['traitees']], '')} traitées : "
+                  + "; ".join(f"{noms[nom][0].lower()}{noms[nom][1:]}, {_flux_plage(c['images_sous_le_budget'], '')}"
+                              for nom, c in tous.items())
+                  + ". Total le plus long de chaque répétition : "
+                  + "; ".join(f"{noms[nom][0].lower()}{noms[nom][1:]}, {_flux_plage(c['total']['max'])}"
+                              for nom, c in tous.items()) + ".")
+        changes = [f"{noms[nom][0].lower()}{noms[nom][1:]}, {_flux_plage(c['memes_verdicts'], '')} sur {s['passages']}"
+                   for nom, c in tous.items() if c["conditions"]["memes_verdicts"] < c["mesurees"]]
+        if changes:
+            texte += (" Passages où le verdict du flux est celui que la référence rend hors ligne, selon la répétition : "
+                      + "; ".join(changes) + ".")
+    e11, e15 = s.get("etape_11"), s.get("etape_15")
+    if e11:
+        texte += (f" À l'étape 11, le traitement une image à la fois donnait {nombre(e11['total']['mediane']['min'], 1)} à "
+                  f"{nombre(e11['total']['mediane']['max'], 1)} ms à la médiane et {nombre(e11['total']['p95']['min'], 1)} à "
+                  f"{nombre(e11['total']['p95']['max'], 1)} ms au 95e centile.")
+    if e15:
+        texte += (" À l'étape 15, les images d'un instant données en un seul appel aux modèles exportés pour une image "
+                  f"donnaient {nombre(e15['total']['mediane']['min'], 1)} à {nombre(e15['total']['mediane']['max'], 1)} ms à "
+                  f"la médiane et {nombre(e15['total']['p95']['min'], 1)} à {nombre(e15['total']['p95']['max'], 1)} ms au "
+                  f"95e centile, pour un calcul de {nombre(e15['calcul']['mediane']['min'], 1)} à "
+                  f"{nombre(e15['calcul']['mediane']['max'], 1)} ms à la médiane.")
+    texte += _plusieurs_instants(s, etape)
+    retards = sum(sum(c["images"]["livrees_en_retard"]) for c in tous.values())
+    if retards:
+        texte += (f" Les fils de caméra ont livré {pluriel(retards, 'image')} plus d'une demi-période après l'instant "
+                  "prévu, sur l'ensemble des exécutions : le rejeu lui-même a pris du retard à ces moments-là.")
+    else:
+        texte += " Les fils de caméra ont livré chaque image à l'instant prévu, à moins d'une demi-période près."
+    echecs = [f"{noms[nom][0].lower()}{noms[nom][1:]} ({pluriel(c['echecs'], 'échec')})"
+              for nom, c in tous.items() if c["echecs"]]
+    if echecs:
+        texte += f" Exécutions qui ont échoué, publiées avec leur échec : {_liste(echecs)}."
+    etat = s.get("etat_de_la_machine")
+    if etat:
+        texte += (" Avant chaque répétition, la commande a relevé l'état de la machine. Processeur occupé : "
+                  f"{_flux_plage(list(etat['processeur_occupe_pct'].values()), ' %')}. Mémoire disponible : "
+                  f"{_flux_plage(list(etat['memoire_disponible_pct'].values()), ' %')}. Processus : "
+                  f"{_flux_plage(list(etat['processus'].values()), '')}.")
+    dates = [r for r in s["meta"]["repetitions"].values() if r.get("date") and r.get("fin")]
+    if dates:
+        texte += f" Répétitions mesurées du {dates[0]['date']} au {dates[-1]['fin']}."
+    return (texte + f" Lecture, selon la grille fixée avant la mesure : **{etape['libelles'][lecture['etape']]}**. "
+            + " ".join(f"{noms[nom]} : {_plusieurs_lecture_d_un(s, nom, lue, reference)}." for nom, lue in lus.items()))
+
+
+def _jo_lot_exporte(m):
+    return _jo_plusieurs(m, ETAPE_16)
+
+
 def _jo_surveillance(m):
     """Ce que le premier scénario du cycle a montré, en une phrase, ou None sans ses mesures."""
     s = m.lire(f"{DOSSIER_CYCLE}/{FICHIERS['scenario']}")
@@ -5094,7 +5338,8 @@ SECTIONS_JOURNAL = {"tableau": _jo_tableau, "depart": _jo_depart, "anomalies": _
                     "coreml": _jo_latence_coreml, "dinomaly": _jo_dinomaly, "position": _jo_position,
                     "contour": _jo_contour, "chaine_v2": _jo_chaine_v2, "repetitions": _jo_repetitions,
                     "flux": _jo_flux, "pixels": _jo_pixels, "pixels_plis": _jo_pixels_plis,
-                    "pixels_reentraine": _jo_pixels_reentraine, "un_seul_appel": _jo_un_seul_appel}
+                    "pixels_reentraine": _jo_pixels_reentraine, "un_seul_appel": _jo_un_seul_appel,
+                    "lot_exporte": _jo_lot_exporte}
 
 
 def bloc_journal(m, section=None):
@@ -5136,6 +5381,7 @@ AV_PIXELS_REENTRAINE = {pixels_reentraine.CONFIRMEE: BON, pixels_reentraine.NON_
                         pixels_reentraine.INCOMPLETE: NEUTRE}
 AV_UN_SEUL_APPEL = {un_seul_appel.TENU: BON, un_seul_appel.PLUS_COURT: ATTENTION, un_seul_appel.PAS_PLUS_COURT: CRITIQUE,
                     un_seul_appel.NON_SUIVI: CRITIQUE, un_seul_appel.INCOMPLETE: NEUTRE}
+AV_PLUSIEURS = AV_UN_SEUL_APPEL        # les étapes 16 et 17 lisent chaque traitement avec la grille de l'étape 15
 
 
 def _av_surveillance(m):
@@ -5397,6 +5643,33 @@ def _av_un_seul_appel(m):
             "en_un_appel": chiffres(lue), "une_a_la_fois": chiffres(reference)}
 
 
+def _av_plusieurs(m, etape):
+    """Étapes 16 et 17 : le total d'une image, de sa livraison au résultat, une image à la fois puis avec chaque
+    traitement de l'étape, dans les mêmes répétitions."""
+    _, fusion, etape5, s = _plusieurs_lire(m, etape)
+    if not s or s["lecture"]["etape"] == un_seul_appel.INCOMPLETE:
+        return None
+    lecture = s["lecture"]
+    reference, lus = _plusieurs_les_traitements(s)
+
+    def chiffres(nom, c):
+        complets = ((c.get("instants") or {}).get(un_seul_appel.COMPLETS) or {}).get("total") or {}
+        return {"titre": etape["noms"][nom], "mediane": c["total"]["mediane"], "p95": c["total"]["p95"],
+                "complets_p95": complets.get("p95") or None, "perdues": sum(c["images"]["ecartees_tampon_plein"])}
+    return {"etat": AV_PLUSIEURS[lecture["etape"]], "lecture": etape["libelles"][lecture["etape"]],
+            "nom": _variante(etape5["moteur"]["nom"], reference["moteur"]), "repetitions": reference["mesurees"],
+            "budget": s["budget_ms_par_image"], "cameras": fusion["flux"]["cameras"],
+            "reference": chiffres(lecture["reference"], reference),
+            "traitements": [{**chiffres(nom, c), "lecture": PLUSIEURS_EN_BREF[lecture["traitements"][nom]["lecture"]],
+                             "etat": AV_PLUSIEURS[lecture["traitements"][nom]["lecture"]],
+                             "plus_court": lecture["traitements"][nom]["plus_court"],
+                             "memes_verdicts": c["conditions"]["memes_verdicts"]} for nom, c in lus.items()]}
+
+
+def _av_lot_exporte(m):
+    return _av_plusieurs(m, ETAPE_16)
+
+
 def _av_bilan(m):
     """Le chemin parcouru, d'un coup d'œil : pour chaque étape mesurée, son numéro, son titre court et sa lecture."""
     etapes = [{"numero": numero, "titre": TITRES_AVANCEES[numero], "etat": f["etat"], "lecture": f["lecture"]}
@@ -5411,11 +5684,11 @@ TITRES_AVANCEES = {1: "Surveiller le modèle après le déploiement", 2: "Des ch
                    9: "La chaîne, version 2", 10: "La latence avec Core ML, répétée",
                    11: "Les trois caméras livrent ensemble", 12: "La chaîne avec moins de pixels",
                    13: "La chaîne à 320 px dans les plis", 14: "Le détecteur réentraîné à 320 px",
-                   15: "Trois images en un seul appel"}
+                   15: "Trois images en un seul appel", 16: "Un modèle exporté pour trois images"}
 FAITS_AVANCEES = {1: _av_surveillance, 2: _av_poids, 3: _av_reentrainement, 4: _av_anomalies, 5: _av_coreml,
                   6: _av_dinomaly, 7: _av_position, 8: _av_contour, 9: _av_chaine_v2, 10: _av_repetitions,
                   11: _av_flux, 12: _av_pixels, 13: _av_pixels_plis, 14: _av_pixels_reentraine,
-                  15: _av_un_seul_appel}
+                  15: _av_un_seul_appel, 16: _av_lot_exporte}
 
 
 def faits_des_avancees(m):
@@ -5615,10 +5888,31 @@ def _av_texte_15(f):
     return texte
 
 
+def _av_texte_plusieurs(f):
+    """Étapes 16 et 17 : la référence puis chaque traitement, au 95e centile du total et à la médiane."""
+    reference, traitements = f["reference"], f["traitements"]
+
+    def lu(t):
+        change = "" if t["memes_verdicts"] == f["repetitions"] else ", verdicts changés"
+        return (f"{t['titre']} : {_av_plage(t['p95'])}, puis {_av_plage(t['mediane'])} (**{t['lecture']}**{change}).")
+    perdues = reference["perdues"] + sum(t["perdues"] for t in traitements)
+    texte = (f"**Mesuré**, {pluriel(f['repetitions'], 'répétition')}, avec {f['nom']}, les trois caméras livrant au même "
+             f"instant, pour un budget de {nombre(f['budget'], 1)} ms par image. Total de la livraison au résultat, au 95e "
+             f"centile puis à la médiane. {reference['titre']} : {_av_plage(reference['p95'])}, puis "
+             f"{_av_plage(reference['mediane'])}. " + " ".join(lu(t) for t in traitements) + " "
+             + ("Aucune image perdue." if not perdues else f"{pluriel(perdues, 'image perdue', 'images perdues')}."))
+    if reference["complets_p95"] and all(t["complets_p95"] for t in traitements):
+        texte += (f" Aux instants où les {f['cameras']} caméras ont livré une image, hors de la grille, 95e centile : "
+                  f"{_av_plage(reference['complets_p95'])} pour la référence, puis "
+                  + _liste(_av_plage(t["complets_p95"]) for t in traitements) + ".")
+    return texte
+
+
 TEXTES_AVANCEES = {1: _av_texte_1, 2: _av_texte_2, 3: _av_texte_3, 4: _av_texte_4, 5: _av_texte_5, 6: _av_texte_6,
                    7: _av_texte_7, 8: _av_texte_8, 9: _av_texte_9, 10: _av_texte_10, 11: _av_texte_11, 12: _av_texte_12,
-                   13: _av_texte_13, 14: _av_texte_14, 15: _av_texte_15}
-GRILLE_AVANT_LA_MESURE = (4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15)     # étapes dont la grille est fixée avant la mesure
+                   13: _av_texte_13, 14: _av_texte_14, 15: _av_texte_15,
+                   16: _av_texte_plusieurs}
+GRILLE_AVANT_LA_MESURE = (4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16)     # la grille est fixée avant la mesure
 DESCRIPTIONS_AVANCEES = {
     "bilan": "Le chemin parcouru : chaque étape du journal et la lecture de sa mesure",
     1: "Le scénario du cycle fenêtre par fenêtre : dérive repérée, alerte, version refusée, retour arrière",
@@ -5637,7 +5931,9 @@ DESCRIPTIONS_AVANCEES = {
     14: "Ce que la chaîne à 320 px intercepte et accepte, sans réentraînement puis avec son étape 2 réentraînée, à "
         "côté de la chaîne à 640 px",
     15: "Le total d'une image, de sa livraison au résultat : une image à la fois, puis les images d'un instant en un "
-        "seul appel, face au budget"}
+        "seul appel, face au budget",
+    16: "Le total d'une image, de sa livraison au résultat : une image à la fois, puis avec chacun des deux modèles "
+        "exportés pour trois images, face au budget"}
 
 
 def _av_index(m):
@@ -5703,7 +5999,8 @@ COMMANDES_AVANCEES = {1: COMMANDE_CYCLE, 3: "python reproduire.py --depuis cycle
                       11: "python scripts/banc_flux.py mesurer", 12: "python scripts/banc_pixels.py mesurer",
                       13: "python scripts/banc_pixels_plis.py mesurer",
                       14: "python scripts/banc_pixels_reentraine.py mesurer",
-                      15: "python scripts/banc_un_seul_appel.py mesurer"}
+                      15: "python scripts/banc_un_seul_appel.py mesurer",
+                      16: "python scripts/banc_lot_exporte.py mesurer"}
 QUOI_AVANCEES = {1: "le scénario du cycle MLOps",
                  3: "le second scénario du cycle, où un défaut jamais vu arrive",
                  4: "la branche d'anomalies sur la pièce à marque d'encre",
@@ -5718,7 +6015,8 @@ QUOI_AVANCEES = {1: "le scénario du cycle MLOps",
                  13: "la chaîne à 320 px face à la chaîne à 640 px, dans les plis officiels",
                  14: "la chaîne à 320 px face à la chaîne à 640 px, avec son étape 2 réentraînée à 320 px",
                  15: "la latence de la livraison au résultat quand les trois images d'un instant sont données au moteur "
-                     "en un seul appel"}
+                     "en un seul appel",
+                 16: ETAPE_16["quoi_en_bref"]}
 SECTIONS_AVANCEES = {"chemin": _av_chemin, **{f"etape{numero}": (lambda m, n=numero: _av_etape(m, n))
                                               for numero in FAITS_AVANCEES}}
 

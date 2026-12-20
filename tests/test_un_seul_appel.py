@@ -1188,9 +1188,9 @@ def test_ce_que_le_journal_ecrit_a_la_main_de_l_etape_se_retrouve_dans_les_fichi
     assert s["repetitions_mesurees"] == prevues and s["memes_modeles"] is True and not list(dossier.glob("*abandonnee*"))
     assert "Aucune répétition n'a été interrompue et aucune exécution n'a échoué." in realiser
     assert f"`{mesure['commande']} relire`" in realiser
-    # « La suite » ne déclare plus l'étape : elle ferme la piste des lots avec Core ML et nomme ce qui reste, non mesuré
+    # « La suite » ne déclare plus l'étape : elle ferme la piste des lots avec Core ML et nomme les deux qui restaient,
+    # reprises depuis par les étapes suivantes
     assert "L'étape 15 est déclarée" not in suite and "L'étape 15 ferme une piste" in suite
     assert "un traitement par lots avec Core ML" in suite and "ce traitement n'est pas proposé" in suite
     assert "un modèle exporté pour un lot de trois images" in suite and "une copie du moteur par caméra" in suite
-    assert "Ni l'une ni l'autre n'a été mesurée" in suite
     assert "des dimensions libres, qui peuvent écarter le moteur neuronal" in a_plat(PROTOCOLE.read_text())

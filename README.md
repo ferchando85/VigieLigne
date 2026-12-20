@@ -500,6 +500,16 @@ Les sections plus haut décrivent le point de départ et où en sont les chiffre
 
 **La décision.** Le traitement en un seul appel n'est pas proposé : l'inspection en direct ne change pas. Avec ces fichiers, un lot de trois images coûte presque trois calculs d'une image. Les trois résultats sortent ensemble, quand le troisième sortait déjà : les deux premiers perdent leur avance. [Le détail dans le journal](docs/amelioration_continue.md#etape-15-les-trois-images-dun-instant-en-un-seul-appel).
 
+### Étape 16 : un modèle exporté pour un lot de trois images
+
+*Déclarée le 19 décembre 2026.* **La question.** En un seul appel, les modèles exportés pour une image calculent trois fois : le lot coûte presque trois calculs. Exportés pour recevoir les trois images d'un instant dans une seule entrée, les deux modèles de la chaîne rendent-ils leurs résultats plus tôt?
+
+<!-- debut:avancees etape16 -->
+*À mesurer : la latence de la livraison au résultat avec des modèles exportés pour recevoir les trois images d'un instant.* Commande qui produit le fichier manquant : `python scripts/banc_lot_exporte.py mesurer`
+<!-- fin:avancees -->
+
+**La décision.** À venir : le protocole et la commande sont publiés avant la mesure. Les poids ne changent pas, rien n'est réentraîné, et le budget n'est pas attendu. [L'étape déclarée dans le journal](docs/amelioration_continue.md#la-suite).
+
 Les étapes à venir s'ajouteront ici, à la suite. Les pistes ouvertes : [docs/resultats.md](docs/resultats.md#prochaines-etapes).
 
 ## À propos du projet

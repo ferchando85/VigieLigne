@@ -71,8 +71,9 @@ def rejouer_le_flux(protocole, etape5, traitement, arrivee, etape1, etape2, seui
                     tailles=None):
     """Une combinaison, dans ce processus : charge les deux modèles, les échauffe, rejoue le flux des trois caméras
     à leur cadence et rend ce qui a été relevé. La boucle est celle de scripts/inspecter_en_direct.py. `tailles` :
-    (taille de l'étape 1, taille de l'étape 2) quand l'étape 12 du journal rejoue le flux avec moins de pixels; sans
-    elles, les tailles sont celles de l'étape 5."""
+    (taille de l'étape 1, taille de l'étape 2) quand l'étape 12 du journal rejoue le flux avec moins de pixels, ou
+    quand l'étape 16 donne à l'étape 1 la forme de ses modèles exportés pour un lot; sans elles, les tailles sont
+    celles de l'étape 5."""
     import cv2
 
     from inspection.chaine import ChaineInspection, reglages_de_la_version
@@ -96,7 +97,9 @@ def rejouer_le_flux(protocole, etape5, traitement, arrivee, etape1, etape2, seui
     # Core ML choisit lui-même ses unités de calcul : comme aux étapes 5 et 10, l'appareil demandé est le processeur
     appareil = etape5["reference"]["appareil"] if moteur == REFERENCE else "cpu"
     taille1, taille2 = tailles or (etape5["moteur"]["taille_etape1"], etape5["moteur"]["taille_etape2"])
-    modeles = ChaineInspection(etape1, etape2, appareil, taille1, taille2)
+    # des modèles exportés pour un lot de taille fixe (étape 16 du journal) : la chaîne complète les lots incomplets
+    lot_fixe = {"lot_fixe": reglage["lot_fixe"]} if reglage.get("lot_fixe") else {}
+    modeles = ChaineInspection(etape1, etape2, appareil, taille1, taille2, **lot_fixe)
     releves, lots, retrait = [], [], [0.0]
 
     def inferer(lot):

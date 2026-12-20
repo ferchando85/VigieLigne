@@ -506,6 +506,12 @@ Matériel : Apple M4 Pro (processeur et moteur neuronal); Core ML Tools 9.0, mac
 | `resultats/supervised_all/un_seul_appel/repetition_3.json, resultats/supervised_all/un_seul_appel/detail_3.json.gz` | `python scripts/banc_un_seul_appel.py mesurer` | 2026-12-18 07:44 |
 | `resultats/supervised_all/un_seul_appel/repetition_4.json, resultats/supervised_all/un_seul_appel/detail_4.json.gz` | `python scripts/banc_un_seul_appel.py mesurer` | 2026-12-18 07:47 |
 | `resultats/supervised_all/un_seul_appel/repetition_5.json, resultats/supervised_all/un_seul_appel/detail_5.json.gz, resultats/supervised_all/un_seul_appel/synthese.json` | `python scripts/banc_un_seul_appel.py mesurer` | 2026-12-18 07:50 |
+| `resultats/supervised_all/lot_exporte/modeles.json` | `python scripts/banc_lot_exporte.py exporter` | à mesurer |
+| `resultats/supervised_all/lot_exporte/repetition_1.json, resultats/supervised_all/lot_exporte/detail_1.json.gz` | `python scripts/banc_lot_exporte.py mesurer` | à mesurer |
+| `resultats/supervised_all/lot_exporte/repetition_2.json, resultats/supervised_all/lot_exporte/detail_2.json.gz` | `python scripts/banc_lot_exporte.py mesurer` | à mesurer |
+| `resultats/supervised_all/lot_exporte/repetition_3.json, resultats/supervised_all/lot_exporte/detail_3.json.gz` | `python scripts/banc_lot_exporte.py mesurer` | à mesurer |
+| `resultats/supervised_all/lot_exporte/repetition_4.json, resultats/supervised_all/lot_exporte/detail_4.json.gz` | `python scripts/banc_lot_exporte.py mesurer` | à mesurer |
+| `resultats/supervised_all/lot_exporte/repetition_5.json, resultats/supervised_all/lot_exporte/detail_5.json.gz, resultats/supervised_all/lot_exporte/synthese.json` | `python scripts/banc_lot_exporte.py mesurer` | à mesurer |
 | `resultats/supervised_all/mouvement.json` | `python scripts/mesurer_mouvement.py` | 2026-12-04 04:11 |
 | `resultats/supervised_all/en_ligne_rejoue.json` | `python scripts/inspecter_en_direct.py --rejouer` | 2026-12-04 12:48 |
 | `resultats/supervised_all/en_ligne.json` | `python scripts/inspecter_en_direct.py` | 2026-12-04 04:29 |

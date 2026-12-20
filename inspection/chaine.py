@@ -44,10 +44,11 @@ class ChaineInspection:
     """Étape 1 -> recadrage -> étape 2 pour une image. Les modèles sont des YOLO d'Ultralytics (.pt ou .engine)."""
 
     def __init__(self, etape1, etape2, appareil, taille_etape1=640, taille_etape2=640, echelle=1.25,
-                 conf_etape1=0.10, conf_etape2=0.01, max_pieces=3, max_defauts=20):
+                 conf_etape1=0.10, conf_etape2=0.01, max_pieces=3, max_defauts=20, lot_fixe=None):
         from ultralytics import YOLO
         self.etape1, self.etape2 = YOLO(str(etape1), task="detect"), YOLO(str(etape2), task="detect")
         self.appareil = appareil
+        self.lot_fixe = lot_fixe      # la taille du lot pour laquelle les modèles sont exportés, si elle est fixe
         self.taille1, self.taille2, self.echelle = taille_etape1, taille_etape2, echelle
         self.conf1, self.conf2, self.max_pieces, self.max_defauts = conf_etape1, conf_etape2, max_pieces, max_defauts
         self.noms_defaut = [self.etape2.names[i] for i in sorted(self.etape2.names)]
@@ -56,6 +57,14 @@ class ChaineInspection:
         r = modele.predict(image, imgsz=taille, conf=conf, device=self.appareil, verbose=False)[0]
         # .cpu() attend la fin du calcul GPU : le temps mesuré autour de cet appel est donc le vrai temps
         return r.boxes.xyxy.cpu().numpy(), r.boxes.conf.cpu().numpy(), r.boxes.cls.cpu().numpy().astype(int)
+
+    def _predire_lot(self, modele, images, taille, conf):
+        """Un appel du modèle pour plusieurs images; rend un résultat par image. Un modèle exporté pour un lot de
+        taille fixe (`lot_fixe`, étape 16 du journal) ne reçoit que des lots de cette taille : un lot incomplet est
+        complété par des images noires, dont le résultat est jeté."""
+        images = list(images)
+        vides = [np.zeros_like(images[0])] * (-len(images) % self.lot_fixe) if self.lot_fixe else []
+        return modele.predict(images + vides, imgsz=taille, conf=conf, device=self.appareil, verbose=False)[:len(images)]
 
     def traiter(self, image):
         """image BGR pleine résolution -> {"detections": [...], "ms": {...}}.
@@ -94,8 +103,8 @@ class ChaineInspection:
         carre = cv2.resize(image, (self.taille2, self.taille2), interpolation=cv2.INTER_AREA)
         for _ in range(tours):
             for n in range(1, lot_max + 1):
-                self.etape1.predict([image] * n, imgsz=self.taille1, conf=self.conf1, device=self.appareil, verbose=False)
-                self.etape2.predict([carre] * n, imgsz=self.taille2, conf=self.conf2, device=self.appareil, verbose=False)
+                self._predire_lot(self.etape1, [image] * n, self.taille1, self.conf1)
+                self._predire_lot(self.etape2, [carre] * n, self.taille2, self.conf2)
 
     def traiter_lot(self, images):
         """Plusieurs images à la fois (une par caméra, par exemple) : un seul appel du modèle par étape.
@@ -105,7 +114,7 @@ class ChaineInspection:
         if not images:
             return []
         t0 = time.perf_counter()
-        r1 = self.etape1.predict(list(images), imgsz=self.taille1, conf=self.conf1, device=self.appareil, verbose=False)
+        r1 = self._predire_lot(self.etape1, images, self.taille1, self.conf1)
         etape1 = [(r.boxes.xyxy.cpu().numpy(), r.boxes.conf.cpu().numpy()) for r in r1]
         t1 = time.perf_counter()
         carres, origines = [], []
@@ -115,8 +124,7 @@ class ChaineInspection:
                 carres.append(carre)
                 origines.append((i, j, fenetre))
         t2 = time.perf_counter()
-        r2 = (self.etape2.predict(carres, imgsz=self.taille2, conf=self.conf2, device=self.appareil, verbose=False)
-              if carres else [])
+        r2 = self._predire_lot(self.etape2, carres, self.taille2, self.conf2) if carres else []
         etape2 = [(r.boxes.xyxy.cpu().numpy(), r.boxes.conf.cpu().numpy(), r.boxes.cls.cpu().numpy().astype(int))
                   for r in r2]
         t3 = time.perf_counter()
