@@ -73,9 +73,11 @@ def rejouer_le_flux(protocole, etape5, traitement, arrivee, etape1, etape2, seui
     à leur cadence et rend ce qui a été relevé. La boucle est celle de scripts/inspecter_en_direct.py. `tailles` :
     (taille de l'étape 1, taille de l'étape 2) quand l'étape 12 du journal rejoue le flux avec moins de pixels, ou
     quand l'étape 16 donne à l'étape 1 la forme de ses modèles exportés pour un lot; sans elles, les tailles sont
-    celles de l'étape 5."""
+    celles de l'étape 5. Un traitement qui fixe `copies` (étape 17 du journal) donne à chaque caméra son tampon, son
+    fil et sa copie des deux modèles : la boucle est alors celle de inspection.copies_du_moteur.servir."""
     import cv2
 
+    from inspection import copies_du_moteur
     from inspection.chaine import ChaineInspection, reglages_de_la_version
     from inspection.chemins import DONNEES_BRUTES, fichier_decoupage, nom_appareil
     from inspection.conveyorad import charger_decoupage
@@ -88,6 +90,7 @@ def rejouer_le_flux(protocole, etape5, traitement, arrivee, etape1, etape2, seui
     f, reglage = protocole["flux"], protocole["traitements"][traitement]
     decalages = protocole["arrivees"]["decalage_en_periodes"][arrivee]
     moteur, lot_max, cadence = reglage["moteur"], reglage["lot_max"], float(f["images_par_seconde"])
+    copies = reglage.get("copies")      # une copie du moteur par caméra : dans des fils, ou dans des processus
     if f["cameras"] != len(CAMERAS) or len(decalages) != len(CAMERAS):
         raise flux.Arret(f"le protocole fixe {f['cameras']} caméras, la chaîne en ligne en nomme {len(CAMERAS)}")
     partitions, _ = charger_decoupage(fichier_decoupage(etape5["mesure"]["decoupage"]))
@@ -99,7 +102,10 @@ def rejouer_le_flux(protocole, etape5, traitement, arrivee, etape1, etape2, seui
     taille1, taille2 = tailles or (etape5["moteur"]["taille_etape1"], etape5["moteur"]["taille_etape2"])
     # des modèles exportés pour un lot de taille fixe (étape 16 du journal) : la chaîne complète les lots incomplets
     lot_fixe = {"lot_fixe": reglage["lot_fixe"]} if reglage.get("lot_fixe") else {}
-    modeles = ChaineInspection(etape1, etape2, appareil, taille1, taille2, **lot_fixe)
+    if copies:
+        modeles = copies_du_moteur.Copies(copies, len(CAMERAS), (etape1, etape2, appareil, taille1, taille2))
+    else:
+        modeles = ChaineInspection(etape1, etape2, appareil, taille1, taille2, **lot_fixe)
     releves, lots, retrait = [], [], [0.0]
 
     def inferer(lot):
@@ -130,14 +136,18 @@ def rejouer_le_flux(protocole, etape5, traitement, arrivee, etape1, etape2, seui
                                a_la_cloture=a_la_cloture, **reglages_de_la_version(f["chaine"]))
     modeles.echauffer(cv2.imread(str(evenements[0][2])), lot_max)       # avant le départ du flux, hors mesure
 
-    tampon = TamponBorne(f["tampon"])
+    # un tampon pour toutes les caméras; avec une copie du moteur par caméra, le même nombre d'images partagé entre
+    # elles, chacune son tampon
+    tampons = ([TamponBorne(f["tampon"] // len(CAMERAS)) for _ in CAMERAS] if copies
+               else [TamponBorne(f["tampon"])] * len(CAMERAS))
+    tampon = tampons[0]
     debut = time.strftime("%Y-%m-%d %H:%M:%S")
     depart = time.perf_counter() + 0.5
-    cameras = [FilCamera(camera, [e for e in evenements if e[1] == camera], tampon, depart + decalage / cadence, cadence)
-               for camera, decalage in zip(CAMERAS, decalages)]
+    cameras = [FilCamera(camera, [e for e in evenements if e[1] == camera], le_sien, depart + decalage / cadence, cadence)
+               for camera, decalage, le_sien in zip(CAMERAS, decalages, tampons)]
     for fil in cameras:
         fil.start()
-    while True:
+    while not copies:
         lot = tampon.retirer(lot_max, attente=0.02, regroupement=reglage["regroupement_ms"] / 1000)
         if lot:
             retrait[0] = time.perf_counter()
@@ -146,16 +156,25 @@ def rejouer_le_flux(protocole, etape5, traitement, arrivee, etape1, etape2, seui
             chaine.verifier_fin()
             if not any(fil.is_alive() for fil in cameras) and len(tampon) == 0:
                 break
+    if copies:
+        try:
+            copies_du_moteur.servir(chaine, modeles, tampons, cameras, releves)
+        except BaseException:
+            modeles.fermer()
+            raise
     time.sleep(f["fin_piece_s"])
     chaine.verifier_fin(forcer=True)
     duree = time.perf_counter() - depart
     journal.fermer()
+    if copies:
+        modeles.fermer()
     if len(releves) != len(chaine.latences_ms):
         raise RuntimeError("la chaîne en ligne et la mesure ne comptent pas le même nombre d'images traitées")
     brut = {"traitement": traitement, "arrivee": arrivee, "moteur": moteur,
             "materiel": nom_appareil(appareil, None if moteur == REFERENCE else MOTEURS[etape5["moteur"]["nom"]].get("unites")),
             "seuil": seuil, "debut": debut, "flux_s": round(duree, 1), "passages": cles,
-            "images": {"livrees": tampon.deposees, "ecartees_tampon_plein": tampon.ecartees,
+            "images": {"livrees": sum(t.deposees for t in set(tampons)),
+                       "ecartees_tampon_plein": sum(t.ecartees for t in set(tampons)),
                        "livrees_en_retard": sum(fil.retards for fil in cameras), **chaine.compteurs},
             # le total est la latence de la chaîne en ligne elle-même, celle de l'inspection en direct publiée
             "par_image": [[numero, camera, file, calcul, total]
@@ -163,6 +182,8 @@ def rejouer_le_flux(protocole, etape5, traitement, arrivee, etape1, etape2, seui
             "pieces": chaine.pieces}
     if lot_max > 1:
         brut["lots"] = lots
+    if copies:
+        brut["copies"] = {"nombre": len(modeles), "dans": copies}
     return brut
 
 

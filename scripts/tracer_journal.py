@@ -723,10 +723,15 @@ def figure_16(f, theme):
     return _figure_plusieurs(16, f, theme)
 
 
+def figure_17(f, theme):
+    """Une seule copie du moteur, puis une copie par caméra, dans trois fils et dans trois processus (étape 17)."""
+    return _figure_plusieurs(17, f, theme)
+
+
 FIGURES = {"bilan": figure_bilan, "etape1": figure_1, "etape2": figure_2, "etape3": figure_3, "etape4": figure_4,
            "etape5": figure_5, "etape6": figure_6, "etape7": figure_7, "etape8": figure_8, "etape9": figure_9,
            "etape10": figure_10, "etape11": figure_11, "etape12": figure_12, "etape13": figure_13,
-           "etape14": figure_14, "etape15": figure_15, "etape16": figure_16}
+           "etape14": figure_14, "etape15": figure_15, "etape16": figure_16, "etape17": figure_17}
 
 
 def tracer(mesures, sortie):

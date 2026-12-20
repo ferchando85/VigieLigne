@@ -510,6 +510,16 @@ Les sections plus haut décrivent le point de départ et où en sont les chiffre
 
 **La décision.** À venir : le protocole et la commande sont publiés avant la mesure. Les poids ne changent pas, rien n'est réentraîné, et le budget n'est pas attendu. [L'étape déclarée dans le journal](docs/amelioration_continue.md#la-suite).
 
+### Étape 17 : une copie du moteur par caméra
+
+*Déclarée le 19 décembre 2026.* **La question.** Une seule copie des deux modèles sert les trois caméras : des trois images d'un instant, une image attend le calcul des autres. Si chaque caméra a sa copie, les mêmes fichiers Core ML, et que les trois calculent en même temps, les résultats sortent-ils plus tôt?
+
+<!-- debut:avancees etape17 -->
+*À mesurer : la latence de la livraison au résultat quand chaque caméra a sa copie des deux modèles.* Commande qui produit le fichier manquant : `python scripts/banc_copies_du_moteur.py mesurer`
+<!-- fin:avancees -->
+
+**La décision.** À venir : le protocole et la commande sont publiés avant la mesure. Rien n'est exporté ni réentraîné; la machine n'a qu'un moteur neuronal, que les trois copies se partagent. [L'étape déclarée dans le journal](docs/amelioration_continue.md#la-suite).
+
 Les étapes à venir s'ajouteront ici, à la suite. Les pistes ouvertes : [docs/resultats.md](docs/resultats.md#prochaines-etapes).
 
 ## À propos du projet

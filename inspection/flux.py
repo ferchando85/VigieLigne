@@ -197,6 +197,8 @@ def execution_du_rapport(brut, attendus, budget, periode, decimales=1):
     execution["images"] = brut["images"]
     execution.update(chiffres_des_images(images, budget, periode, decimales))
     detail = {"passages": passages, "images": images, "pieces": pieces}
+    if brut.get("copies"):
+        execution["copies"] = brut["copies"]
     if brut.get("lots"):
         detail["lots"] = brut["lots"]
         execution["lots"] = {"nombre": len(brut["lots"]), "taille_moyenne": round(sum(brut["lots"]) / len(brut["lots"]), 2)}

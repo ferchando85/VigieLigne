@@ -197,31 +197,46 @@ class InspectionEnLigne:
 
     def traiter(self, images):
         """Un lot d'images, dans l'ordre d'arrivée. Renvoie le nombre d'images passées dans les modèles."""
-        self.compteurs["recues"] += len(images)
-        a_inferer = []
+        a_inferer = self.admettre(images)
+        if a_inferer:
+            self.rendre(a_inferer, self.inferer(a_inferer))
+        return len(a_inferer)
+
+    def admettre(self, images):
+        """Les images du lot à passer dans les modèles, dans l'ordre d'arrivée : sans celles qui arrivent hors d'ordre
+        ni celles que le détecteur d'arrêt écarte. Avec `rendre`, les deux moitiés de `traiter`, pour qui fait
+        l'inférence ailleurs : une copie du moteur par caméra (étape 17 du journal), où chaque caméra a son fil.
+        Ce qui est propre à une caméra se fait sans verrou; l'état commun se met à jour sous le verrou."""
+        a_inferer, hors_ordre, immobiles = [], 0, []
         for image in images:
             if image.numero <= self._dernier_numero.get(image.camera, -1):
-                self.compteurs["hors_ordre"] += 1
+                hors_ordre += 1
                 continue
             self._dernier_numero[image.camera] = image.numero
             if self.detecteur_arret is not None and image.pixels is not None \
                     and self.detecteur_arret.immobile(image.camera, image.pixels):
-                self.compteurs["immobiles"] += 1
+                immobiles.append(image)
+                continue
+            a_inferer.append(image)
+        with self.verrou:
+            self.compteurs["recues"] += len(images)
+            self.compteurs["hors_ordre"] += hors_ordre
+            self.compteurs["immobiles"] += len(immobiles)
+            for image in immobiles:
                 # rien n'a bougé : si cette caméra voyait la pièce, elle la voit encore (la ligne est arrêtée,
                 # la pièce n'est pas sortie)
                 if self._vues is not None and self._piece_visible.get(image.camera):
                     self._derniere_vue = image.instant
-                continue
-            a_inferer.append(image)
-        if not a_inferer:
-            return 0
-        resultats = self.inferer(a_inferer)
+        return a_inferer
+
+    def rendre(self, images, resultats):
+        """Les résultats des modèles pour des images admises, dans le même ordre : l'instant du résultat est celui de
+        cet appel."""
         fin = self.horloge()
         with self.verrou:
-            for image, resultat in zip(a_inferer, resultats):
+            for image, resultat in zip(images, resultats):
                 self._integrer(image, resultat["detections"], fin)
-        self.compteurs["traitees"] += len(a_inferer)
-        return len(a_inferer)
+            self.compteurs["traitees"] += len(images)
 
     def _integrer(self, image, detections, fin):
         self.latences_ms.append((fin - image.instant) * 1000)

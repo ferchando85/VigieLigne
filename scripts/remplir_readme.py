@@ -54,6 +54,7 @@ from inspection.passage import NOK, NON_CONCLUANT, OK  # noqa: E402
 from inspection.perturbations import LIBELLES_PERTURBATION  # noqa: E402
 from inspection.porte import decimales as decimales_du_controle  # noqa: E402
 from inspection.quantification import MOTEURS, REFERENCE, lecture_du_budget  # noqa: E402
+from inspection import copies_du_moteur  # noqa: E402
 from inspection import flux as flux_cameras  # noqa: E402
 from inspection import lot_exporte  # noqa: E402
 from inspection import pixels as moins_de_pixels  # noqa: E402
@@ -1433,6 +1434,7 @@ def bloc_provenance(m, _=None):
         *_reentraine_provenance(),
         *_appel_provenance(),
         *_plusieurs_provenance(ETAPE_16),
+        *_plusieurs_provenance(ETAPE_17),
         ("mouvement.json", "scripts/mesurer_mouvement.py", False),
         ("en_ligne_rejoue.json", "scripts/inspecter_en_direct.py --rejouer", False),
         ("en_ligne.json", "scripts/inspecter_en_direct.py", False),
@@ -4448,7 +4450,29 @@ ETAPE_16 = {
         "des centiles. Les verdicts se comparent à ceux que la référence rend hors ligne, avec son seuil : aucune "
         "évaluation hors ligne n'est refaite avec les modèles exportés."),
     "en_plus": _lot_exporte_modeles}
-PLUSIEURS = {16: ETAPE_16}
+ETAPE_17 = {
+    "numero": 17, "module": copies_du_moteur, "bloc": "copies_du_moteur", "exporter": False,
+    "quoi": "la latence de la livraison de l'image au résultat, les trois caméras livrant ensemble, avec une copie du "
+            "moteur par caméra",
+    "quoi_en_bref": "la latence de la livraison au résultat quand chaque caméra a sa copie des deux modèles",
+    "libelles": {un_seul_appel.TENU: "budget tenu avec une copie du moteur par caméra",
+                 un_seul_appel.PLUS_COURT: "plus court avec une copie du moteur par caméra, budget dépassé",
+                 un_seul_appel.PAS_PLUS_COURT: "pas plus court avec une copie du moteur par caméra",
+                 un_seul_appel.NON_SUIVI: "flux non suivi avec une copie du moteur par caméra",
+                 un_seul_appel.INCOMPLETE: "lecture incomplète"},
+    "noms": {"coreml_int8": "Une seule copie du moteur", "coreml_int8_fils": "Une copie par caméra, dans trois fils",
+             "coreml_int8_processus": "Une copie par caméra, dans trois processus"},
+    "explication": (
+        "Les trois traitements chargent les mêmes fichiers de modèles; seuls changent le nombre de copies du moteur et "
+        "qui les appelle. Avec une seule copie, une image attend le calcul de celles des autres caméras. Avec une copie "
+        "par caméra, chaque caméra a son tampon, son fil et sa copie des deux modèles : dans le premier traitement, les "
+        "copies sont dans le processus du rejeu; dans le second, chacune est dans un processus à elle, et l'image lui est "
+        "remise par une mémoire partagée. Aucun lot n'est formé. Le total va de la livraison de l'image par le fil de la "
+        "caméra au résultat de la chaîne en ligne pour cette image; avec une copie par caméra, le calcul va de la remise "
+        "de l'image à la copie au retour de son résultat, remise comprise. Aucune image traitée n'est écartée des "
+        "centiles. Les verdicts se comparent à ceux que les mêmes modèles rendent hors ligne, une image à la fois."),
+    "en_plus": lambda s: ""}
+PLUSIEURS = {16: ETAPE_16, 17: ETAPE_17}
 
 
 def _plusieurs_lire(m, etape):
@@ -4638,6 +4662,10 @@ def _jo_plusieurs(m, etape):
 
 def _jo_lot_exporte(m):
     return _jo_plusieurs(m, ETAPE_16)
+
+
+def _jo_copies_du_moteur(m):
+    return _jo_plusieurs(m, ETAPE_17)
 
 
 def _jo_surveillance(m):
@@ -5339,7 +5367,7 @@ SECTIONS_JOURNAL = {"tableau": _jo_tableau, "depart": _jo_depart, "anomalies": _
                     "contour": _jo_contour, "chaine_v2": _jo_chaine_v2, "repetitions": _jo_repetitions,
                     "flux": _jo_flux, "pixels": _jo_pixels, "pixels_plis": _jo_pixels_plis,
                     "pixels_reentraine": _jo_pixels_reentraine, "un_seul_appel": _jo_un_seul_appel,
-                    "lot_exporte": _jo_lot_exporte}
+                    "lot_exporte": _jo_lot_exporte, "copies_du_moteur": _jo_copies_du_moteur}
 
 
 def bloc_journal(m, section=None):
@@ -5670,6 +5698,10 @@ def _av_lot_exporte(m):
     return _av_plusieurs(m, ETAPE_16)
 
 
+def _av_copies_du_moteur(m):
+    return _av_plusieurs(m, ETAPE_17)
+
+
 def _av_bilan(m):
     """Le chemin parcouru, d'un coup d'œil : pour chaque étape mesurée, son numéro, son titre court et sa lecture."""
     etapes = [{"numero": numero, "titre": TITRES_AVANCEES[numero], "etat": f["etat"], "lecture": f["lecture"]}
@@ -5684,11 +5716,12 @@ TITRES_AVANCEES = {1: "Surveiller le modèle après le déploiement", 2: "Des ch
                    9: "La chaîne, version 2", 10: "La latence avec Core ML, répétée",
                    11: "Les trois caméras livrent ensemble", 12: "La chaîne avec moins de pixels",
                    13: "La chaîne à 320 px dans les plis", 14: "Le détecteur réentraîné à 320 px",
-                   15: "Trois images en un seul appel", 16: "Un modèle exporté pour trois images"}
+                   15: "Trois images en un seul appel", 16: "Un modèle exporté pour trois images",
+                   17: "Une copie du moteur par caméra"}
 FAITS_AVANCEES = {1: _av_surveillance, 2: _av_poids, 3: _av_reentrainement, 4: _av_anomalies, 5: _av_coreml,
                   6: _av_dinomaly, 7: _av_position, 8: _av_contour, 9: _av_chaine_v2, 10: _av_repetitions,
                   11: _av_flux, 12: _av_pixels, 13: _av_pixels_plis, 14: _av_pixels_reentraine,
-                  15: _av_un_seul_appel, 16: _av_lot_exporte}
+                  15: _av_un_seul_appel, 16: _av_lot_exporte, 17: _av_copies_du_moteur}
 
 
 def faits_des_avancees(m):
@@ -5911,8 +5944,8 @@ def _av_texte_plusieurs(f):
 TEXTES_AVANCEES = {1: _av_texte_1, 2: _av_texte_2, 3: _av_texte_3, 4: _av_texte_4, 5: _av_texte_5, 6: _av_texte_6,
                    7: _av_texte_7, 8: _av_texte_8, 9: _av_texte_9, 10: _av_texte_10, 11: _av_texte_11, 12: _av_texte_12,
                    13: _av_texte_13, 14: _av_texte_14, 15: _av_texte_15,
-                   16: _av_texte_plusieurs}
-GRILLE_AVANT_LA_MESURE = (4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16)     # la grille est fixée avant la mesure
+                   16: _av_texte_plusieurs, 17: _av_texte_plusieurs}
+GRILLE_AVANT_LA_MESURE = (4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)     # la grille est fixée avant la mesure
 DESCRIPTIONS_AVANCEES = {
     "bilan": "Le chemin parcouru : chaque étape du journal et la lecture de sa mesure",
     1: "Le scénario du cycle fenêtre par fenêtre : dérive repérée, alerte, version refusée, retour arrière",
@@ -5933,7 +5966,9 @@ DESCRIPTIONS_AVANCEES = {
     15: "Le total d'une image, de sa livraison au résultat : une image à la fois, puis les images d'un instant en un "
         "seul appel, face au budget",
     16: "Le total d'une image, de sa livraison au résultat : une image à la fois, puis avec chacun des deux modèles "
-        "exportés pour trois images, face au budget"}
+        "exportés pour trois images, face au budget",
+    17: "Le total d'une image, de sa livraison au résultat : une seule copie du moteur, puis une copie par caméra, "
+        "dans trois fils et dans trois processus, face au budget"}
 
 
 def _av_index(m):
@@ -6000,7 +6035,8 @@ COMMANDES_AVANCEES = {1: COMMANDE_CYCLE, 3: "python reproduire.py --depuis cycle
                       13: "python scripts/banc_pixels_plis.py mesurer",
                       14: "python scripts/banc_pixels_reentraine.py mesurer",
                       15: "python scripts/banc_un_seul_appel.py mesurer",
-                      16: "python scripts/banc_lot_exporte.py mesurer"}
+                      16: "python scripts/banc_lot_exporte.py mesurer",
+                      17: "python scripts/banc_copies_du_moteur.py mesurer"}
 QUOI_AVANCEES = {1: "le scénario du cycle MLOps",
                  3: "le second scénario du cycle, où un défaut jamais vu arrive",
                  4: "la branche d'anomalies sur la pièce à marque d'encre",
@@ -6016,7 +6052,7 @@ QUOI_AVANCEES = {1: "le scénario du cycle MLOps",
                  14: "la chaîne à 320 px face à la chaîne à 640 px, avec son étape 2 réentraînée à 320 px",
                  15: "la latence de la livraison au résultat quand les trois images d'un instant sont données au moteur "
                      "en un seul appel",
-                 16: ETAPE_16["quoi_en_bref"]}
+                 16: ETAPE_16["quoi_en_bref"], 17: ETAPE_17["quoi_en_bref"]}
 SECTIONS_AVANCEES = {"chemin": _av_chemin, **{f"etape{numero}": (lambda m, n=numero: _av_etape(m, n))
                                               for numero in FAITS_AVANCEES}}
 
