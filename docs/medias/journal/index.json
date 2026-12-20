@@ -68,6 +68,10 @@
   "etape16": [
    "etape16.png",
    "etape16_sombre.png"
+  ],
+  "etape17": [
+   "etape17.png",
+   "etape17_sombre.png"
   ]
  },
  "figures": {
@@ -168,6 +172,12 @@
      "titre": "Un modèle exporté pour trois images",
      "etat": "attention",
      "lecture": "plus court avec un modèle exporté pour trois images, budget dépassé"
+    },
+    {
+     "numero": 17,
+     "titre": "Une copie du moteur par caméra",
+     "etat": "attention",
+     "lecture": "plus court avec une copie du moteur par caméra, budget dépassé"
     }
    ]
   },
@@ -772,6 +782,99 @@
       39.57,
       38.59,
       39.16
+     ],
+     "perdues": 0,
+     "lecture": "plus court, budget dépassé",
+     "etat": "attention",
+     "plus_court": true,
+     "memes_verdicts": 5
+    }
+   ]
+  },
+  "etape17": {
+   "etat": "attention",
+   "lecture": "plus court avec une copie du moteur par caméra, budget dépassé",
+   "nom": "Core ML INT8",
+   "repetitions": 5,
+   "budget": 22.2,
+   "cameras": 3,
+   "reference": {
+    "titre": "Une seule copie du moteur",
+    "mediane": [
+     31.18,
+     30.81,
+     31.14,
+     31.16,
+     30.84
+    ],
+    "p95": [
+     52.68,
+     52.14,
+     52.7,
+     53.23,
+     52.57
+    ],
+    "complets_p95": [
+     52.84,
+     52.44,
+     52.86,
+     53.41,
+     52.69
+    ],
+    "perdues": 0
+   },
+   "traitements": [
+    {
+     "titre": "Une copie par caméra, dans trois fils",
+     "mediane": [
+      31.98,
+      32.27,
+      32.3,
+      32.05,
+      32.21
+     ],
+     "p95": [
+      42.69,
+      43.08,
+      43.23,
+      42.68,
+      43.18
+     ],
+     "complets_p95": [
+      42.77,
+      43.27,
+      43.42,
+      42.76,
+      43.31
+     ],
+     "perdues": 0,
+     "lecture": "plus court, budget dépassé",
+     "etat": "attention",
+     "plus_court": true,
+     "memes_verdicts": 5
+    },
+    {
+     "titre": "Une copie par caméra, dans trois processus",
+     "mediane": [
+      21.0,
+      21.0,
+      21.14,
+      21.1,
+      20.89
+     ],
+     "p95": [
+      27.18,
+      27.3,
+      27.26,
+      27.35,
+      27.67
+     ],
+     "complets_p95": [
+      27.11,
+      27.18,
+      27.19,
+      27.28,
+      27.55
      ],
      "perdues": 0,
      "lecture": "plus court, budget dépassé",

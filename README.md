@@ -517,13 +517,18 @@ Les sections plus haut décrivent le point de départ et où en sont les chiffre
 
 ### Étape 17 : une copie du moteur par caméra
 
-*Déclarée le 19 décembre 2026.* **La question.** Une seule copie des deux modèles sert les trois caméras : des trois images d'un instant, une image attend le calcul des autres. Si chaque caméra a sa copie, les mêmes fichiers Core ML, et que les trois calculent en même temps, les résultats sortent-ils plus tôt?
+*19 décembre 2026.* **La question.** Une seule copie des deux modèles sert les trois caméras : à chaque instant, une image attend le calcul des autres. Si chaque caméra a sa copie, les résultats sortent-ils plus tôt?
 
 <!-- debut:avancees etape17 -->
-*À mesurer : la latence de la livraison au résultat quand chaque caméra a sa copie des deux modèles.* Commande qui produit le fichier manquant : `python scripts/banc_copies_du_moteur.py mesurer`
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/medias/journal/etape17_sombre.png">
+  <img alt="Le total d'une image, de sa livraison au résultat : une seule copie du moteur, puis une copie par caméra, dans trois fils et dans trois processus, face au budget" src="docs/medias/journal/etape17.png" width="720">
+</picture>
+
+**Mesuré**, 5 répétitions, avec Core ML INT8, les trois caméras livrant au même instant, pour un budget de 22,2 ms par image. Total de la livraison au résultat, au 95e centile puis à la médiane. Une seule copie du moteur : 52,1 à 53,2 ms, puis 30,8 à 31,2 ms. Une copie par caméra, dans trois fils : 42,7 à 43,2 ms, puis 32,0 à 32,3 ms (**plus court, budget dépassé**). Une copie par caméra, dans trois processus : 27,2 à 27,7 ms, puis 20,9 à 21,1 ms (**plus court, budget dépassé**). Aucune image perdue. Aux instants où les 3 caméras ont livré une image, hors de la grille, 95e centile : 52,4 à 53,4 ms pour la référence, puis 42,8 à 43,4 ms et 27,1 à 27,6 ms. Lecture, selon la grille fixée avant la mesure : **plus court avec une copie du moteur par caméra, budget dépassé**.
 <!-- fin:avancees -->
 
-**La décision.** À venir : le protocole et la commande sont publiés avant la mesure. Rien n'est exporté ni réentraîné; la machine n'a qu'un moteur neuronal, que les trois copies se partagent. [L'étape déclarée dans le journal](docs/amelioration_continue.md#la-suite).
+**La décision.** Une copie du moteur par caméra, dans trois processus, est proposée pour l'inspection en direct avec Core ML : mêmes verdicts, mêmes scores, et le 95e centile du total réduit de près de moitié. Le budget n'est pas tenu : le calcul d'une image s'allonge quand les trois copies travaillent ensemble. L'adopter serait une autre étape. [Le détail dans le journal](docs/amelioration_continue.md#etape-17-une-copie-du-moteur-par-camera).
 
 Les étapes à venir s'ajouteront ici, à la suite. Les pistes ouvertes : [docs/resultats.md](docs/resultats.md#prochaines-etapes).
 
