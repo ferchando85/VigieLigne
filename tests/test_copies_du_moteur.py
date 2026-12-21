@@ -1253,7 +1253,7 @@ def test_ce_que_le_journal_ecrit_a_la_main_de_l_etape_se_retrouve_dans_les_fichi
     assert ("Chacune a un traitement qui raccourcit le 95e centile du total sans changer les verdicts, et aucun ne tient "
             "le budget par image") in suite
     assert ("l'export où chaque image traverse le réseau à son tour, et une copie du moteur par caméra dans trois "
-            "processus, celle des deux qui raccourcit le plus") in suite
+            "processus") in suite
     assert "sans qu'aucun soit adopté" in suite and "la chaîne publiée, ses mesures et le tableau ne changent pas" in suite
     etape12 = tomllib.loads((PROTOCOLE.parent / "moins_de_pixels.toml").read_text())["mesure"]
     lecture12 = json.loads((publie / etape12["dossier"] / etape12["synthese"]).read_text())["lecture"]

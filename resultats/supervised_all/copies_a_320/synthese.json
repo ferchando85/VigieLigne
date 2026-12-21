@@ -1,0 +1,773 @@
+{
+ "meta": {
+  "protocole": "copies_a_320.toml",
+  "commande": "python scripts/banc_copies_a_320.py relire",
+  "repetitions": {
+   "1": {
+    "protocole_sha256": "0098f01ea28bc1726314d5a3d8d37936f93e0b6f63d71e6e2d0fdf72d9cf60fe",
+    "date": "2026-12-21 08:00",
+    "fin": "2026-12-21 08:04",
+    "code": {
+     "commit": "7ae83c704b3a2666e06f13b7b62d6d0be1f0599a",
+     "modifie": false
+    }
+   },
+   "2": {
+    "protocole_sha256": "0098f01ea28bc1726314d5a3d8d37936f93e0b6f63d71e6e2d0fdf72d9cf60fe",
+    "date": "2026-12-21 08:04",
+    "fin": "2026-12-21 08:07",
+    "code": {
+     "commit": "7ae83c704b3a2666e06f13b7b62d6d0be1f0599a",
+     "modifie": false
+    }
+   },
+   "3": {
+    "protocole_sha256": "0098f01ea28bc1726314d5a3d8d37936f93e0b6f63d71e6e2d0fdf72d9cf60fe",
+    "date": "2026-12-21 08:07",
+    "fin": "2026-12-21 08:11",
+    "code": {
+     "commit": "7ae83c704b3a2666e06f13b7b62d6d0be1f0599a",
+     "modifie": false
+    }
+   },
+   "4": {
+    "protocole_sha256": "0098f01ea28bc1726314d5a3d8d37936f93e0b6f63d71e6e2d0fdf72d9cf60fe",
+    "date": "2026-12-21 08:11",
+    "fin": "2026-12-21 08:14",
+    "code": {
+     "commit": "7ae83c704b3a2666e06f13b7b62d6d0be1f0599a",
+     "modifie": false
+    }
+   },
+   "5": {
+    "protocole_sha256": "0098f01ea28bc1726314d5a3d8d37936f93e0b6f63d71e6e2d0fdf72d9cf60fe",
+    "date": "2026-12-21 08:14",
+    "fin": "2026-12-21 08:18",
+    "code": {
+     "commit": "7ae83c704b3a2666e06f13b7b62d6d0be1f0599a",
+     "modifie": false
+    }
+   }
+  }
+ },
+ "decoupage": "supervised_all",
+ "materiel": "Apple M4 Pro (processeur et moteur neuronal)",
+ "budget_ms_par_image": 22.2,
+ "periode_ms": 66.7,
+ "passages": 25,
+ "repetitions_prevues": 5,
+ "repetitions_mesurees": 5,
+ "memes_modeles": true,
+ "etat_de_la_machine": {
+  "processeur_occupe_pct": {
+   "min": 4.9,
+   "max": 10.6
+  },
+  "memoire_disponible_pct": {
+   "min": 22.3,
+   "max": 24.5
+  },
+  "charge_1_min": {
+   "min": 1.62,
+   "max": 4.95
+  },
+  "processus": {
+   "min": 447,
+   "max": 479
+  }
+ },
+ "combinaisons": {
+  "coreml_int8_processus/simultanee": {
+   "traitement": "coreml_int8_processus",
+   "arrivee": "simultanee",
+   "moteur": "coreml_int8",
+   "mesurees": 5,
+   "echecs": 0,
+   "file": {
+    "mediane": [
+     0.07,
+     0.07,
+     0.07,
+     0.07,
+     0.07
+    ],
+    "p95": [
+     0.23,
+     0.23,
+     0.24,
+     0.24,
+     0.24
+    ],
+    "max": [
+     5.74,
+     2.8,
+     6.2,
+     4.22,
+     3.12
+    ]
+   },
+   "calcul": {
+    "mediane": [
+     20.52,
+     20.19,
+     20.54,
+     20.27,
+     20.3
+    ],
+    "p95": [
+     26.46,
+     26.29,
+     26.44,
+     26.45,
+     26.48
+    ],
+    "max": [
+     33.68,
+     33.11,
+     33.67,
+     33.58,
+     33.21
+    ]
+   },
+   "total": {
+    "mediane": [
+     21.51,
+     21.19,
+     21.53,
+     21.29,
+     21.37
+    ],
+    "p95": [
+     27.67,
+     27.45,
+     27.66,
+     27.75,
+     27.63
+    ],
+    "max": [
+     39.09,
+     36.88,
+     37.1,
+     38.52,
+     37.52
+    ]
+   },
+   "total_par_rang_de_service": {
+    "1": [
+     20.45,
+     19.98,
+     20.63,
+     20.16,
+     20.04
+    ],
+    "2": [
+     21.35,
+     21.11,
+     21.14,
+     21.17,
+     21.38
+    ],
+    "3": [
+     24.74,
+     24.32,
+     24.62,
+     24.56,
+     24.57
+    ]
+   },
+   "images": {
+    "livrees": [
+     2422,
+     2422,
+     2422,
+     2422,
+     2422
+    ],
+    "ecartees_tampon_plein": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "livrees_en_retard": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "traitees": [
+     2422,
+     2422,
+     2422,
+     2422,
+     2422
+    ]
+   },
+   "images_sous_le_budget": [
+    1481,
+    1553,
+    1449,
+    1522,
+    1485
+   ],
+   "memes_verdicts": [
+    25,
+    25,
+    25,
+    25,
+    25
+   ],
+   "delai_verdict_ms": [
+    509.5,
+    515.0,
+    512.3,
+    513.8,
+    514.6
+   ],
+   "conditions": {
+    "aucune_image_perdue": 5,
+    "memes_verdicts": 5,
+    "avant_l_image_suivante": 5,
+    "budget_par_image": 0
+   },
+   "lecture": "suivi",
+   "instants": {
+    "complets": {
+     "instants": [
+      713,
+      713,
+      713,
+      713,
+      713
+     ],
+     "images": [
+      2139,
+      2139,
+      2139,
+      2139,
+      2139
+     ],
+     "file": {
+      "mediane": [
+       0.07,
+       0.07,
+       0.07,
+       0.07,
+       0.07
+      ]
+     },
+     "total": {
+      "mediane": [
+       21.79,
+       21.48,
+       21.72,
+       21.55,
+       21.63
+      ],
+      "p95": [
+       27.56,
+       27.4,
+       27.6,
+       27.65,
+       27.54
+      ],
+      "max": [
+       34.49,
+       31.49,
+       36.0,
+       34.02,
+       33.33
+      ]
+     }
+    },
+    "incomplets": {
+     "instants": [
+      213,
+      213,
+      213,
+      213,
+      213
+     ],
+     "images": [
+      283,
+      283,
+      283,
+      283,
+      283
+     ],
+     "file": {
+      "mediane": [
+       0.06,
+       0.06,
+       0.06,
+       0.06,
+       0.06
+      ]
+     },
+     "total": {
+      "mediane": [
+       19.66,
+       19.17,
+       19.81,
+       19.26,
+       19.05
+      ],
+      "p95": [
+       31.38,
+       30.98,
+       31.77,
+       31.03,
+       30.91
+      ],
+      "max": [
+       39.09,
+       36.88,
+       37.1,
+       38.52,
+       37.52
+      ]
+     }
+    }
+   },
+   "copies": {
+    "nombre": 3,
+    "dans": "processus"
+   },
+   "tailles": {
+    "etape1": 640,
+    "etape2": 640
+   }
+  },
+  "coreml_int8_processus_320/simultanee": {
+   "traitement": "coreml_int8_processus_320",
+   "arrivee": "simultanee",
+   "moteur": "coreml_int8_320",
+   "mesurees": 5,
+   "echecs": 0,
+   "file": {
+    "mediane": [
+     0.07,
+     0.07,
+     0.07,
+     0.07,
+     0.07
+    ],
+    "p95": [
+     0.25,
+     0.25,
+     0.25,
+     0.24,
+     0.25
+    ],
+    "max": [
+     3.43,
+     1.11,
+     1.75,
+     1.9,
+     3.62
+    ]
+   },
+   "calcul": {
+    "mediane": [
+     16.89,
+     16.81,
+     16.92,
+     17.08,
+     16.84
+    ],
+    "p95": [
+     23.27,
+     23.44,
+     23.37,
+     23.43,
+     23.32
+    ],
+    "max": [
+     32.17,
+     41.86,
+     32.0,
+     33.54,
+     32.93
+    ]
+   },
+   "total": {
+    "mediane": [
+     17.95,
+     17.88,
+     17.98,
+     18.18,
+     17.93
+    ],
+    "p95": [
+     24.59,
+     24.69,
+     24.69,
+     24.76,
+     24.74
+    ],
+    "max": [
+     36.64,
+     46.3,
+     37.49,
+     36.99,
+     36.9
+    ]
+   },
+   "total_par_rang_de_service": {
+    "1": [
+     16.26,
+     16.21,
+     16.3,
+     16.3,
+     16.27
+    ],
+    "2": [
+     18.32,
+     18.23,
+     18.34,
+     18.51,
+     18.27
+    ],
+    "3": [
+     21.93,
+     21.92,
+     21.8,
+     21.96,
+     22.02
+    ]
+   },
+   "images": {
+    "livrees": [
+     2422,
+     2422,
+     2422,
+     2422,
+     2422
+    ],
+    "ecartees_tampon_plein": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "livrees_en_retard": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "traitees": [
+     2422,
+     2422,
+     2422,
+     2422,
+     2422
+    ]
+   },
+   "images_sous_le_budget": [
+    2016,
+    2025,
+    2022,
+    2019,
+    2018
+   ],
+   "memes_verdicts": [
+    25,
+    25,
+    25,
+    25,
+    25
+   ],
+   "delai_verdict_ms": [
+    513.9,
+    514.9,
+    513.7,
+    515.9,
+    517.2
+   ],
+   "conditions": {
+    "aucune_image_perdue": 5,
+    "memes_verdicts": 5,
+    "avant_l_image_suivante": 5,
+    "budget_par_image": 0
+   },
+   "lecture": "suivi",
+   "instants": {
+    "complets": {
+     "instants": [
+      713,
+      713,
+      713,
+      713,
+      713
+     ],
+     "images": [
+      2139,
+      2139,
+      2139,
+      2139,
+      2139
+     ],
+     "file": {
+      "mediane": [
+       0.07,
+       0.07,
+       0.07,
+       0.07,
+       0.07
+      ]
+     },
+     "total": {
+      "mediane": [
+       18.25,
+       18.19,
+       18.24,
+       18.45,
+       18.24
+      ],
+      "p95": [
+       24.52,
+       24.66,
+       24.65,
+       24.73,
+       24.71
+      ],
+      "max": [
+       36.64,
+       35.72,
+       37.49,
+       36.51,
+       35.3
+      ]
+     }
+    },
+    "incomplets": {
+     "instants": [
+      213,
+      213,
+      213,
+      213,
+      213
+     ],
+     "images": [
+      283,
+      283,
+      283,
+      283,
+      283
+     ],
+     "file": {
+      "mediane": [
+       0.06,
+       0.06,
+       0.06,
+       0.06,
+       0.06
+      ]
+     },
+     "total": {
+      "mediane": [
+       14.67,
+       14.78,
+       14.61,
+       15.04,
+       14.56
+      ],
+      "p95": [
+       25.97,
+       25.88,
+       24.82,
+       25.63,
+       25.27
+      ],
+      "max": [
+       35.14,
+       46.3,
+       34.45,
+       36.99,
+       36.9
+      ]
+     }
+    }
+   },
+   "copies": {
+    "nombre": 3,
+    "dans": "processus"
+   },
+   "tailles": {
+    "etape1": 320,
+    "etape2": 640
+   }
+  }
+ },
+ "lecture": {
+  "reference": "coreml_int8_processus",
+  "arrivee": "simultanee",
+  "precision_ms": 0.1,
+  "selon_la_grille_de_l_etape_11": {
+   "coreml_int8_processus": "suivi",
+   "coreml_int8_processus_320": "suivi"
+  },
+  "traitements": {
+   "coreml_int8_processus_320": {
+    "plus_court": true,
+    "lecture": "plus_court_budget_depasse"
+   }
+  },
+  "etape": "plus_court_budget_depasse",
+  "retenus": [
+   "coreml_int8_processus_320"
+  ]
+ },
+ "etape_10": {
+  "note": "la latence de chaque moteur une image à la fois, la plus petite et la plus grande valeur des répétitions de l'étape 10 : elle n'est pas réécrite",
+  "moteurs": {
+   "coreml_int8": {
+    "mediane": {
+     "min": 14.1,
+     "max": 15.1
+    },
+    "p95": {
+     "min": 19.0,
+     "max": 20.1
+    }
+   }
+  }
+ },
+ "instants_complets": {
+  "note": "à côté, hors de la grille : les seules images des instants où chaque caméra a une image traitée",
+  "images_par_instant": 3,
+  "plus_court": {
+   "coreml_int8_processus_320": true
+  }
+ },
+ "etape_12": {
+  "fichier": "moins_de_pixels/synthese.json",
+  "reference": "640_640",
+  "chaine": "320_640",
+  "chaines": {
+   "640_640": {
+    "repetitions": 5,
+    "total": {
+     "mediane": {
+      "min": 31.27,
+      "max": 31.66
+     },
+     "p95": {
+      "min": 52.38,
+      "max": 53.02
+     }
+    },
+    "calcul": {
+     "mediane": {
+      "min": 15.29,
+      "max": 15.49
+     }
+    }
+   },
+   "320_640": {
+    "repetitions": 5,
+    "total": {
+     "mediane": {
+      "min": 26.33,
+      "max": 26.89
+     },
+     "p95": {
+      "min": 45.78,
+      "max": 46.2
+     }
+    },
+    "calcul": {
+     "mediane": {
+      "min": 12.76,
+      "max": 12.81
+     }
+    }
+   }
+  },
+  "note": "la mesure publiée de l'étape 12 dans le flux, avec une seule copie du moteur : elle n'est pas réécrite"
+ },
+ "etape_17": {
+  "fichier": "copies_du_moteur/synthese.json",
+  "arrivee": "simultanee",
+  "une_copie": "coreml_int8",
+  "fils": "coreml_int8_fils",
+  "processus": "coreml_int8_processus",
+  "traitements": {
+   "coreml_int8": {
+    "repetitions": 5,
+    "total": {
+     "mediane": {
+      "min": 30.81,
+      "max": 31.18
+     },
+     "p95": {
+      "min": 52.14,
+      "max": 53.23
+     }
+    },
+    "calcul": {
+     "mediane": {
+      "min": 15.16,
+      "max": 15.55
+     }
+    },
+    "images_sous_le_budget": {
+     "min": 869,
+     "max": 901
+    }
+   },
+   "coreml_int8_fils": {
+    "repetitions": 5,
+    "total": {
+     "mediane": {
+      "min": 31.98,
+      "max": 32.3
+     },
+     "p95": {
+      "min": 42.68,
+      "max": 43.23
+     }
+    },
+    "calcul": {
+     "mediane": {
+      "min": 30.3,
+      "max": 30.74
+     }
+    },
+    "images_sous_le_budget": {
+     "min": 160,
+     "max": 190
+    }
+   },
+   "coreml_int8_processus": {
+    "repetitions": 5,
+    "total": {
+     "mediane": {
+      "min": 20.89,
+      "max": 21.14
+     },
+     "p95": {
+      "min": 27.18,
+      "max": 27.67
+     }
+    },
+    "calcul": {
+     "mediane": {
+      "min": 19.86,
+      "max": 20.07
+     }
+    },
+    "images_sous_le_budget": {
+     "min": 1536,
+     "max": 1617
+    }
+   }
+  },
+  "note": "la mesure publiée de l'étape 17, avec la chaîne à 640 px : elle n'est pas réécrite"
+ }
+}

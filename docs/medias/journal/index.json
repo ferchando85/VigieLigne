@@ -72,6 +72,10 @@
   "etape17": [
    "etape17.png",
    "etape17_sombre.png"
+  ],
+  "etape18": [
+   "etape18.png",
+   "etape18_sombre.png"
   ]
  },
  "figures": {
@@ -178,6 +182,12 @@
      "titre": "Une copie du moteur par caméra",
      "etat": "attention",
      "lecture": "plus court avec une copie du moteur par caméra, budget dépassé"
+    },
+    {
+     "numero": 18,
+     "titre": "Une copie par caméra, l'étape 1 à 320 px",
+     "etat": "attention",
+     "lecture": "plus court avec l'étape 1 à 320 px, budget dépassé"
     }
    ]
   },
@@ -875,6 +885,70 @@
       27.19,
       27.28,
       27.55
+     ],
+     "perdues": 0,
+     "lecture": "plus court, budget dépassé",
+     "etat": "attention",
+     "plus_court": true,
+     "memes_verdicts": 5
+    }
+   ]
+  },
+  "etape18": {
+   "etat": "attention",
+   "lecture": "plus court avec l'étape 1 à 320 px, budget dépassé",
+   "nom": "Core ML INT8",
+   "repetitions": 5,
+   "budget": 22.2,
+   "cameras": 3,
+   "reference": {
+    "titre": "Une copie par caméra, chaîne à 640 px",
+    "mediane": [
+     21.51,
+     21.19,
+     21.53,
+     21.29,
+     21.37
+    ],
+    "p95": [
+     27.67,
+     27.45,
+     27.66,
+     27.75,
+     27.63
+    ],
+    "complets_p95": [
+     27.56,
+     27.4,
+     27.6,
+     27.65,
+     27.54
+    ],
+    "perdues": 0
+   },
+   "traitements": [
+    {
+     "titre": "Une copie par caméra, étape 1 à 320 px",
+     "mediane": [
+      17.95,
+      17.88,
+      17.98,
+      18.18,
+      17.93
+     ],
+     "p95": [
+      24.59,
+      24.69,
+      24.69,
+      24.76,
+      24.74
+     ],
+     "complets_p95": [
+      24.52,
+      24.66,
+      24.65,
+      24.73,
+      24.71
      ],
      "perdues": 0,
      "lecture": "plus court, budget dépassé",

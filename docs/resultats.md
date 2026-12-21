@@ -517,11 +517,11 @@ Matériel : Apple M4 Pro (processeur et moteur neuronal); Core ML Tools 9.0, mac
 | `resultats/supervised_all/copies_du_moteur/repetition_3.json, resultats/supervised_all/copies_du_moteur/detail_3.json.gz` | `python scripts/banc_copies_du_moteur.py mesurer` | 2026-12-19 21:01 |
 | `resultats/supervised_all/copies_du_moteur/repetition_4.json, resultats/supervised_all/copies_du_moteur/detail_4.json.gz` | `python scripts/banc_copies_du_moteur.py mesurer` | 2026-12-19 21:06 |
 | `resultats/supervised_all/copies_du_moteur/repetition_5.json, resultats/supervised_all/copies_du_moteur/detail_5.json.gz, resultats/supervised_all/copies_du_moteur/synthese.json` | `python scripts/banc_copies_du_moteur.py mesurer` | 2026-12-19 21:11 |
-| `resultats/supervised_all/copies_a_320/repetition_1.json, resultats/supervised_all/copies_a_320/detail_1.json.gz` | `python scripts/banc_copies_a_320.py mesurer` | à mesurer |
-| `resultats/supervised_all/copies_a_320/repetition_2.json, resultats/supervised_all/copies_a_320/detail_2.json.gz` | `python scripts/banc_copies_a_320.py mesurer` | à mesurer |
-| `resultats/supervised_all/copies_a_320/repetition_3.json, resultats/supervised_all/copies_a_320/detail_3.json.gz` | `python scripts/banc_copies_a_320.py mesurer` | à mesurer |
-| `resultats/supervised_all/copies_a_320/repetition_4.json, resultats/supervised_all/copies_a_320/detail_4.json.gz` | `python scripts/banc_copies_a_320.py mesurer` | à mesurer |
-| `resultats/supervised_all/copies_a_320/repetition_5.json, resultats/supervised_all/copies_a_320/detail_5.json.gz, resultats/supervised_all/copies_a_320/synthese.json` | `python scripts/banc_copies_a_320.py mesurer` | à mesurer |
+| `resultats/supervised_all/copies_a_320/repetition_1.json, resultats/supervised_all/copies_a_320/detail_1.json.gz` | `python scripts/banc_copies_a_320.py mesurer` | 2026-12-21 08:00 |
+| `resultats/supervised_all/copies_a_320/repetition_2.json, resultats/supervised_all/copies_a_320/detail_2.json.gz` | `python scripts/banc_copies_a_320.py mesurer` | 2026-12-21 08:04 |
+| `resultats/supervised_all/copies_a_320/repetition_3.json, resultats/supervised_all/copies_a_320/detail_3.json.gz` | `python scripts/banc_copies_a_320.py mesurer` | 2026-12-21 08:07 |
+| `resultats/supervised_all/copies_a_320/repetition_4.json, resultats/supervised_all/copies_a_320/detail_4.json.gz` | `python scripts/banc_copies_a_320.py mesurer` | 2026-12-21 08:11 |
+| `resultats/supervised_all/copies_a_320/repetition_5.json, resultats/supervised_all/copies_a_320/detail_5.json.gz, resultats/supervised_all/copies_a_320/synthese.json` | `python scripts/banc_copies_a_320.py mesurer` | 2026-12-21 08:14 |
 | `resultats/supervised_all/mouvement.json` | `python scripts/mesurer_mouvement.py` | 2026-12-04 04:11 |
 | `resultats/supervised_all/en_ligne_rejoue.json` | `python scripts/inspecter_en_direct.py --rejouer` | 2026-12-04 12:48 |
 | `resultats/supervised_all/en_ligne.json` | `python scripts/inspecter_en_direct.py` | 2026-12-04 04:29 |

@@ -532,13 +532,18 @@ Les sections plus haut décrivent le point de départ et où en sont les chiffre
 
 ### Étape 18 : une copie du moteur par caméra, avec l'étape 1 à 320 px
 
-*Déclarée le 21 décembre 2026.* **La question.** Avec une copie du moteur par caméra, les résultats sortent plus tôt, mais le calcul d'une image s'allonge. Avec une seule copie, l'étape 1 à 320 px calcule plus vite, avec les mêmes verdicts. Ensemble, les résultats sortent-ils encore plus tôt?
+*21 décembre 2026.* **La question.** Une copie du moteur par caméra sort les résultats plus tôt; avec une seule copie, l'étape 1 à 320 px calcule plus vite, avec les mêmes verdicts. Ensemble, sortent-ils encore plus tôt?
 
 <!-- debut:avancees etape18 -->
-*À mesurer : la latence de la livraison au résultat quand chaque caméra a sa copie des deux modèles et que l'étape 1 reçoit 320 px.* Commande qui produit le fichier manquant : `python scripts/banc_copies_a_320.py mesurer`
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/medias/journal/etape18_sombre.png">
+  <img alt="Le total d'une image, de sa livraison au résultat, avec une copie du moteur par caméra : la chaîne à 640 px, puis l'étape 1 à 320 px, face au budget" src="docs/medias/journal/etape18.png" width="720">
+</picture>
+
+**Mesuré**, 5 répétitions, avec Core ML INT8, les trois caméras livrant au même instant, pour un budget de 22,2 ms par image. Total de la livraison au résultat, au 95e centile puis à la médiane. Une copie par caméra, chaîne à 640 px : 27,4 à 27,8 ms, puis 21,2 à 21,5 ms. Une copie par caméra, étape 1 à 320 px : 24,6 à 24,8 ms, puis 17,9 à 18,2 ms (**plus court, budget dépassé**). Aucune image perdue. Aux instants où les 3 caméras ont livré une image, hors de la grille, 95e centile : 27,4 à 27,6 ms pour la référence, puis 24,5 à 24,7 ms. Lecture, selon la grille fixée avant la mesure : **plus court avec l'étape 1 à 320 px, budget dépassé**.
 <!-- fin:avancees -->
 
-**La décision.** À venir : protocole et commande sont publiés avant la mesure. Rien n'est exporté ni réentraîné. Rien ne garantit le budget, et la chaîne dont l'étape 1 passe à 320 px n'a pas été jugée dans les plis. [L'étape déclarée dans le journal](docs/amelioration_continue.md#la-suite).
+**La décision.** Ce traitement est proposé pour l'inspection en direct avec Core ML, à la place de la copie à 640 px : mêmes verdicts, 95e centile du total réduit d'un dixième environ. Le budget n'est pas tenu. L'adopter serait une autre étape, qui jugerait d'abord cette chaîne dans les plis. [Le détail dans le journal](docs/amelioration_continue.md#etape-18-une-copie-du-moteur-par-camera-avec-letape-1-a-320-px).
 
 Les étapes à venir s'ajouteront ici, à la suite. Les pistes ouvertes : [docs/resultats.md](docs/resultats.md#prochaines-etapes).
 
