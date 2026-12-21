@@ -668,8 +668,8 @@ def figure_15(f, theme):
 
 
 def _figure_plusieurs(numero, f, theme):
-    """Le total d'une image, de sa livraison au résultat : la référence, une image à la fois, puis chaque traitement de
-    l'étape, face au budget (étapes 16 et 17)."""
+    """Le total d'une image, de sa livraison au résultat : la référence, puis chaque traitement de l'étape, face au
+    budget (étapes 16 à 18)."""
     reference, traitements = f["reference"], f["traitements"]
     lignes = [(reference["titre"], reference, None), *((t["titre"], t, t) for t in traitements)]
     complets = reference["complets_p95"] and all(t["complets_p95"] for t in traitements)
@@ -734,10 +734,16 @@ def figure_17(f, theme):
     return _figure_plusieurs(17, f, theme)
 
 
+def figure_18(f, theme):
+    """Une copie du moteur par caméra : la chaîne à 640 px, puis l'étape 1 à 320 px (étape 18)."""
+    return _figure_plusieurs(18, f, theme)
+
+
 FIGURES = {"bilan": figure_bilan, "etape1": figure_1, "etape2": figure_2, "etape3": figure_3, "etape4": figure_4,
            "etape5": figure_5, "etape6": figure_6, "etape7": figure_7, "etape8": figure_8, "etape9": figure_9,
            "etape10": figure_10, "etape11": figure_11, "etape12": figure_12, "etape13": figure_13,
-           "etape14": figure_14, "etape15": figure_15, "etape16": figure_16, "etape17": figure_17}
+           "etape14": figure_14, "etape15": figure_15, "etape16": figure_16, "etape17": figure_17,
+           "etape18": figure_18}
 
 
 def tracer(mesures, sortie):

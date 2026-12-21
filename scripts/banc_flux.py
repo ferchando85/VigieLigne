@@ -71,9 +71,9 @@ def rejouer_le_flux(protocole, etape5, traitement, arrivee, etape1, etape2, seui
                     tailles=None):
     """Une combinaison, dans ce processus : charge les deux modèles, les échauffe, rejoue le flux des trois caméras
     à leur cadence et rend ce qui a été relevé. La boucle est celle de scripts/inspecter_en_direct.py. `tailles` :
-    (taille de l'étape 1, taille de l'étape 2) quand l'étape 12 du journal rejoue le flux avec moins de pixels, ou
-    quand l'étape 16 donne à l'étape 1 la forme de ses modèles exportés pour un lot; sans elles, les tailles sont
-    celles de l'étape 5. Un traitement qui fixe `copies` (étape 17 du journal) donne à chaque caméra son tampon, son
+    (taille de l'étape 1, taille de l'étape 2) quand l'étape 12 du journal rejoue le flux avec moins de pixels, quand
+    l'étape 16 donne à l'étape 1 la forme de ses modèles exportés pour un lot, ou quand l'étape 18 donne 320 px à
+    l'étape 1 de chaque copie; sans elles, les tailles sont celles de l'étape 5. Un traitement qui fixe `copies` (étape 17 du journal) donne à chaque caméra son tampon, son
     fil et sa copie des deux modèles : la boucle est alors celle de inspection.copies_du_moteur.servir."""
     import cv2
 

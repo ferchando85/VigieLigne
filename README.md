@@ -530,6 +530,16 @@ Les sections plus haut décrivent le point de départ et où en sont les chiffre
 
 **La décision.** Une copie du moteur par caméra, dans trois processus, est proposée pour l'inspection en direct avec Core ML : mêmes verdicts, mêmes scores, et le 95e centile du total réduit de près de moitié. Le budget n'est pas tenu : le calcul d'une image s'allonge quand les trois copies travaillent ensemble. L'adopter serait une autre étape. [Le détail dans le journal](docs/amelioration_continue.md#etape-17-une-copie-du-moteur-par-camera).
 
+### Étape 18 : une copie du moteur par caméra, avec l'étape 1 à 320 px
+
+*Déclarée le 21 décembre 2026.* **La question.** Avec une copie du moteur par caméra, les résultats sortent plus tôt, mais le calcul d'une image s'allonge. Avec une seule copie, l'étape 1 à 320 px calcule plus vite, avec les mêmes verdicts. Ensemble, les résultats sortent-ils encore plus tôt?
+
+<!-- debut:avancees etape18 -->
+*À mesurer : la latence de la livraison au résultat quand chaque caméra a sa copie des deux modèles et que l'étape 1 reçoit 320 px.* Commande qui produit le fichier manquant : `python scripts/banc_copies_a_320.py mesurer`
+<!-- fin:avancees -->
+
+**La décision.** À venir : protocole et commande sont publiés avant la mesure. Rien n'est exporté ni réentraîné. Rien ne garantit le budget, et la chaîne dont l'étape 1 passe à 320 px n'a pas été jugée dans les plis. [L'étape déclarée dans le journal](docs/amelioration_continue.md#la-suite).
+
 Les étapes à venir s'ajouteront ici, à la suite. Les pistes ouvertes : [docs/resultats.md](docs/resultats.md#prochaines-etapes).
 
 ## À propos du projet

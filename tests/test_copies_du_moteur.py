@@ -1247,9 +1247,8 @@ def test_ce_que_le_journal_ecrit_a_la_main_de_l_etape_se_retrouve_dans_les_fichi
     assert "Aucune répétition n'a été interrompue et aucune exécution n'a échoué." in realiser
     assert f"`{mesure['commande']} relire`" in realiser
     assert "à la suite de celle de l'étape 16, sans rien d'autre entre les deux" in realiser
-    # « La suite » ne déclare plus d'étape : deux traitements sont proposés, aucun n'est adopté, le budget ne tient pas
-    assert "Aucune étape n'est déclarée pour l'instant." in suite and "est déclarée :" not in suite
-    assert "L'étape 17 est déclarée" not in suite and "<!-- debut:journal" not in suite
+    # « La suite » ne déclare plus cette étape : deux traitements sont proposés, aucun n'est adopté, le budget ne tient pas
+    assert "L'étape 17 est déclarée" not in suite and "<!-- debut:journal copies_du_moteur -->" not in suite
     assert min(tours3["total"]["p95"]) > budget and tours3["conditions"]["memes_verdicts"] == prevues
     assert ("Chacune a un traitement qui raccourcit le 95e centile du total sans changer les verdicts, et aucun ne tient "
             "le budget par image") in suite
@@ -1262,4 +1261,4 @@ def test_ce_que_le_journal_ecrit_a_la_main_de_l_etape_se_retrouve_dans_les_fichi
                                                                                     "plus_rapide_budget_depasse")
     assert ("la chaîne dont l'étape 1 passe à 320 px, que l'étape 12 a mesurée plus rapide avec les mêmes "
             "verdicts") in suite
-    assert "Ni l'une ni l'autre n'a été mesurée, et rien ne dit qu'elles suffisent." in suite
+    assert "rien ne dit qu'elles suffisent" in suite
