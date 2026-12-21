@@ -1,0 +1,212 @@
+# Étape 18 du journal (docs/amelioration_continue.md) : une copie du moteur par caméra, avec l'étape 1 à 320 px.
+#
+# La question. À l'étape 17, chaque caméra a sa copie des deux modèles, dans un processus à elle : le 95e centile du
+# total passe de 52,1 à 53,2 ms à 27,2 à 27,7 ms, avec les mêmes verdicts, pour un budget de 22,2 ms. Le calcul d'une
+# image, lui, s'allonge : 19,9 à 20,1 ms à la médiane quand les trois copies travaillent ensemble, contre 15,2 à
+# 15,6 ms avec une seule copie. À l'étape 12, avec une seule copie, la chaîne dont l'étape 1 reçoit 320 px au lieu
+# de 640 px rend les mêmes verdicts et calcule une image du flux en 12,8 ms à la médiane, contre 15,3 à 15,5 ms. Les
+# deux n'ont jamais été mesurées ensemble. Si chaque caméra a sa copie et que l'étape 1 de chaque copie reçoit
+# 320 px, les résultats sortent-ils plus tôt qu'avec une copie par caméra à 640 px?
+#
+# PROTOCOLE ÉCRIT ET VERSIONNÉ AVANT TOUTE MESURE. Ce fichier est entré dans le dépôt avant la commande qui mesure et
+# avant qu'une seule durée soit relevée pour cette étape : `git log` le montre. À ce moment-là, seul
+# tests/test_copies_a_320.py le lit, pour vérifier qu'il se tient. Ce qui suit ne sera pas retouché pour faire dire
+# à la mesure autre chose que ce qu'elle dit; si un point doit changer, ce sera écrit ici, avec la raison et la date.
+#
+#  1. Ce qui change, et rien d'autre : la taille de l'image que reçoit l'étape 1 de chaque copie, 320 px au lieu de
+#     640 px (256 x 320 px au lieu de 480 x 640 px, hauteur puis largeur). Le fichier de l'étape 1 à 320 px est
+#     celui que l'étape 12 a exporté, avec les poids publiés et Core ML « INT8 » : son empreinte, publiée dans
+#     resultats/<découpage>/moins_de_pixels/modeles.json, est vérifiée avant chaque répétition. L'étape 2 ne change
+#     pas : le fichier des étapes 10 à 17, à 640 px, sur le recadrage lu dans l'image d'origine; le défaut arrive
+#     donc à l'étape 2 avec les pixels qu'il a aujourd'hui. Rien n'est exporté ni réentraîné ici. La copie par
+#     caméra, son tampon, son fil, son processus et la boucle qui sert le flux sont ceux de l'étape 17 : ce fichier
+#     les lit dans configs/copies_du_moteur.toml et n'en redéfinit aucun. Le flux, ses réglages, la chaîne en ligne
+#     (version 1, celle des latences publiées), le budget et l'environnement sont ceux des étapes 5 et 11, lus à
+#     travers ce même fichier.
+#  2. Deux traitements, fixés d'avance, et aucun autre. « coreml_int8_processus » : une copie par caméra dans trois
+#     processus, la chaîne publiée à 640 px; c'est le traitement que l'étape 17 propose, lu dans son protocole, et
+#     la référence de cette étape, rejouée dans les mêmes répétitions. « coreml_int8_processus_320 » : les mêmes
+#     trois processus, la même remise de l'image par une mémoire partagée, chaque copie chargeant l'étape 1 à 320 px
+#     et l'étape 2 inchangée; c'est le traitement que la grille lit. Ce qui n'est pas rejoué, et pourquoi. Les trois
+#     copies dans trois fils d'un même processus : à l'étape 17, leurs 5 95e centiles du total, 42,7 à 43,2 ms,
+#     sont tous au-dessus des 5 des trois processus. Une seule copie, à 640 px ou avec l'étape 1 à 320 px : ses
+#     mesures publiées, celles des étapes 12 et 17, sont rappelées à côté et ne sont pas réécrites. La chaîne dont
+#     les deux étapes passent à 320 px : les étapes 13 et 14 ne l'ont pas confirmée dans les plis, et elle n'est pas
+#     proposée. Rien n'est réglé pour cette mesure : ni la priorité des processus, ni le nombre de fils de calcul de
+#     la bibliothèque.
+#  3. Une seule façon d'arriver : « simultanee », les trois caméras livrant au même instant, comme celles du jeu de
+#     données, qui sont synchronisées, et comme celles d'une ligne qui regardent la même pièce.
+#  4. Ce qui est mesuré, comme à l'étape 17. Pour chaque image passée dans les modèles : l'attente dans le tampon de
+#     sa caméra, le calcul et le total, de la livraison au résultat de la chaîne en ligne pour cette image. Le
+#     calcul va de la remise de l'image à la copie au retour de son résultat : il comprend le dépôt de l'image dans
+#     la mémoire partagée et le retour du résultat. Le total est aussi donné selon le rang de service de l'image
+#     parmi celles du même instant : l'ordre dans lequel les résultats des trois copies sortent. Aucune image n'est
+#     écartée du calcul des centiles. Pour chaque pièce : le verdict, le délai de l'alerte et le délai du verdict
+#     après la dernière image. Les mêmes durées sont aussi données à part pour les images des instants complets,
+#     ceux dont les trois caméras ont livré une image, comme aux étapes 15 à 17.
+#  5. Les répétitions, fixées d'avance : 5. Chacune relève l'état de la machine puis rejoue les 2 traitements, chacun
+#     dans un processus à lui, qui en lance trois de plus, un par copie. L'ordre des traitements dans la première
+#     répétition a été tiré au sort une seule fois, avant toute mesure; chaque répétition suivante commence par
+#     l'autre traitement, pour qu'une dérive de la machine pendant la mesure ne tombe pas toujours sur le même.
+#     L'ordre est écrit ici (section « ordre »). Toutes les répétitions sont publiées; aucune n'est écartée, aucune
+#     n'est choisie. Un traitement qui échoue est publié avec son échec. Une répétition complète n'est jamais
+#     refaite; une répétition interrompue (panne, machine reprise par quelqu'un) est refaite en entier, ce qui en
+#     était mesuré reste publié à côté, et le journal en donne la raison. Un essai court (`--limite`) est permis
+#     avant, pour vérifier que la commande tourne : il s'écrit hors des mesures publiées.
+#  6. L'état de la machine : ordinaire, comme aux étapes 5, 11, 15, 16 et 17, ses applications ouvertes, personne au
+#     clavier, aucun calcul lourd lancé. Avant chaque répétition, la commande relève pendant 10 secondes ce que
+#     l'étape 11 relevait. Aucun nom de processus n'est relevé ni publié.
+#  7. Les seuils et les verdicts de comparaison : chaque traitement garde ceux de sa chaîne, déjà publiés, et aucune
+#     évaluation hors ligne n'est refaite. La référence, comme à l'étape 17 : le seuil que ce moteur a choisi sur la
+#     validation à l'étape 10, et le verdict qu'il a rendu hors ligne à l'étape 10 pour chaque passage, une image à
+#     la fois. Le traitement lu : le seuil que la chaîne « 320_640 » a choisi sur la validation à l'étape 12, et le
+#     verdict qu'elle y a rendu hors ligne pour chaque passage. L'étape 12 a refait ce choix à chacune de ses 5
+#     répétitions; avant de mesurer, la commande vérifie dans son détail publié que les 5 donnent le même seuil et
+#     les mêmes 25 verdicts, et que ces verdicts sont ceux de la référence, passage par passage : c'est ce que
+#     l'étape 12 lisait « mêmes verdicts ». Si ce n'est pas le cas, elle s'arrête sans rien mesurer.
+#  8. La grille de lecture, fixée d'avance (section « lecture ») : celle des étapes 15 à 17, lue pour le traitement
+#     « coreml_int8_processus_320 » face à « coreml_int8_processus » rejoué dans les mêmes répétitions. Elle se lit
+#     sur le 95e centile du total, comme le budget. Pour une exécution, les quatre conditions de l'étape 11, telles
+#     quelles. (a) Aucune image perdue. (b) Les mêmes verdicts : une pièce rendue par passage, et pour chacun des 25
+#     passages le verdict que la même chaîne rend hors ligne (point 7). (c) Le résultat avant l'image suivante : le
+#     95e centile du total ne dépasse pas la période d'une caméra, 66,7 ms. (d) Le budget par image : le 95e centile
+#     du total ne dépasse pas 22,2 ms. Et une cinquième, face à la référence. (e) Plus court : les 5 95e centiles du
+#     total du traitement sont tous sous les 5 de la référence; par le hasard seul, 5 valeurs se rangent toutes sous
+#     5 autres 1 fois sur 252. Les durées se lisent à 0,1 ms, la précision des pages : deux valeurs égales à cette
+#     précision se chevauchent. « Incomplète » : moins de 5 répétitions mesurées pour le traitement ou pour la
+#     référence. « Non suivi » : (a), (b) ou (c) lui manque à une répétition au moins. « Tenu » : (a), (b) et (d) à
+#     chacune des 5 répétitions. « Plus court, budget dépassé » : (a), (b) et (c) à chacune, (e) tient, et (d) ne
+#     tient pas à chacune. « Pas plus court » : (a), (b) et (c) à chacune, et (e) ne tient pas. La lecture de
+#     l'étape est celle de ce traitement. À côté, hors de la grille et fixé d'avance lui aussi : la règle (e) relue
+#     sur les seules images des instants complets (section « instants_complets »), comme aux étapes 15 à 17.
+#  9. Ce qui était connu avant la mesure. Une image à la fois, l'étape 1 prend 5,2 à 5,4 ms à la médiane à 640 px et
+#     2,0 ms à 320 px (étape 12). Dans le flux, avec une seule copie, l'étape 1 à 320 px retire 2,5 à 2,7 ms au
+#     calcul d'une image, à la médiane, et le 95e centile du total passe de 52,4 à 53,0 ms à 45,8 à 46,2 ms (étape
+#     12). Avec une copie par caméra dans trois processus, le 95e centile du total dépasse le budget de 5,0 à 5,5 ms
+#     (étape 17). Si le gain d'une seule copie se reportait tel quel, le 95e centile resterait au-dessus du budget :
+#     l'arithmétique n'annonce pas la lecture « tenu ». Elle ne l'écarte pas non plus. Avec trois copies, le calcul
+#     d'une image s'allonge, et aucune étape n'a mesuré pourquoi : si ce que les trois copies se disputent pèse
+#     moins quand l'étape 1 reçoit près de quatre fois moins de pixels, le gain peut être plus grand qu'avec une
+#     seule copie; si l'allongement vient d'ailleurs, il peut être plus petit, ou nul. Le 95e centile du total
+#     n'est pas le calcul médian : la mesure dira ce qu'il devient. Rien de tout cela n'est une mesure de cette
+#     étape.
+# 10. Ce qui a été vérifié sur la machine avant que ce fichier entre dans le dépôt, sans rien chronométrer : que le
+#     fichier de l'étape 1 à 320 px exporté à l'étape 12 est toujours là, avec l'empreinte publiée; que trois
+#     processus chargent chacun l'étape 1 à 320 px et l'étape 2 inchangée et calculent en même temps; et que chacun
+#     rend pour son image les détections de la même chaîne traitant l'image seule. Trois copies de cette chaîne
+#     n'avaient jamais tourné ensemble dans ce dépôt. Aucune durée n'a été relevée à cette occasion.
+# 11. Ce qui sera publié, quoi qu'il arrive : les 5 répétitions, avec pour chaque exécution ce que l'étape 17
+#     publiait (les images livrées, écartées et traitées, les trois durées, le total selon le rang de service, les
+#     quatre conditions, les verdicts, le nombre de copies et la façon de les tenir); pour chaque image traitée, ses
+#     trois durées, de quoi recalculer chaque chiffre; et la synthèse, avec la lecture du traitement, celle de
+#     l'étape, les durées des instants complets et le constat à côté. Les mesures des étapes 0, 5, 10, 11, 12, 15,
+#     16 et 17 ne sont pas réécrites : tout s'écrit dans un dossier à part.
+# 12. Ce que la mesure ne dira pas, connu d'avance. Elle vaut pour cette machine, ce jour-là, dans son état
+#     ordinaire, pour Core ML « INT8 » : Core ML FP16 n'est pas rejoué, rien n'est remesuré sur le GPU NVIDIA. La
+#     chaîne dont l'étape 1 passe à 320 px n'a été jugée que sur les 25 passages de test du découpage principal, à
+#     l'étape 12 : elle n'a pas été jugée dans les plis officiels, où les étapes 13 et 14 ont jugé la chaîne dont
+#     les deux étapes passent à 320 px, et cette étape ne le fait pas non plus. Un autre nombre de copies, une
+#     autre taille de l'étape 1 et un réglage des priorités ne sont pas essayés. Comme à l'étape 11, aucune caméra
+#     n'est branchée : des fils relisent les enregistrements du test et les livrent à la cadence des caméras; le
+#     total part de cette livraison et ne couvre ni l'exposition du capteur, ni le transfert, ni le décodage. Sur
+#     une ligne, le processus d'une copie pourrait recevoir l'image de sa caméra directement; ici, l'image passe du
+#     processus du rejeu à celui de la copie, et ce passage est compté. La mesure ne dit pas pourquoi le calcul
+#     d'une image s'allonge quand trois copies travaillent ensemble, ni ce que trois copies coûtent au reste du
+#     poste (mémoire, processeur laissé aux autres tâches), ni ce qu'elles donneraient sur une autre machine. Avec
+#     5 répétitions, un écart plus petit que la dispersion d'une répétition à l'autre ne se verrait pas. Quel que
+#     soit le résultat, la chaîne n'est pas présentée comme temps réel.
+# 13. Ce qui suivra la mesure. Dans tous les cas, le journal écrit la mesure et sa lecture à l'étape 18, et le
+#     tableau du journal ne change pas dans cette étape. « Tenu » ou « plus court, budget dépassé » : une copie du
+#     moteur par caméra avec l'étape 1 à 320 px est proposée pour l'inspection en direct avec Core ML, à la place de
+#     la copie par caméra à 640 px que l'étape 17 propose; l'adopter serait une étape à elle, décidée à part, et
+#     elle demanderait d'abord de juger la chaîne dont l'étape 1 passe à 320 px dans les plis officiels. « Pas plus
+#     court » ou « non suivi » : l'hypothèse est écartée et reste écrite, avec sa mesure, et la proposition de
+#     l'étape 17 reste ce qu'elle est. Si la grille et le constat sur les instants complets ne disent pas la même
+#     chose, le journal écrit les deux, et rien n'est proposé au-delà de ce que la grille dit. Le résumé du README
+#     n'est pas modifié dans cette étape.
+
+[mesure]
+nom = "copies_a_320"
+etape_du_journal = 18
+commande = "python scripts/banc_copies_a_320.py"
+dossier = "copies_a_320"               # resultats/<découpage>/copies_a_320/ : rien n'est écrit ailleurs
+rapport = "repetition_{numero}.json"   # les 2 exécutions d'une répétition
+detail = "detail_{numero}.json.gz"     # par image traitée, ses trois durées; par pièce, verdict et score
+synthese = "synthese.json"             # les 5 répétitions côte à côte et la lecture
+
+# ---------------------------------------------------------------- ce qui ne change pas : les étapes 11 et 17
+[etape_11]
+protocole = "latence_flux.toml"        # le flux, la chaîne en ligne, les étapes 5 et 10, l'état de la machine
+arrivee = "simultanee"                 # la seule arrivée rejouée : celle de caméras qui regardent la même pièce
+
+[etape_17]
+protocole = "copies_du_moteur.toml"    # la copie par caméra, son tampon, son processus, la boucle qui sert le flux
+dossier = "copies_du_moteur"           # sa mesure publiée, rappelée à côté : elle n'est pas réécrite
+synthese = "synthese.json"
+traitement = "coreml_int8_processus"   # une copie par caméra dans trois processus : la référence de cette étape
+une_copie = "coreml_int8"              # une seule copie, une image à la fois : rappelée à côté, pas rejouée
+fils = "coreml_int8_fils"              # trois copies dans trois fils : rappelées à côté, pas rejouées
+
+# ---------------------------------------------------------------- ce qui change : l'étape 1 de chaque copie à 320 px
+[etape_12]
+protocole = "moins_de_pixels.toml"     # les tailles, les chaînes et ce que l'étape 12 a publié
+dossier = "moins_de_pixels"            # sa mesure publiée : elle n'est pas réécrite
+modeles = "modeles.json"               # la fiche où l'empreinte de l'étape 1 à 320 px est publiée
+detail = "detail_{numero}.json.gz"     # d'où viennent le seuil et les verdicts hors ligne de la chaîne
+synthese = "synthese.json"
+chaine = "320_640"                     # l'étape 1 à 320 px, l'étape 2 inchangée : la chaîne que sa grille lisait
+reference = "640_640"                  # la chaîne publiée, celle de la référence
+
+[traitements]
+reference = "coreml_int8_processus"    # lu dans le protocole de l'étape 17
+lus = ["coreml_int8_processus_320"]
+
+[traitements.coreml_int8_processus_320]
+moteur = "coreml_int8_320"             # l'étape 1 exportée à 320 px à l'étape 12, l'étape 2 des étapes 10 à 17
+chaine = "320_640"                     # les deux tailles données à chaque copie
+copies = "processus"                   # trois processus, une copie chacun, comme la référence
+lot_max = 1                            # chaque copie traite une image à la fois
+regroupement_ms = 0.0                  # rien n'attend pour former un lot
+
+[repetitions]
+nombre = 5
+processus = "un par exécution"
+
+[ordre]
+tirage = "random.Random(18).sample(traitements, 2) donne l'ordre de la première répétition, traitements dans l'ordre référence, étape 1 à 320 px; chaque répétition suivante commence par l'autre traitement"
+graine = 18
+repetitions = [
+    ["coreml_int8_processus/simultanee", "coreml_int8_processus_320/simultanee"],
+    ["coreml_int8_processus_320/simultanee", "coreml_int8_processus/simultanee"],
+    ["coreml_int8_processus/simultanee", "coreml_int8_processus_320/simultanee"],
+    ["coreml_int8_processus_320/simultanee", "coreml_int8_processus/simultanee"],
+    ["coreml_int8_processus/simultanee", "coreml_int8_processus_320/simultanee"],
+]
+
+# ---------------------------------------------------------------- la grille de lecture
+[lecture]
+traitements = ["coreml_int8_processus_320"]    # lu face à la référence
+reference = "coreml_int8_processus"    # une copie par caméra à 640 px, rejouée dans les mêmes répétitions
+arrivee = "simultanee"
+duree = "total"                        # de la livraison de l'image au résultat de la chaîne en ligne pour cette image
+centile = 95                           # là où le budget se lit
+conditions = ["aucune_image_perdue", "memes_verdicts", "avant_l_image_suivante", "budget_par_image", "plus_court"]
+aucune_image_perdue = "aucun tampon n'a écarté d'image"
+memes_verdicts = "une pièce rendue par passage, et pour chacun des 25 passages le verdict que la même chaîne rend hors ligne (étape 10 pour la référence, étape 12 pour l'étape 1 à 320 px)"
+avant_l_image_suivante = "le 95e centile du total ne dépasse pas la période d'une caméra"
+budget_par_image = "le 95e centile du total ne dépasse pas le budget de cadence"
+plus_court = "les 5 95e centiles du total du traitement sont tous sous les 5 de la référence, lus à la précision des pages"
+tenu = "aucune image perdue, les mêmes verdicts et le budget par image, à chacune des 5 répétitions"
+plus_court_budget_depasse = "aucune image perdue, les mêmes verdicts et le résultat avant l'image suivante, à chacune des 5 répétitions; les 5 95e centiles du total tous sous les 5 de la référence; mais pas le budget par image à chacune"
+pas_plus_court = "aucune image perdue, les mêmes verdicts et le résultat avant l'image suivante, à chacune des 5 répétitions; mais les 5 95e centiles du total ne sont pas tous sous les 5 de la référence"
+non_suivi = "une image perdue, un verdict changé ou un résultat après l'image suivante, à une répétition au moins du traitement"
+incomplete = "moins de 5 répétitions mesurées pour le traitement ou pour la référence"
+etape = "celle du traitement lu"
+
+# ---------------------------------------------------------------- à côté, hors de la grille
+[instants_complets]
+images = 3                             # un instant est complet quand chacune des trois caméras y a une image traitée
+duree = "total"
+centile = 95
+plus_court = "sur les seules images des instants complets, les 5 95e centiles du total du traitement sont tous sous les 5 de la référence, lus à la précision des pages"
+pourquoi = "sur une ligne, des caméras qui filment en continu livrent chacune une image à chaque instant; dans le test, le jeu de données ne garde pas toujours les trois"
