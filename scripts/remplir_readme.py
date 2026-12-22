@@ -55,6 +55,7 @@ from inspection.perturbations import LIBELLES_PERTURBATION  # noqa: E402
 from inspection.porte import decimales as decimales_du_controle  # noqa: E402
 from inspection.quantification import MOTEURS, REFERENCE, lecture_du_budget  # noqa: E402
 from inspection import copies_a_320  # noqa: E402
+from inspection import parts_du_calcul  # noqa: E402
 from inspection import copies_du_moteur  # noqa: E402
 from inspection import flux as flux_cameras  # noqa: E402
 from inspection import lot_exporte  # noqa: E402
@@ -1437,6 +1438,7 @@ def bloc_provenance(m, _=None):
         *_plusieurs_provenance(ETAPE_16),
         *_plusieurs_provenance(ETAPE_17),
         *_plusieurs_provenance(ETAPE_18),
+        *_plusieurs_provenance(ETAPE_19),
         ("mouvement.json", "scripts/mesurer_mouvement.py", False),
         ("en_ligne_rejoue.json", "scripts/inspecter_en_direct.py --rejouer", False),
         ("en_ligne.json", "scripts/inspecter_en_direct.py", False),
@@ -4405,7 +4407,7 @@ def _jo_un_seul_appel(m):
     return texte + f" Lecture, selon la grille fixée avant la mesure : {_appel_lecture(s)}."
 
 
-# ------------------------------------------------------------------ étapes 16 à 18 : un ou plusieurs traitements face à la même référence
+# ------------------------------------------------------------------ étapes 16 à 19 : un ou plusieurs traitements face à la même référence
 PLUSIEURS_EN_BREF = {un_seul_appel.TENU: "tenu", un_seul_appel.PLUS_COURT: "plus court, budget dépassé",
                      un_seul_appel.PAS_PLUS_COURT: "pas plus court", un_seul_appel.NON_SUIVI: "non suivi",
                      un_seul_appel.INCOMPLETE: "incomplète"}
@@ -4525,7 +4527,137 @@ ETAPE_18 = {
         "rend hors ligne, à l'étape 10 pour la référence et à l'étape 12 pour l'étape 1 à 320 px : pour les 25 passages, "
         "ce sont les mêmes verdicts."),
     "en_plus": lambda s: "", "rappels": _copies_a_320_rappels}
-PLUSIEURS = {16: ETAPE_16, 17: ETAPE_17, 18: ETAPE_18}
+
+# étape 19 : les parts du calcul d'une image, dans l'ordre où le journal les écrit
+PARTS_DU_CALCUL = (
+    (parts_du_calcul.CALCUL, "**Calcul d'une image**"),
+    (parts_du_calcul.MOTEUR, "**Appels au moteur**, les deux étapes"),
+    (parts_du_calcul.AUTOUR, "**Autour des appels**, dans la copie"),
+    (parts_du_calcul.REMISE, "**Remise** de l'image et retour du résultat"),
+    ("chaine", "Chaîne entière, dans la copie"),
+    ("etape1", "Étape 1, appel entier"), ("etape1_preparation", "Étape 1 : préparation de l'image"),
+    ("etape1_moteur", "Étape 1 : appel au moteur"), ("etape1_suite", "Étape 1 : suite de l'appel"),
+    ("recadrage", "Recadrage"),
+    ("etape2", "Étape 2, appel entier"), ("etape2_preparation", "Étape 2 : préparation de l'image"),
+    ("etape2_moteur", "Étape 2 : appel au moteur"), ("etape2_suite", "Étape 2 : suite de l'appel"))
+
+
+def _parts_ecart(valeurs):
+    """« +3,9 à +4,2 ms » : l'écart entre deux traitements, avec son signe, la plus petite et la plus grande valeur
+    des répétitions; un écart qui s'écrit zéro n'a pas de signe."""
+    def signe(x):
+        ecrit = nombre(abs(float(x)), 1)
+        return ecrit if set(ecrit) <= set("0,") else ("+" if x > 0 else "−") + ecrit
+    if not valeurs:
+        return "non mesuré"
+    bas, haut = signe(min(valeurs)), signe(max(valeurs))
+    return f"{bas} ms" if bas == haut else f"{bas} à {haut} ms"
+
+
+def _parts_du_calcul_les_trois(s):
+    """(la seule copie, la référence, le décodage décalé), tels que la synthèse les met côte à côte; None tant que
+    les parts ne sont pas publiées pour les trois."""
+    parts = s.get("parts")
+    if not parts:
+        return None
+    return tuple(s["combinaisons"][f"{parts[cle]}/{s['lecture']['arrivee']}"] for cle in ("une_copie", "reference", "decale"))
+
+
+def _parts_du_calcul_en_plus(s):
+    """Étape 19 : à côté de la grille, le calcul d'une image part par part dans les trois exécutions, la seule copie
+    rejouée à côté, et ce que le rejeu a relevé en livrant."""
+    trois = _parts_du_calcul_les_trois(s)
+    if not trois:
+        # sans les parts des trois exécutions, la page le dit, avec les échecs de la seule copie, que la grille ne lit pas
+        lus = {s["lecture"]["reference"], *s["lecture"]["traitements"]}
+        seule = next((c for c in s["combinaisons"].values() if c["traitement"] not in lus), None)
+        texte = ""
+        if seule and seule["echecs"]:
+            texte = (" La seule copie du moteur, rejouée à côté, a échoué à "
+                     f"{sur(seule['echecs'], seule['echecs'] + seule['mesurees'])} répétitions, publiées avec leur échec.")
+        return texte + (" Le calcul d'une image part par part, relevé à côté, n'est pas donné : il lui faut les trois "
+                        "exécutions.")
+    seule, reference, decale = trois
+    parts = s["parts"]
+    lignes = [(titre, *(_flux_plage(c["parts"][part]) for c in trois), _parts_ecart(parts["allongement"][part]),
+               _parts_ecart([-valeur for valeur in parts["retire"][part]])) for part, titre in PARTS_DU_CALCUL]
+    texte = ("\n\n**À côté, hors de la grille : le calcul d'une image, part par part.** Dans les trois exécutions, chaque "
+             "copie relève elle-même ce que prend chaque part de son calcul; le rejeu relève le calcul entier, de la "
+             "remise de l'image à la copie au retour du résultat. Médianes sur les images des instants complets "
+             f"({_flux_plage(reference['parts']['images'], '')} par répétition), la plus petite et la plus grande valeur "
+             "des répétitions; les deux dernières colonnes comparent les médianes d'une même répétition :\n\n")
+    texte += tableau(["Part du calcul, médiane", "Une seule copie", "Trois copies, décodage pendant le calcul",
+                      "Trois copies, décodage après le calcul", "Ce que trois copies ajoutent",
+                      "Ce que change le décodage après le calcul"], lignes)
+    texte += ("\n\nLes appels au moteur sont ce que la bibliothèque relève pour l'inférence de chaque appel : l'image "
+              "remise à Core ML et ses sorties reprises. Ce qui les entoure est le reste de la chaîne dans la copie : "
+              "la préparation de l'image, la suite de chaque appel, le recadrage et ce que la bibliothèque fait autour. "
+              "La remise est le calcul relevé par le rejeu moins la chaîne relevée dans la copie : le dépôt de l'image "
+              "dans la mémoire partagée, sa prise par le processus de la copie et le retour du résultat; une seule "
+              "copie est appelée directement, sans remise. Les médianes des parts ne s'additionnent pas exactement, et "
+              "aucune règle ne se lit sur ces chiffres.")
+    ecartees = sum(seule["images"]["ecartees_tampon_plein"])
+    texte += (f" La seule copie, rejouée à côté dans les mêmes répétitions, donne un total de "
+              f"{_flux_plage(seule['total']['mediane'])} à la médiane et de {_flux_plage(seule['total']['p95'])} au 95e "
+              "centile, " + ("sans image écartée" if not ecartees else f"avec {pluriel(ecartees, 'image écartée', 'images écartées')}")
+              + f", et rend les verdicts hors ligne à {sur(seule['conditions']['memes_verdicts'], seule['mesurees'])} "
+                "répétitions.")
+    if seule["echecs"]:
+        texte += (f" Elle a échoué à {pluriel(seule['echecs'], 'répétition')}, "
+                  + ("publiée avec son échec" if seule["echecs"] == 1 else "publiées avec leur échec") + ".")
+    if all(c.get("livraisons") and c["livraisons"]["decodage"]["mediane"] for c in trois):
+        def livraison(c, duree, chiffre):
+            return _flux_plage(c["livraisons"][duree][chiffre])
+        texte += (f" Le rejeu décode une image en {livraison(reference, 'decodage', 'mediane')} à la médiane "
+                  f"({livraison(reference, 'decodage', 'p95')} au 95e centile) quand il décode pendant le calcul, et en "
+                  f"{livraison(decale, 'decodage', 'mediane')} ({livraison(decale, 'decodage', 'p95')}) quand il décode "
+                  "après. Retard d'une livraison sur l'instant prévu, au 95e centile : "
+                  f"{livraison(reference, 'retard', 'p95')}, puis {livraison(decale, 'retard', 'p95')}; avec une seule "
+                  f"copie, {livraison(seule, 'retard', 'p95')}. Temps entre la première et la dernière livraison d'un "
+                  f"même instant, au 95e centile : {livraison(reference, 'ecart', 'p95')}, puis "
+                  f"{livraison(decale, 'ecart', 'p95')}.")
+    return texte
+
+
+def _parts_du_calcul_rappels(s):
+    """Étape 19 : ce que l'étape 18 a publié pour le traitement qui sert ici de référence, en une phrase."""
+    e18 = s.get("etape_18")
+    if not e18:
+        return ""
+    def plage(valeurs):
+        return _flux_plage([valeurs["min"], valeurs["max"]])
+    return (f" À l'étape 18, le même traitement que la référence donnait {plage(e18['total']['p95'])} au 95e centile du "
+            f"total et {plage(e18['total']['mediane'])} à la médiane, pour un calcul de "
+            f"{plage(e18['calcul']['mediane'])} à la médiane.")
+
+
+ETAPE_19 = {
+    "numero": 19, "module": parts_du_calcul, "bloc": "parts_du_calcul", "exporter": False,
+    "quoi": "le calcul d'une image part par part avec une copie du moteur par caméra, et la latence de la livraison au "
+            "résultat quand le rejeu décode l'image suivante après le calcul",
+    "quoi_en_bref": "le calcul d'une image part par part avec une copie par caméra, et la latence quand le rejeu décode "
+                    "l'image suivante après le calcul",
+    "libelles": {un_seul_appel.TENU: "budget tenu quand le rejeu décode après le calcul",
+                 un_seul_appel.PLUS_COURT: "plus court quand le rejeu décode après le calcul, budget dépassé",
+                 un_seul_appel.PAS_PLUS_COURT: "pas plus court quand le rejeu décode après le calcul",
+                 un_seul_appel.NON_SUIVI: "flux non suivi quand le rejeu décode après le calcul",
+                 un_seul_appel.INCOMPLETE: "lecture incomplète"},
+    "noms": {"coreml_int8_processus_320": "Une copie par caméra, décodage pendant le calcul",
+             "coreml_int8_processus_320_decodage_decale": "Une copie par caméra, décodage après le calcul",
+             "coreml_int8_320_une_copie": "Une seule copie du moteur"},
+    "explication": (
+        "Les deux traitements tiennent une copie du moteur par caméra dans trois processus et chargent la chaîne dont "
+        "l'étape 1 reçoit 320 px, comme le traitement que l'étape 18 propose : mêmes fichiers, même seuil, mêmes "
+        "verdicts hors ligne. Seul change le moment où le rejeu décode le fichier de l'image suivante. Pour la "
+        "référence, le fil de chaque caméra le décode aussitôt l'image courante livrée, comme depuis l'étape 11 : "
+        "trois décodages tournent pendant que les trois copies calculent. Pour l'autre traitement, il attend une "
+        "demi-période après la livraison. Sur une ligne, aucun fichier n'est décodé : ce travail est celui du banc, et "
+        "le déplacer ne change rien à l'inspection. Le total va de la livraison de l'image par le fil de la caméra au "
+        "résultat de la chaîne en ligne pour cette image; le calcul va de la remise de l'image à la copie au retour "
+        "de son résultat, remise comprise. Aucune image traitée n'est écartée des centiles. Les verdicts se comparent "
+        "à ceux que la même chaîne rend hors ligne, à l'étape 12."),
+    "en_plus": _parts_du_calcul_en_plus, "rappels": _parts_du_calcul_rappels}
+PLUSIEURS = {16: ETAPE_16, 17: ETAPE_17, 18: ETAPE_18, 19: ETAPE_19}
 
 
 def _plusieurs_lire(m, etape):
@@ -4724,6 +4856,10 @@ def _jo_copies_du_moteur(m):
 
 def _jo_copies_a_320(m):
     return _jo_plusieurs(m, ETAPE_18)
+
+
+def _jo_parts_du_calcul(m):
+    return _jo_plusieurs(m, ETAPE_19)
 
 
 def _jo_surveillance(m):
@@ -5426,7 +5562,7 @@ SECTIONS_JOURNAL = {"tableau": _jo_tableau, "depart": _jo_depart, "anomalies": _
                     "flux": _jo_flux, "pixels": _jo_pixels, "pixels_plis": _jo_pixels_plis,
                     "pixels_reentraine": _jo_pixels_reentraine, "un_seul_appel": _jo_un_seul_appel,
                     "lot_exporte": _jo_lot_exporte, "copies_du_moteur": _jo_copies_du_moteur,
-                    "copies_a_320": _jo_copies_a_320}
+                    "copies_a_320": _jo_copies_a_320, "parts_du_calcul": _jo_parts_du_calcul}
 
 
 def bloc_journal(m, section=None):
@@ -5468,7 +5604,7 @@ AV_PIXELS_REENTRAINE = {pixels_reentraine.CONFIRMEE: BON, pixels_reentraine.NON_
                         pixels_reentraine.INCOMPLETE: NEUTRE}
 AV_UN_SEUL_APPEL = {un_seul_appel.TENU: BON, un_seul_appel.PLUS_COURT: ATTENTION, un_seul_appel.PAS_PLUS_COURT: CRITIQUE,
                     un_seul_appel.NON_SUIVI: CRITIQUE, un_seul_appel.INCOMPLETE: NEUTRE}
-AV_PLUSIEURS = AV_UN_SEUL_APPEL        # les étapes 16 à 18 lisent chaque traitement avec la grille de l'étape 15
+AV_PLUSIEURS = AV_UN_SEUL_APPEL        # les étapes 16 à 19 lisent chaque traitement avec la grille de l'étape 15
 
 
 def _av_surveillance(m):
@@ -5765,6 +5901,27 @@ def _av_copies_a_320(m):
     return _av_plusieurs(m, ETAPE_18)
 
 
+def _av_parts_du_calcul(m):
+    """Étape 19 : les faits des étapes 16 à 18 pour le décodage décalé face à la référence, et, à côté, le calcul
+    d'une image et ses trois familles dans les trois exécutions, avec ce que trois copies ajoutent."""
+    faits = _av_plusieurs(m, ETAPE_19)
+    if not faits:
+        return None
+    _, _, etape5, s = _plusieurs_lire(m, ETAPE_19)
+    reference, _ = _plusieurs_les_traitements(s)
+    # les trois traitements chargent la chaîne dont l'étape 1 passe à 320 px : le moteur porte le nom de la variante
+    faits["nom"] = _variante(etape5["moteur"]["nom"], reference["moteur"].rsplit("_", 1)[0])
+    trois = _parts_du_calcul_les_trois(s)
+    if trois:
+        familles = (parts_du_calcul.CALCUL, *parts_du_calcul.FAMILLES)
+        faits["parts"] = {
+            **{cle: {part: c["parts"][part] for part in familles}
+               for cle, c in zip(("une_copie", "reference", "decale"), trois)},
+            "allongement": {part: s["parts"]["allongement"][part] for part in familles},
+            "retire": {part: s["parts"]["retire"][part] for part in familles}}
+    return faits
+
+
 def _av_bilan(m):
     """Le chemin parcouru, d'un coup d'œil : pour chaque étape mesurée, son numéro, son titre court et sa lecture."""
     etapes = [{"numero": numero, "titre": TITRES_AVANCEES[numero], "etat": f["etat"], "lecture": f["lecture"]}
@@ -5780,11 +5937,13 @@ TITRES_AVANCEES = {1: "Surveiller le modèle après le déploiement", 2: "Des ch
                    11: "Les trois caméras livrent ensemble", 12: "La chaîne avec moins de pixels",
                    13: "La chaîne à 320 px dans les plis", 14: "Le détecteur réentraîné à 320 px",
                    15: "Trois images en un seul appel", 16: "Un modèle exporté pour trois images",
-                   17: "Une copie du moteur par caméra", 18: "Une copie par caméra, l'étape 1 à 320 px"}
+                   17: "Une copie du moteur par caméra", 18: "Une copie par caméra, l'étape 1 à 320 px",
+                   19: "Ce qui s'allonge avec trois copies"}
 FAITS_AVANCEES = {1: _av_surveillance, 2: _av_poids, 3: _av_reentrainement, 4: _av_anomalies, 5: _av_coreml,
                   6: _av_dinomaly, 7: _av_position, 8: _av_contour, 9: _av_chaine_v2, 10: _av_repetitions,
                   11: _av_flux, 12: _av_pixels, 13: _av_pixels_plis, 14: _av_pixels_reentraine,
-                  15: _av_un_seul_appel, 16: _av_lot_exporte, 17: _av_copies_du_moteur, 18: _av_copies_a_320}
+                  15: _av_un_seul_appel, 16: _av_lot_exporte, 17: _av_copies_du_moteur, 18: _av_copies_a_320,
+                  19: _av_parts_du_calcul}
 
 
 def faits_des_avancees(m):
@@ -6004,11 +6163,24 @@ def _av_texte_plusieurs(f):
     return texte
 
 
+def _av_texte_19(f):
+    """Étape 19 : la phrase des étapes 16 à 18, puis, hors de la grille, ce que trois copies ajoutent au calcul."""
+    texte, parts = _av_texte_plusieurs(f), f.get("parts")
+    if not parts:
+        return texte
+    calcul, moteur, autour, remise = (parts_du_calcul.CALCUL, *parts_du_calcul.FAMILLES)
+    return (texte + " Hors de la grille aussi, le calcul d'une image à ces instants, à la médiane : "
+            f"{_av_plage(parts['une_copie'][calcul])} avec une seule copie, {_av_plage(parts['reference'][calcul])} avec "
+            f"trois. Ce que trois copies ajoutent : {_parts_ecart(parts['allongement'][moteur])} dans les appels au "
+            f"moteur, {_parts_ecart(parts['allongement'][autour])} autour des appels, "
+            f"{_parts_ecart(parts['allongement'][remise])} pour la remise entre processus.")
+
+
 TEXTES_AVANCEES = {1: _av_texte_1, 2: _av_texte_2, 3: _av_texte_3, 4: _av_texte_4, 5: _av_texte_5, 6: _av_texte_6,
                    7: _av_texte_7, 8: _av_texte_8, 9: _av_texte_9, 10: _av_texte_10, 11: _av_texte_11, 12: _av_texte_12,
                    13: _av_texte_13, 14: _av_texte_14, 15: _av_texte_15,
-                   16: _av_texte_plusieurs, 17: _av_texte_plusieurs, 18: _av_texte_plusieurs}
-GRILLE_AVANT_LA_MESURE = (4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18)     # la grille est fixée avant la mesure
+                   16: _av_texte_plusieurs, 17: _av_texte_plusieurs, 18: _av_texte_plusieurs, 19: _av_texte_19}
+GRILLE_AVANT_LA_MESURE = (4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19)     # la grille est fixée avant la mesure
 DESCRIPTIONS_AVANCEES = {
     "bilan": "Le chemin parcouru : chaque étape du journal et la lecture de sa mesure",
     1: "Le scénario du cycle fenêtre par fenêtre : dérive repérée, alerte, version refusée, retour arrière",
@@ -6033,7 +6205,9 @@ DESCRIPTIONS_AVANCEES = {
     17: "Le total d'une image, de sa livraison au résultat : une seule copie du moteur, puis une copie par caméra, "
         "dans trois fils et dans trois processus, face au budget",
     18: "Le total d'une image, de sa livraison au résultat, avec une copie du moteur par caméra : la chaîne à 640 px, "
-        "puis l'étape 1 à 320 px, face au budget"}
+        "puis l'étape 1 à 320 px, face au budget",
+    19: "Le total d'une image avec une copie du moteur par caméra, le rejeu décodant pendant le calcul puis après, face "
+        "au budget; dessous, le calcul d'une image avec une seule copie puis avec trois, part par part"}
 
 
 def _av_index(m):
@@ -6102,7 +6276,8 @@ COMMANDES_AVANCEES = {1: COMMANDE_CYCLE, 3: "python reproduire.py --depuis cycle
                       15: "python scripts/banc_un_seul_appel.py mesurer",
                       16: "python scripts/banc_lot_exporte.py mesurer",
                       17: "python scripts/banc_copies_du_moteur.py mesurer",
-                      18: "python scripts/banc_copies_a_320.py mesurer"}
+                      18: "python scripts/banc_copies_a_320.py mesurer",
+                      19: "python scripts/banc_parts_du_calcul.py mesurer"}
 QUOI_AVANCEES = {1: "le scénario du cycle MLOps",
                  3: "le second scénario du cycle, où un défaut jamais vu arrive",
                  4: "la branche d'anomalies sur la pièce à marque d'encre",
@@ -6118,7 +6293,8 @@ QUOI_AVANCEES = {1: "le scénario du cycle MLOps",
                  14: "la chaîne à 320 px face à la chaîne à 640 px, avec son étape 2 réentraînée à 320 px",
                  15: "la latence de la livraison au résultat quand les trois images d'un instant sont données au moteur "
                      "en un seul appel",
-                 16: ETAPE_16["quoi_en_bref"], 17: ETAPE_17["quoi_en_bref"], 18: ETAPE_18["quoi_en_bref"]}
+                 16: ETAPE_16["quoi_en_bref"], 17: ETAPE_17["quoi_en_bref"], 18: ETAPE_18["quoi_en_bref"],
+                 19: ETAPE_19["quoi_en_bref"]}
 SECTIONS_AVANCEES = {"chemin": _av_chemin, **{f"etape{numero}": (lambda m, n=numero: _av_etape(m, n))
                                               for numero in FAITS_AVANCEES}}
 

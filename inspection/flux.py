@@ -202,6 +202,15 @@ def execution_du_rapport(brut, attendus, budget, periode, decimales=1):
     if brut.get("lots"):
         detail["lots"] = brut["lots"]
         execution["lots"] = {"nombre": len(brut["lots"]), "taille_moyenne": round(sum(brut["lots"]) / len(brut["lots"]), 2)}
+    if brut.get("decodage_apres_periodes"):
+        execution["decodage_apres_periodes"] = brut["decodage_apres_periodes"]
+    if brut.get("parts"):               # étape 19 du journal : le calcul part par part, une ligne par image traitée
+        detail["parts"] = {"colonnes": list(brut["parts"]["colonnes"]),
+                           "images": [[round(float(valeur), 2) for valeur in ligne] for ligne in brut["parts"]["images"]]}
+    if brut.get("livraisons"):          # et, pour chaque image livrée, son décodage et le retard de sa livraison
+        detail["livraisons"] = {"colonnes": ["instant", "camera", "decodage", "retard"],
+                                "images": [[instant, camera, round(float(decodage), 2), round(float(retard), 2)]
+                                           for instant, camera, decodage, retard in brut["livraisons"]]}
     execution.update(chiffres_des_pieces(pieces, {cle: attendus.get(cle) for cle in passages}))
     execution["conditions"] = conditions_d_une_execution(execution, budget, periode, decimales)
     return execution, detail

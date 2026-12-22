@@ -545,6 +545,16 @@ Les sections plus haut décrivent le point de départ et où en sont les chiffre
 
 **La décision.** Ce traitement est proposé pour l'inspection en direct avec Core ML, à la place de la copie à 640 px : mêmes verdicts, 95e centile du total réduit d'un dixième environ. Le budget n'est pas tenu. L'adopter serait une autre étape, qui jugerait d'abord cette chaîne dans les plis. [Le détail dans le journal](docs/amelioration_continue.md#etape-18-une-copie-du-moteur-par-camera-avec-letape-1-a-320-px).
 
+### Étape 19 : ce qui s'allonge quand trois copies calculent ensemble
+
+*Déclarée le 21 décembre 2026.* **La question.** Avec une copie du moteur par caméra, le calcul d'une image prend plus de temps qu'avec une seule copie. Où ce temps se loge-t-il : dans les appels au moteur, autour d'eux, ou dans la remise entre processus? Et quelle part vient du banc, qui décode l'image suivante pendant le calcul?
+
+<!-- debut:avancees etape19 -->
+*À mesurer : le calcul d'une image part par part avec une copie par caméra, et la latence quand le rejeu décode l'image suivante après le calcul.* Commande qui produit le fichier manquant : `python scripts/banc_parts_du_calcul.py mesurer`
+<!-- fin:avancees -->
+
+**La décision.** À venir : protocole et commande précèdent la mesure. Chaque copie relève son calcul part par part; un traitement décode après le calcul, sans rien changer à l'inspection. Rien ne garantit le budget. [L'étape déclarée dans le journal](docs/amelioration_continue.md#la-suite).
+
 Les étapes à venir s'ajouteront ici, à la suite. Les pistes ouvertes : [docs/resultats.md](docs/resultats.md#prochaines-etapes).
 
 ## À propos du projet

@@ -111,25 +111,39 @@ def programme(images, cles, cadence, pause_s, arret_s):
 
 
 class FilCamera(threading.Thread):
-    """Une caméra rejouée : décode chaque image en avance et la dépose dans le tampon à l'instant prévu."""
+    """Une caméra rejouée : décode chaque image en avance et la dépose dans le tampon à l'instant prévu.
 
-    def __init__(self, camera, evenements, tampon, depart, cadence):
+    Sans autre réglage, le fil décode l'image suivante aussitôt la courante livrée. `decodage_apres_s` (étape 19 du
+    journal) : le temps qu'il attend après une livraison avant de décoder la suivante. `releves` : une liste qui
+    reçoit, pour chaque image livrée, (instant, durée du décodage en ms, retard de la livraison sur l'instant prévu
+    en ms); le décodage vaut 0 quand la même image est relivrée."""
+
+    def __init__(self, camera, evenements, tampon, depart, cadence, decodage_apres_s=0.0, releves=None):
         super().__init__(daemon=True, name=camera)
         self.camera, self.evenements, self.tampon, self.depart, self.cadence = camera, evenements, tampon, depart, cadence
+        self.decodage_apres_s, self.releves = decodage_apres_s, releves
         self.retards = 0                    # images livrées plus d'une demi-période après l'instant prévu
 
     def run(self):
         dernier_fichier, pixels = None, None
         for tic, _, fichier, source in self.evenements:
+            decodage = 0.0
             if fichier != dernier_fichier:  # une ligne arrêtée relivre la même image : inutile de la relire
+                debut = time.perf_counter()
                 pixels, dernier_fichier = cv2.imread(str(fichier)), fichier
+                decodage = time.perf_counter() - debut
             prevu = self.depart + tic / self.cadence
             attente = prevu - time.perf_counter()
             if attente > 0:
                 time.sleep(attente)
             elif -attente > 0.5 / self.cadence:
                 self.retards += 1
-            self.tampon.deposer(ImageCamera(self.camera, tic, time.perf_counter(), pixels, source))
+            livraison = time.perf_counter()
+            self.tampon.deposer(ImageCamera(self.camera, tic, livraison, pixels, source))
+            if self.releves is not None:
+                self.releves.append((tic, decodage * 1000, (livraison - prevu) * 1000))
+            if self.decodage_apres_s:       # le décodage de l'image suivante attend : il ne tombe plus dans le calcul
+                time.sleep(self.decodage_apres_s)
 
 
 def rejouer(brut, cles, seuil, cadence=15.0, pause=1.0, fin_piece=0.5, a_la_cloture=None, **options):

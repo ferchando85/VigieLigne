@@ -286,7 +286,7 @@ class Copies:
             copie.fermer()
 
 
-def servir(chaine, copies, tampons, cameras, releves, horloge=time.perf_counter, attente=0.02):
+def servir(chaine, copies, tampons, cameras, releves, horloge=time.perf_counter, attente=0.02, notes=None):
     """La boucle du rejeu quand chaque caméra a sa copie du moteur; rend la main quand les caméras n'ont plus rien à
     livrer et que tout est traité. `chaine` : la chaîne en ligne (inspection.en_ligne.InspectionEnLigne); `copies`,
     `tampons`, `cameras` : la copie, le tampon et le fil de livraison de chaque caméra, dans le même ordre.
@@ -298,7 +298,8 @@ def servir(chaine, copies, tampons, cameras, releves, horloge=time.perf_counter,
 
     `releves` reçoit, pour chaque image traitée et dans l'ordre où la chaîne en ligne reçoit les résultats : (instant,
     rang de la caméra, attente dans le tampon en ms, calcul en ms). Le calcul va de la remise de l'image à la copie
-    au retour de son résultat."""
+    au retour de son résultat. `notes` (étape 19 du journal) : une liste qui reçoit, dans le même ordre, les durées
+    que la copie a relevées elle-même pour chaque image."""
     verrou, finies, echecs = threading.Lock(), [0] * len(copies), []
 
     def servir_une_camera(rang):
@@ -318,6 +319,8 @@ def servir(chaine, copies, tampons, cameras, releves, horloge=time.perf_counter,
                     with verrou:
                         chaine.rendre([image], [resultat])
                         releves.append((image.numero, rang, (retrait - image.instant) * 1000, calcul))
+                        if notes is not None:
+                            notes.append(resultat.get("ms"))
                 finies[rang] += len(lot)
         except BaseException:  # noqa: BLE001  (dit au fil qui surveille, qui arrête le rejeu)
             echecs.append(traceback.format_exc(limit=8))

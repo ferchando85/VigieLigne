@@ -74,7 +74,11 @@ def rejouer_le_flux(protocole, etape5, traitement, arrivee, etape1, etape2, seui
     (taille de l'étape 1, taille de l'étape 2) quand l'étape 12 du journal rejoue le flux avec moins de pixels, quand
     l'étape 16 donne à l'étape 1 la forme de ses modèles exportés pour un lot, ou quand l'étape 18 donne 320 px à
     l'étape 1 de chaque copie; sans elles, les tailles sont celles de l'étape 5. Un traitement qui fixe `copies` (étape 17 du journal) donne à chaque caméra son tampon, son
-    fil et sa copie des deux modèles : la boucle est alors celle de inspection.copies_du_moteur.servir."""
+    fil et sa copie des deux modèles : la boucle est alors celle de inspection.copies_du_moteur.servir. Un traitement
+    qui fixe `parts` (étape 19 du journal) nomme la chaîne à charger, qui relève en plus son calcul part par part :
+    le rejeu rend alors ces parts pour chaque image traitée et, pour chaque image livrée, la durée de son décodage et
+    le retard de sa livraison. Un traitement qui fixe `decodage_apres_periodes` fait attendre le fil de chaque caméra
+    après une livraison, avant de décoder l'image suivante."""
     import cv2
 
     from inspection import copies_du_moteur
@@ -91,6 +95,7 @@ def rejouer_le_flux(protocole, etape5, traitement, arrivee, etape1, etape2, seui
     decalages = protocole["arrivees"]["decalage_en_periodes"][arrivee]
     moteur, lot_max, cadence = reglage["moteur"], reglage["lot_max"], float(f["images_par_seconde"])
     copies = reglage.get("copies")      # une copie du moteur par caméra : dans des fils, ou dans des processus
+    parts = reglage.get("parts")        # la chaîne qui relève son calcul part par part, écrite « module:nom »
     if f["cameras"] != len(CAMERAS) or len(decalages) != len(CAMERAS):
         raise flux.Arret(f"le protocole fixe {f['cameras']} caméras, la chaîne en ligne en nomme {len(CAMERAS)}")
     partitions, _ = charger_decoupage(fichier_decoupage(etape5["mesure"]["decoupage"]))
@@ -103,10 +108,14 @@ def rejouer_le_flux(protocole, etape5, traitement, arrivee, etape1, etape2, seui
     # des modèles exportés pour un lot de taille fixe (étape 16 du journal) : la chaîne complète les lots incomplets
     lot_fixe = {"lot_fixe": reglage["lot_fixe"]} if reglage.get("lot_fixe") else {}
     if copies:
-        modeles = copies_du_moteur.Copies(copies, len(CAMERAS), (etape1, etape2, appareil, taille1, taille2))
+        modeles = copies_du_moteur.Copies(copies, len(CAMERAS), (etape1, etape2, appareil, taille1, taille2),
+                                          *([parts] if parts else []))
     else:
-        modeles = ChaineInspection(etape1, etape2, appareil, taille1, taille2, **lot_fixe)
+        classe = copies_du_moteur._fabrique(parts) if parts else ChaineInspection
+        modeles = classe(etape1, etape2, appareil, taille1, taille2, **lot_fixe)
     releves, lots, retrait = [], [], [0.0]
+    notes = [] if parts else None       # ce que la chaîne relève elle-même, image par image
+    livraisons = [[] if parts else None for _ in CAMERAS]
 
     def inferer(lot):
         debut = time.perf_counter()
@@ -118,6 +127,8 @@ def rejouer_le_flux(protocole, etape5, traitement, arrivee, etape1, etape2, seui
         calcul = (time.perf_counter() - debut) * 1000
         releves.extend((image.numero, CAMERAS.index(image.camera), (retrait[0] - image.instant) * 1000, calcul)
                        for image in lot)
+        if notes is not None:
+            notes.extend(resultat.get("ms") for resultat in resultats)
         return resultats
 
     dossier = Path(travail) / "rejeu"
@@ -143,8 +154,10 @@ def rejouer_le_flux(protocole, etape5, traitement, arrivee, etape1, etape2, seui
     tampon = tampons[0]
     debut = time.strftime("%Y-%m-%d %H:%M:%S")
     depart = time.perf_counter() + 0.5
-    cameras = [FilCamera(camera, [e for e in evenements if e[1] == camera], le_sien, depart + decalage / cadence, cadence)
-               for camera, decalage, le_sien in zip(CAMERAS, decalages, tampons)]
+    apres = reglage.get("decodage_apres_periodes", 0.0) / cadence
+    cameras = [FilCamera(camera, [e for e in evenements if e[1] == camera], le_sien, depart + decalage / cadence, cadence,
+                         apres, livrees)
+               for camera, decalage, le_sien, livrees in zip(CAMERAS, decalages, tampons, livraisons)]
     for fil in cameras:
         fil.start()
     while not copies:
@@ -158,7 +171,7 @@ def rejouer_le_flux(protocole, etape5, traitement, arrivee, etape1, etape2, seui
                 break
     if copies:
         try:
-            copies_du_moteur.servir(chaine, modeles, tampons, cameras, releves)
+            copies_du_moteur.servir(chaine, modeles, tampons, cameras, releves, notes=notes)
         except BaseException:
             modeles.fermer()
             raise
@@ -184,6 +197,15 @@ def rejouer_le_flux(protocole, etape5, traitement, arrivee, etape1, etape2, seui
         brut["lots"] = lots
     if copies:
         brut["copies"] = {"nombre": len(modeles), "dans": copies}
+    if parts:
+        if len(notes) != len(releves) or not all(note and note.get("parts") for note in notes):
+            raise RuntimeError("la chaîne n'a pas relevé ses parts pour chaque image traitée")
+        colonnes = list(notes[0]["parts"]) if notes else []
+        brut["parts"] = {"colonnes": colonnes, "images": [[note["parts"][colonne] for colonne in colonnes] for note in notes]}
+        brut["livraisons"] = sorted([instant, rang, decodage, retard] for rang, livrees in enumerate(livraisons)
+                                    for instant, decodage, retard in livrees)
+        if reglage.get("decodage_apres_periodes"):
+            brut["decodage_apres_periodes"] = reglage["decodage_apres_periodes"]
     return brut
 
 

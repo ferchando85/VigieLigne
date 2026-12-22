@@ -1320,7 +1320,6 @@ def test_ce_que_le_journal_ecrit_a_la_main_de_l_etape_se_retrouve_dans_les_fichi
     assert "La mémoire disponible que la commande relève avant chaque répétition est plus basse qu'à l'étape 17" in realiser
     # « La suite » ne déclare plus cette étape : deux traitements proposés, aucun adopté, le budget ne tient pas
     assert "L'étape 18 est déclarée" not in suite and "<!-- debut:journal copies_a_320 -->" not in suite
-    assert "Aucune étape n'est déclarée pour l'instant" in suite
     etape16 = tomllib.loads((PROTOCOLE.parent / "lot_exporte.toml").read_text())["mesure"]
     s16 = json.loads((publie / etape16["dossier"] / etape16["synthese"]).read_text())
     assert s16["lecture"]["retenus"] == ["coreml_int8_tours3"]
@@ -1331,5 +1330,4 @@ def test_ce_que_le_journal_ecrit_a_la_main_de_l_etape_se_retrouve_dans_les_fichi
     assert "sans qu'aucun soit adopté" in suite and "la chaîne publiée, ses mesures et le tableau ne changent pas" in suite
     assert ("cette étape jugerait d'abord dans les plis officiels la chaîne dont l'étape 1 passe à 320 px, qui ne l'a "
             "été que sur les passages de test du découpage principal") in suite
-    assert "deux pistes restent de ce côté, sans qu'aucune soit déclarée" in suite
-    assert "Ni l'une ni l'autre n'a été mesurée, et rien ne dit qu'elles suffisent." in suite
+    assert "deux pistes restaient de ce côté" in suite and "rien ne dit qu'elles suffisent" in suite
