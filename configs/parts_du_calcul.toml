@@ -1,0 +1,239 @@
+# Étape 19 du journal (docs/amelioration_continue.md) : ce qui s'allonge quand trois copies calculent ensemble.
+#
+# La question. À l'étape 18, chaque caméra a sa copie des deux modèles dans un processus à elle, et l'étape 1 de
+# chaque copie reçoit 320 px : le 95e centile du total est de 24,6 à 24,8 ms, pour un budget de 22,2 ms. Le calcul
+# d'une image y prend 16,8 à 17,1 ms à la médiane, contre 12,8 ms avec une seule copie de la même chaîne, à l'étape
+# 12 : trois copies ne calculent pas sans se gêner, et aucune étape n'a mesuré pourquoi. Deux choses sont cherchées.
+# D'abord où l'allongement se loge : dans les appels au moteur, dans le travail qui les entoure, ou dans la remise de
+# l'image d'un processus à l'autre. Ensuite ce que le banc lui-même y met. Pour qu'une image soit prête à l'instant
+# prévu, le fil de chaque caméra décode le fichier de l'image suivante dès qu'il a livré la courante : trois
+# décodages tournent donc pendant que les trois copies calculent. Sur une ligne, aucun fichier n'est décodé. Si ce
+# décodage attend que le calcul soit fini, les résultats sortent-ils plus tôt?
+#
+# PROTOCOLE ÉCRIT ET VERSIONNÉ AVANT TOUTE MESURE. Ce fichier est entré dans le dépôt avant la commande qui mesure et
+# avant qu'une seule durée soit relevée pour cette étape : `git log` le montre. À ce moment-là, seul
+# tests/test_parts_du_calcul.py le lit, pour vérifier qu'il se tient. Ce qui suit ne sera pas retouché pour faire
+# dire à la mesure autre chose que ce qu'elle dit; si un point doit changer, ce sera écrit ici, avec la raison et la
+# date.
+#
+#  1. Ce qui change, et rien d'autre : le moment où le rejeu décode l'image suivante. Depuis l'étape 11, le fil d'une
+#     caméra décode le fichier de l'image suivante aussitôt la courante livrée, puis attend l'instant prévu pour la
+#     livrer (scripts/inspecter_en_direct.py, FilCamera) : le décodage ne compte pas dans la latence, mais il occupe
+#     le processeur pendant le calcul de l'image courante. Dans le traitement lu, le fil attend une demi-période
+#     après la livraison, 33,3 ms, avant de décoder l'image suivante : à l'étape 18, le 95e centile du total est
+#     sous cette demi-période à chaque répétition, et il reste 33,3 ms au décodage avant la livraison suivante. La
+#     chaîne, la copie par caméra, ses trois processus, les deux fichiers de modèles, les deux tailles, le seuil et
+#     les verdicts hors ligne sont ceux de l'étape 18 : ce fichier les lit dans configs/copies_a_320.toml et n'en
+#     redéfinit aucun. Rien n'est exporté ni réentraîné ici. Le traitement ne change rien à l'inspection : il
+#     déplace un travail du banc, qui n'existe pas sur une ligne.
+#  2. Trois exécutions par répétition, fixées d'avance, et aucune autre. « coreml_int8_processus_320 » : une copie
+#     par caméra dans trois processus, l'étape 1 à 320 px, le rejeu décodant comme il l'a toujours fait; c'est le
+#     traitement que l'étape 18 propose, lu dans son protocole, et la référence de cette étape, rejouée dans les
+#     mêmes répétitions. « coreml_int8_processus_320_decodage_decale » : le même, le rejeu décodant l'image suivante
+#     une demi-période après la livraison; c'est le traitement que la grille lit. « coreml_int8_320_une_copie » :
+#     les mêmes fichiers, une seule copie du moteur qui traite une image à la fois, comme à l'étape 12; elle est
+#     rejouée à côté, pour comparer le calcul part par part, et la grille ne la lit pas. Ce qui n'est pas rejoué :
+#     la chaîne à 640 px, les trois copies dans trois fils, et une seule copie avec le décodage décalé. Rien n'est
+#     réglé pour cette mesure : ni la priorité des processus, ni le nombre de fils de calcul de la bibliothèque.
+#  3. Une seule façon d'arriver : « simultanee », les trois caméras livrant au même instant, comme celles du jeu de
+#     données, qui sont synchronisées, et comme celles d'une ligne qui regardent la même pièce.
+#  4. Ce qui est mesuré. Comme aux étapes 17 et 18, pour chaque image passée dans les modèles : l'attente dans le
+#     tampon de sa caméra, le calcul et le total, de la livraison au résultat de la chaîne en ligne pour cette
+#     image; le total selon le rang de service; pour chaque pièce, le verdict et ses délais; et les mêmes durées à
+#     part pour les images des instants complets. En plus, dans les trois exécutions, chaque copie relève son calcul
+#     part par part (section « parts »). Pour chacun des deux appels aux modèles, les trois durées que la
+#     bibliothèque relève elle-même : la préparation, où l'image est mise à la taille du modèle; l'appel au moteur,
+#     où elle est remise à Core ML et ses sorties reprises; et la suite, où les boîtes sont remises à l'échelle de
+#     l'image. Puis le recadrage, et la durée de la chaîne entière dans la copie. Trois familles s'en tirent, dont la
+#     somme redonne le calcul de l'image : les appels au moteur, aux deux étapes; ce qui les entoure dans la copie,
+#     soit la chaîne moins ces appels; et la remise, soit le calcul moins la chaîne : le dépôt de l'image dans la
+#     mémoire partagée, sa prise par le processus de la copie et le retour du résultat. Avec une seule copie,
+#     appelée directement, la remise est à peu près nulle. La chaîne qui relève ses parts fait les mêmes appels que
+#     la chaîne publiée, avec les mêmes arguments : elle lit en plus ce que la bibliothèque a relevé, et l'horloge
+#     deux fois par image. Enfin, pour chaque image livrée, le rejeu relève la durée de son décodage et le retard de
+#     sa livraison sur l'instant prévu (section « livraisons »).
+#  5. Les répétitions, fixées d'avance : 5. Chacune relève l'état de la machine puis rejoue les 3 exécutions, chacune
+#     dans un processus à elle. L'ordre de la première répétition a été tiré au sort une seule fois, avant toute
+#     mesure; chaque répétition suivante commence un cran plus loin dans cet ordre, pour qu'une dérive de la machine
+#     pendant la mesure ne tombe pas toujours sur la même exécution. L'ordre est écrit ici (section « ordre »).
+#     Toutes les répétitions sont publiées; aucune n'est écartée, aucune n'est choisie. Une exécution qui échoue est
+#     publiée avec son échec. Une répétition complète n'est jamais refaite; une répétition interrompue (panne,
+#     machine reprise par quelqu'un) est refaite en entier, ce qui en était mesuré reste publié à côté, et le
+#     journal en donne la raison. Un essai court (`--limite`) est permis avant, pour vérifier que la commande
+#     tourne : il s'écrit hors des mesures publiées.
+#  6. L'état de la machine : ordinaire, comme aux étapes 5, 11 et 15 à 18, ses applications ouvertes, personne au
+#     clavier, aucun calcul lourd lancé. Avant chaque répétition, la commande relève pendant 10 secondes ce que
+#     l'étape 11 relevait. Aucun nom de processus n'est relevé ni publié.
+#  7. Les seuils et les verdicts de comparaison : les trois exécutions chargent la même chaîne, « 320_640 », et
+#     gardent son seuil et ses verdicts hors ligne, ceux que l'étape 12 a publiés et que l'étape 18 a déjà relus.
+#     Aucune évaluation hors ligne n'est refaite. Avant de mesurer, la commande refait les vérifications de
+#     l'étape 18 sur ces fichiers; si l'une manque, elle s'arrête sans rien mesurer.
+#  8. La grille de lecture, fixée d'avance (section « lecture ») : celle des étapes 15 à 18, lue pour le traitement
+#     « coreml_int8_processus_320_decodage_decale » face à « coreml_int8_processus_320 » rejoué dans les mêmes
+#     répétitions. Elle se lit sur le 95e centile du total, comme le budget. Pour une exécution, les quatre
+#     conditions de l'étape 11, telles quelles. (a) Aucune image perdue. (b) Les mêmes verdicts : une pièce rendue
+#     par passage, et pour chacun des 25 passages le verdict que la chaîne rend hors ligne (point 7). (c) Le
+#     résultat avant l'image suivante : le 95e centile du total ne dépasse pas la période d'une caméra, 66,7 ms.
+#     (d) Le budget par image : le 95e centile du total ne dépasse pas 22,2 ms. Et une cinquième, face à la
+#     référence. (e) Plus court : les 5 95e centiles du total du traitement sont tous sous les 5 de la référence;
+#     par le hasard seul, 5 valeurs se rangent toutes sous 5 autres 1 fois sur 252. Les durées se lisent à 0,1 ms,
+#     la précision des pages : deux valeurs égales à cette précision se chevauchent. « Incomplète » : moins de 5
+#     répétitions mesurées pour le traitement ou pour la référence. « Non suivi » : (a), (b) ou (c) lui manque à
+#     une répétition au moins. « Tenu » : (a), (b) et (d) à chacune des 5 répétitions. « Plus court, budget
+#     dépassé » : (a), (b) et (c) à chacune, (e) tient, et (d) ne tient pas à chacune. « Pas plus court » : (a),
+#     (b) et (c) à chacune, et (e) ne tient pas. La lecture de l'étape est celle de ce traitement. À côté, hors de
+#     la grille et fixé d'avance lui aussi. La règle (e) relue sur les seules images des instants complets (section
+#     « instants_complets »), comme aux étapes 15 à 18. Le calcul part par part (section « parts ») : pour chaque
+#     exécution, sur les images des instants complets, la médiane du calcul, de chaque famille et de chaque part;
+#     l'allongement, soit ce que chaque médiane gagne de la seule copie aux trois copies de la référence; et ce que
+#     le décodage décalé retire à chacune. Les médianes des parts ne s'additionnent pas exactement : le journal
+#     donne chacune telle qu'elle est. Aucune règle ne se lit sur ces chiffres : ils disent où l'allongement se
+#     loge, et la prochaine étape part de là. Les livraisons (section « livraisons ») : la durée d'un décodage, le
+#     retard d'une livraison sur l'instant prévu et l'écart entre la première et la dernière livraison d'un même
+#     instant. Si, avec le décodage décalé, les trois caméras ne livrent plus ensemble comme avec la référence, le
+#     journal l'écrit à côté de la lecture, et ce qu'elle dit du décodage se prend avec cette réserve.
+#  9. Ce qui était connu avant la mesure. Dans le détail publié de l'étape 18, pour le traitement de référence : une
+#     image seule dans son instant est calculée en 13,6 à 14,1 ms à la médiane, une image d'un instant complet en
+#     17,1 à 17,4 ms; le calcul s'allonge donc surtout lorsque les copies travaillent en même temps. Dans celui de
+#     l'étape 17, avec une seule copie et la chaîne à 640 px : aux instants complets, la première image servie,
+#     dont le calcul commence à la livraison, quand le rejeu se met à décoder, est calculée en 15,9 à 16,2 ms à la
+#     médiane, et la troisième, servie une trentaine de millisecondes plus tard, en 14,8 à 15,2 ms. L'écart est
+#     d'une milliseconde environ, à chacune des 5 répétitions; ces mesures ne disent pas s'il vient du décodage. À
+#     l'étape 18, le 95e centile du total dépasse le budget de 2,4 à 2,6 ms : si le décodage ne pesait sur chaque
+#     copie que ce qu'il semble peser sur la première image d'une seule copie, le déplacer ne suffirait pas, et
+#     l'arithmétique n'annonce pas la lecture « tenu ». Elle ne l'écarte pas non plus : avec trois copies, trois
+#     calculs tombent pendant trois décodages, et aucune étape n'a mesuré ce que cela coûte. Rien de tout cela
+#     n'est une mesure de cette étape.
+# 10. Ce qui a été vérifié sur la machine avant que ce fichier entre dans le dépôt, sans rien chronométrer : que la
+#     bibliothèque rend bien ses trois durées pour chaque appel à un modèle Core ML; que trois processus chargeant
+#     la chaîne qui relève ses parts rendent, pour chaque image, les détections de la chaîne publiée; et que les
+#     images du test sont des fichiers JPEG de 2456 x 1842 px, que le rejeu décode. Aucune durée n'a été relevée à
+#     cette occasion.
+# 11. Ce qui sera publié, quoi qu'il arrive : les 5 répétitions, avec pour chaque exécution ce que l'étape 18
+#     publiait; pour chaque image traitée, ses trois durées et ses parts; pour chaque image livrée, la durée de son
+#     décodage et son retard; et la synthèse, avec la lecture du traitement, celle de l'étape, les durées des
+#     instants complets, le calcul part par part et les livraisons. Les mesures des étapes 0, 5, 10 à 12 et 15 à 18
+#     ne sont pas réécrites : tout s'écrit dans un dossier à part.
+# 12. Ce que la mesure ne dira pas, connu d'avance. Elle vaut pour cette machine, ce jour-là, dans son état
+#     ordinaire, pour Core ML « INT8 » et la chaîne dont l'étape 1 passe à 320 px. Elle ne dit pas ce qui se passe
+#     à l'intérieur d'un appel au moteur : Core ML choisit lui-même ses unités de calcul, et la durée d'un appel ne
+#     sépare pas le moteur neuronal du processeur. Elle ne dit pas ce que la réception d'une image coûte au poste
+#     sur une ligne, ni à quel moment de la période elle tombe : aucune caméra n'est branchée, des fils relisent les
+#     enregistrements du test et les livrent à la cadence des caméras; le total part de cette livraison et ne
+#     couvre ni l'exposition du capteur, ni le transfert, ni le décodage. Décaler le décodage ne rend pas le rejeu
+#     pareil à une ligne : cela retire du calcul un travail que la ligne n'a pas, sans y mettre celui qu'elle a.
+#     La seule copie et les trois copies sont comparées dans les mêmes répétitions, pas dans la même exécution.
+#     Avec 5 répétitions, un écart plus petit que la dispersion d'une répétition à l'autre ne se verrait pas. Quel
+#     que soit le résultat, la chaîne n'est pas présentée comme temps réel.
+# 13. Ce qui suivra la mesure. Dans tous les cas, le journal écrit la mesure, sa lecture et le calcul part par part
+#     à l'étape 19, et le tableau du journal ne change pas dans cette étape. « Tenu » ou « plus court, budget
+#     dépassé » : une part de l'allongement venait du banc. Le journal l'écrit, avec ce que cela dit des mesures
+#     des étapes 11 à 18, faites avec le décodage pendant le calcul : elles ne sont pas réécrites. Le rejeu qui
+#     décode après le calcul est alors proposé pour les prochaines mesures de l'inspection en direct; l'adopter
+#     serait une étape à elle, décidée à part, qui remesurerait d'abord les références. « Pas plus court » ou « non
+#     suivi » : l'hypothèse est écartée et reste écrite, avec sa mesure, et le rejeu reste ce qu'il est. Si la
+#     grille et le constat sur les instants complets ne disent pas la même chose, le journal écrit les deux, et
+#     rien n'est proposé au-delà de ce que la grille dit. Le résumé du README n'est pas modifié dans cette étape.
+
+[mesure]
+nom = "parts_du_calcul"
+etape_du_journal = 19
+commande = "python scripts/banc_parts_du_calcul.py"
+dossier = "parts_du_calcul"            # resultats/<découpage>/parts_du_calcul/ : rien n'est écrit ailleurs
+rapport = "repetition_{numero}.json"   # les 3 exécutions d'une répétition
+detail = "detail_{numero}.json.gz"     # par image traitée, ses trois durées et ses parts; par image livrée, son décodage
+synthese = "synthese.json"             # les 5 répétitions côte à côte, la lecture et le calcul part par part
+
+# ---------------------------------------------------------------- ce qui ne change pas : les étapes 11 et 18
+[etape_11]
+protocole = "latence_flux.toml"        # le flux, la chaîne en ligne, les étapes 5 et 10, l'état de la machine
+arrivee = "simultanee"                 # la seule arrivée rejouée : celle de caméras qui regardent la même pièce
+
+[etape_18]
+protocole = "copies_a_320.toml"        # la copie par caméra, ses processus, la chaîne, son seuil et ses verdicts
+dossier = "copies_a_320"               # sa mesure publiée, rappelée à côté : elle n'est pas réécrite
+synthese = "synthese.json"
+traitement = "coreml_int8_processus_320"    # une copie par caméra, l'étape 1 à 320 px : la référence de cette étape
+
+# ---------------------------------------------------------------- ce qui change : le moment où le rejeu décode
+[traitements]
+reference = "coreml_int8_processus_320"     # lu dans le protocole de l'étape 18
+lus = ["coreml_int8_processus_320_decodage_decale"]
+a_cote = ["coreml_int8_320_une_copie"]      # rejouée pour comparer le calcul part par part : la grille ne la lit pas
+
+[traitements.coreml_int8_processus_320_decodage_decale]
+moteur = "coreml_int8_320"             # les deux fichiers de la référence
+chaine = "320_640"                     # les deux tailles données à chaque copie, comme la référence
+copies = "processus"                   # trois processus, une copie chacun, comme la référence
+lot_max = 1                            # chaque copie traite une image à la fois
+regroupement_ms = 0.0                  # rien n'attend pour former un lot
+decodage_apres_periodes = 0.5          # le fil d'une caméra attend une demi-période après la livraison pour décoder
+
+[traitements.coreml_int8_320_une_copie]
+moteur = "coreml_int8_320"             # les mêmes deux fichiers
+chaine = "320_640"
+lot_max = 1                            # une seule copie, une image à la fois, appelée dans le processus du rejeu
+regroupement_ms = 0.0
+
+[repetitions]
+nombre = 5
+processus = "un par exécution"
+
+[ordre]
+tirage = "random.Random(19).sample(traitements, 3) donne l'ordre de la première répétition, traitements dans l'ordre référence, décodage décalé, une seule copie; chaque répétition suivante commence un cran plus loin dans cet ordre"
+graine = 19
+repetitions = [
+    ["coreml_int8_320_une_copie/simultanee", "coreml_int8_processus_320/simultanee", "coreml_int8_processus_320_decodage_decale/simultanee"],
+    ["coreml_int8_processus_320/simultanee", "coreml_int8_processus_320_decodage_decale/simultanee", "coreml_int8_320_une_copie/simultanee"],
+    ["coreml_int8_processus_320_decodage_decale/simultanee", "coreml_int8_320_une_copie/simultanee", "coreml_int8_processus_320/simultanee"],
+    ["coreml_int8_320_une_copie/simultanee", "coreml_int8_processus_320/simultanee", "coreml_int8_processus_320_decodage_decale/simultanee"],
+    ["coreml_int8_processus_320/simultanee", "coreml_int8_processus_320_decodage_decale/simultanee", "coreml_int8_320_une_copie/simultanee"],
+]
+
+# ---------------------------------------------------------------- la grille de lecture
+[lecture]
+traitements = ["coreml_int8_processus_320_decodage_decale"]    # lu face à la référence
+reference = "coreml_int8_processus_320"    # le rejeu décodant pendant le calcul, rejoué dans les mêmes répétitions
+arrivee = "simultanee"
+duree = "total"                        # de la livraison de l'image au résultat de la chaîne en ligne pour cette image
+centile = 95                           # là où le budget se lit
+conditions = ["aucune_image_perdue", "memes_verdicts", "avant_l_image_suivante", "budget_par_image", "plus_court"]
+aucune_image_perdue = "aucun tampon n'a écarté d'image"
+memes_verdicts = "une pièce rendue par passage, et pour chacun des 25 passages le verdict que la chaîne rend hors ligne (étape 12)"
+avant_l_image_suivante = "le 95e centile du total ne dépasse pas la période d'une caméra"
+budget_par_image = "le 95e centile du total ne dépasse pas le budget de cadence"
+plus_court = "les 5 95e centiles du total du traitement sont tous sous les 5 de la référence, lus à la précision des pages"
+tenu = "aucune image perdue, les mêmes verdicts et le budget par image, à chacune des 5 répétitions"
+plus_court_budget_depasse = "aucune image perdue, les mêmes verdicts et le résultat avant l'image suivante, à chacune des 5 répétitions; les 5 95e centiles du total tous sous les 5 de la référence; mais pas le budget par image à chacune"
+pas_plus_court = "aucune image perdue, les mêmes verdicts et le résultat avant l'image suivante, à chacune des 5 répétitions; mais les 5 95e centiles du total ne sont pas tous sous les 5 de la référence"
+non_suivi = "une image perdue, un verdict changé ou un résultat après l'image suivante, à une répétition au moins du traitement"
+incomplete = "moins de 5 répétitions mesurées pour le traitement ou pour la référence"
+etape = "celle du traitement lu"
+
+# ---------------------------------------------------------------- à côté, hors de la grille
+[instants_complets]
+images = 3                             # un instant est complet quand chacune des trois caméras y a une image traitée
+duree = "total"
+centile = 95
+plus_court = "sur les seules images des instants complets, les 5 95e centiles du total du traitement sont tous sous les 5 de la référence, lus à la précision des pages"
+pourquoi = "sur une ligne, des caméras qui filment en continu livrent chacune une image à chaque instant; dans le test, le jeu de données ne garde pas toujours les trois"
+
+[parts]
+releve = "inspection.parts_du_calcul:ChaineChronometree"    # la chaîne publiée, qui relève en plus son calcul part par part
+colonnes = ["chaine", "etape1", "etape1_preparation", "etape1_moteur", "etape1_suite", "recadrage", "etape2", "etape2_preparation", "etape2_moteur", "etape2_suite", "appels_etape2"]
+familles = ["moteur", "autour", "remise"]
+moteur = "les appels au moteur, aux deux étapes : ce que la bibliothèque relève pour l'inférence de chaque appel"
+autour = "ce qui entoure ces appels dans la copie : la chaîne entière moins les appels au moteur"
+remise = "la remise : le calcul relevé par le rejeu moins la chaîne entière relevée dans la copie"
+images = "instants_complets"           # là où les trois copies calculent ensemble
+chiffre = "mediane"
+allongement = "pour chaque répétition, la médiane avec les trois copies de la référence moins la médiane avec une seule copie"
+retire = "pour chaque répétition, la médiane de la référence moins la médiane avec le décodage décalé"
+regle = "aucune : ces chiffres disent où l'allongement se loge, la grille ne les lit pas"
+
+[livraisons]
+colonnes = ["instant", "camera", "decodage", "retard"]
+decodage = "la durée du décodage du fichier de l'image, en ms; 0 quand la même image est relivrée"
+retard = "le temps entre l'instant prévu de la livraison et la livraison, en ms"
+ecart = "pour chaque instant complet, le temps entre la première et la dernière livraison, en ms"
+regle = "aucune : si les caméras ne livrent plus ensemble avec le décodage décalé, le journal l'écrit à côté de la lecture"
