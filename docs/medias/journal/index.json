@@ -76,6 +76,10 @@
   "etape18": [
    "etape18.png",
    "etape18_sombre.png"
+  ],
+  "etape19": [
+   "etape19.png",
+   "etape19_sombre.png"
   ]
  },
  "figures": {
@@ -188,6 +192,12 @@
      "titre": "Une copie par caméra, l'étape 1 à 320 px",
      "etat": "attention",
      "lecture": "plus court avec l'étape 1 à 320 px, budget dépassé"
+    },
+    {
+     "numero": 19,
+     "titre": "Ce qui s'allonge avec trois copies",
+     "etat": "bon",
+     "lecture": "budget tenu quand le rejeu décode après le calcul"
     }
    ]
   },
@@ -957,6 +967,222 @@
      "memes_verdicts": 5
     }
    ]
+  },
+  "etape19": {
+   "etat": "bon",
+   "lecture": "budget tenu quand le rejeu décode après le calcul",
+   "nom": "Core ML INT8",
+   "repetitions": 5,
+   "budget": 22.2,
+   "cameras": 3,
+   "reference": {
+    "titre": "Une copie par caméra, décodage pendant le calcul",
+    "mediane": [
+     17.89,
+     17.96,
+     18.03,
+     17.97,
+     18.01
+    ],
+    "p95": [
+     24.95,
+     24.5,
+     24.75,
+     24.43,
+     24.55
+    ],
+    "complets_p95": [
+     24.92,
+     24.41,
+     24.66,
+     24.41,
+     24.51
+    ],
+    "perdues": 0
+   },
+   "traitements": [
+    {
+     "titre": "Une copie par caméra, décodage après le calcul",
+     "mediane": [
+      14.64,
+      14.71,
+      14.61,
+      14.63,
+      14.59
+     ],
+     "p95": [
+      20.49,
+      20.53,
+      20.43,
+      20.47,
+      20.23
+     ],
+     "complets_p95": [
+      20.45,
+      20.43,
+      20.34,
+      20.42,
+      20.16
+     ],
+     "perdues": 0,
+     "lecture": "tenu",
+     "etat": "bon",
+     "plus_court": true,
+     "memes_verdicts": 5
+    }
+   ],
+   "parts": {
+    "une_copie": {
+     "calcul": [
+      12.72,
+      12.61,
+      12.61,
+      12.82,
+      12.61
+     ],
+     "moteur": [
+      7.38,
+      7.28,
+      7.32,
+      7.64,
+      7.28
+     ],
+     "autour": [
+      5.32,
+      5.32,
+      5.29,
+      5.25,
+      5.28
+     ],
+     "remise": [
+      0.01,
+      0.01,
+      0.01,
+      0.01,
+      0.01
+     ]
+    },
+    "reference": {
+     "calcul": [
+      17.11,
+      17.19,
+      17.24,
+      17.16,
+      17.21
+     ],
+     "moteur": [
+      9.34,
+      9.4,
+      9.39,
+      9.35,
+      9.38
+     ],
+     "autour": [
+      7.38,
+      7.22,
+      7.31,
+      7.3,
+      7.24
+     ],
+     "remise": [
+      0.42,
+      0.43,
+      0.43,
+      0.43,
+      0.43
+     ]
+    },
+    "decale": {
+     "calcul": [
+      14.08,
+      14.19,
+      14.09,
+      14.11,
+      14.09
+     ],
+     "moteur": [
+      7.82,
+      7.88,
+      7.78,
+      7.83,
+      7.78
+     ],
+     "autour": [
+      5.78,
+      5.8,
+      5.79,
+      5.82,
+      5.8
+     ],
+     "remise": [
+      0.36,
+      0.36,
+      0.36,
+      0.37,
+      0.36
+     ]
+    },
+    "allongement": {
+     "calcul": [
+      4.39,
+      4.58,
+      4.63,
+      4.34,
+      4.6
+     ],
+     "moteur": [
+      1.96,
+      2.12,
+      2.07,
+      1.71,
+      2.1
+     ],
+     "autour": [
+      2.06,
+      1.9,
+      2.02,
+      2.05,
+      1.96
+     ],
+     "remise": [
+      0.41,
+      0.42,
+      0.42,
+      0.42,
+      0.42
+     ]
+    },
+    "retire": {
+     "calcul": [
+      3.03,
+      3.0,
+      3.15,
+      3.05,
+      3.12
+     ],
+     "moteur": [
+      1.52,
+      1.52,
+      1.61,
+      1.52,
+      1.6
+     ],
+     "autour": [
+      1.6,
+      1.42,
+      1.52,
+      1.48,
+      1.44
+     ],
+     "remise": [
+      0.06,
+      0.07,
+      0.07,
+      0.06,
+      0.07
+     ]
+    }
+   }
   }
  }
 }

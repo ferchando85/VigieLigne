@@ -547,13 +547,18 @@ Les sections plus haut décrivent le point de départ et où en sont les chiffre
 
 ### Étape 19 : ce qui s'allonge quand trois copies calculent ensemble
 
-*Déclarée le 21 décembre 2026.* **La question.** Avec une copie du moteur par caméra, le calcul d'une image prend plus de temps qu'avec une seule copie. Où ce temps se loge-t-il : dans les appels au moteur, autour d'eux, ou dans la remise entre processus? Et quelle part vient du banc, qui décode l'image suivante pendant le calcul?
+*21 décembre 2026.* **La question.** Avec une copie du moteur par caméra, le calcul d'une image prend plus de temps qu'avec une seule copie. Où ce temps se loge-t-il? Et quelle part vient du banc, qui décode l'image suivante pendant le calcul?
 
 <!-- debut:avancees etape19 -->
-*À mesurer : le calcul d'une image part par part avec une copie par caméra, et la latence quand le rejeu décode l'image suivante après le calcul.* Commande qui produit le fichier manquant : `python scripts/banc_parts_du_calcul.py mesurer`
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/medias/journal/etape19_sombre.png">
+  <img alt="Le total d'une image avec une copie du moteur par caméra, le rejeu décodant pendant le calcul puis après, face au budget; dessous, le calcul d'une image avec une seule copie puis avec trois, part par part" src="docs/medias/journal/etape19.png" width="720">
+</picture>
+
+**Mesuré**, 5 répétitions, avec Core ML INT8, les trois caméras livrant au même instant, pour un budget de 22,2 ms par image. Total de la livraison au résultat, au 95e centile puis à la médiane. Une copie par caméra, décodage pendant le calcul : 24,4 à 24,9 ms, puis 17,9 à 18,0 ms. Une copie par caméra, décodage après le calcul : 20,2 à 20,5 ms, puis 14,6 à 14,7 ms (**tenu**). Aucune image perdue. Aux instants où les 3 caméras ont livré une image, hors de la grille, 95e centile : 24,4 à 24,9 ms pour la référence, puis 20,2 à 20,4 ms. Hors de la grille aussi, le calcul d'une image à ces instants, à la médiane : 12,6 à 12,8 ms avec une seule copie, 17,1 à 17,2 ms avec trois. Ce que trois copies ajoutent : +1,7 à +2,1 ms dans les appels au moteur, +1,9 à +2,1 ms autour des appels, +0,4 ms pour la remise entre processus. Lecture, selon la grille fixée avant la mesure : **budget tenu quand le rejeu décode après le calcul**.
 <!-- fin:avancees -->
 
-**La décision.** À venir : protocole et commande précèdent la mesure. Chaque copie relève son calcul part par part; un traitement décode après le calcul, sans rien changer à l'inspection. Rien ne garantit le budget. [L'étape déclarée dans le journal](docs/amelioration_continue.md#la-suite).
+**La décision.** Le budget tient dès que le rejeu décode après le calcul : une part de l'allongement venait du banc. La chaîne n'est pas plus rapide, et les mesures des étapes 11 à 18 ne sont pas réécrites. Ce rejeu est proposé pour les prochaines mesures, sans être adopté. [Le détail dans le journal](docs/amelioration_continue.md#etape-19-ce-qui-sallonge-quand-trois-copies-calculent-ensemble).
 
 Les étapes à venir s'ajouteront ici, à la suite. Les pistes ouvertes : [docs/resultats.md](docs/resultats.md#prochaines-etapes).
 
