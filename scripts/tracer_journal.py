@@ -669,7 +669,7 @@ def figure_15(f, theme):
 
 def _figure_plusieurs(numero, f, theme, dessous=None):
     """Le total d'une image, de sa livraison au résultat : la référence, puis chaque traitement de l'étape, face au
-    budget (étapes 16 à 19). `dessous` : (hauteur, fonction) pour l'étape qui dessine autre chose sous la figure; la
+    budget (étapes 16 à 20). `dessous` : (hauteur, fonction) pour l'étape qui dessine autre chose sous la figure; la
     fonction reçoit la toile et l'ordonnée où commencer."""
     reference, traitements = f["reference"], f["traitements"]
     lignes = [(reference["titre"], reference, None), *((t["titre"], t, t) for t in traitements)]
@@ -785,11 +785,55 @@ def figure_19(f, theme):
     return _figure_plusieurs(19, f, theme, (13.5 + 11.5 * len(lignes) + 17, dessiner))
 
 
+def figure_20(f, theme):
+    """Une copie du moteur par caméra, le recadrage calculé sur un fil puis sur plusieurs, face au budget; dessous, le
+    calcul d'une image dans les deux cas, avec la part du recadrage (étape 20)."""
+    parts = f.get("parts")
+    if not parts:
+        return _figure_plusieurs(20, f, theme)
+    lignes = (("Recadrage sur un fil", "reference"), ("Recadrage sur plusieurs fils", "fils"))
+    tranches = (("moteur", "appels au moteur"), ("recadrage", "recadrage"), (None, "reste du calcul"))
+
+    def dessiner(p, y):
+        x0, largeur = 5, 62
+        couleurs = dict(zip((cle for cle, _ in tranches), (p.bleu, p.orange, p.t["retrait"])))
+        maximum = max(max(parts[cle]["calcul"]) for _, cle in lignes) * 1.06
+        p.trait(x0, y - 2.2, 95, y - 2.2, couleur=p.t["retrait"], epaisseur=1)
+        p.texte(x0, y + 1.6, "Le calcul d'une image, et la part du recadrage", taille=11.5, gras=True)
+        p.texte(x0, y + 6, f"médianes aux instants à {f['cameras']} images, hors de la grille", taille=9.6,
+                couleur=p.t["encre2"])
+        y += 13.5
+        for titre, cle in lignes:
+            p.texte(x0, y - 2.8, titre, taille=10.6)
+            moyennes = {part: mean(parts[cle][part]) for part in ("calcul", "moteur", "recadrage")}
+            # le reste : ce que le calcul compte en dehors des appels au moteur et du recadrage
+            moyennes[None] = moyennes["calcul"] - moyennes["moteur"] - moyennes["recadrage"]
+            x = x0
+            for part, _ in tranches:
+                tranche = largeur * max(moyennes[part], 0) / maximum
+                if tranche > 0.05:
+                    p.rectangle(x, y, tranche, 4.2, couleurs[part])
+                x += tranche
+            p.texte(96, y + 2.1, _flux_plage(parts[cle]["calcul"]), taille=10, ha="right")
+            y += 11.5
+        x = x0
+        for part, nom in tranches:
+            p.rectangle(x, y - 1.4, 4, 2.8, couleurs[part])
+            p.texte(x + 5.5, y, nom, taille=9.6, couleur=p.t["encre2"])
+            x += 32 if part == "moteur" else 24
+        retire = parts["retire"]
+        p.texte(x0, y + 6.5, "Ce que plusieurs fils changent au recadrage, puis au calcul :", taille=9.6,
+                couleur=p.t["encre2"])
+        p.texte(x0, y + 11, "; ".join(_parts_ecart([-valeur for valeur in retire[part]]) for part in ("recadrage", "calcul")),
+                taille=9.6, couleur=p.t["encre2"])
+    return _figure_plusieurs(20, f, theme, (13.5 + 11.5 * len(lignes) + 17, dessiner))
+
+
 FIGURES = {"bilan": figure_bilan, "etape1": figure_1, "etape2": figure_2, "etape3": figure_3, "etape4": figure_4,
            "etape5": figure_5, "etape6": figure_6, "etape7": figure_7, "etape8": figure_8, "etape9": figure_9,
            "etape10": figure_10, "etape11": figure_11, "etape12": figure_12, "etape13": figure_13,
            "etape14": figure_14, "etape15": figure_15, "etape16": figure_16, "etape17": figure_17,
-           "etape18": figure_18, "etape19": figure_19}
+           "etape18": figure_18, "etape19": figure_19, "etape20": figure_20}
 
 
 def tracer(mesures, sortie):

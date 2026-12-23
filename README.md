@@ -560,6 +560,16 @@ Les sections plus haut décrivent le point de départ et où en sont les chiffre
 
 **La décision.** Le budget tient dès que le rejeu décode après le calcul : une part de l'allongement venait du banc. La chaîne n'est pas plus rapide, et les mesures des étapes 11 à 18 ne sont pas réécrites. Ce rejeu est proposé pour les prochaines mesures, sans être adopté. [Le détail dans le journal](docs/amelioration_continue.md#etape-19-ce-qui-sallonge-quand-trois-copies-calculent-ensemble).
 
+### Étape 20 : le recadrage sur plusieurs fils
+
+*Déclarée le 22 décembre 2026.* **La question.** Entre les deux modèles, la chaîne recadre un carré autour de la pièce : c'est la plus grosse part du calcul d'une image hors des appels au moteur, et elle est calculée sur un seul fil. Calculé sur plusieurs fils, le même recadrage fait-il sortir les résultats plus tôt?
+
+<!-- debut:avancees etape20 -->
+*À mesurer : la latence de la livraison au résultat quand le recadrage entre les deux modèles est calculé sur plusieurs fils.* Commande qui produit le fichier manquant : `python scripts/banc_recadrage_fils.py mesurer`
+<!-- fin:avancees -->
+
+**La décision.** À venir : protocole et commande précèdent la mesure. Le carré recadré est le même, octet pour octet : les verdicts ne peuvent pas changer. Rien ne garantit que les résultats sortent plus tôt. [L'étape déclarée dans le journal](docs/amelioration_continue.md#la-suite).
+
 Les étapes à venir s'ajouteront ici, à la suite. Les pistes ouvertes : [docs/resultats.md](docs/resultats.md#prochaines-etapes).
 
 ## À propos du projet

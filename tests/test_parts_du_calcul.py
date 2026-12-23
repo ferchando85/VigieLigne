@@ -1730,11 +1730,10 @@ def test_ce_que_le_journal_ecrit_a_la_main_de_l_etape_se_retrouve_dans_les_fichi
     assert "aucune lecture n'est tirée de ces essais" in realiser and not list(dossier.glob("*essai*"))
     # ---- « La suite » ne déclare plus cette étape : ce qu'elle a trouvé, ce qui reste proposé, deux pistes écrites
     assert "L'étape 19 est déclarée" not in suite and "<!-- debut:journal parts_du_calcul -->" not in suite
-    assert suite.split("\n\n")[1].startswith("Aucune étape n'est déclarée pour l'instant.")
     assert "L'étape 19 a mesuré la première, et elle répond aussi à la seconde" in suite
     assert ("quand le rejeu décode l'image suivante après le calcul, la copie par caméra avec l'étape 1 à 320 px tient "
             "le budget à chaque répétition, avec les mêmes verdicts, sans que la chaîne ait changé") in suite
     assert ("Ce rejeu est proposé pour les prochaines mesures, sans être adopté : l'adopter remesurerait d'abord les "
             "références, et les mesures des étapes 11 à 18 ne sont pas réécrites") in suite
-    assert "sans qu'aucune soit déclarée" in suite and "rien ne dit qu'elles suffisent sur une ligne" in suite
+    assert "Deux pistes restaient écrites" in suite and "rien ne dit qu'elles suffisent sur une ligne" in suite
     assert "mesurer ce que la réception d'une image coûte sur une ligne" in suite

@@ -56,6 +56,7 @@ from inspection.porte import decimales as decimales_du_controle  # noqa: E402
 from inspection.quantification import MOTEURS, REFERENCE, lecture_du_budget  # noqa: E402
 from inspection import copies_a_320  # noqa: E402
 from inspection import parts_du_calcul  # noqa: E402
+from inspection import recadrage_fils  # noqa: E402
 from inspection import copies_du_moteur  # noqa: E402
 from inspection import flux as flux_cameras  # noqa: E402
 from inspection import lot_exporte  # noqa: E402
@@ -1439,6 +1440,7 @@ def bloc_provenance(m, _=None):
         *_plusieurs_provenance(ETAPE_17),
         *_plusieurs_provenance(ETAPE_18),
         *_plusieurs_provenance(ETAPE_19),
+        *_plusieurs_provenance(ETAPE_20),
         ("mouvement.json", "scripts/mesurer_mouvement.py", False),
         ("en_ligne_rejoue.json", "scripts/inspecter_en_direct.py --rejouer", False),
         ("en_ligne.json", "scripts/inspecter_en_direct.py", False),
@@ -4658,7 +4660,138 @@ ETAPE_19 = {
         "de son résultat, remise comprise. Aucune image traitée n'est écartée des centiles. Les verdicts se comparent "
         "à ceux que la même chaîne rend hors ligne, à l'étape 12."),
     "en_plus": _parts_du_calcul_en_plus, "rappels": _parts_du_calcul_rappels}
-PLUSIEURS = {16: ETAPE_16, 17: ETAPE_17, 18: ETAPE_18, 19: ETAPE_19}
+
+# étape 20 : sa grille lit d'abord « plus court », parce que sa référence tient déjà le budget
+RECADRAGE_FILS_EN_BREF = {recadrage_fils.PLUS_COURT_TENU: "plus court, budget tenu",
+                          recadrage_fils.PLUS_COURT: "plus court, budget dépassé",
+                          recadrage_fils.PAS_PLUS_COURT: "pas plus court", recadrage_fils.NON_SUIVI: "non suivi",
+                          recadrage_fils.INCOMPLETE: "incomplète"}
+CAMERAS_DU_FLUX = ("première caméra", "deuxième", "troisième")
+
+
+def _recadrage_fils_les_deux(s):
+    """(le recadrage sur un fil, le recadrage sur plusieurs fils), tels que la synthèse les met côte à côte; None
+    tant que les parts ne sont pas publiées pour les deux."""
+    parts = s.get("parts")
+    if not parts:
+        return None
+    return tuple(s["combinaisons"][f"{parts[cle]}/{s['lecture']['arrivee']}"] for cle in ("reference", "fils"))
+
+
+def _recadrage_fils_lecture_d_un(s, nom, lue, reference):
+    """La lecture du recadrage sur plusieurs fils face à la référence, selon la grille de l'étape 20, en une phrase :
+    elle dit d'abord si le 95e centile est plus court, puis ce qu'il en est du budget, tenu ou non."""
+    lecture, prevues = s["lecture"]["traitements"][nom]["lecture"], s["repetitions_prevues"]
+    if lecture in (recadrage_fils.INCOMPLETE, recadrage_fils.NON_SUIVI):
+        return _plusieurs_lecture_d_un(s, nom, lue, reference)
+    budget, periode = nombre(s["budget_ms_par_image"], 1), nombre(s["periode_ms"], 1)
+    hors_ligne = "les verdicts sont ceux que la référence rend hors ligne"
+    p95, p95_reference, conditions = _flux_plage(lue["total"]["p95"]), _flux_plage(reference["total"]["p95"]), lue["conditions"]
+    if lecture == recadrage_fils.PLUS_COURT_TENU:
+        return (f"**plus court, budget tenu**, les {prevues} 95e centiles du total ({p95}) sont tous sous les {prevues} de "
+                f"la référence ({p95_reference}), mesurés dans les mêmes répétitions, et restent dans le budget de {budget} "
+                f"ms à chacune; aucune image n'est perdue et {hors_ligne}")
+    suivi = (f"aucune image n'est perdue, {hors_ligne} et ce 95e centile reste sous la période d'une caméra ({periode} ms) "
+             f"à chacune des {prevues} répétitions; ")
+    suivi += (f"il reste dans le budget de {budget} ms par image à chacune des {prevues} répétitions"
+              if conditions["budget_par_image"] == prevues else
+              f"il dépasse le budget de {budget} ms par image à "
+              f"{_appel_a_combien(prevues - conditions['budget_par_image'], prevues)}")
+    if lecture == recadrage_fils.PLUS_COURT:
+        return (f"**plus court, budget dépassé**, les {prevues} 95e centiles du total ({p95}) sont tous sous les {prevues} "
+                f"de la référence ({p95_reference}), mesurés dans les mêmes répétitions; {suivi}")
+    return (f"**pas plus court**, les {prevues} 95e centiles du total ({p95}) ne sont pas tous sous les {prevues} de la "
+            f"référence ({p95_reference}), mesurés dans les mêmes répétitions et lus à "
+            f"{nombre(s['lecture']['precision_ms'], 1)} ms; {suivi}")
+
+
+def _recadrage_fils_en_plus(s):
+    """Étape 20 : à côté de la grille, le calcul d'une image part par part dans les deux exécutions, ce que plusieurs
+    fils y changent, le recadrage par caméra, et ce que le rejeu a relevé en livrant."""
+    deux = _recadrage_fils_les_deux(s)
+    if not deux:
+        return (" Le calcul d'une image part par part, relevé à côté, n'est pas donné : il lui faut les deux "
+                "exécutions.")
+    reference, fils = deux
+    retire = s["parts"]["retire"]
+    lignes = [(titre, *(_flux_plage(c["parts"][part]) for c in deux), _parts_ecart([-valeur for valeur in retire[part]]))
+              for part, titre in PARTS_DU_CALCUL]
+    texte = ("\n\n**À côté, hors de la grille : le calcul d'une image, part par part.** Dans les deux exécutions, chaque "
+             "copie relève elle-même ce que prend chaque part de son calcul; le rejeu relève le calcul entier, de la "
+             "remise de l'image à la copie au retour du résultat. Médianes sur les images des instants complets "
+             f"({_flux_plage(reference['parts']['images'], '')} par répétition), la plus petite et la plus grande valeur "
+             "des répétitions; la dernière colonne compare les médianes d'une même répétition :\n\n")
+    texte += tableau(["Part du calcul, médiane", "Recadrage sur un fil", "Recadrage sur plusieurs fils",
+                      "Ce que changent plusieurs fils"], lignes)
+    texte += ("\n\nPour le second traitement, OpenCV a ses fils dans chaque copie : le recadrage se calcule sur "
+              "plusieurs fils, et aussi la mise à l'échelle que la bibliothèque fait avant chaque appel d'un modèle, "
+              "comptée dans ce qui entoure les appels au moteur. "
+              "Les appels au moteur sont ce que la bibliothèque relève pour l'inférence de chaque appel; ce "
+              "qui les entoure est le reste de la chaîne dans la copie, recadrage compris; la remise est le calcul "
+              "relevé par le rejeu moins la chaîne relevée dans la copie. Les médianes des parts ne s'additionnent pas "
+              "exactement, et aucune règle ne se lit sur ces chiffres.")
+    cameras = [camera for camera in reference.get("recadrage_par_camera", {}) if camera in fils.get("recadrage_par_camera", {})]
+    if cameras and len(cameras) <= len(CAMERAS_DU_FLUX):
+        texte += (" Le recadrage par caméra, à la médiane, sur un fil puis sur plusieurs : "
+                  + "; ".join(f"{CAMERAS_DU_FLUX[rang]}, {_flux_plage(reference['recadrage_par_camera'][camera])} puis "
+                              f"{_flux_plage(fils['recadrage_par_camera'][camera])}" for rang, camera in enumerate(cameras))
+                  + ".")
+    if all(c.get("livraisons") and c["livraisons"]["decodage"]["mediane"] for c in deux):
+        def livraison(c, duree, chiffre):
+            return _flux_plage(c["livraisons"][duree][chiffre])
+        texte += (" Dans les deux exécutions, le rejeu décode l'image suivante après le calcul : une image en "
+                  f"{livraison(reference, 'decodage', 'mediane')} à la médiane, puis en "
+                  f"{livraison(fils, 'decodage', 'mediane')}. Retard d'une livraison sur l'instant prévu, au 95e centile : "
+                  f"{livraison(reference, 'retard', 'p95')}, puis {livraison(fils, 'retard', 'p95')}. Temps entre la "
+                  "première et la dernière livraison d'un même instant, au 95e centile : "
+                  f"{livraison(reference, 'ecart', 'p95')}, puis {livraison(fils, 'ecart', 'p95')}.")
+    return texte
+
+
+def _recadrage_fils_rappels(s):
+    """Étape 20 : ce que l'étape 19 a publié pour le traitement qui sert ici de référence, en une phrase."""
+    e19 = s.get("etape_19")
+    if not e19:
+        return ""
+    def plage(valeurs):
+        return _flux_plage([valeurs["min"], valeurs["max"]])
+    texte = (f" À l'étape 19, le même traitement que la référence donnait {plage(e19['total']['p95'])} au 95e centile du "
+             f"total et {plage(e19['total']['mediane'])} à la médiane, pour un calcul de "
+             f"{plage(e19['calcul']['mediane'])} à la médiane")
+    if e19.get("parts"):
+        texte += f", dont un recadrage de {plage(e19['parts'][recadrage_fils.RECADRAGE])} aux instants complets"
+    return texte + "."
+
+
+ETAPE_20 = {
+    "numero": 20, "module": recadrage_fils, "bloc": "recadrage_fils", "exporter": False,
+    "quoi": "la latence de la livraison de l'image au résultat, les trois caméras livrant ensemble, quand le recadrage "
+            "entre les deux modèles est calculé sur plusieurs fils",
+    "quoi_en_bref": "la latence de la livraison au résultat quand le recadrage entre les deux modèles est calculé sur "
+                    "plusieurs fils",
+    "libelles": {recadrage_fils.PLUS_COURT_TENU: "plus court avec le recadrage sur plusieurs fils, budget tenu",
+                 recadrage_fils.PLUS_COURT: "plus court avec le recadrage sur plusieurs fils, budget dépassé",
+                 recadrage_fils.PAS_PLUS_COURT: "pas plus court avec le recadrage sur plusieurs fils",
+                 recadrage_fils.NON_SUIVI: "flux non suivi avec le recadrage sur plusieurs fils",
+                 recadrage_fils.INCOMPLETE: "lecture incomplète"},
+    "noms": {"coreml_int8_processus_320_decodage_decale": "Une copie par caméra, recadrage sur un fil",
+             "coreml_int8_processus_320_recadrage_fils": "Une copie par caméra, recadrage sur plusieurs fils"},
+    "explication": (
+        "Les deux traitements tiennent une copie du moteur par caméra dans trois processus, chargent la chaîne dont "
+        "l'étape 1 reçoit 320 px et décodent l'image suivante après le calcul, comme le traitement que l'étape 19 a "
+        "lu : mêmes fichiers, même seuil, mêmes verdicts hors ligne. Seul change le nombre de fils dont OpenCV se sert "
+        "dans chaque copie. Pour la référence, le recadrage entre les deux modèles est calculé sur un seul fil, comme "
+        "dans la chaîne publiée : en se chargeant, Ultralytics demande à OpenCV de n'en utiliser qu'un. Pour l'autre "
+        "traitement, chaque copie rend à OpenCV ses fils une fois ses modèles chargés : le recadrage se calcule sur "
+        "plusieurs fils, comme la mise à l'échelle de l'image que la bibliothèque fait avant chaque appel d'un modèle. "
+        "Le carré recadré est le même, octet pour octet : les deux modèles reçoivent les mêmes images. Le total va de "
+        "la livraison de l'image par le fil "
+        "de la caméra au résultat de la chaîne en ligne pour cette image; le calcul va de la remise de l'image à la "
+        "copie au retour de son résultat, remise comprise. Aucune image traitée n'est écartée des centiles. Les "
+        "verdicts se comparent à ceux que la même chaîne rend hors ligne, à l'étape 12."),
+    "en_plus": _recadrage_fils_en_plus, "rappels": _recadrage_fils_rappels,
+    "en_bref": RECADRAGE_FILS_EN_BREF, "lecture_d_un": _recadrage_fils_lecture_d_un}
+PLUSIEURS = {16: ETAPE_16, 17: ETAPE_17, 18: ETAPE_18, 19: ETAPE_19, 20: ETAPE_20}
 
 
 def _plusieurs_lire(m, etape):
@@ -4777,7 +4910,8 @@ def _jo_plusieurs(m, etape):
                        f"{gras}{_flux_plage(c['total']['p95'])}{gras}", _flux_ecartees(c) if c["mesurees"] else "—",
                        sur(c["conditions"]["memes_verdicts"], c["mesurees"]) if c["mesurees"] else "—",
                        FLUX_LECTURES[c["lecture"]],
-                       "référence" if c is reference else PLUSIEURS_EN_BREF[lecture["traitements"][nom]["lecture"]]))
+                       "référence" if c is reference
+                       else etape.get("en_bref", PLUSIEURS_EN_BREF)[lecture["traitements"][nom]["lecture"]]))
     texte += tableau(["Traitement", "Attente dans la file, médiane", "Calcul, médiane", "Total, médiane",
                       "Total, 95e centile", "Images écartées par le tampon",
                       "Répétitions avec les verdicts de la référence hors ligne", "Selon la grille de l'étape 11",
@@ -4844,7 +4978,8 @@ def _jo_plusieurs(m, etape):
     if dates:
         texte += f" Répétitions mesurées du {dates[0]['date']} au {dates[-1]['fin']}."
     return (texte + f" Lecture, selon la grille fixée avant la mesure : **{etape['libelles'][lecture['etape']]}**. "
-            + " ".join(f"{noms[nom]} : {_plusieurs_lecture_d_un(s, nom, lue, reference)}." for nom, lue in lus.items()))
+            + " ".join(f"{noms[nom]} : {etape.get('lecture_d_un', _plusieurs_lecture_d_un)(s, nom, lue, reference)}."
+                       for nom, lue in lus.items()))
 
 
 def _jo_lot_exporte(m):
@@ -4861,6 +4996,10 @@ def _jo_copies_a_320(m):
 
 def _jo_parts_du_calcul(m):
     return _jo_plusieurs(m, ETAPE_19)
+
+
+def _jo_recadrage_fils(m):
+    return _jo_plusieurs(m, ETAPE_20)
 
 
 def _jo_surveillance(m):
@@ -5563,7 +5702,8 @@ SECTIONS_JOURNAL = {"tableau": _jo_tableau, "depart": _jo_depart, "anomalies": _
                     "flux": _jo_flux, "pixels": _jo_pixels, "pixels_plis": _jo_pixels_plis,
                     "pixels_reentraine": _jo_pixels_reentraine, "un_seul_appel": _jo_un_seul_appel,
                     "lot_exporte": _jo_lot_exporte, "copies_du_moteur": _jo_copies_du_moteur,
-                    "copies_a_320": _jo_copies_a_320, "parts_du_calcul": _jo_parts_du_calcul}
+                    "copies_a_320": _jo_copies_a_320, "parts_du_calcul": _jo_parts_du_calcul,
+                    "recadrage_fils": _jo_recadrage_fils}
 
 
 def bloc_journal(m, section=None):
@@ -5606,6 +5746,9 @@ AV_PIXELS_REENTRAINE = {pixels_reentraine.CONFIRMEE: BON, pixels_reentraine.NON_
 AV_UN_SEUL_APPEL = {un_seul_appel.TENU: BON, un_seul_appel.PLUS_COURT: ATTENTION, un_seul_appel.PAS_PLUS_COURT: CRITIQUE,
                     un_seul_appel.NON_SUIVI: CRITIQUE, un_seul_appel.INCOMPLETE: NEUTRE}
 AV_PLUSIEURS = AV_UN_SEUL_APPEL        # les étapes 16 à 19 lisent chaque traitement avec la grille de l'étape 15
+AV_RECADRAGE_FILS = {recadrage_fils.PLUS_COURT_TENU: BON, recadrage_fils.PLUS_COURT: ATTENTION,
+                     recadrage_fils.PAS_PLUS_COURT: CRITIQUE, recadrage_fils.NON_SUIVI: CRITIQUE,
+                     recadrage_fils.INCOMPLETE: NEUTRE}
 
 
 def _av_surveillance(m):
@@ -5867,25 +6010,26 @@ def _av_un_seul_appel(m):
             "en_un_appel": chiffres(lue), "une_a_la_fois": chiffres(reference)}
 
 
-def _av_plusieurs(m, etape):
-    """Étapes 16 à 18 : le total d'une image, de sa livraison au résultat, avec la référence puis avec chaque
-    traitement de l'étape, dans les mêmes répétitions."""
+def _av_plusieurs(m, etape, etats=AV_PLUSIEURS):
+    """Étapes 16 à 20 : le total d'une image, de sa livraison au résultat, avec la référence puis avec chaque
+    traitement de l'étape, dans les mêmes répétitions. `etats` : l'état que chaque lecture de la grille donne à la
+    fiche; l'étape qui a sa propre grille donne les siens, et ses mots (« en_bref »)."""
     _, fusion, etape5, s = _plusieurs_lire(m, etape)
     if not s or s["lecture"]["etape"] == un_seul_appel.INCOMPLETE:
         return None
-    lecture = s["lecture"]
+    lecture, en_bref = s["lecture"], etape.get("en_bref", PLUSIEURS_EN_BREF)
     reference, lus = _plusieurs_les_traitements(s)
 
     def chiffres(nom, c):
         complets = ((c.get("instants") or {}).get(un_seul_appel.COMPLETS) or {}).get("total") or {}
         return {"titre": etape["noms"][nom], "mediane": c["total"]["mediane"], "p95": c["total"]["p95"],
                 "complets_p95": complets.get("p95") or None, "perdues": sum(c["images"]["ecartees_tampon_plein"])}
-    return {"etat": AV_PLUSIEURS[lecture["etape"]], "lecture": etape["libelles"][lecture["etape"]],
+    return {"etat": etats[lecture["etape"]], "lecture": etape["libelles"][lecture["etape"]],
             "nom": _variante(etape5["moteur"]["nom"], reference["moteur"]), "repetitions": reference["mesurees"],
             "budget": s["budget_ms_par_image"], "cameras": fusion["flux"]["cameras"],
             "reference": chiffres(lecture["reference"], reference),
-            "traitements": [{**chiffres(nom, c), "lecture": PLUSIEURS_EN_BREF[lecture["traitements"][nom]["lecture"]],
-                             "etat": AV_PLUSIEURS[lecture["traitements"][nom]["lecture"]],
+            "traitements": [{**chiffres(nom, c), "lecture": en_bref[lecture["traitements"][nom]["lecture"]],
+                             "etat": etats[lecture["traitements"][nom]["lecture"]],
                              "plus_court": lecture["traitements"][nom]["plus_court"],
                              "memes_verdicts": c["conditions"]["memes_verdicts"]} for nom, c in lus.items()]}
 
@@ -5923,6 +6067,28 @@ def _av_parts_du_calcul(m):
     return faits
 
 
+RECADRAGE_FILS_FAITS = (recadrage_fils.CALCUL, recadrage_fils.RECADRAGE, parts_du_calcul.MOTEUR)
+
+
+def _av_recadrage_fils(m):
+    """Étape 20 : les faits des étapes 16 à 19 pour le recadrage sur plusieurs fils face à la référence, avec la
+    grille de l'étape, et, à côté, le calcul d'une image, son recadrage et ses appels au moteur dans les deux
+    exécutions, avec ce que plusieurs fils retirent."""
+    faits = _av_plusieurs(m, ETAPE_20, AV_RECADRAGE_FILS)
+    if not faits:
+        return None
+    _, _, etape5, s = _plusieurs_lire(m, ETAPE_20)
+    reference, _ = _plusieurs_les_traitements(s)
+    # les deux traitements chargent la chaîne dont l'étape 1 passe à 320 px : le moteur porte le nom de la variante
+    faits["nom"] = _variante(etape5["moteur"]["nom"], reference["moteur"].rsplit("_", 1)[0])
+    deux = _recadrage_fils_les_deux(s)
+    if deux:
+        faits["parts"] = {**{cle: {part: c["parts"][part] for part in RECADRAGE_FILS_FAITS}
+                             for cle, c in zip(("reference", "fils"), deux)},
+                          "retire": {part: s["parts"]["retire"][part] for part in RECADRAGE_FILS_FAITS}}
+    return faits
+
+
 def _av_bilan(m):
     """Le chemin parcouru, d'un coup d'œil : pour chaque étape mesurée, son numéro, son titre court et sa lecture."""
     etapes = [{"numero": numero, "titre": TITRES_AVANCEES[numero], "etat": f["etat"], "lecture": f["lecture"]}
@@ -5939,12 +6105,12 @@ TITRES_AVANCEES = {1: "Surveiller le modèle après le déploiement", 2: "Des ch
                    13: "La chaîne à 320 px dans les plis", 14: "Le détecteur réentraîné à 320 px",
                    15: "Trois images en un seul appel", 16: "Un modèle exporté pour trois images",
                    17: "Une copie du moteur par caméra", 18: "Une copie par caméra, l'étape 1 à 320 px",
-                   19: "Ce qui s'allonge avec trois copies"}
+                   19: "Ce qui s'allonge avec trois copies", 20: "Le recadrage sur plusieurs fils"}
 FAITS_AVANCEES = {1: _av_surveillance, 2: _av_poids, 3: _av_reentrainement, 4: _av_anomalies, 5: _av_coreml,
                   6: _av_dinomaly, 7: _av_position, 8: _av_contour, 9: _av_chaine_v2, 10: _av_repetitions,
                   11: _av_flux, 12: _av_pixels, 13: _av_pixels_plis, 14: _av_pixels_reentraine,
                   15: _av_un_seul_appel, 16: _av_lot_exporte, 17: _av_copies_du_moteur, 18: _av_copies_a_320,
-                  19: _av_parts_du_calcul}
+                  19: _av_parts_du_calcul, 20: _av_recadrage_fils}
 
 
 def faits_des_avancees(m):
@@ -6177,11 +6343,24 @@ def _av_texte_19(f):
             f"{_parts_ecart(parts['allongement'][remise])} pour la remise entre processus.")
 
 
+def _av_texte_20(f):
+    """Étape 20 : la phrase des étapes 16 à 19, puis, hors de la grille, le recadrage et le calcul d'une image sur un
+    fil puis sur plusieurs."""
+    texte, parts = _av_texte_plusieurs(f), f.get("parts")
+    if not parts:
+        return texte
+    calcul, recadrage = recadrage_fils.CALCUL, recadrage_fils.RECADRAGE
+    return (texte + " Hors de la grille aussi, à ces instants, à la médiane : le recadrage prend "
+            f"{_av_plage(parts['reference'][recadrage])} sur un fil, {_av_plage(parts['fils'][recadrage])} sur plusieurs; "
+            f"le calcul d'une image, {_av_plage(parts['reference'][calcul])} puis {_av_plage(parts['fils'][calcul])}.")
+
+
 TEXTES_AVANCEES = {1: _av_texte_1, 2: _av_texte_2, 3: _av_texte_3, 4: _av_texte_4, 5: _av_texte_5, 6: _av_texte_6,
                    7: _av_texte_7, 8: _av_texte_8, 9: _av_texte_9, 10: _av_texte_10, 11: _av_texte_11, 12: _av_texte_12,
                    13: _av_texte_13, 14: _av_texte_14, 15: _av_texte_15,
-                   16: _av_texte_plusieurs, 17: _av_texte_plusieurs, 18: _av_texte_plusieurs, 19: _av_texte_19}
-GRILLE_AVANT_LA_MESURE = (4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19)     # la grille est fixée avant la mesure
+                   16: _av_texte_plusieurs, 17: _av_texte_plusieurs, 18: _av_texte_plusieurs, 19: _av_texte_19,
+                   20: _av_texte_20}
+GRILLE_AVANT_LA_MESURE = (4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20)     # fixée avant la mesure
 DESCRIPTIONS_AVANCEES = {
     "bilan": "Le chemin parcouru : chaque étape du journal et la lecture de sa mesure",
     1: "Le scénario du cycle fenêtre par fenêtre : dérive repérée, alerte, version refusée, retour arrière",
@@ -6208,7 +6387,9 @@ DESCRIPTIONS_AVANCEES = {
     18: "Le total d'une image, de sa livraison au résultat, avec une copie du moteur par caméra : la chaîne à 640 px, "
         "puis l'étape 1 à 320 px, face au budget",
     19: "Le total d'une image avec une copie du moteur par caméra, le rejeu décodant pendant le calcul puis après, face "
-        "au budget; dessous, le calcul d'une image avec une seule copie puis avec trois, part par part"}
+        "au budget; dessous, le calcul d'une image avec une seule copie puis avec trois, part par part",
+    20: "Le total d'une image avec une copie du moteur par caméra, le recadrage calculé sur un fil puis sur plusieurs, "
+        "face au budget; dessous, le calcul d'une image dans les deux cas, avec la part du recadrage"}
 
 
 def _av_index(m):
@@ -6278,7 +6459,8 @@ COMMANDES_AVANCEES = {1: COMMANDE_CYCLE, 3: "python reproduire.py --depuis cycle
                       16: "python scripts/banc_lot_exporte.py mesurer",
                       17: "python scripts/banc_copies_du_moteur.py mesurer",
                       18: "python scripts/banc_copies_a_320.py mesurer",
-                      19: "python scripts/banc_parts_du_calcul.py mesurer"}
+                      19: "python scripts/banc_parts_du_calcul.py mesurer",
+                      20: "python scripts/banc_recadrage_fils.py mesurer"}
 QUOI_AVANCEES = {1: "le scénario du cycle MLOps",
                  3: "le second scénario du cycle, où un défaut jamais vu arrive",
                  4: "la branche d'anomalies sur la pièce à marque d'encre",
@@ -6295,7 +6477,7 @@ QUOI_AVANCEES = {1: "le scénario du cycle MLOps",
                  15: "la latence de la livraison au résultat quand les trois images d'un instant sont données au moteur "
                      "en un seul appel",
                  16: ETAPE_16["quoi_en_bref"], 17: ETAPE_17["quoi_en_bref"], 18: ETAPE_18["quoi_en_bref"],
-                 19: ETAPE_19["quoi_en_bref"]}
+                 19: ETAPE_19["quoi_en_bref"], 20: ETAPE_20["quoi_en_bref"]}
 SECTIONS_AVANCEES = {"chemin": _av_chemin, **{f"etape{numero}": (lambda m, n=numero: _av_etape(m, n))
                                               for numero in FAITS_AVANCEES}}
 
