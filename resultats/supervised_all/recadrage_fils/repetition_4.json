@@ -1,0 +1,229 @@
+{
+ "meta": {
+  "protocole": "recadrage_fils.toml",
+  "protocole_sha256": "a559cb97ca3ff027eaccccbc781732e2c018d62bcc8251f0d18c797b7fb29d91",
+  "commande": "python scripts/banc_recadrage_fils.py mesurer",
+  "code": {
+   "commit": "0a86492c8eaaf6d380db52ea9632b647530596e0",
+   "modifie": false
+  },
+  "date": "2026-12-22 23:16",
+  "fin": "2026-12-22 23:20",
+  "duree_s": 209.2
+ },
+ "numero": 4,
+ "decoupage": "supervised_all",
+ "materiel": "Apple M4 Pro (processeur et moteur neuronal)",
+ "versions": {
+  "ultralytics": "8.4.226",
+  "torch": "2.15.0",
+  "numpy": "2.3.5",
+  "coremltools": "9.0",
+  "scikit-learn": "1.9.1",
+  "macos": "26.6.2",
+  "psutil": "7.2.2"
+ },
+ "modeles": {
+  "coreml_int8_320": {
+   "etape1": "f1e9151adc224cf1a93be2da975c62e1a40e7cdbd2f43ee1fdea22948604cee9",
+   "etape2": "03e2ac8e66e092676c93727d84e0659f8b5e7302d520aa2e1199806cd0618007"
+  }
+ },
+ "budget_ms_par_image": 22.2,
+ "periode_ms": 66.7,
+ "etat": "ordinaire : la machine comme à l'étape 5, au repos, ses applications ouvertes, personne au clavier, aucun calcul lourd lancé",
+ "etat_de_la_machine": {
+  "fenetre_s": 10,
+  "processeur_occupe_pct": 4.9,
+  "memoire_disponible_pct": 24.0,
+  "charge_1_min": 2.96,
+  "processus": 439
+ },
+ "ordre": [
+  "coreml_int8_processus_320_recadrage_fils/simultanee",
+  "coreml_int8_processus_320_decodage_decale/simultanee"
+ ],
+ "executions": [
+  {
+   "rang": 1,
+   "traitement": "coreml_int8_processus_320_recadrage_fils",
+   "arrivee": "simultanee",
+   "moteur": "coreml_int8_320",
+   "materiel": "Apple M4 Pro (processeur et moteur neuronal)",
+   "seuil": 0.44348333333333334,
+   "debut": "2026-12-22 23:17:19",
+   "flux_s": 86.3,
+   "images": {
+    "livrees": 2422,
+    "ecartees_tampon_plein": 0,
+    "livrees_en_retard": 0,
+    "recues": 2422,
+    "traitees": 2422,
+    "immobiles": 0,
+    "hors_ordre": 0,
+    "convoyeur_vide": 2
+   },
+   "file_ms": {
+    "mediane": 0.02,
+    "p95": 0.09,
+    "max": 1.58,
+    "mesures": 2422
+   },
+   "calcul_ms": {
+    "mediane": 11.9,
+    "p95": 14.35,
+    "max": 36.56,
+    "mesures": 2422
+   },
+   "total_ms": {
+    "mediane": 12.66,
+    "p95": 15.28,
+    "max": 39.8,
+    "mesures": 2422
+   },
+   "total_par_rang_de_service": {
+    "1": {
+     "mediane": 12.12,
+     "p95": 13.92,
+     "max": 39.8,
+     "mesures": 926
+    },
+    "2": {
+     "mediane": 12.82,
+     "p95": 14.59,
+     "max": 28.59,
+     "mesures": 783
+    },
+    "3": {
+     "mediane": 13.49,
+     "p95": 15.8,
+     "max": 37.6,
+     "mesures": 713
+    }
+   },
+   "images_sous_le_budget": 2394,
+   "images_sous_la_periode": 2422,
+   "copies": {
+    "nombre": 3,
+    "dans": "processus"
+   },
+   "decodage_apres_periodes": 0.5,
+   "pieces": {
+    "passages": 25,
+    "pieces_rendues": 25,
+    "une_piece_par_passage": true,
+    "memes_verdicts": 25,
+    "differences": []
+   },
+   "alerte_apres_ms": {
+    "mediane": 273.7,
+    "p95": 743.3,
+    "max": 743.3,
+    "mesures": 15
+   },
+   "delai_verdict_ms": {
+    "mediane": 512.6,
+    "p95": 528.1,
+    "max": 569.8,
+    "mesures": 25
+   },
+   "conditions": {
+    "aucune_image_perdue": true,
+    "memes_verdicts": true,
+    "avant_l_image_suivante": true,
+    "budget_par_image": true
+   }
+  },
+  {
+   "rang": 2,
+   "traitement": "coreml_int8_processus_320_decodage_decale",
+   "arrivee": "simultanee",
+   "moteur": "coreml_int8_320",
+   "materiel": "Apple M4 Pro (processeur et moteur neuronal)",
+   "seuil": 0.44348333333333334,
+   "debut": "2026-12-22 23:18:58",
+   "flux_s": 86.3,
+   "images": {
+    "livrees": 2422,
+    "ecartees_tampon_plein": 0,
+    "livrees_en_retard": 0,
+    "recues": 2422,
+    "traitees": 2422,
+    "immobiles": 0,
+    "hors_ordre": 0,
+    "convoyeur_vide": 2
+   },
+   "file_ms": {
+    "mediane": 0.02,
+    "p95": 0.08,
+    "max": 1.28,
+    "mesures": 2422
+   },
+   "calcul_ms": {
+    "mediane": 13.95,
+    "p95": 19.7,
+    "max": 34.94,
+    "mesures": 2422
+   },
+   "total_ms": {
+    "mediane": 14.75,
+    "p95": 20.5,
+    "max": 37.97,
+    "mesures": 2422
+   },
+   "total_par_rang_de_service": {
+    "1": {
+     "mediane": 13.22,
+     "p95": 15.79,
+     "max": 37.97,
+     "mesures": 926
+    },
+    "2": {
+     "mediane": 14.94,
+     "p95": 17.06,
+     "max": 31.11,
+     "mesures": 783
+    },
+    "3": {
+     "mediane": 18.51,
+     "p95": 21.07,
+     "max": 33.43,
+     "mesures": 713
+    }
+   },
+   "images_sous_le_budget": 2387,
+   "images_sous_la_periode": 2422,
+   "copies": {
+    "nombre": 3,
+    "dans": "processus"
+   },
+   "decodage_apres_periodes": 0.5,
+   "pieces": {
+    "passages": 25,
+    "pieces_rendues": 25,
+    "une_piece_par_passage": true,
+    "memes_verdicts": 25,
+    "differences": []
+   },
+   "alerte_apres_ms": {
+    "mediane": 273.6,
+    "p95": 739.7,
+    "max": 739.7,
+    "mesures": 15
+   },
+   "delai_verdict_ms": {
+    "mediane": 514.7,
+    "p95": 529.9,
+    "max": 570.3,
+    "mesures": 25
+   },
+   "conditions": {
+    "aucune_image_perdue": true,
+    "memes_verdicts": true,
+    "avant_l_image_suivante": true,
+    "budget_par_image": true
+   }
+  }
+ ],
+ "complete": true
+}

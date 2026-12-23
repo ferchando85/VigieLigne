@@ -1,0 +1,1265 @@
+{
+ "meta": {
+  "protocole": "recadrage_fils.toml",
+  "commande": "python scripts/banc_recadrage_fils.py relire",
+  "repetitions": {
+   "1": {
+    "protocole_sha256": "a559cb97ca3ff027eaccccbc781732e2c018d62bcc8251f0d18c797b7fb29d91",
+    "date": "2026-12-22 23:06",
+    "fin": "2026-12-22 23:10",
+    "code": {
+     "commit": "0a86492c8eaaf6d380db52ea9632b647530596e0",
+     "modifie": false
+    }
+   },
+   "2": {
+    "protocole_sha256": "a559cb97ca3ff027eaccccbc781732e2c018d62bcc8251f0d18c797b7fb29d91",
+    "date": "2026-12-22 23:10",
+    "fin": "2026-12-22 23:13",
+    "code": {
+     "commit": "0a86492c8eaaf6d380db52ea9632b647530596e0",
+     "modifie": false
+    }
+   },
+   "3": {
+    "protocole_sha256": "a559cb97ca3ff027eaccccbc781732e2c018d62bcc8251f0d18c797b7fb29d91",
+    "date": "2026-12-22 23:13",
+    "fin": "2026-12-22 23:16",
+    "code": {
+     "commit": "0a86492c8eaaf6d380db52ea9632b647530596e0",
+     "modifie": false
+    }
+   },
+   "4": {
+    "protocole_sha256": "a559cb97ca3ff027eaccccbc781732e2c018d62bcc8251f0d18c797b7fb29d91",
+    "date": "2026-12-22 23:16",
+    "fin": "2026-12-22 23:20",
+    "code": {
+     "commit": "0a86492c8eaaf6d380db52ea9632b647530596e0",
+     "modifie": false
+    }
+   },
+   "5": {
+    "protocole_sha256": "a559cb97ca3ff027eaccccbc781732e2c018d62bcc8251f0d18c797b7fb29d91",
+    "date": "2026-12-22 23:20",
+    "fin": "2026-12-22 23:23",
+    "code": {
+     "commit": "0a86492c8eaaf6d380db52ea9632b647530596e0",
+     "modifie": false
+    }
+   }
+  }
+ },
+ "decoupage": "supervised_all",
+ "materiel": "Apple M4 Pro (processeur et moteur neuronal)",
+ "budget_ms_par_image": 22.2,
+ "periode_ms": 66.7,
+ "passages": 25,
+ "repetitions_prevues": 5,
+ "repetitions_mesurees": 5,
+ "memes_modeles": true,
+ "etat_de_la_machine": {
+  "processeur_occupe_pct": {
+   "min": 4.9,
+   "max": 5.6
+  },
+  "memoire_disponible_pct": {
+   "min": 23.9,
+   "max": 31.9
+  },
+  "charge_1_min": {
+   "min": 1.92,
+   "max": 3.89
+  },
+  "processus": {
+   "min": 410,
+   "max": 465
+  }
+ },
+ "combinaisons": {
+  "coreml_int8_processus_320_decodage_decale/simultanee": {
+   "traitement": "coreml_int8_processus_320_decodage_decale",
+   "arrivee": "simultanee",
+   "moteur": "coreml_int8_320",
+   "mesurees": 5,
+   "echecs": 0,
+   "file": {
+    "mediane": [
+     0.02,
+     0.02,
+     0.02,
+     0.02,
+     0.02
+    ],
+    "p95": [
+     0.09,
+     0.09,
+     0.09,
+     0.08,
+     0.09
+    ],
+    "max": [
+     0.33,
+     0.41,
+     0.62,
+     1.28,
+     0.8
+    ]
+   },
+   "calcul": {
+    "mediane": [
+     13.72,
+     14.09,
+     13.94,
+     13.95,
+     14.0
+    ],
+    "p95": [
+     19.37,
+     19.84,
+     19.67,
+     19.7,
+     19.51
+    ],
+    "max": [
+     35.96,
+     48.26,
+     35.16,
+     34.94,
+     35.72
+    ]
+   },
+   "total": {
+    "mediane": [
+     14.48,
+     14.86,
+     14.7,
+     14.75,
+     14.74
+    ],
+    "p95": [
+     20.22,
+     20.69,
+     20.51,
+     20.5,
+     20.23
+    ],
+    "max": [
+     39.07,
+     52.12,
+     38.26,
+     37.97,
+     39.08
+    ]
+   },
+   "total_par_rang_de_service": {
+    "1": [
+     13.05,
+     13.36,
+     13.23,
+     13.22,
+     13.24
+    ],
+    "2": [
+     14.83,
+     15.04,
+     15.01,
+     14.94,
+     15.04
+    ],
+    "3": [
+     18.3,
+     18.55,
+     18.48,
+     18.51,
+     18.54
+    ]
+   },
+   "images": {
+    "livrees": [
+     2422,
+     2422,
+     2422,
+     2422,
+     2422
+    ],
+    "ecartees_tampon_plein": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "livrees_en_retard": [
+     0,
+     4,
+     0,
+     0,
+     0
+    ],
+    "traitees": [
+     2422,
+     2422,
+     2422,
+     2422,
+     2422
+    ]
+   },
+   "images_sous_le_budget": [
+    2390,
+    2384,
+    2389,
+    2387,
+    2388
+   ],
+   "memes_verdicts": [
+    25,
+    25,
+    25,
+    25,
+    25
+   ],
+   "delai_verdict_ms": [
+    510.2,
+    516.7,
+    515.3,
+    514.7,
+    513.8
+   ],
+   "conditions": {
+    "aucune_image_perdue": 5,
+    "memes_verdicts": 5,
+    "avant_l_image_suivante": 5,
+    "budget_par_image": 5
+   },
+   "lecture": "tenu",
+   "instants": {
+    "complets": {
+     "instants": [
+      713,
+      713,
+      713,
+      713,
+      713
+     ],
+     "images": [
+      2139,
+      2139,
+      2139,
+      2139,
+      2139
+     ],
+     "file": {
+      "mediane": [
+       0.02,
+       0.02,
+       0.02,
+       0.02,
+       0.02
+      ]
+     },
+     "total": {
+      "mediane": [
+       14.71,
+       15.04,
+       14.94,
+       14.92,
+       14.96
+      ],
+      "p95": [
+       20.11,
+       20.62,
+       20.41,
+       20.45,
+       20.14
+      ],
+      "max": [
+       36.46,
+       52.12,
+       36.76,
+       33.43,
+       37.46
+      ]
+     }
+    },
+    "incomplets": {
+     "instants": [
+      213,
+      213,
+      213,
+      213,
+      213
+     ],
+     "images": [
+      283,
+      283,
+      283,
+      283,
+      283
+     ],
+     "file": {
+      "mediane": [
+       0.03,
+       0.03,
+       0.03,
+       0.03,
+       0.03
+      ]
+     },
+     "total": {
+      "mediane": [
+       11.89,
+       12.11,
+       12.08,
+       11.94,
+       12.01
+      ],
+      "p95": [
+       26.84,
+       26.82,
+       26.29,
+       27.31,
+       26.44
+      ],
+      "max": [
+       39.07,
+       40.42,
+       38.26,
+       37.97,
+       39.08
+      ]
+     }
+    }
+   },
+   "copies": {
+    "nombre": 3,
+    "dans": "processus"
+   },
+   "tailles": {
+    "etape1": 320,
+    "etape2": 640
+   },
+   "decodage_apres_periodes": 0.5,
+   "recadrage": {
+    "fils": false
+   },
+   "parts": {
+    "repetitions": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "images": [
+     2139,
+     2139,
+     2139,
+     2139,
+     2139
+    ],
+    "calcul": [
+     13.93,
+     14.31,
+     14.16,
+     14.18,
+     14.25
+    ],
+    "moteur": [
+     7.67,
+     7.98,
+     7.9,
+     7.88,
+     7.94
+    ],
+    "autour": [
+     5.79,
+     5.86,
+     5.78,
+     5.78,
+     5.82
+    ],
+    "remise": [
+     0.36,
+     0.36,
+     0.36,
+     0.36,
+     0.36
+    ],
+    "chaine": [
+     13.58,
+     13.94,
+     13.79,
+     13.82,
+     13.89
+    ],
+    "etape1": [
+     2.64,
+     2.67,
+     2.66,
+     2.66,
+     2.67
+    ],
+    "etape1_preparation": [
+     0.53,
+     0.53,
+     0.53,
+     0.53,
+     0.53
+    ],
+    "etape1_moteur": [
+     1.64,
+     1.68,
+     1.66,
+     1.66,
+     1.67
+    ],
+    "etape1_suite": [
+     0.26,
+     0.26,
+     0.26,
+     0.26,
+     0.26
+    ],
+    "recadrage": [
+     4.06,
+     4.08,
+     4.07,
+     4.04,
+     4.07
+    ],
+    "etape2": [
+     6.74,
+     7.03,
+     6.94,
+     6.94,
+     6.98
+    ],
+    "etape2_preparation": [
+     0.34,
+     0.34,
+     0.34,
+     0.34,
+     0.34
+    ],
+    "etape2_moteur": [
+     6.01,
+     6.29,
+     6.21,
+     6.2,
+     6.25
+    ],
+    "etape2_suite": [
+     0.18,
+     0.18,
+     0.18,
+     0.18,
+     0.18
+    ]
+   },
+   "recadrage_par_camera": {
+    "0": [
+     4.65,
+     4.65,
+     4.62,
+     4.71,
+     4.65
+    ],
+    "1": [
+     3.33,
+     3.3,
+     3.33,
+     3.33,
+     3.31
+    ],
+    "2": [
+     7.71,
+     7.61,
+     7.86,
+     7.63,
+     7.62
+    ]
+   },
+   "livraisons": {
+    "repetitions": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "livrees": [
+     2422,
+     2422,
+     2422,
+     2422,
+     2422
+    ],
+    "decodees": [
+     2422,
+     2422,
+     2422,
+     2422,
+     2422
+    ],
+    "decodage": {
+     "mediane": [
+      13.2,
+      13.29,
+      13.4,
+      13.43,
+      13.37
+     ],
+     "p95": [
+      15.66,
+      15.65,
+      15.93,
+      16.02,
+      15.96
+     ],
+     "max": [
+      21.31,
+      70.24,
+      22.78,
+      23.38,
+      26.31
+     ]
+    },
+    "retard": {
+     "mediane": [
+      3.46,
+      3.45,
+      3.4,
+      3.33,
+      3.41
+     ],
+     "p95": [
+      7.31,
+      7.66,
+      7.48,
+      7.41,
+      7.53
+     ],
+     "max": [
+      11.72,
+      48.21,
+      11.82,
+      11.41,
+      11.68
+     ]
+    },
+    "ecart": {
+     "mediane": [
+      1.31,
+      1.49,
+      1.24,
+      1.18,
+      1.32
+     ],
+     "p95": [
+      4.93,
+      4.86,
+      4.95,
+      4.82,
+      4.61
+     ],
+     "max": [
+      8.64,
+      9.8,
+      7.9,
+      9.8,
+      9.75
+     ]
+    }
+   }
+  },
+  "coreml_int8_processus_320_recadrage_fils/simultanee": {
+   "traitement": "coreml_int8_processus_320_recadrage_fils",
+   "arrivee": "simultanee",
+   "moteur": "coreml_int8_320",
+   "mesurees": 5,
+   "echecs": 0,
+   "file": {
+    "mediane": [
+     0.02,
+     0.03,
+     0.02,
+     0.02,
+     0.02
+    ],
+    "p95": [
+     0.09,
+     0.1,
+     0.09,
+     0.09,
+     0.09
+    ],
+    "max": [
+     0.37,
+     1.11,
+     1.27,
+     1.58,
+     0.34
+    ]
+   },
+   "calcul": {
+    "mediane": [
+     11.61,
+     11.69,
+     11.81,
+     11.9,
+     11.89
+    ],
+    "p95": [
+     13.91,
+     13.97,
+     14.17,
+     14.35,
+     14.25
+    ],
+    "max": [
+     36.58,
+     35.57,
+     35.54,
+     36.56,
+     35.73
+    ]
+   },
+   "total": {
+    "mediane": [
+     12.37,
+     12.46,
+     12.61,
+     12.66,
+     12.67
+    ],
+    "p95": [
+     14.81,
+     14.92,
+     15.15,
+     15.28,
+     15.2
+    ],
+    "max": [
+     38.64,
+     38.82,
+     38.42,
+     39.8,
+     38.8
+    ]
+   },
+   "total_par_rang_de_service": {
+    "1": [
+     11.9,
+     11.94,
+     12.11,
+     12.12,
+     12.11
+    ],
+    "2": [
+     12.58,
+     12.59,
+     12.82,
+     12.82,
+     12.79
+    ],
+    "3": [
+     13.22,
+     13.33,
+     13.36,
+     13.49,
+     13.43
+    ]
+   },
+   "images": {
+    "livrees": [
+     2422,
+     2422,
+     2422,
+     2422,
+     2422
+    ],
+    "ecartees_tampon_plein": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "livrees_en_retard": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "traitees": [
+     2422,
+     2422,
+     2422,
+     2422,
+     2422
+    ]
+   },
+   "images_sous_le_budget": [
+    2396,
+    2395,
+    2394,
+    2394,
+    2395
+   ],
+   "memes_verdicts": [
+    25,
+    25,
+    25,
+    25,
+    25
+   ],
+   "delai_verdict_ms": [
+    513.2,
+    512.6,
+    514.2,
+    512.6,
+    514.1
+   ],
+   "conditions": {
+    "aucune_image_perdue": 5,
+    "memes_verdicts": 5,
+    "avant_l_image_suivante": 5,
+    "budget_par_image": 5
+   },
+   "lecture": "tenu",
+   "instants": {
+    "complets": {
+     "instants": [
+      713,
+      713,
+      713,
+      713,
+      713
+     ],
+     "images": [
+      2139,
+      2139,
+      2139,
+      2139,
+      2139
+     ],
+     "file": {
+      "mediane": [
+       0.02,
+       0.02,
+       0.02,
+       0.02,
+       0.02
+      ]
+     },
+     "total": {
+      "mediane": [
+       12.45,
+       12.55,
+       12.68,
+       12.76,
+       12.75
+      ],
+      "p95": [
+       14.68,
+       14.79,
+       14.92,
+       15.06,
+       14.99
+      ],
+      "max": [
+       29.49,
+       38.21,
+       24.76,
+       37.6,
+       37.89
+      ]
+     }
+    },
+    "incomplets": {
+     "instants": [
+      213,
+      213,
+      213,
+      213,
+      213
+     ],
+     "images": [
+      283,
+      283,
+      283,
+      283,
+      283
+     ],
+     "file": {
+      "mediane": [
+       0.03,
+       0.03,
+       0.03,
+       0.03,
+       0.03
+      ]
+     },
+     "total": {
+      "mediane": [
+       11.63,
+       11.65,
+       11.78,
+       11.78,
+       11.86
+      ],
+      "p95": [
+       25.13,
+       25.77,
+       25.87,
+       27.11,
+       25.94
+      ],
+      "max": [
+       38.64,
+       38.82,
+       38.42,
+       39.8,
+       38.8
+      ]
+     }
+    }
+   },
+   "copies": {
+    "nombre": 3,
+    "dans": "processus"
+   },
+   "tailles": {
+    "etape1": 320,
+    "etape2": 640
+   },
+   "decodage_apres_periodes": 0.5,
+   "recadrage": {
+    "fils": true
+   },
+   "parts": {
+    "repetitions": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "images": [
+     2139,
+     2139,
+     2139,
+     2139,
+     2139
+    ],
+    "calcul": [
+     11.68,
+     11.77,
+     11.9,
+     11.99,
+     11.96
+    ],
+    "moteur": [
+     8.24,
+     8.31,
+     8.48,
+     8.49,
+     8.5
+    ],
+    "autour": [
+     2.92,
+     2.9,
+     2.9,
+     2.95,
+     2.93
+    ],
+    "remise": [
+     0.37,
+     0.37,
+     0.37,
+     0.37,
+     0.37
+    ],
+    "chaine": [
+     11.3,
+     11.39,
+     11.51,
+     11.61,
+     11.58
+    ],
+    "etape1": [
+     2.79,
+     2.79,
+     2.81,
+     2.81,
+     2.81
+    ],
+    "etape1_preparation": [
+     0.56,
+     0.55,
+     0.55,
+     0.55,
+     0.55
+    ],
+    "etape1_moteur": [
+     1.72,
+     1.73,
+     1.75,
+     1.75,
+     1.75
+    ],
+    "etape1_suite": [
+     0.28,
+     0.28,
+     0.29,
+     0.28,
+     0.28
+    ],
+    "recadrage": [
+     0.94,
+     0.93,
+     0.93,
+     0.94,
+     0.94
+    ],
+    "etape2": [
+     7.4,
+     7.46,
+     7.61,
+     7.62,
+     7.63
+    ],
+    "etape2_preparation": [
+     0.38,
+     0.38,
+     0.38,
+     0.37,
+     0.37
+    ],
+    "etape2_moteur": [
+     6.5,
+     6.57,
+     6.72,
+     6.74,
+     6.74
+    ],
+    "etape2_suite": [
+     0.19,
+     0.19,
+     0.2,
+     0.19,
+     0.2
+    ]
+   },
+   "recadrage_par_camera": {
+    "0": [
+     0.92,
+     0.92,
+     0.91,
+     0.94,
+     0.92
+    ],
+    "1": [
+     0.67,
+     0.67,
+     0.68,
+     0.68,
+     0.68
+    ],
+    "2": [
+     1.58,
+     1.57,
+     1.53,
+     1.55,
+     1.57
+    ]
+   },
+   "livraisons": {
+    "repetitions": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "livrees": [
+     2422,
+     2422,
+     2422,
+     2422,
+     2422
+    ],
+    "decodees": [
+     2422,
+     2422,
+     2422,
+     2422,
+     2422
+    ],
+    "decodage": {
+     "mediane": [
+      14.05,
+      14.03,
+      14.0,
+      14.06,
+      14.01
+     ],
+     "p95": [
+      16.24,
+      16.29,
+      16.25,
+      16.26,
+      16.02
+     ],
+     "max": [
+      25.01,
+      22.26,
+      22.78,
+      24.33,
+      23.28
+     ]
+    },
+    "retard": {
+     "mediane": [
+      3.25,
+      3.26,
+      3.23,
+      3.21,
+      3.25
+     ],
+     "p95": [
+      7.11,
+      7.18,
+      6.95,
+      7.13,
+      7.08
+     ],
+     "max": [
+      10.18,
+      11.68,
+      10.23,
+      11.08,
+      11.78
+     ]
+    },
+    "ecart": {
+     "mediane": [
+      1.21,
+      1.32,
+      1.4,
+      1.24,
+      1.39
+     ],
+     "p95": [
+      4.96,
+      5.15,
+      5.18,
+      4.65,
+      5.05
+     ],
+     "max": [
+      9.56,
+      9.93,
+      8.92,
+      9.43,
+      8.97
+     ]
+    }
+   }
+  }
+ },
+ "lecture": {
+  "reference": "coreml_int8_processus_320_decodage_decale",
+  "arrivee": "simultanee",
+  "precision_ms": 0.1,
+  "selon_la_grille_de_l_etape_11": {
+   "coreml_int8_processus_320_decodage_decale": "tenu",
+   "coreml_int8_processus_320_recadrage_fils": "tenu"
+  },
+  "traitements": {
+   "coreml_int8_processus_320_recadrage_fils": {
+    "plus_court": true,
+    "lecture": "plus_court_budget_tenu"
+   }
+  },
+  "etape": "plus_court_budget_tenu",
+  "retenus": [
+   "coreml_int8_processus_320_recadrage_fils"
+  ]
+ },
+ "instants_complets": {
+  "note": "à côté, hors de la grille : les seules images des instants où chaque caméra a une image traitée",
+  "images_par_instant": 3,
+  "plus_court": {
+   "coreml_int8_processus_320_recadrage_fils": true
+  }
+ },
+ "parts": {
+  "note": "à côté, hors de la grille : la médiane de chaque part du calcul d'une image, en ms, sur les images des instants complets; aucune règle ne se lit sur ces chiffres",
+  "parts": [
+   "calcul",
+   "moteur",
+   "autour",
+   "remise",
+   "chaine",
+   "etape1",
+   "etape1_preparation",
+   "etape1_moteur",
+   "etape1_suite",
+   "recadrage",
+   "etape2",
+   "etape2_preparation",
+   "etape2_moteur",
+   "etape2_suite"
+  ],
+  "familles": [
+   "moteur",
+   "autour",
+   "remise"
+  ],
+  "reference": "coreml_int8_processus_320_decodage_decale",
+  "fils": "coreml_int8_processus_320_recadrage_fils",
+  "retire": {
+   "repetitions": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "calcul": [
+    2.25,
+    2.54,
+    2.26,
+    2.19,
+    2.29
+   ],
+   "moteur": [
+    -0.57,
+    -0.33,
+    -0.58,
+    -0.61,
+    -0.56
+   ],
+   "autour": [
+    2.87,
+    2.96,
+    2.88,
+    2.83,
+    2.89
+   ],
+   "remise": [
+    -0.01,
+    -0.01,
+    -0.01,
+    -0.01,
+    -0.01
+   ],
+   "chaine": [
+    2.28,
+    2.55,
+    2.28,
+    2.21,
+    2.31
+   ],
+   "etape1": [
+    -0.15,
+    -0.12,
+    -0.15,
+    -0.15,
+    -0.14
+   ],
+   "etape1_preparation": [
+    -0.03,
+    -0.02,
+    -0.02,
+    -0.02,
+    -0.02
+   ],
+   "etape1_moteur": [
+    -0.08,
+    -0.05,
+    -0.09,
+    -0.09,
+    -0.08
+   ],
+   "etape1_suite": [
+    -0.02,
+    -0.02,
+    -0.03,
+    -0.02,
+    -0.02
+   ],
+   "recadrage": [
+    3.12,
+    3.15,
+    3.14,
+    3.1,
+    3.13
+   ],
+   "etape2": [
+    -0.66,
+    -0.43,
+    -0.67,
+    -0.68,
+    -0.65
+   ],
+   "etape2_preparation": [
+    -0.04,
+    -0.04,
+    -0.04,
+    -0.03,
+    -0.03
+   ],
+   "etape2_moteur": [
+    -0.49,
+    -0.28,
+    -0.51,
+    -0.54,
+    -0.49
+   ],
+   "etape2_suite": [
+    -0.01,
+    -0.01,
+    -0.02,
+    -0.01,
+    -0.02
+   ]
+  }
+ },
+ "etape_19": {
+  "fichier": "parts_du_calcul/synthese.json",
+  "traitement": "coreml_int8_processus_320_decodage_decale",
+  "arrivee": "simultanee",
+  "repetitions": 5,
+  "total": {
+   "mediane": {
+    "min": 14.59,
+    "max": 14.71
+   },
+   "p95": {
+    "min": 20.23,
+    "max": 20.53
+   }
+  },
+  "calcul": {
+   "mediane": {
+    "min": 13.82,
+    "max": 13.95
+   }
+  },
+  "note": "la mesure publiée de l'étape 19, avec le même traitement : elle n'est pas réécrite",
+  "parts": {
+   "calcul": {
+    "min": 14.08,
+    "max": 14.19
+   },
+   "recadrage": {
+    "min": 4.03,
+    "max": 4.06
+   }
+  }
+ }
+}

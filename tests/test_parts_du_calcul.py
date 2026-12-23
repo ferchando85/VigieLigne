@@ -1661,11 +1661,11 @@ def test_ce_que_le_journal_ecrit_a_la_main_de_l_etape_se_retrouve_dans_les_fichi
             "chacune avec la référence : l'écart entre les deux traitements n'est pas celui des livraisons") in agir
     assert ("Avec chacun des deux, les instants dont les livraisons s'étalent sur plus de cinq millisecondes sont "
             "calculés plus vite que ceux-là, à chaque répétition") in agir
-    # les mesures publiées avant celle-ci ne portent pas leurs livraisons, et aucune n'a d'image livrée en retard
-    anciennes = [chemin for chemin in sorted(publie.glob("*/repetition_*.json")) if chemin.parent != dossier]
+    # les mesures publiées des étapes 11 à 18 ne portent pas leurs livraisons, et aucune n'a d'image livrée en retard
+    etapes_11_a_18 = {"flux_cameras", "moins_de_pixels", "un_seul_appel", "lot_exporte", "copies_du_moteur", "copies_a_320"}
+    anciennes = [chemin for chemin in sorted(publie.glob("*/repetition_*.json")) if chemin.parent.name in etapes_11_a_18]
     avec_flux = [chemin for chemin in anciennes if '"livrees_en_retard"' in chemin.read_text()]
-    assert {chemin.parent.name for chemin in avec_flux} == {"flux_cameras", "moins_de_pixels", "un_seul_appel",
-                                                             "lot_exporte", "copies_du_moteur", "copies_a_320"}
+    assert {chemin.parent.name for chemin in avec_flux} == etapes_11_a_18
     for chemin in avec_flux:
         rapport = json.loads(chemin.read_text())
         executees = rapport.get("executions") or rapport["flux"]          # l'étape 12 range ses rejeux sous « flux »

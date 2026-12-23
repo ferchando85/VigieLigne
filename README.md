@@ -562,13 +562,18 @@ Les sections plus haut décrivent le point de départ et où en sont les chiffre
 
 ### Étape 20 : le recadrage sur plusieurs fils
 
-*Déclarée le 22 décembre 2026.* **La question.** Entre les deux modèles, la chaîne recadre un carré autour de la pièce : c'est la plus grosse part du calcul d'une image hors des appels au moteur, et elle est calculée sur un seul fil. Calculé sur plusieurs fils, le même recadrage fait-il sortir les résultats plus tôt?
+*22 décembre 2026.* **La question.** Entre les deux modèles, la chaîne recadre un carré autour de la pièce, sur un seul fil : c'est la plus grosse part du calcul hors des appels au moteur. Sur plusieurs fils, les résultats sortent-ils plus tôt?
 
 <!-- debut:avancees etape20 -->
-*À mesurer : la latence de la livraison au résultat quand le recadrage entre les deux modèles est calculé sur plusieurs fils.* Commande qui produit le fichier manquant : `python scripts/banc_recadrage_fils.py mesurer`
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/medias/journal/etape20_sombre.png">
+  <img alt="Le total d'une image avec une copie du moteur par caméra, le recadrage calculé sur un fil puis sur plusieurs, face au budget; dessous, le calcul d'une image dans les deux cas, avec la part du recadrage" src="docs/medias/journal/etape20.png" width="720">
+</picture>
+
+**Mesuré**, 5 répétitions, avec Core ML INT8, les trois caméras livrant au même instant, pour un budget de 22,2 ms par image. Total de la livraison au résultat, au 95e centile puis à la médiane. Une copie par caméra, recadrage sur un fil : 20,2 à 20,7 ms, puis 14,5 à 14,9 ms. Une copie par caméra, recadrage sur plusieurs fils : 14,8 à 15,3 ms, puis 12,4 à 12,7 ms (**plus court, budget tenu**). Aucune image perdue. Aux instants où les 3 caméras ont livré une image, hors de la grille, 95e centile : 20,1 à 20,6 ms pour la référence, puis 14,7 à 15,1 ms. Hors de la grille aussi, à ces instants, à la médiane : le recadrage prend 4,0 à 4,1 ms sur un fil, 0,9 ms sur plusieurs; le calcul d'une image, 13,9 à 14,3 ms puis 11,7 à 12,0 ms. Lecture, selon la grille fixée avant la mesure : **plus court avec le recadrage sur plusieurs fils, budget tenu**.
 <!-- fin:avancees -->
 
-**La décision.** À venir : protocole et commande précèdent la mesure. Le carré recadré est le même, octet pour octet : les verdicts ne peuvent pas changer. Rien ne garantit que les résultats sortent plus tôt. [L'étape déclarée dans le journal](docs/amelioration_continue.md#la-suite).
+**La décision.** Les résultats sortent plus tôt, dans le budget, avec les mêmes verdicts, le carré recadré restant le même, octet pour octet. Le gain vient surtout de la caméra au recadrage le plus long. Ce traitement est proposé, sans être adopté : la chaîne publiée garde son recadrage sur un fil. [Le détail dans le journal](docs/amelioration_continue.md#etape-20-le-recadrage-sur-plusieurs-fils).
 
 Les étapes à venir s'ajouteront ici, à la suite. Les pistes ouvertes : [docs/resultats.md](docs/resultats.md#prochaines-etapes).
 

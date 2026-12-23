@@ -527,11 +527,11 @@ Matériel : Apple M4 Pro (processeur et moteur neuronal); Core ML Tools 9.0, mac
 | `resultats/supervised_all/parts_du_calcul/repetition_3.json, resultats/supervised_all/parts_du_calcul/detail_3.json.gz` | `python scripts/banc_parts_du_calcul.py mesurer` | 2026-12-21 21:51 |
 | `resultats/supervised_all/parts_du_calcul/repetition_4.json, resultats/supervised_all/parts_du_calcul/detail_4.json.gz` | `python scripts/banc_parts_du_calcul.py mesurer` | 2026-12-21 21:56 |
 | `resultats/supervised_all/parts_du_calcul/repetition_5.json, resultats/supervised_all/parts_du_calcul/detail_5.json.gz, resultats/supervised_all/parts_du_calcul/synthese.json` | `python scripts/banc_parts_du_calcul.py mesurer` | 2026-12-21 22:01 |
-| `resultats/supervised_all/recadrage_fils/repetition_1.json, resultats/supervised_all/recadrage_fils/detail_1.json.gz` | `python scripts/banc_recadrage_fils.py mesurer` | à mesurer |
-| `resultats/supervised_all/recadrage_fils/repetition_2.json, resultats/supervised_all/recadrage_fils/detail_2.json.gz` | `python scripts/banc_recadrage_fils.py mesurer` | à mesurer |
-| `resultats/supervised_all/recadrage_fils/repetition_3.json, resultats/supervised_all/recadrage_fils/detail_3.json.gz` | `python scripts/banc_recadrage_fils.py mesurer` | à mesurer |
-| `resultats/supervised_all/recadrage_fils/repetition_4.json, resultats/supervised_all/recadrage_fils/detail_4.json.gz` | `python scripts/banc_recadrage_fils.py mesurer` | à mesurer |
-| `resultats/supervised_all/recadrage_fils/repetition_5.json, resultats/supervised_all/recadrage_fils/detail_5.json.gz, resultats/supervised_all/recadrage_fils/synthese.json` | `python scripts/banc_recadrage_fils.py mesurer` | à mesurer |
+| `resultats/supervised_all/recadrage_fils/repetition_1.json, resultats/supervised_all/recadrage_fils/detail_1.json.gz` | `python scripts/banc_recadrage_fils.py mesurer` | 2026-12-22 23:06 |
+| `resultats/supervised_all/recadrage_fils/repetition_2.json, resultats/supervised_all/recadrage_fils/detail_2.json.gz` | `python scripts/banc_recadrage_fils.py mesurer` | 2026-12-22 23:10 |
+| `resultats/supervised_all/recadrage_fils/repetition_3.json, resultats/supervised_all/recadrage_fils/detail_3.json.gz` | `python scripts/banc_recadrage_fils.py mesurer` | 2026-12-22 23:13 |
+| `resultats/supervised_all/recadrage_fils/repetition_4.json, resultats/supervised_all/recadrage_fils/detail_4.json.gz` | `python scripts/banc_recadrage_fils.py mesurer` | 2026-12-22 23:16 |
+| `resultats/supervised_all/recadrage_fils/repetition_5.json, resultats/supervised_all/recadrage_fils/detail_5.json.gz, resultats/supervised_all/recadrage_fils/synthese.json` | `python scripts/banc_recadrage_fils.py mesurer` | 2026-12-22 23:20 |
 | `resultats/supervised_all/mouvement.json` | `python scripts/mesurer_mouvement.py` | 2026-12-04 04:11 |
 | `resultats/supervised_all/en_ligne_rejoue.json` | `python scripts/inspecter_en_direct.py --rejouer` | 2026-12-04 12:48 |
 | `resultats/supervised_all/en_ligne.json` | `python scripts/inspecter_en_direct.py` | 2026-12-04 04:29 |
