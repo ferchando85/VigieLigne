@@ -84,6 +84,10 @@
   "etape20": [
    "etape20.png",
    "etape20_sombre.png"
+  ],
+  "etape21": [
+   "etape21.png",
+   "etape21_sombre.png"
   ]
  },
  "figures": {
@@ -208,6 +212,12 @@
      "titre": "Le recadrage sur plusieurs fils",
      "etat": "bon",
      "lecture": "plus court avec le recadrage sur plusieurs fils, budget tenu"
+    },
+    {
+     "numero": 21,
+     "titre": "Le traitement proposé dans les plis",
+     "etat": "bon",
+     "lecture": "traitement confirmé dans les plis, budget tenu"
     }
    ]
   },
@@ -1327,6 +1337,173 @@
       -0.56
      ]
     }
+   }
+  },
+  "etape21": {
+   "etat": "bon",
+   "lecture": "traitement confirmé dans les plis, budget tenu",
+   "nom": "Core ML INT8",
+   "repetitions": 3,
+   "budget": 22.2,
+   "cameras": 3,
+   "titres": {
+    "reference": "La chaîne publiée, une seule copie",
+    "traitement": "Le traitement proposé, une copie par caméra"
+   },
+   "plis": [
+    {
+     "pli": "pli 0",
+     "passages": 24,
+     "lecture": "confirmé, budget tenu",
+     "etat": "bon",
+     "reference": {
+      "mediane": [
+       30.34,
+       29.07,
+       29.21
+      ],
+      "p95": [
+       52.83,
+       50.49,
+       50.57
+      ]
+     },
+     "traitement": {
+      "mediane": [
+       12.69,
+       12.62,
+       12.65
+      ],
+      "p95": [
+       15.21,
+       15.16,
+       15.11
+      ]
+     },
+     "memes_verdicts": 72,
+     "attendus": 72
+    },
+    {
+     "pli": "pli 1",
+     "passages": 24,
+     "lecture": "confirmé, budget tenu",
+     "etat": "bon",
+     "reference": {
+      "mediane": [
+       29.3,
+       29.01,
+       29.09
+      ],
+      "p95": [
+       51.03,
+       50.22,
+       50.74
+      ]
+     },
+     "traitement": {
+      "mediane": [
+       12.59,
+       12.62,
+       12.57
+      ],
+      "p95": [
+       15.0,
+       14.92,
+       15.0
+      ]
+     },
+     "memes_verdicts": 72,
+     "attendus": 72
+    },
+    {
+     "pli": "pli 2",
+     "passages": 24,
+     "lecture": "confirmé, budget tenu",
+     "etat": "bon",
+     "reference": {
+      "mediane": [
+       29.54,
+       29.47,
+       29.58
+      ],
+      "p95": [
+       51.19,
+       50.82,
+       50.38
+      ]
+     },
+     "traitement": {
+      "mediane": [
+       12.65,
+       12.7,
+       12.71
+      ],
+      "p95": [
+       15.01,
+       15.14,
+       15.04
+      ]
+     },
+     "memes_verdicts": 72,
+     "attendus": 72
+    },
+    {
+     "pli": "pli 3",
+     "passages": 22,
+     "lecture": "confirmé, budget tenu",
+     "etat": "bon",
+     "reference": {
+      "mediane": [
+       29.56,
+       29.57,
+       29.41
+      ],
+      "p95": [
+       51.03,
+       50.76,
+       50.75
+      ]
+     },
+     "traitement": {
+      "mediane": [
+       12.66,
+       12.73,
+       12.62
+      ],
+      "p95": [
+       15.13,
+       15.29,
+       15.18
+      ]
+     },
+     "memes_verdicts": 66,
+     "attendus": 66
+    }
+   ],
+   "ensemble": {
+    "reference": {
+     "mediane": [
+      29.01,
+      30.34
+     ],
+     "p95": [
+      50.22,
+      52.83
+     ]
+    },
+    "traitement": {
+     "mediane": [
+      12.57,
+      12.73
+     ],
+     "p95": [
+      14.92,
+      15.29
+     ]
+    },
+    "passages": 282,
+    "memes_verdicts": 282,
+    "perdues": 0
    }
   }
  }

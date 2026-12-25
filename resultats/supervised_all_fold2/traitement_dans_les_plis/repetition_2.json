@@ -1,0 +1,229 @@
+{
+ "meta": {
+  "protocole": "traitement_dans_les_plis.toml",
+  "protocole_sha256": "ccbaa1f08c030299bf9c9b3278c905508b6b07d65016146ad30fbf1e927526e1",
+  "commande": "python scripts/banc_traitement_plis.py mesurer",
+  "code": {
+   "commit": "de7cbd560bc351d99ebcdd1194ef5fe64b375073",
+   "modifie": false
+  },
+  "date": "2026-12-25 02:50",
+  "fin": "2026-12-25 02:53",
+  "duree_s": 199.3
+ },
+ "numero": 2,
+ "decoupage": "supervised_all_fold2",
+ "materiel": "Apple M4 Pro (processeur et moteur neuronal)",
+ "versions": {
+  "ultralytics": "8.4.226",
+  "torch": "2.15.0",
+  "numpy": "2.3.5",
+  "coremltools": "9.0",
+  "scikit-learn": "1.9.1",
+  "macos": "26.6.2",
+  "psutil": "7.2.2"
+ },
+ "modeles": {
+  "coreml_int8": {
+   "etape1": "8930261d532369643524c35840916796fd1e6fda9a599359a1be0084a445b628",
+   "etape2": "17edf8d0f3d901e7d7bed13d1f9d949ef2d7786661fd5e145a973d0de45d7037"
+  },
+  "coreml_int8_320": {
+   "etape1": "cffa94dd28b08edd683227b87447570bf0c08d03569f82cabc106788cf2861ca",
+   "etape2": "17edf8d0f3d901e7d7bed13d1f9d949ef2d7786661fd5e145a973d0de45d7037"
+  }
+ },
+ "budget_ms_par_image": 22.2,
+ "periode_ms": 66.7,
+ "etat": "ordinaire : la machine comme à l'étape 5, au repos, ses applications ouvertes, personne au clavier, aucun calcul lourd lancé",
+ "etat_de_la_machine": {
+  "fenetre_s": 10,
+  "processeur_occupe_pct": 9.6,
+  "memoire_disponible_pct": 43.4,
+  "charge_1_min": 4.21,
+  "processus": 773
+ },
+ "ordre": [
+  "coreml_int8_processus_320_recadrage_fils/simultanee",
+  "coreml_int8_decodage_decale/simultanee"
+ ],
+ "executions": [
+  {
+   "rang": 1,
+   "traitement": "coreml_int8_processus_320_recadrage_fils",
+   "arrivee": "simultanee",
+   "moteur": "coreml_int8_320",
+   "materiel": "Apple M4 Pro (processeur et moteur neuronal)",
+   "seuil": 0.4045333333333333,
+   "debut": "2026-12-25 02:50:36",
+   "flux_s": 83.6,
+   "images": {
+    "livrees": 2347,
+    "ecartees_tampon_plein": 0,
+    "livrees_en_retard": 0,
+    "recues": 2347,
+    "traitees": 2347,
+    "immobiles": 0,
+    "hors_ordre": 0,
+    "convoyeur_vide": 4
+   },
+   "file_ms": {
+    "mediane": 0.03,
+    "p95": 0.11,
+    "max": 1.33,
+    "mesures": 2347
+   },
+   "calcul_ms": {
+    "mediane": 11.9,
+    "p95": 14.16,
+    "max": 28.91,
+    "mesures": 2347
+   },
+   "total_ms": {
+    "mediane": 12.7,
+    "p95": 15.14,
+    "max": 29.49,
+    "mesures": 2347
+   },
+   "total_par_rang_de_service": {
+    "1": {
+     "mediane": 12.17,
+     "p95": 13.71,
+     "max": 28.3,
+     "mesures": 900
+    },
+    "2": {
+     "mediane": 12.94,
+     "p95": 14.44,
+     "max": 28.16,
+     "mesures": 759
+    },
+    "3": {
+     "mediane": 13.79,
+     "p95": 15.58,
+     "max": 29.49,
+     "mesures": 688
+    }
+   },
+   "images_sous_le_budget": 2321,
+   "images_sous_la_periode": 2347,
+   "copies": {
+    "nombre": 3,
+    "dans": "processus"
+   },
+   "decodage_apres_periodes": 0.5,
+   "pieces": {
+    "passages": 24,
+    "pieces_rendues": 24,
+    "une_piece_par_passage": true,
+    "memes_verdicts": 24,
+    "differences": []
+   },
+   "alerte_apres_ms": {
+    "mediane": 336.8,
+    "p95": 1012.1,
+    "max": 1012.1,
+    "mesures": 15
+   },
+   "delai_verdict_ms": {
+    "mediane": 516.1,
+    "p95": 524.7,
+    "max": 631.8,
+    "mesures": 24
+   },
+   "conditions": {
+    "aucune_image_perdue": true,
+    "memes_verdicts": true,
+    "avant_l_image_suivante": true,
+    "budget_par_image": true
+   }
+  },
+  {
+   "rang": 2,
+   "traitement": "coreml_int8_decodage_decale",
+   "arrivee": "simultanee",
+   "moteur": "coreml_int8",
+   "materiel": "Apple M4 Pro (processeur et moteur neuronal)",
+   "seuil": 0.40681666666666666,
+   "debut": "2026-12-25 02:52:11",
+   "flux_s": 83.6,
+   "images": {
+    "livrees": 2347,
+    "ecartees_tampon_plein": 0,
+    "livrees_en_retard": 0,
+    "recues": 2347,
+    "traitees": 2347,
+    "immobiles": 0,
+    "hors_ordre": 0,
+    "convoyeur_vide": 0
+   },
+   "file_ms": {
+    "mediane": 13.83,
+    "p95": 33.35,
+    "max": 41.14,
+    "mesures": 2347
+   },
+   "calcul_ms": {
+    "mediane": 14.84,
+    "p95": 19.95,
+    "max": 35.56,
+    "mesures": 2347
+   },
+   "total_ms": {
+    "mediane": 29.47,
+    "p95": 50.82,
+    "max": 60.56,
+    "mesures": 2347
+   },
+   "total_par_rang_de_service": {
+    "1": {
+     "mediane": 15.74,
+     "p95": 21.3,
+     "max": 38.54,
+     "mesures": 900
+    },
+    "2": {
+     "mediane": 30.6,
+     "p95": 36.68,
+     "max": 56.27,
+     "mesures": 759
+    },
+    "3": {
+     "mediane": 46.41,
+     "p95": 52.81,
+     "max": 60.56,
+     "mesures": 688
+    }
+   },
+   "images_sous_le_budget": 898,
+   "images_sous_la_periode": 2347,
+   "decodage_apres_periodes": 0.5,
+   "pieces": {
+    "passages": 24,
+    "pieces_rendues": 24,
+    "une_piece_par_passage": true,
+    "memes_verdicts": 24,
+    "differences": []
+   },
+   "alerte_apres_ms": {
+    "mediane": 310.6,
+    "p95": 1082.0,
+    "max": 1082.0,
+    "mesures": 15
+   },
+   "delai_verdict_ms": {
+    "mediane": 512.0,
+    "p95": 525.1,
+    "max": 561.9,
+    "mesures": 24
+   },
+   "conditions": {
+    "aucune_image_perdue": true,
+    "memes_verdicts": true,
+    "avant_l_image_suivante": true,
+    "budget_par_image": false
+   }
+  }
+ ],
+ "complete": true
+}

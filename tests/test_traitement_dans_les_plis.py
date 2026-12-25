@@ -1144,3 +1144,356 @@ def test_le_journal_declare_l_etape_avant_sa_mesure(protocole, etape13):
             "chaque pli, rend-il les verdicts attendus, plus tôt que la chaîne publiée?") in fiche
     assert ("À venir : protocole et commande précèdent la mesure. Hors ligne, l'étape 13 y a vu cette chaîne rendre les "
             "verdicts de la chaîne à 640 px; rien ne dit que le flux les rend, ni que le budget tient.") in fiche
+
+
+# ====================================================================== la mesure publiée
+
+import hashlib  # noqa: E402
+
+
+def test_les_mesures_publiees_de_l_etape_se_relisent(protocoles, lus):
+    protocole, etape11, etape5, _ = protocoles
+    mesure = protocole["mesure"]
+    publiee = etape.dossier_de_la_synthese(protocole) / mesure["synthese"]
+    if not publiee.exists():
+        pytest.skip("étape 21 pas encore mesurée")
+    prevues, plis = protocole["repetitions"]["nombre"], etape.plis(protocole)
+    publies = etape.rapports_publies(protocole, etape5, etape11)
+    assert list(publies) == PLIS and [f.name for f in publiee.parent.iterdir()] == [mesure["synthese"]]
+    fusion = etape.protocole_du_flux(protocole, etape11)
+    budget, periode, decimales = flux.budget_ms(etape5), flux.periode_ms(fusion), flux.decimales_de_la_grille(fusion)
+    reglages = {nom: fusion["traitements"][nom] for nom in (REFERENCE, LU)}
+    codes = set()
+    for pli in PLIS:
+        dossier = etape.dossier_des_mesures(protocole, pli)
+        assert sorted(f.name for f in dossier.iterdir()) == sorted(
+            [f"repetition_{n}.json" for n in range(1, prevues + 1)] + [f"detail_{n}.json.gz" for n in range(1, prevues + 1)])
+        rapports, details = publies[pli]
+        assert [rapport["numero"] for rapport in rapports] == list(range(1, prevues + 1))
+        for rapport, detail in zip(rapports, details, strict=True):
+            ecarts, _ = flux.ecarts_avec_le_detail(rapport, detail, lus[pli]["verdicts"], budget, periode, decimales)
+            assert ecarts == [], (pli, rapport["numero"])
+            assert rapport["complete"] and "limite_passages" not in rapport and not rapport["meta"]["code"]["modifie"]
+            assert rapport["decoupage"] == pli
+            assert rapport["ordre"] == protocole["ordre"]["plis"][pli][rapport["numero"] - 1]
+            assert rapport["meta"]["protocole_sha256"] == hashlib.sha256(PROTOCOLE.read_bytes()).hexdigest()
+            assert rapport["meta"]["commande"] == f"{mesure['commande']} mesurer"
+            codes.add(rapport["meta"]["code"]["commit"])
+            # chaque exécution charge les fichiers du pli, à l'empreinte de la fiche de l'étape 13
+            assert rapport["modeles"] == {moteur: {e: modele["sha256"] for e, modele in etapes.items()}
+                                          for moteur, etapes in lus[pli]["fiche"]["modeles"].items()}
+            assert [f"{execution['traitement']}/{execution['arrivee']}" for execution in rapport["executions"]] \
+                == rapport["ordre"]
+            for execution, publie in zip(rapport["executions"], detail["executions"], strict=True):
+                reglage = reglages[execution["traitement"]]
+                assert "echec" not in execution
+                assert execution["moteur"] == reglage["moteur"]
+                assert execution["seuil"] == lus[pli]["seuils"][reglage["moteur"]]
+                assert execution.get("copies") == ({"nombre": etape11["flux"]["cameras"], "dans": reglage["copies"]}
+                                                   if "copies" in reglage else None)
+                assert execution["decodage_apres_periodes"] == 0.5
+                assert execution["pieces"]["passages"] == plis[pli]
+                # le détail porte une ligne de parts par image traitée et une livraison par image livrée
+                assert publie["traitement"] == execution["traitement"] and publie["parts"]["colonnes"] == COLONNES
+                assert len(publie["parts"]["images"]) == len(publie["images"]) == execution["images"]["traitees"]
+                assert publie["livraisons"]["colonnes"] == list(etape.LIVRAISONS)
+                assert len(publie["livraisons"]["images"]) == execution["images"]["livrees"]
+            assert set(rapport["etat_de_la_machine"]) == {"fenetre_s", *fusion["etat_de_la_machine"]["releves"]}
+            assert "/Users/" not in json.dumps(rapport)
+    assert len(codes) == 1                               # toute la mesure avec le même code publié
+    e13, e20 = protocole["etape_13"], protocole["etape_20"]
+    principal = RESULTATS / etape5["mesure"]["decoupage"] / e20["dossier"] / e20["synthese"]
+    attendue = etape.synthese(protocole, etape5, etape11, publies,
+                              json.loads((RESULTATS / e13["dossier"] / e13["rapport"]).read_text()),
+                              json.loads(principal.read_text()))
+    assert json.loads(publiee.read_text()) == attendue
+
+
+def test_ce_que_le_journal_ecrit_a_la_main_de_l_etape_se_retrouve_dans_les_fichiers_publies(protocoles, lus):
+    """« Planifier », « Réaliser », « Agir », « La suite » et la fiche du README sont écrits à la main, sans durée
+    mesurée : chaque constat qu'ils donnent se relit ici dans la synthèse, les rapports et le détail publiés."""
+    import statistics
+    from collections import Counter
+
+    protocole, etape11, etape5, _ = protocoles
+    mesure = protocole["mesure"]
+    publiee = etape.dossier_de_la_synthese(protocole) / mesure["synthese"]
+    if not publiee.exists():
+        pytest.skip("étape 21 pas encore mesurée")
+    s = json.loads(publiee.read_text())
+    journal = (RACINE / "docs" / "amelioration_continue.md").read_text()
+    assert journal.count('<a id="{0}" name="{0}"></a>'.format(ETAPES_JOURNAL[21])) == 1
+    section = journal.split(TITRE)[1].split("\n## ")[0].split('\n<a id="')[0]
+    planifier = section.split("**Planifier.**")[1].split("**Réaliser.**")[0]
+    realiser = section.split("**Réaliser.**")[1].split("<!--")[0]
+    verifier = section.split("<!-- debut:journal traitement_plis -->")[1].split("<!-- fin:journal -->")[0]
+    agir = section.split("**Agir.**")[1].split("\nCommits : ")[0]
+    commits = section.split("\nCommits : ")[1].split(". Détail")[0]
+    suite = journal[journal.index("## La suite"):]
+    fiche = (RACINE / "README.md").read_text().split(TITRE)[1]
+    fiche = fiche.split("Les étapes à venir s'ajouteront ici")[0].split("\n### ")[0]
+    question, decision = fiche.split("**La question.**")[1].split("<!--")[0], fiche.split("**La décision.**")[1]
+    regles = a_plat(PROTOCOLE.read_text())
+    prevues, budget, periode = s["repetitions_prevues"], s["budget_ms_par_image"], s["periode_ms"]
+    assert (prevues, list(s["plis"])) == (3, PLIS) and all(s["plis"][pli]["repetitions_mesurees"] == prevues for pli in PLIS)
+    arrivee = s["lecture"]["arrivee"]
+    ref = {pli: s["plis"][pli]["combinaisons"][f"{REFERENCE}/{arrivee}"] for pli in PLIS}
+    lu = {pli: s["plis"][pli]["combinaisons"][f"{LU}/{arrivee}"] for pli in PLIS}
+    fusion = etape.protocole_du_flux(protocole, etape11)
+    publies = etape.rapports_publies(protocole, etape5, etape11)
+
+    def toutes(copies, valeur):
+        """Les valeurs des 12 exécutions d'un traitement, pli après pli."""
+        return [x for pli in PLIS for x in valeur(copies[pli])]
+
+    def chacune(condition, *series):
+        return all(condition(*valeurs) for valeurs in zip(*series, strict=True))
+
+    def executions(traitement):
+        """(pli, numéro, exécution du rapport, exécution du détail) pour chaque exécution publiée d'un traitement."""
+        for pli in PLIS:
+            for rapport, detail in zip(*publies[pli], strict=True):
+                for execution, publie in zip(rapport["executions"], detail["executions"], strict=True):
+                    if execution["traitement"] == traitement:
+                        yield pli, rapport["numero"], execution, publie
+
+    def premiers_instants(publie):                  # le compteur des instants saute pendant la pause entre deux passages
+        instants = sorted({image[0] for image in publie["images"]})
+        return {instants[0], *(b for a, b in zip(instants, instants[1:]) if b - a > 1)}
+
+    def par_rang(publie):
+        """{rang de service: [images]} aux instants complets, de la première image servie à la troisième."""
+        instants, rangs = {}, {1: [], 2: [], 3: []}
+        for image in publie["images"]:
+            instants.setdefault(image[0], []).append(image)
+        for images in instants.values():
+            if len(images) == 3:
+                for rang, image in enumerate(sorted(images, key=lambda image: image[4]), 1):
+                    rangs[rang].append(image)
+        return rangs
+
+    def mediane(images, colonne):
+        return statistics.median(image[colonne] for image in images)
+
+    # ---- aucune durée mesurée n'est écrite à la main
+    assert not re.search(r"\d\s*ms\b", planifier + realiser + agir + question + decision + suite.split("\n\n")[1])
+    # ---- la lecture, telle quelle : confirmé dans chaque pli, budget tenu
+    assert s["lecture"]["etape"] == "confirme_budget_tenu" and set(s["lecture"]["plis"].values()) == {"confirme_budget_tenu"}
+    assert agir.strip().startswith("Confirmé, budget tenu.")
+    libelle = "**traitement confirmé dans les plis, budget tenu**"
+    assert libelle in verifier and libelle in fiche
+    for pli in PLIS:
+        assert max(lu[pli]["total"]["p95"]) < min(ref[pli]["total"]["p95"])
+        assert lu[pli]["conditions"] == dict.fromkeys(flux.CONDITIONS, prevues)
+        assert lu[pli]["memes_verdicts"] == ref[pli]["memes_verdicts"] == [s["plis"][pli]["passages"]] * prevues
+        for copie in (ref[pli], lu[pli]):
+            assert copie["images"]["ecartees_tampon_plein"] == copie["images"]["livrees_en_retard"] == [0] * prevues
+            assert copie["echecs"] == 0 and copie["mesurees"] == prevues
+    assert ("le traitement proposé rend ses résultats plus tôt que la chaîne publiée à chacune des trois répétitions; "
+            "aucune image n'est perdue, chaque passage reçoit le verdict que sa chaîne rend hors ligne dans le pli") in agir
+    assert all(6.5 < budget - p95 < 7.5 for p95 in toutes(lu, lambda c: c["total"]["p95"]))
+    assert "le 95e centile du total reste dans le budget, sept millisecondes environ dessous à chaque répétition" in agir
+    # ---- d'autres paires de modèles : quatre, et aucune n'est celle du découpage principal
+    paires = {json.dumps(publies[pli][0][0]["modeles"], sort_keys=True) for pli in PLIS}
+    e20 = protocole["etape_20"]
+    principal = RESULTATS / etape5["mesure"]["decoupage"] / e20["dossier"]
+    du_principal = set(json.loads((principal / "repetition_1.json").read_text())["modeles"][MOTEUR_LU].values())
+    assert len(paires) == 4 and all(
+        not du_principal & set(publies[pli][0][0]["modeles"][MOTEUR_LU].values()) for pli in PLIS)
+    assert ("ce que les étapes 17 à 20 avaient remarqué avec une seule paire de modèles tient avec quatre autres "
+            "paires, leurs seuils et les passages de leurs plis") in agir
+    # ---- le traitement donne dans les plis ce que l'étape 20 a publié sur le découpage principal
+    s20 = json.loads((principal / e20["synthese"]).read_text())["combinaisons"][f"{LU}/{arrivee}"]
+    for chiffre in ("mediane", "p95"):
+        assert s["etape_20"]["total"][chiffre] == {"min": min(s20["total"][chiffre]), "max": max(s20["total"][chiffre])}
+        assert all(abs(dans_un_pli - publie) < 0.5 for dans_un_pli in toutes(lu, lambda c: c["total"][chiffre])
+                   for publie in s20["total"][chiffre])
+    assert ("dans chaque pli, à chaque répétition, la médiane et le 95e centile du total sont à moins d'une "
+            "demi-milliseconde de ceux qu'elle a publiés") in agir
+    # ---- la chaîne publiée suit le flux sans tenir le budget, comme à l'étape 11
+    e11 = etape11["mesure"]
+    s11 = json.loads((RESULTATS / etape5["mesure"]["decoupage"] / e11["dossier"] / e11["synthese"]).read_text())
+    assert s11["combinaisons"][f"{protocole['etape_11']['traitement']}/{arrivee}"]["lecture"] == "suivi"
+    for pli in PLIS:
+        assert s["plis"][pli]["lecture"]["selon_la_grille_de_l_etape_11"] == {REFERENCE: "suivi", LU: "tenu"}
+        assert ref[pli]["conditions"] == {**dict.fromkeys(flux.CONDITIONS, prevues), "budget_par_image": 0}
+        assert min(ref[pli]["total"]["p95"]) > 2 * budget and max(ref[pli]["total"]["p95"]) < periode
+        assert all(1 - sous / traitees > 0.6 for sous, traitees in zip(ref[pli]["images_sous_le_budget"],
+                                                                      ref[pli]["images"]["traitees"], strict=True))
+    assert ("La chaîne publiée, elle, suit le flux dans chaque pli sans tenir le budget, comme à l'étape 11 sur le "
+            "découpage principal : avec une seule copie, son 95e centile dépasse le double du budget à chaque "
+            "répétition, et plus de six images sur dix sortent hors du budget") in agir
+    # ---- où l'écart se loge : l'attente d'abord, puis le calcul, dont le recadrage
+    for pli, numero, execution, publie in executions(REFERENCE):
+        rangs = par_rang(publie)
+        calcul = mediane(publie["images"], 3)
+        assert abs(mediane(rangs[2], 2) - calcul) < 1.0 and abs(mediane(rangs[3], 2) - 2 * calcul) < 1.5, (pli, numero)
+        assert mediane(rangs[1], 2) < 0.25
+        # le décodage décalé tombe pendant le calcul de la troisième image servie, qui n'en est guère plus long
+        assert mediane(rangs[2], 4) < periode / 2 < mediane(rangs[3], 4)
+        assert max(mediane(rangs[3], 3) - mediane(rangs[rang], 3) for rang in (1, 2)) < 0.5, (pli, numero)
+    assert ("Avec une seule copie, les trois images d'un instant passent l'une après l'autre : la deuxième servie attend "
+            "un calcul, la troisième en attend deux, et son total est trois fois environ celui de la première") in agir
+    assert chacune(lambda premiere, troisieme: 2.85 < troisieme / premiere < 3.05,
+                   toutes(ref, lambda c: c["total_par_rang_de_service"]["1"]),
+                   toutes(ref, lambda c: c["total_par_rang_de_service"]["3"]))
+    assert chacune(lambda file, total: 0.45 < file / total < 0.5, toutes(ref, lambda c: c["file"]["mediane"]),
+                   toutes(ref, lambda c: c["total"]["mediane"]))
+    assert "À la médiane, près de la moitié du total d'une image est de l'attente" in agir
+    assert max(toutes(lu, lambda c: c["file"]["p95"])) < 0.25
+    assert chacune(lambda premiere, troisieme: troisieme - premiere < 2.0,
+                   toutes(lu, lambda c: c["total_par_rang_de_service"]["1"]),
+                   toutes(lu, lambda c: c["total_par_rang_de_service"]["3"]))
+    assert ("Avec une copie par caméra, l'attente disparaît presque : au 95e centile, elle reste sous un quart de "
+            "milliseconde, et les trois images d'un instant sortent à moins de deux millisecondes l'une de "
+            "l'autre") in agir
+    assert chacune(lambda avant, apres: 2.5 < avant - apres < 3.75, toutes(ref, lambda c: c["calcul"]["mediane"]),
+                   toutes(lu, lambda c: c["calcul"]["mediane"]))
+    assert chacune(lambda avant, apres: 2.3 < avant - apres < 2.5, toutes(ref, lambda c: c["parts"]["recadrage"]),
+                   toutes(lu, lambda c: c["parts"]["recadrage"]))
+    assert ("Le calcul d'une image, lui, perd trois millisecondes environ à la médiane; aux instants complets, le "
+            "recadrage en rend près de deux et demie") in agir
+    a, b = fusion["traitements"][REFERENCE], fusion["traitements"][LU]
+    assert {cle for cle in a.keys() | b.keys() if a.get(cle) != b.get(cle)} == {"moteur", "chaine", "copies", "recadrage",
+                                                                               "parts"}
+    assert (a["chaine"], b["chaine"], b["copies"], b["recadrage"]) == (CHAINE_REFERENCE, CHAINE_LUE, "processus", "fils")
+    assert ("Les deux traitements diffèrent par trois choses à la fois, les copies, la taille de l'étape 1 et les fils "
+            "du recadrage : la mesure dit ce que donne leur somme dans les plis, pas ce qui revient à chacune") in agir
+    # ---- ce qui ne passe pas sous le budget : le total le plus long, les premières images d'un passage
+    assert min(toutes(lu, lambda c: c["total"]["max"])) > budget
+    assert ("Le total le plus long d'une exécution du traitement proposé dépasse le budget dans chaque pli, à chaque "
+            "répétition") in agir
+    for pli, numero, execution, publie in executions(LU):
+        premiers, tailles = premiers_instants(publie), Counter(image[0] for image in publie["images"])
+        assert len(premiers) == s["plis"][pli]["passages"]
+        hors = [image for image in publie["images"] if image[4] > budget]
+        assert len(hors) < 30 and sum(image[0] in premiers for image in hors) > 0.8 * len(hors), (pli, numero)
+        premieres = [image for image in publie["images"] if image[0] in premiers]
+        assert sum(tailles[image[0]] < 3 for image in premieres) > 0.85 * len(premieres), (pli, numero)
+    assert ("Les images qui sortent hors du budget sont peu nombreuses, moins de trente par exécution, et plus de huit "
+            "sur dix sont au premier instant d'un passage, après la pause pendant laquelle le rejeu ne livre rien, comme "
+            "aux étapes 19 et 20") in agir
+    assert min(toutes(lu, lambda c: c["instants"]["incomplets"]["total"]["p95"])) > budget
+    assert ("Les instants incomplets, qui comptent presque toutes ces premières images, gardent un 95e centile "
+            "au-dessus du budget; il tient à peu d'images, et la grille ne le lit pas") in agir
+    assert "La mesure ne dit pas pourquoi la première image d'un passage est plus lente" in agir
+    # ---- ce que le rejeu relève en livrant : les caméras livrent ensemble, pas tout à fait de la même façon
+    assert protocole["livraisons"]["regle"] == ("aucune : si les caméras ne livrent pas ensemble dans un pli, le journal "
+                                                "l'écrit à côté de la lecture")
+    assert ("Les caméras livrent ensemble dans chaque pli, avec les deux traitements : aucune image n'est livrée avec "
+            "plus d'une demi-période de retard, et la réserve que le protocole prévoyait n'a pas à jouer") in agir
+    livre = lambda duree, chiffre: (toutes(ref, lambda c: c["livraisons"][duree][chiffre]),      # noqa: E731
+                                    toutes(lu, lambda c: c["livraisons"][duree][chiffre]))
+    assert chacune(lambda publiee, proposee: publiee - proposee > 1.5, *livre("retard", "p95"))
+    assert chacune(lambda publiee, proposee: publiee > proposee, *livre("ecart", "p95"))
+    assert chacune(lambda publiee, proposee: publiee > proposee, *livre("ecart", "mediane"))
+    assert chacune(lambda publiee, proposee: proposee - publiee > 2.0, *livre("decodage", "mediane"))
+    assert ("Avec la chaîne publiée, le retard d'une livraison sur l'instant prévu est plus long de plus d'une "
+            "milliseconde et demie au 95e centile, et les trois livraisons d'un instant s'étalent davantage; avec le "
+            "traitement proposé, c'est le décodage d'une image qui prend plus de deux millisecondes de plus à la "
+            "médiane") in agir
+    assert "Le total part de la livraison, et aucun de ces écarts n'y entre" in agir
+    assert ("le décodage décalé d'une demi-période tombe pendant le calcul de la troisième image servie d'un instant : "
+            "ce calcul n'est pas plus long de plus d'une demi-milliseconde que celui des deux premières, à la "
+            "médiane") in agir
+    assert "La mesure ne dit pas d'où viennent ces écarts" in agir
+    # ---- la première exécution de la mesure, celle de la référence dans le pli 0, est la plus longue des douze
+    premier = publies[PLIS[0]][0][0]
+    assert premier["executions"][0]["traitement"] == REFERENCE
+    assert premier["meta"]["date"] == min(rapport["meta"]["date"] for pli in PLIS for rapport in publies[pli][0])
+    for chiffre, ecart in ((lambda c: c["calcul"]["mediane"], 0.5), (lambda c: c["total"]["p95"], 1.5)):
+        la_premiere, *les_autres = toutes(ref, chiffre)
+        assert la_premiere - max(les_autres) > ecart
+    assert ("La première exécution de la mesure, celle de la chaîne publiée dans le pli 0, est la plus longue des douze "
+            "de la référence : son calcul prend à la médiane plus d'une demi-milliseconde de plus qu'à toute autre, et "
+            "son 95e centile plus d'une milliseconde et demie. Elle est publiée telle quelle, et la lecture n'en dépend "
+            "pas") in agir
+    # ---- ce qui suit la mesure, comme le protocole le fixait : le traitement reste proposé, rien n'est adopté
+    assert ("« Confirmé, budget tenu » : le traitement reste proposé, et ce qui manquait du côté des plis pour l'adopter "
+            "est fait; l'adopter reste une étape à elle, décidée à part, qui fixerait d'abord le rejeu des mesures : le "
+            "seuil, les commandes, les séquences publiées et toutes les latences en dépendent.") in regles
+    assert "Ce qui suit, comme le protocole le fixait." in agir
+    assert ("reste proposé pour l'inspection en direct avec Core ML, et ce qui manquait du côté des plis pour l'adopter "
+            "est fait. Il n'est pas adopté : l'adopter reste une étape à elle, décidée à part, qui fixerait d'abord le "
+            "rejeu des mesures, puisque le seuil, les commandes, les séquences publiées et toutes les latences en "
+            "dépendent") in agir
+    assert "la chaîne publiée, ses commandes et ses mesures ne changent pas, et le tableau du journal non plus" in regles
+    assert ("La chaîne publiée, ses commandes et ses mesures ne changent pas, le tableau du journal non plus, et les "
+            "mesures des étapes 11 à 20 ne sont pas réécrites") in agir
+    assert "Le résumé du README n'est pas modifié dans cette étape" in regles
+    assert "Le traitement reste proposé, sans être adopté : l'adopter fixerait d'abord le rejeu des mesures." in decision
+    assert f"(docs/amelioration_continue.md#{ETAPES_JOURNAL[21]})" in decision and "#la-suite" not in fiche
+    assert "rend-il les verdicts attendus, plus tôt que la chaîne publiée?" in question
+    assert ("Oui, dans chaque pli : verdicts attendus, aucune image perdue, budget tenu, là où la chaîne publiée, avec "
+            "une seule copie, le dépasse") in decision
+    assert "L'écart tient surtout à l'attente : une image n'attend plus le calcul des deux autres" in decision
+    # ---- ce que l'étape ne dit pas est dit, et la chaîne n'est dite temps réel nulle part
+    assert "Les modèles des plis ont l'architecture des modèles publiés" in regles
+    assert ("si le traitement tient avec un autre modèle, les modèles des plis ayant l'architecture des modèles "
+            "publiés") in agir
+    assert "Les plis ne jugent pas des pièces défectueuses nouvelles" in regles
+    assert ("s'il tient sur d'autres pièces défectueuses, les passages défectueux des plis étant ceux du test, les mêmes "
+            "dans chaque pli") in agir
+    assert "ce que la réception d'une image coûte au poste sur une ligne" in agir
+    assert "un écart plus petit que la dispersion d'une répétition à l'autre ne se verrait pas" in regles
+    assert ("Chaque pli n'a qu'un entraînement, d'une seule graine, et trois répétitions : un écart plus petit que la "
+            "dispersion d'une répétition à l'autre ne se verrait pas") in agir
+    assert "Les deux traitements sont comparés dans les mêmes répétitions, pas dans la même exécution." in agir
+    assert ("« Confirmé » veut dire qu'aucun verdict n'a changé et qu'aucun budget n'a été dépassé ici, pas qu'il en ira "
+            "de même sur d'autres pièces") in agir
+    assert "ce que plusieurs fils donnent dépend des cœurs libres" in regles and "Aucune caméra n'est branchée" in agir
+    assert "ce que plusieurs fils donnent dépend des cœurs libres" in agir
+    assert agir.count("temps réel") == 1 and "La chaîne n'est pas présentée comme temps réel." in agir
+    assert "temps réel" not in planifier + realiser + verifier + suite + fiche
+    # ---- « Planifier » : ce que le protocole fixait, au passé
+    assert ("L'étape 20 laissait écrit ce qui manquait pour adopter le traitement proposé, et celle-ci mesure le premier "
+            "point") in planifier
+    assert ("le flux des trois caméras est rejoué dans chacun des 4 plis officiels, avec les deux modèles du pli, exportés "
+            "à l'étape 13 et reconnus à leur empreinte, et les passages de test du pli") in planifier
+    assert ("la chaîne publiée, une seule copie des deux modèles à 640 px, le recadrage sur un fil, une image à la fois, "
+            "qui sert de référence; et le traitement que l'étape 20 a lu, pris tel quel") in planifier
+    ordre = [repetition for pli in PLIS for repetition in protocole["ordre"]["plis"][pli]]
+    assert len(ordre) == len(PLIS) * prevues and all(b == a[::-1] for a, b in zip(ordre, ordre[1:]))
+    assert ("Trois répétitions par pli rejouent les deux exécutions, en commençant tour à tour par l'une et par l'autre, "
+            "d'un pli au suivant aussi.") in planifier
+    assert "La grille se lit sur les 4 plis réunis : confirmé, budget tenu, si dans chaque pli" in planifier
+    assert "Aucune règle ne se lit sur ces chiffres" in planifier and f"(../configs/{PROTOCOLE.name})" in planifier
+    # ---- « Réaliser » : l'ordre écrit, aucune exécution interrompue ni en échec, le commit noté par les rapports
+    rapports = [rapport for pli in PLIS for rapport in publies[pli][0]]
+    assert [rapport["ordre"] for rapport in rapports] == ordre
+    assert sum(len(rapport["executions"]) for rapport in rapports) == 2 * len(PLIS) * prevues
+    assert all(rapport["complete"] and not rapport["meta"]["code"]["modifie"] for rapport in rapports)
+    assert [rapport["meta"]["date"] for rapport in rapports] == sorted(rapport["meta"]["date"] for rapport in rapports)
+    code = {rapport["meta"]["code"]["commit"] for rapport in rapports}
+    assert len(code) == 1 and f"code [`{code.pop()[:7]}`]" in commits and "protocole [`" in commits
+    assert "chaque rapport note le commit du code, celui de la commande publiée, sans modification" in realiser
+    assert "les exécutions ont suivi l'ordre écrit dans le protocole, un pli après l'autre" in realiser
+    assert "Aucune répétition n'a été interrompue ni refaite, et aucune exécution n'a échoué." in realiser
+    assert f"`{mesure['commande']} relire`" in realiser
+    assert ("Un essai court (`--limite`) est permis avant, pour vérifier que les modèles de chaque pli se chargent et "
+            "que la commande tourne : il s'écrit hors des mesures publiées.") in regles
+    assert ("Un essai court de la commande, permis par le protocole, a tourné une fois, avant la publication des "
+            "commits, sur quelques passages de chaque pli, pour vérifier que les modèles de chaque pli se chargent et "
+            "que la commande tourne. Écrit hors des mesures publiées, aucune lecture n'en est tirée.") in realiser
+    assert not [f for pli in PLIS for f in etape.dossier_des_mesures(protocole, pli).glob("*essai*")]
+    assert (a["parts"], b["parts"]) == ("inspection.parts_du_calcul:ChaineChronometree",
+                                        "inspection.recadrage_fils:ChaineAuRecadrageEnFils")
+    assert ("Le code publié de l'inspection n'a pas été touché : la référence charge la chaîne qui relève ses parts, "
+            "celle de l'étape 19, et le traitement lu celle de l'étape 20, avec les fichiers du pli.") in realiser
+    assert ("au lancement, la commande a recalculé le seuil et les verdicts attendus de chaque chaîne dans chaque pli, et "
+            "avant chaque répétition elle a comparé l'empreinte des fichiers de modèles du pli à celle que la fiche de "
+            "l'étape 13 publie") in realiser
+    assert "Rien n'a été exporté ni réentraîné" in realiser
+    assert "Aucun modèle n'a été chargé et aucune durée n'a été relevée" in realiser
+    assert all(s["plis"][pli]["etat_de_la_machine"]["processeur_occupe_pct"]["max"] < 15 for pli in PLIS)
+    assert ("La machine était dans son état ordinaire, ses applications ouvertes, sans calcul lourd étranger à ce "
+            "dépôt.") in realiser
+    # ---- « La suite » ne déclare plus cette étape : ce qu'elle a trouvé, ce qui reste proposé, ce qui manque encore
+    assert "L'étape 21 est déclarée" not in suite and "<!-- debut:journal traitement_plis -->" not in suite
+    assert suite.split("\n\n")[1].startswith("Aucune étape n'est déclarée pour l'instant.")
+    assert ("Ce qui manquait pour adopter ce traitement restait écrit : juger dans les plis officiels la chaîne dont "
+            "l'étape 1 passe à 320 px, et décider du rejeu qui décode après le calcul. L'étape 21 a mesuré la première, "
+            "dans le flux des trois caméras : dans chacun des 4 plis officiels, avec les modèles du pli, le traitement "
+            "proposé rend ses résultats plus tôt que la chaîne publiée, dans le budget, sans perdre d'image, et chaque "
+            "passage reçoit le verdict attendu. Il reste proposé, sans être adopté : ce qui manquait du côté des plis "
+            "est fait. La seconde n'est pas déclarée, et rien ne dit qu'elles suffisent sur une ligne.") in suite

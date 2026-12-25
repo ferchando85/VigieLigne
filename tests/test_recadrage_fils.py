@@ -1802,6 +1802,6 @@ def test_ce_que_le_journal_ecrit_a_la_main_de_l_etape_se_retrouve_dans_les_fichi
             "fois c'est le calcul de la chaîne qui raccourcit") in suite
     assert ("Le recadrage sur plusieurs fils est proposé avec cette copie par caméra, sans être adopté : la chaîne "
             "publiée garde son recadrage sur un fil.") in suite
-    assert ("Ce qui manque pour adopter ce traitement reste écrit : juger dans les plis officiels la chaîne dont "
-            "l'étape 1 passe à 320 px, et décider du rejeu qui décode après le calcul.") in suite
+    assert ("Ce qui manquait pour adopter ce traitement restait écrit : juger dans les plis officiels la chaîne "
+            "dont l'étape 1 passe à 320 px, et décider du rejeu qui décode après le calcul.") in suite
     assert "rien ne dit qu'elles suffisent sur une ligne." in suite

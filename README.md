@@ -577,13 +577,18 @@ Les sections plus haut décrivent le point de départ et où en sont les chiffre
 
 ### Étape 21 : le traitement proposé dans les plis
 
-*Déclarée le 25 décembre 2026.* **La question.** Le traitement proposé (une copie par caméra, l'étape 1 à 320 px, le recadrage sur plusieurs fils) n'a été mesuré qu'avec une seule paire de modèles. Dans les 4 plis officiels, avec les modèles de chaque pli, rend-il les verdicts attendus, plus tôt que la chaîne publiée?
+*25 décembre 2026.* **La question.** Le traitement proposé à l'étape 20 n'avait été mesuré qu'avec une seule paire de modèles. Dans les 4 plis officiels, avec les modèles de chaque pli, rend-il les verdicts attendus, plus tôt que la chaîne publiée?
 
 <!-- debut:avancees etape21 -->
-*À mesurer : la latence de la livraison au résultat et les verdicts du traitement proposé, dans les 4 plis officiels.* Commande qui produit le fichier manquant : `python scripts/banc_traitement_plis.py mesurer`
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/medias/journal/etape21_sombre.png">
+  <img alt="Dans chacun des 4 plis officiels, le total d'une image avec la chaîne publiée puis avec le traitement proposé, face au budget, et la lecture de chaque pli" src="docs/medias/journal/etape21.png" width="720">
+</picture>
+
+**Mesuré**, dans les 4 plis officiels, 3 répétitions par pli, avec Core ML INT8 et les modèles de chaque pli, les trois caméras livrant au même instant, pour un budget de 22,2 ms par image. Total de la livraison au résultat sur les plis réunis, au 95e centile puis à la médiane. La chaîne publiée, une seule copie : 50,2 à 52,8 ms, puis 29,0 à 30,3 ms. Le traitement proposé, une copie par caméra : 14,9 à 15,3 ms, puis 12,6 à 12,7 ms. Pli par pli, au 95e centile, la chaîne publiée puis le traitement proposé : pli 0, 50,5 à 52,8 ms puis 15,1 à 15,2 ms (**confirmé, budget tenu**); pli 1, 50,2 à 51,0 ms puis 14,9 à 15,0 ms (**confirmé, budget tenu**); pli 2, 50,4 à 51,2 ms puis 15,0 à 15,1 ms (**confirmé, budget tenu**); pli 3, 50,8 à 51,0 ms puis 15,1 à 15,3 ms (**confirmé, budget tenu**). Passages qui reçoivent le verdict attendu avec le traitement proposé, toutes répétitions comptées : 282 sur 282. Aucune image perdue. Lecture, selon la grille fixée avant la mesure : **traitement confirmé dans les plis, budget tenu**.
 <!-- fin:avancees -->
 
-**La décision.** À venir : protocole et commande précèdent la mesure. Hors ligne, l'étape 13 y a vu cette chaîne rendre les verdicts de la chaîne à 640 px; rien ne dit que le flux les rend, ni que le budget tient. [L'étape déclarée dans le journal](docs/amelioration_continue.md#la-suite).
+**La décision.** Oui, dans chaque pli : verdicts attendus, aucune image perdue, budget tenu, là où la chaîne publiée, avec une seule copie, le dépasse. L'écart tient surtout à l'attente : une image n'attend plus le calcul des deux autres. Le traitement reste proposé, sans être adopté : l'adopter fixerait d'abord le rejeu des mesures. [Le détail dans le journal](docs/amelioration_continue.md#etape-21-le-traitement-propose-dans-les-plis).
 
 Les étapes à venir s'ajouteront ici, à la suite. Les pistes ouvertes : [docs/resultats.md](docs/resultats.md#prochaines-etapes).
 
