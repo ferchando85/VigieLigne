@@ -829,11 +829,55 @@ def figure_20(f, theme):
     return _figure_plusieurs(20, f, theme, (13.5 + 11.5 * len(lignes) + 17, dessiner))
 
 
+def figure_21(f, theme):
+    """Dans chacun des plis officiels, le total d'une image avec la chaîne publiée puis avec le traitement proposé, face
+    au budget, et la lecture de chaque pli (étape 21)."""
+    plis, titres, ensemble = f["plis"], f["titres"], f["ensemble"]
+    p = Toile(theme, 33 + 23.5 * len(plis) + 25)
+    haut = p.entete(etape(21), TITRES_AVANCEES[21], f["lecture"], f["etat"])
+    x0, largeur = 5, 62
+    maximum = max(*(max(pli[cle]["p95"]) for pli in plis for cle in ("reference", "traitement")), f["budget"]) * 1.06
+
+    def x(valeur):
+        return x0 + largeur * valeur / maximum
+    y = haut + 8
+    xb = x(f["budget"])
+    p.trait(xb, y - 6.5, xb, y - 4.8, couleur=p.t["encre"], epaisseur=1.6, linestyle=(0, (4, 3)))
+    p.texte(xb, y - 8.6, f"budget : {ms(f['budget'])}", taille=9.8, gras=True, ha="center")
+    for pli in plis:
+        # la couleur du traitement proposé est celle de la lecture du pli; la chaîne publiée reste en retrait
+        couleurs = {"reference": p.t["retrait"], "traitement": p.couleur(pli["etat"])}
+        p.texte(x0, y - 2.8, f"{pli['pli'][0].upper()}{pli['pli'][1:]}, {pli['passages']} passages", taille=10.6, gras=True)
+        p.texte(96, y - 2.8, pli["lecture"], taille=9.6, gras=True, ha="right")
+        for rang, cle in enumerate(("reference", "traitement")):
+            yb = y + 6.6 * rang
+            p.trait(xb, yb - 0.9, xb, yb + 5.1, couleur=p.t["encre"], epaisseur=1.6, linestyle=(0, (4, 3)))
+            mediane, p95 = mean(pli[cle]["mediane"]), mean(pli[cle]["p95"])
+            p.boite(x0, yb, x(mediane) - x0, 4.2, fond=couleurs[cle], rayon=0.7)
+            p.trait(x(mediane), yb + 2.1, x(p95), yb + 2.1, couleur=couleurs[cle], epaisseur=2.2)
+            p.trait(x(p95), yb + 0.4, x(p95), yb + 3.8, couleur=couleurs[cle], epaisseur=2.6)
+            p.texte(96, yb + 2.1, _flux_plage(pli[cle]["p95"]), taille=10, gras=cle == "traitement", ha="right")
+        y += 23.5
+    y -= 3.5
+    p.boite(x0, y - 1.4, 5.5, 2.8, fond=p.t["retrait"], rayon=0.6)
+    p.texte(x0 + 7.5, y, titres["reference"][0].lower() + titres["reference"][1:], taille=9.6, couleur=p.t["encre2"])
+    p.boite(x0, y + 3.4, 5.5, 2.8, fond=p.couleur(f["etat"]), rayon=0.6)
+    p.texte(x0 + 7.5, y + 4.8, titres["traitement"][0].lower() + titres["traitement"][1:], taille=9.6, couleur=p.t["encre2"])
+    p.texte(x0, y + 10.2, "Barre : médiane; trait : 95e centile, là où le budget se lit, écrit à droite", taille=9.6,
+            couleur=p.t["encre2"])
+    perdues = ensemble["perdues"]
+    p.texte(x0, y + 15, f"{f['repetitions']} répétitions par pli, {f['nom']}, les trois caméras ensemble", taille=9.6,
+            couleur=p.t["encre2"])
+    p.texte(x0, y + 19.8, f"Verdicts attendus : {sur(ensemble['memes_verdicts'], ensemble['passages'])} passages; "
+            + ("aucune image perdue" if not perdues else f"{perdues} images perdues"), taille=9.6, couleur=p.t["encre2"])
+    return p
+
+
 FIGURES = {"bilan": figure_bilan, "etape1": figure_1, "etape2": figure_2, "etape3": figure_3, "etape4": figure_4,
            "etape5": figure_5, "etape6": figure_6, "etape7": figure_7, "etape8": figure_8, "etape9": figure_9,
            "etape10": figure_10, "etape11": figure_11, "etape12": figure_12, "etape13": figure_13,
            "etape14": figure_14, "etape15": figure_15, "etape16": figure_16, "etape17": figure_17,
-           "etape18": figure_18, "etape19": figure_19, "etape20": figure_20}
+           "etape18": figure_18, "etape19": figure_19, "etape20": figure_20, "etape21": figure_21}
 
 
 def tracer(mesures, sortie):

@@ -222,3 +222,925 @@ def test_le_protocole_dit_ce_que_la_mesure_ne_dira_pas(texte):
         assert phrase in texte
     # la seule phrase qui parle de temps réel est celle qui dit que la chaîne ne l'est pas
     assert texte.count("temps réel") == 1 and "la chaîne n'est pas présentée comme temps réel" in texte
+
+
+# ====================================================================== le code, sans Core ML ni jeu de données
+
+import os  # noqa: E402
+import shutil  # noqa: E402
+
+from inspection import copies_du_moteur, flux, parts_du_calcul, pixels_plis, recadrage_fils  # noqa: E402
+from inspection import traitement_plis as etape  # noqa: E402
+from scripts import banc_flux  # noqa: E402
+from scripts import banc_traitement_plis as commande  # noqa: E402
+from tests.imitation import PASSAGES, fabriquer  # noqa: E402
+from tests.test_latence_flux import releve  # noqa: E402
+from tests.test_parts_du_calcul import IMITATION  # noqa: E402
+
+INSTANTS, FILE, BOUCLE, REMISE = 12, 0.2, 0.3, 0.4      # ce que le rejeu d'imitation donne à chaque image
+CALCUL = {REFERENCE: 14.0, LU: 11.0}                    # le calcul d'une image, en ms, pour chaque traitement
+RECADRAGE = {REFERENCE: 4.0, LU: 0.9}
+
+
+@pytest.fixture(scope="module")
+def protocoles():
+    return etape.charger_protocoles()
+
+
+@pytest.fixture(scope="module")
+def lus(protocoles):
+    """Ce que l'étape relit de l'étape 13 dans les mesures publiées : fiche, seuils et verdicts de chaque pli."""
+    protocole, etape11, _, _ = protocoles
+    return etape.lire_l_etape_13(protocole, etape11)
+
+
+def preparer(racine):
+    """Ce que l'étape relit des étapes 13 et 20, mis dans `racine` sans le copier."""
+    for dossier in ("moins_de_pixels_plis", "supervised_all"):
+        if not (racine / dossier).exists():
+            (racine / dossier).symlink_to(RESULTATS / dossier)
+    return racine
+
+
+def faux_verifier(protocole, etape11, etape5, dossier_poids=None, racine=None, configs=None):
+    return {pli: {moteur: {etape_: f"{pli}/{etape_}_{moteur}" for etape_ in ("etape1", "etape2")}
+                  for moteur in (MOTEUR_REFERENCE, MOTEUR_LU)} for pli in PLIS}
+
+
+def parts_d_imitation(une, recadrage_ms):
+    """Les parts d'une image d'imitation dont le calcul prend `une` ms et le recadrage `recadrage_ms`, dans l'ordre
+    des colonnes."""
+    chaine = une - REMISE
+    etape1 = 1.0 + 3.0 + 0.5 + 0.2
+    etape2 = chaine - etape1 - recadrage_ms - 0.1
+    return [round(valeur, 3) for valeur in (chaine, etape1, 1.0, 3.0, 0.5, recadrage_ms, etape2, 0.8,
+                                            etape2 - 0.8 - 0.6 - 0.2, 0.6)] + [1]
+
+
+def faux_rejeu(lus, calcul=None, echecs=(), ecartees=None, verdicts=None, recus=None):
+    """Un remplaçant de traitement_plis.executer_dans_un_processus : ce qu'un rejeu relèverait dans un pli si le
+    calcul d'une image prenait `calcul[traitement]` ms (plus 0,01 ms par répétition et 0,1 ms par rang de pli). Avec
+    une copie par caméra, aucune image n'attend; avec une seule copie, chaque image attend celles de son instant
+    servies avant elle. echecs, ecartees, verdicts : par (pli, traitement, rang de la répétition). `recus` : la liste
+    où noter le pli, les fichiers de modèles et le seuil donnés à chaque rejeu."""
+    calcul, appels = {**CALCUL, **(calcul or {})}, {}
+
+    def executer(protocole, etape5, traitement, arrivee, modeles, seuil, travail, limite=None):
+        pli = etape5["mesure"]["decoupage"]
+        rang = appels[(pli, traitement)] = appels.get((pli, traitement), 0) + 1
+        if recus is not None:
+            recus.append((pli, traitement, modeles, seuil, limite))
+        if (pli, traitement, rang) in echecs:
+            raise RuntimeError("le rejeu du flux a échoué (code 1)")
+        reglage = protocole["traitements"][traitement]
+        attendus = lus[pli]["verdicts"][reglage["moteur"]]
+        cles, une = sorted(attendus)[:limite], calcul[traitement] + 0.01 * rang + 0.1 * PLIS.index(pli)
+        par_image, parts, livraisons, tic = [], [], [], 0
+        for _ in cles:
+            for instant in range(INSTANTS):
+                tic += 1
+                for camera in range(min(3, INSTANTS - instant)):  # les deux derniers instants : deux images, puis une
+                    file = FILE if reglage.get("copies") else FILE + camera * une
+                    par_image.append([tic, camera, file, une, file + une + BOUCLE])
+                    parts.append(parts_d_imitation(une, RECADRAGE[traitement]))
+                    livraisons.append([tic, camera, 13.0 + 0.1 * camera, 0.05 + 0.02 * camera])
+            tic += 15
+        change = (verdicts or {}).get((pli, traitement, rang), {})
+        pieces = [{"numero": numero, "sources": [cle], "verdict": change.get(cle, attendus[cle]), "score": 0.5,
+                   "scores": {}, "camera_decisive": None, "alerte_apres_ms": 310.0 if attendus[cle] == "NOK" else None,
+                   "delai_verdict_ms": 512.0 + rang} for numero, cle in enumerate(cles, 1)]
+        perdues = (ecartees or {}).get((pli, traitement, rang), 0)
+        brut = {"traitement": traitement, "arrivee": arrivee, "moteur": reglage["moteur"],
+                "materiel": "Imitation (processeur et moteur neuronal)", "seuil": seuil, "debut": "2026-12-23 09:00:00",
+                "flux_s": 86.4, "passages": cles,
+                "images": {"livrees": len(par_image) + perdues, "ecartees_tampon_plein": perdues, "livrees_en_retard": 0,
+                           "recues": len(par_image), "traitees": len(par_image), "immobiles": 0, "hors_ordre": 0,
+                           "convoyeur_vide": 9},
+                "par_image": par_image, "pieces": pieces, "parts": {"colonnes": list(COLONNES), "images": parts},
+                "livraisons": livraisons, "decodage_apres_periodes": reglage["decodage_apres_periodes"]}
+        if reglage.get("copies"):
+            brut["copies"] = {"nombre": 3, "dans": reglage["copies"]}
+        return brut
+    return executer
+
+
+def p95_attendu(traitement, pli, rang, calcul=None):
+    """Le 95e centile du total que le rejeu d'imitation donne : avec une copie par caméra, toutes les images ont le
+    même total; avec une seule copie, c'est celui de la troisième image servie d'un instant."""
+    une = {**CALCUL, **(calcul or {})}[traitement] + 0.01 * rang + 0.1 * PLIS.index(pli)
+    return round(FILE + (1 if traitement == LU else 3) * une + BOUCLE, 2)
+
+
+def mesurer(protocoles, lus, racine, executer=None, **options):
+    protocole, etape11, etape5, _ = protocoles
+    return etape.mesurer(protocole, etape5, etape11, preparer(racine), travail=racine / "travail",
+                         executer=executer or faux_rejeu(lus), relever=releve(), verifier=faux_verifier, **options)
+
+
+def relire(protocoles, racine):
+    protocole, etape11, etape5, etape10 = protocoles
+    return etape.relire(protocole, etape5, etape10, etape11, racine)
+
+
+@pytest.fixture()
+def mesure_faite(protocoles, lus, tmp_path):
+    """Les 3 répétitions d'imitation de chaque pli, et leur synthèse."""
+    mesurer(protocoles, lus, tmp_path)
+    synthese, verifies = relire(protocoles, tmp_path)
+    return tmp_path, synthese, verifies
+
+
+# ------------------------------------------------------------------ le protocole que lisent les fonctions de l'étape 11
+
+def test_les_fonctions_de_l_etape_11_lisent_son_protocole_pour_chaque_pli(protocoles, etape13, etape20):
+    protocole, etape11, etape5, _ = protocoles
+    de_l_etape_20 = recadrage_fils.protocole_du_flux(etape20, etape11)
+    for pli, passages in zip(PLIS, etape13["plis"]["passages_de_test"]):
+        fusion = etape.protocole_du_flux(protocole, etape11, pli)
+        # de l'étape 20, tels quels : le flux (au nombre de passages près), l'arrivée, l'état de la machine, la précision
+        assert fusion["flux"] == {**de_l_etape_20["flux"], "passages": passages}
+        for section in ("arrivees", "etat_de_la_machine", "etape_5", "etape_10"):
+            assert fusion[section] == de_l_etape_20[section]
+        assert fusion["lecture"]["precision_ms"] == de_l_etape_20["lecture"]["precision_ms"] == 0.1
+        # deux exécutions : la chaîne publiée, qui relève ses parts dans le processus du rejeu, et le traitement lu
+        assert flux.combinaisons(fusion) == [f"{REFERENCE}/simultanee", f"{LU}/simultanee"]
+        assert flux.combinaison_lue(fusion) == f"{LU}/simultanee"
+        assert fusion["traitements"][LU] == de_l_etape_20["traitements"][LU]
+        assert fusion["traitements"][LU]["parts"] == "inspection.recadrage_fils:ChaineAuRecadrageEnFils"
+        assert fusion["traitements"][REFERENCE] == {"moteur": MOTEUR_REFERENCE, "chaine": CHAINE_REFERENCE, "lot_max": 1,
+                                                    "regroupement_ms": 0.0, "decodage_apres_periodes": 0.5,
+                                                    "parts": "inspection.parts_du_calcul:ChaineChronometree"}
+        # les répétitions du pli, dans l'ordre écrit; le dossier des mesures est celui du pli
+        assert fusion["repetitions"]["nombre"] == 3 and fusion["ordre"]["repetitions"] == protocole["ordre"]["plis"][pli]
+        du_pli = etape.etape5_du_pli(etape5, pli)
+        assert du_pli["mesure"]["decoupage"] == pli and etape5["mesure"]["decoupage"] == "supervised_all"
+        assert {cle: valeur for cle, valeur in du_pli.items() if cle != "mesure"} \
+            == {cle: valeur for cle, valeur in etape5.items() if cle != "mesure"}
+        assert flux.dossier_des_mesures(fusion, du_pli, Path("r")) == etape.dossier_des_mesures(protocole, pli, Path("r")) \
+            == Path("r") / pli / "traitement_dans_les_plis"
+    assert etape.plis(protocole) == dict(zip(PLIS, [24, 24, 24, 22]))
+    assert etape.tailles_du_rejeu(protocole, etape11, REFERENCE) == (640, 640)
+    assert etape.tailles_du_rejeu(protocole, etape11, LU) == (320, 640)
+    assert etape.dossier_de_la_synthese(protocole, Path("r")) == Path("r") / "traitement_dans_les_plis"
+    assert etape.dossier_de_travail().name == "traitement_dans_les_plis"
+    with pytest.raises(etape.Arret, match="n'est pas un pli de l'étape 13"):
+        etape.protocole_du_flux(protocole, etape11, "supervised_all")
+
+
+@pytest.mark.parametrize("retouche, raison", [
+    (lambda p: p["traitements"][REFERENCE].update(copies="processus"), "n'est pas la chaîne publiée de l'étape 11"),
+    (lambda p: p["traitements"][REFERENCE].update(lot_max=3), "n'est pas la chaîne publiée de l'étape 11"),
+    (lambda p: p["traitements"][REFERENCE].update(decodage_apres_periodes=0.0), "n'est pas rejouée comme le traitement lu"),
+    (lambda p: p["traitements"][REFERENCE].update(chaine="320_640"), "ne sont pas celles que l'étape 13 a passées"),
+    (lambda p: p["traitements"].update({LU: {"moteur": MOTEUR_LU}}), "n'est pas celui que l'étape 20 a lu"),
+    (lambda p: p["traitements"].update(lus=[LU, REFERENCE]), "lit un seul traitement"),
+    (lambda p: p["etape_11"].update(arrivee="decalee"), "ne sont pas ceux que l'étape 20 lit"),
+    (lambda p: p["parts"].update(colonnes=COLONNES[:-1]), "ne sont pas celles que la commande relève"),
+    (lambda p: p["parts"].update(releve="inspection.chaine:ChaineInspection"), "ne charge pas la chaîne qui relève ses parts"),
+    (lambda p: p["ordre"]["plis"].pop(PLIS[0]), "n'est pas écrit pour chacun des plis"),
+])
+def test_un_protocole_retouche_arrete_la_commande(protocoles, retouche, raison):
+    import copy
+    protocole, etape11 = copy.deepcopy(protocoles[0]), protocoles[1]
+    retouche(protocole)
+    with pytest.raises(etape.Arret, match=raison):
+        etape.protocole_du_flux(protocole, etape11, PLIS[1])
+
+
+# ------------------------------------------------------------------ ce que l'étape relit de l'étape 13
+
+def test_le_seuil_et_les_verdicts_de_chaque_pli_se_recalculent_des_detections_publiees(protocoles, lus, etape13):
+    protocole, etape11, _, _ = protocoles
+    e13 = protocole["etape_13"]
+    rapport = json.loads((RESULTATS / e13["dossier"] / e13["rapport"]).read_text())
+    fiche = json.loads((RESULTATS / e13["dossier"] / e13["modeles"]).read_text())
+    assert list(lus) == PLIS
+    for pli, passages in zip(PLIS, etape13["plis"]["passages_de_test"]):
+        lu = lus[pli]
+        assert set(lu) == {"fiche", "seuils", "verdicts"} and set(lu["seuils"]) == {MOTEUR_REFERENCE, MOTEUR_LU}
+        for moteur, chaine in ((MOTEUR_REFERENCE, CHAINE_REFERENCE), (MOTEUR_LU, CHAINE_LUE)):
+            publiee = rapport["plis"][pli]["chaines"][chaine]
+            # le seuil passe sans arrondi au rejeu, et s'écrit comme celui du rapport une fois arrondi
+            assert round(lu["seuils"][moteur], 4) == publiee["verdicts"]["seuil"]
+            assert lu["verdicts"][moteur] == {p["cle"]: p["verdict"] for p in publiee["passages"]}
+            assert len(lu["verdicts"][moteur]) == passages
+            taille1, taille2 = chaine.split("_")
+            assert lu["fiche"]["modeles"][moteur] == {
+                "etape1": {cle: fiche["plis"][pli]["modeles"][taille1]["etape1"][cle] for cle in ("fichier", "sha256")},
+                "etape2": {cle: fiche["plis"][pli]["modeles"][taille2]["etape2"][cle] for cle in ("fichier", "sha256")}}
+        # le verdict attendu du traitement lu est, pour chaque passage, celui de la chaîne publiée dans ce pli
+        assert lu["verdicts"][MOTEUR_LU] == lu["verdicts"][MOTEUR_REFERENCE]
+        assert lu["fiche"]["modeles"][MOTEUR_LU]["etape2"] == lu["fiche"]["modeles"][MOTEUR_REFERENCE]["etape2"]
+        assert lu["fiche"]["modeles"][MOTEUR_LU]["etape1"] != lu["fiche"]["modeles"][MOTEUR_REFERENCE]["etape1"]
+    # les deux chaînes ne choisissent pas le même seuil : chacune garde le sien
+    assert all(lus[pli]["seuils"][MOTEUR_LU] != lus[pli]["seuils"][MOTEUR_REFERENCE] for pli in PLIS)
+
+
+def test_ce_qui_manque_a_l_etape_13_arrete_sans_rien_mesurer(protocoles, tmp_path):
+    protocole, etape11, _, _ = protocoles
+    e13 = protocole["etape_13"]
+    with pytest.raises(etape.Arret, match="modeles.json manque dans les mesures publiées de l'étape 13"):
+        etape.lire_l_etape_13(protocole, etape11, tmp_path)
+    shutil.copytree(RESULTATS / e13["dossier"], tmp_path / e13["dossier"])
+    etape.lire_l_etape_13(protocole, etape11, tmp_path)             # la copie se relit comme l'original
+    rapport = tmp_path / e13["dossier"] / e13["rapport"]
+    publie = json.loads(rapport.read_text())
+    # un rapport dont un verdict ne se retrouve pas dans les détections brutes
+    retouche = json.loads(rapport.read_text())
+    passage = retouche["plis"][PLIS[2]]["chaines"][CHAINE_LUE]["passages"][0]
+    passage["verdict"] = "OK" if passage["verdict"] != "OK" else "NOK"
+    rapport.write_text(json.dumps(retouche))
+    with pytest.raises(etape.Arret, match=f"dans le pli {PLIS[2]} ne redonnent pas le seuil et les verdicts du rapport"):
+        etape.lire_l_etape_13(protocole, etape11, tmp_path)
+    rapport.write_text(json.dumps(publie))
+    # une fiche qui ne porte plus un fichier de la chaîne
+    fiche = tmp_path / e13["dossier"] / e13["modeles"]
+    retouchee = json.loads(fiche.read_text())
+    del retouchee["plis"][PLIS[1]]["modeles"]["320"]["etape1"]
+    fiche.write_text(json.dumps(retouchee))
+    with pytest.raises(etape.Arret, match=f"ne porte pas les deux fichiers de la chaîne « 320_640 » dans le pli {PLIS[1]}"):
+        etape.lire_l_etape_13(protocole, etape11, tmp_path)
+    # des détections brutes qui manquent
+    (tmp_path / e13["dossier"] / "brut" / PLIS[0] / "val_640_640.json.gz").unlink()
+    with pytest.raises(etape.Arret, match=f"n'a pas publié les détections et les verdicts de la chaîne « 640_640 » dans le pli {PLIS[0]}"):
+        etape.lire_l_etape_13(protocole, etape11, tmp_path)
+
+
+def test_les_fichiers_de_chaque_pli_sont_verifies_avec_la_fiche_de_l_etape_13(protocoles):
+    protocole, etape11, etape5, _ = protocoles
+    recus = []
+
+    def verifier(fiche, etape13, etape5, dossier_poids):
+        recus.append((fiche["meta"]["commande"], etape13["mesure"]["nom"], dossier_poids))
+        return {pli: {taille: {etape_: Path(f"{pli}/{etape_}_{taille}") for etape_ in ("etape1", "etape2")}
+                      for taille in ("640", "320")} for pli in PLIS}
+    chemins = etape.verifier_les_modeles(protocole, etape11, etape5, "poids", verifier=verifier)
+    assert recus == [("python scripts/banc_pixels_plis.py exporter", "moins_de_pixels_plis", "poids")]
+    for pli in PLIS:
+        assert chemins[pli] == {MOTEUR_REFERENCE: {"etape1": Path(f"{pli}/etape1_640"), "etape2": Path(f"{pli}/etape2_640")},
+                                MOTEUR_LU: {"etape1": Path(f"{pli}/etape1_320"), "etape2": Path(f"{pli}/etape2_640")}}
+    # sans les poids des plis, restés sur la machine de mesure, la vérification de l'étape 13 arrête
+    assert etape.verifier_les_modeles.__defaults__[-1] is pixels_plis.verifier_les_modeles
+
+
+# ------------------------------------------------------------------ la mesure, avec des rejeux d'imitation
+
+def test_les_repetitions_suivent_l_ordre_ecrit_dans_chaque_pli(protocoles, lus, tmp_path):
+    protocole, etape11, etape5, _ = protocoles
+    recus = []
+    faits = mesurer(protocoles, lus, tmp_path, faux_rejeu(lus, recus=recus))
+    assert list(faits) == PLIS and all(len(faits[pli]) == 3 for pli in PLIS)
+    # pli après pli, et dans chaque pli l'ordre du protocole
+    assert [(pli, traitement) for pli, traitement, *_ in recus] == [
+        (pli, combinaison.split("/")[0]) for pli in PLIS for repetition in protocole["ordre"]["plis"][pli]
+        for combinaison in repetition]
+    # chaque rejeu reçoit les fichiers et le seuil de sa chaîne dans son pli, sans arrondi
+    for pli, traitement, modeles, seuil, limite in recus:
+        moteur = MOTEUR_LU if traitement == LU else MOTEUR_REFERENCE
+        assert modeles == {etape_: f"{pli}/{etape_}_{moteur}" for etape_ in ("etape1", "etape2")}
+        assert seuil == lus[pli]["seuils"][moteur] and limite is None
+    for pli, passages in etape.plis(protocole).items():
+        dossier = etape.dossier_des_mesures(protocole, pli, tmp_path)
+        assert sorted(f.name for f in dossier.iterdir()) == sorted(
+            f"{nom}_{numero}.{suffixe}" for numero in (1, 2, 3) for nom, suffixe in (("repetition", "json"), ("detail", "json.gz")))
+        for numero in (1, 2, 3):
+            rapport = json.loads((dossier / f"repetition_{numero}.json").read_text())
+            assert rapport["complete"] and rapport["decoupage"] == pli and rapport["numero"] == numero
+            assert rapport["ordre"] == protocole["ordre"]["plis"][pli][numero - 1]
+            assert rapport["meta"]["protocole"] == PROTOCOLE.name
+            assert rapport["modeles"] == {moteur: {etape_: modele["sha256"] for etape_, modele in etapes.items()}
+                                          for moteur, etapes in lus[pli]["fiche"]["modeles"].items()}
+            assert "materiel_de_la_reference" not in rapport
+            for execution in rapport["executions"]:
+                assert execution["pieces"]["passages"] == passages == execution["pieces"]["memes_verdicts"]
+                assert execution["pieces"]["une_piece_par_passage"] and all(execution["conditions"][c] for c in (
+                    "aucune_image_perdue", "memes_verdicts", "avant_l_image_suivante"))
+                # la chaîne publiée, seule copie, dépasse le budget; le traitement lu le tient
+                assert execution["conditions"]["budget_par_image"] == (execution["traitement"] == LU)
+                assert execution["total_ms"]["p95"] == p95_attendu(execution["traitement"], pli, numero)
+            detail = flux.repetitions.lire_le_detail(dossier / f"detail_{numero}.json.gz")
+            for execution in detail["executions"]:
+                assert execution["parts"]["colonnes"] == COLONNES and execution["livraisons"]["images"]
+    # rien n'est écrit ailleurs que dans les dossiers des plis et dans le dossier de travail
+    assert sorted(p.name for p in tmp_path.iterdir() if p.name != "travail") == sorted(
+        ["moins_de_pixels_plis", "supervised_all", *PLIS])
+    # relancée, la commande ne refait rien
+    assert mesurer(protocoles, lus, tmp_path, faux_rejeu(lus, recus=recus)) == {pli: [] for pli in PLIS}
+    assert len(recus) == 24
+
+
+def test_une_repetition_interrompue_est_refaite_et_un_essai_s_ecrit_hors_des_mesures(protocoles, lus, tmp_path):
+    protocole, etape11, etape5, _ = protocoles
+    # un essai : une répétition par pli, sur 2 passages, dans le dossier de travail
+    recus = []
+    faits = mesurer(protocoles, lus, tmp_path, faux_rejeu(lus, recus=recus), limite=2)
+    assert [(pli, limite) for pli, _, _, _, limite in recus] == [(pli, 2) for pli in PLIS for _ in range(2)]
+    assert all(len(faits[pli]) == 1 and faits[pli][0]["limite_passages"] == 2 for pli in PLIS)
+    assert not any((tmp_path / pli).exists() for pli in PLIS)
+    assert all((tmp_path / "travail" / pli / "essai" / "repetition_1.json").exists() for pli in PLIS)
+    with pytest.raises(etape.Arret, match="aucune répétition complète n'est mesurée"):
+        relire(protocoles, tmp_path)
+    # une répétition interrompue dans un pli : mise de côté, refaite en entier; les autres ne sont pas refaites
+    mesurer(protocoles, lus, tmp_path)
+    dossier = etape.dossier_des_mesures(protocole, PLIS[2], tmp_path)
+    rapport = json.loads((dossier / "repetition_2.json").read_text())
+    rapport["complete"], rapport["executions"] = False, rapport["executions"][:1]
+    (dossier / "repetition_2.json").write_text(json.dumps(rapport))
+    recus = []
+    faits = mesurer(protocoles, lus, tmp_path, faux_rejeu(lus, recus=recus))
+    assert {pli: len(rapports) for pli, rapports in faits.items()} == {pli: int(pli == PLIS[2]) for pli in PLIS}
+    assert [(pli, traitement) for pli, traitement, *_ in recus] == [
+        (PLIS[2], combinaison.split("/")[0]) for combinaison in protocole["ordre"]["plis"][PLIS[2]][1]]
+    assert len(list(dossier.glob("repetition_*abandon*"))) == 1 and json.loads((dossier / "repetition_2.json").read_text())["complete"]
+    # un rejeu qui échoue est publié avec son échec, et la lecture devient incomplète
+    racine = tmp_path / "echec"
+    racine.mkdir()
+    mesurer(protocoles, lus, racine, faux_rejeu(lus, echecs={(PLIS[1], LU, 2)}))
+    rapport = json.loads((etape.dossier_des_mesures(protocole, PLIS[1], racine) / "repetition_2.json").read_text())
+    echec = next(e for e in rapport["executions"] if e["traitement"] == LU)
+    assert rapport["complete"] and echec["echec"].startswith("RuntimeError: le rejeu du flux a échoué")
+    synthese, _ = relire(protocoles, racine)
+    assert synthese["lecture"]["plis"][PLIS[1]] == "incomplete" == synthese["lecture"]["etape"]
+
+
+# ------------------------------------------------------------------ la synthèse et la grille
+
+def test_la_synthese_met_les_plis_cote_a_cote_et_lit_la_grille(protocoles, lus, mesure_faite):
+    protocole, etape11, etape5, _ = protocoles
+    racine, synthese, verifies = mesure_faite
+    assert verifies > 1000
+    assert synthese["meta"]["protocole"] == PROTOCOLE.name
+    assert synthese["meta"]["commande"] == "python scripts/banc_traitement_plis.py relire"
+    assert list(synthese["meta"]["repetitions"]) == PLIS and list(synthese["meta"]["repetitions"][PLIS[0]]) == ["1", "2", "3"]
+    assert (synthese["budget_ms_par_image"], synthese["periode_ms"]) == (22.2, 66.7)
+    assert synthese["plis_prevus"] == PLIS == list(synthese["plis"]) and synthese["repetitions_prevues"] == 3
+    for pli, passages in etape.plis(protocole).items():
+        lu = synthese["plis"][pli]
+        assert (lu["decoupage"], lu["passages"], lu["repetitions_mesurees"]) == (pli, passages, 3)
+        assert "meta" not in lu and "materiel_de_la_reference" not in lu and lu["memes_modeles"]
+        c_reference, c_lu = (lu["combinaisons"][f"{nom}/simultanee"] for nom in (REFERENCE, LU))
+        for nom, c in ((REFERENCE, c_reference), (LU, c_lu)):
+            assert c["mesurees"] == 3 and c["echecs"] == 0 and c["memes_verdicts"] == [passages] * 3
+            assert c["total"]["p95"] == [p95_attendu(nom, pli, rang) for rang in (1, 2, 3)]
+            # à côté : les instants complets, le calcul et le recadrage, les livraisons
+            assert len(c["instants"]["complets"]["total"]["p95"]) == 3
+            une = [round(CALCUL[nom] + 0.01 * rang + 0.1 * PLIS.index(pli), 2) for rang in (1, 2, 3)]
+            assert c["parts"] == {"repetitions": [1, 2, 3], "images": [passages * (INSTANTS - 2) * 3] * 3,
+                                  "calcul": une, "recadrage": [RECADRAGE[nom]] * 3}
+            assert c["livraisons"]["repetitions"] == [1, 2, 3] and c["livraisons"]["decodage"]["mediane"] == [13.1] * 3
+        assert (c_reference["tailles"], c_reference["copies"]) == ({"etape1": 640, "etape2": 640}, "une seule")
+        assert (c_lu["tailles"], c_lu["copies"]) == ({"etape1": 320, "etape2": 640}, "processus")
+        assert lu["lecture"] == {"selon_la_grille_de_l_etape_11": {REFERENCE: "suivi", LU: "tenu"}, "plus_court": True,
+                                 "lecture": "confirme_budget_tenu"}
+    assert synthese["lecture"] == {"reference": REFERENCE, "traitement": LU, "arrivee": "simultanee", "precision_ms": 0.1,
+                                   "plis": {pli: "confirme_budget_tenu" for pli in PLIS}, "etape": "confirme_budget_tenu"}
+    # l'ensemble : chaque chiffre toutes répétitions confondues, sur les 4 plis
+    tous = [p95_attendu(LU, pli, rang) for pli in PLIS for rang in (1, 2, 3)]
+    ensemble = synthese["ensemble"][LU]
+    assert ensemble["total"]["p95"] == {"min": min(tous), "max": max(tous)}
+    assert (ensemble["mesurees"], ensemble["echecs"], ensemble["images_ecartees"]) == (12, 0, 0)
+    assert ensemble["passages"] == ensemble["memes_verdicts"] == 3 * 94
+    assert ensemble["conditions"] == {condition: 12 for condition in flux.CONDITIONS}
+    assert ensemble["parts"]["recadrage"] == {"min": 0.9, "max": 0.9}
+    assert synthese["ensemble"][REFERENCE]["conditions"]["budget_par_image"] == 0
+    assert synthese["ensemble"][REFERENCE]["parts"]["recadrage"] == {"min": 4.0, "max": 4.0}
+    # à côté, sans les réécrire : ce que les étapes 13 et 20 ont publié
+    assert synthese["etape_13"]["fichier"] == "moins_de_pixels_plis/rapport.json"
+    assert {cle: synthese["etape_13"][cle] for cle in ("chaine", "reference", "plis", "passages", "verdicts_identiques",
+                                                       "defectueuses_perdues", "conformes_perdues")} \
+        == {"chaine": "320_640", "reference": "640_640", "plis": 4, "passages": 94, "verdicts_identiques": 94,
+            "defectueuses_perdues": 0, "conformes_perdues": 0}
+    publiee = json.loads((RESULTATS / "supervised_all" / "recadrage_fils" / "synthese.json").read_text())
+    c = publiee["combinaisons"][f"{LU}/simultanee"]
+    assert synthese["etape_20"]["total"]["p95"] == {"min": min(c["total"]["p95"]), "max": max(c["total"]["p95"])}
+    assert (synthese["etape_20"]["traitement"], synthese["etape_20"]["decoupage"]) == (LU, "supervised_all")
+    # relue, la synthèse redonne le même fichier
+    fichier = etape.dossier_de_la_synthese(protocole, racine) / "synthese.json"
+    avant = fichier.read_text()
+    assert json.loads(avant) == synthese
+    relire(protocoles, racine)
+    assert fichier.read_text() == avant
+
+
+UN_VERDICT = "connector/NOK/closed_shutter/2/exp_20250812_154632"      # un passage de test du pli 0
+
+
+@pytest.mark.parametrize("imitation, du_pli, lecture", [
+    ({}, "confirme_budget_tenu", "confirme_budget_tenu"),
+    # le budget dépassé dans les 4 plis, les résultats restant plus courts qu'avec la chaîne publiée
+    ({"calcul": {LU: 30.0}}, "confirme_budget_depasse", "confirme_budget_depasse"),
+    # pas plus court qu'avec la chaîne publiée : non confirmé, même si le flux est suivi
+    ({"calcul": {LU: 50.0}}, "non_confirme", "non_confirme"),
+    # un résultat après l'image suivante
+    ({"calcul": {LU: 70.0, REFERENCE: 30.0}}, "non_confirme", "non_confirme"),
+    # une image perdue, à une seule répétition d'un seul pli
+    ({"ecartees": {(PLIS[3], LU, 2): 1}}, {PLIS[3]: "non_confirme"}, "non_confirme"),
+    # une image perdue par la référence ne change pas la lecture
+    ({"ecartees": {(PLIS[3], REFERENCE, 2): 1}}, "confirme_budget_tenu", "confirme_budget_tenu"),
+    # un échec de la référence : incomplète
+    ({"echecs": {(PLIS[0], REFERENCE, 3)}}, {PLIS[0]: "incomplete"}, "incomplete"),
+])
+def test_chaque_lecture_de_la_grille(protocoles, lus, tmp_path, imitation, du_pli, lecture):
+    mesurer(protocoles, lus, tmp_path, faux_rejeu(lus, **imitation))
+    synthese, _ = relire(protocoles, tmp_path)
+    attendues = {pli: du_pli if isinstance(du_pli, str) else du_pli.get(pli, "confirme_budget_tenu") for pli in PLIS}
+    assert synthese["lecture"]["plis"] == attendues and synthese["lecture"]["etape"] == lecture
+    assert synthese["lecture"]["etape"] in LECTURES == set(etape.LECTURES)
+
+
+def test_un_verdict_change_dans_un_seul_pli_suffit(protocoles, lus, tmp_path):
+    attendu = lus[PLIS[0]]["verdicts"][MOTEUR_LU][UN_VERDICT]
+    change = {(PLIS[0], LU, 1): {UN_VERDICT: "OK" if attendu != "OK" else "NOK"}}
+    mesurer(protocoles, lus, tmp_path, faux_rejeu(lus, verdicts=change))
+    synthese, _ = relire(protocoles, tmp_path)
+    c = synthese["plis"][PLIS[0]]["combinaisons"][f"{LU}/simultanee"]
+    assert c["memes_verdicts"] == [23, 24, 24] and c["lecture"] == "non_suivi"
+    assert synthese["lecture"]["plis"] == {**{pli: "confirme_budget_tenu" for pli in PLIS}, PLIS[0]: "non_confirme"}
+    assert synthese["lecture"]["etape"] == "non_confirme"
+    assert synthese["ensemble"][LU]["memes_verdicts"] == 3 * 94 - 1
+
+
+def test_la_grille_se_lit_sur_les_95e_centiles_arrondis_et_sur_chaque_pli():
+    def c(p95, lecture="tenu", mesurees=3):
+        return {"mesurees": mesurees, "lecture": lecture, "total": {"p95": p95}}
+    assert etape.lecture_d_un_pli(c([15.0, 15.1, 15.2]), c([45.0, 46.0, 47.0], "suivi"), 3) == "confirme_budget_tenu"
+    assert etape.lecture_d_un_pli(c([25.0, 25.1, 25.2], "suivi"), c([45.0, 46.0, 47.0], "suivi"), 3) == "confirme_budget_depasse"
+    # deux valeurs qui s'écrivent pareil à 0,1 ms se chevauchent
+    assert etape.lecture_d_un_pli(c([15.0, 15.1, 20.04]), c([19.96, 46.0, 47.0], "suivi"), 3) == "non_confirme"
+    assert etape.lecture_d_un_pli(c([15.0, 15.1, 19.94]), c([19.96, 46.0, 47.0], "suivi"), 3) == "confirme_budget_tenu"
+    assert etape.lecture_d_un_pli(c([15.0, 15.1, 15.2], "non_suivi"), c([45.0, 46.0, 47.0], "suivi"), 3) == "non_confirme"
+    assert etape.lecture_d_un_pli(c([15.0, 15.1], mesurees=2), c([45.0, 46.0, 47.0], "suivi"), 3) == "incomplete"
+    assert etape.lecture_d_un_pli(c([15.0, 15.1, 15.2]), c([45.0, 46.0], "suivi", 2), 3) == "incomplete"
+    # sur les plis réunis : un pli manquant ou incomplet d'abord, puis un pli non confirmé, puis le budget
+    tenu, depasse, non, incomplete = "confirme_budget_tenu", "confirme_budget_depasse", "non_confirme", "incomplete"
+    assert etape.lecture_de_l_etape(dict(zip(PLIS, [tenu] * 4)), PLIS) == tenu
+    assert etape.lecture_de_l_etape(dict(zip(PLIS, [tenu, tenu, depasse, tenu])), PLIS) == depasse
+    assert etape.lecture_de_l_etape(dict(zip(PLIS, [tenu, non, depasse, tenu])), PLIS) == non
+    assert etape.lecture_de_l_etape(dict(zip(PLIS, [tenu, non, incomplete, tenu])), PLIS) == incomplete
+    assert etape.lecture_de_l_etape(dict(zip(PLIS[:3], [tenu] * 3)), PLIS) == incomplete
+    assert etape.lecture_de_l_etape({}, PLIS) == incomplete
+
+
+def test_un_detail_qui_ne_redonne_pas_le_rapport_arrete_la_relecture(protocoles, lus, mesure_faite):
+    protocole = protocoles[0]
+    racine, _, _ = mesure_faite
+    fichier = etape.dossier_des_mesures(protocole, PLIS[3], racine) / "repetition_1.json"
+    rapport = json.loads(fichier.read_text())
+    rapport["executions"][0]["total_ms"]["p95"] -= 1.0
+    fichier.write_text(json.dumps(rapport))
+    with pytest.raises(etape.Arret, match=f"dans le pli {PLIS[3]}, le détail publié ne redonne pas le rapport"):
+        relire(protocoles, racine)
+
+
+# ------------------------------------------------------------------ la commande
+
+def test_la_commande_n_offre_que_ce_que_le_protocole_fixe(protocoles, monkeypatch, capsys):
+    protocole = protocoles[0]
+    assert commande.SOUS_COMMANDES == ("mesurer", "relire", "executer")
+    assert set(commande.LECTURES) == LECTURES
+    assert protocole["mesure"]["commande"] == f"python scripts/{Path(commande.__file__).name}"
+    with pytest.raises(SystemExit):
+        commande.main(["exporter"])
+    for option in ("--repetitions", "--plis", "--fils", "--copies", "--seuil-commun"):
+        with pytest.raises(SystemExit):
+            commande.main(["mesurer", option, "1"])
+    capsys.readouterr()
+    # sans Core ML, rien n'est mesuré ni écrit
+    monkeypatch.setattr(commande, "ce_qui_manque", lambda e5: ["coremltools n'est pas installé"])
+    with pytest.raises(SystemExit, match="Le flux ne peut pas être mesuré ici : coremltools n'est pas installé"):
+        commande.main(["mesurer"])
+    # « executer » ne se lance pas à la main
+    monkeypatch.setattr(commande, "ce_qui_manque", lambda e5: [])
+    with pytest.raises(SystemExit, match="elle ne se lance pas à la main"):
+        commande.main(["executer", "--traitement", LU])
+    assert "n'est pas présentée comme temps réel" in commande.__doc__ and commande.__doc__.count("temps réel") == 1
+
+
+def test_mesurer_et_relire_s_enchainent(protocoles, lus, tmp_path, monkeypatch, capsys):
+    protocole, etape11, etape5, etape10 = protocoles
+    preparer(tmp_path)
+    monkeypatch.setattr(commande, "ce_qui_manque", lambda e5: [])
+    mesurer_ = etape.mesurer
+    monkeypatch.setattr(etape, "mesurer", lambda p, e5, e11, limite=None: mesurer_(
+        p, e5, e11, tmp_path, limite, tmp_path / "travail", None, faux_rejeu(lus), releve(), faux_verifier))
+    relire_ = etape.relire
+    monkeypatch.setattr(etape, "relire", lambda p, e5, e10, e11: relire_(p, e5, e10, e11, tmp_path))
+    commande.main(["mesurer", "--limite", "2"])
+    assert "Essai : rien n'a été écrit dans les mesures publiées." in capsys.readouterr().out
+    commande.main(["mesurer"])
+    sortie = capsys.readouterr().out
+    assert "chiffres des rapports se recalculent à partir du détail publié" in sortie
+    assert sortie.count("lecture du pli : confirmé, budget tenu") == 4
+    assert f"Selon la grille fixée avant la mesure, {LU} face à {REFERENCE}, sur les 4 plis réunis : confirmé, budget tenu" in sortie
+    assert "verdicts attendus 72 sur 72" in sortie and "verdicts attendus 66 sur 66" in sortie
+    assert "aux instants complets : calcul" in sortie
+    commande.main(["relire"])
+    assert "sur les 4 plis réunis : confirmé, budget tenu" in capsys.readouterr().out
+    # un arrêt de l'étape sort proprement
+    monkeypatch.setattr(etape, "relire", lambda *a: (_ for _ in ()).throw(etape.Arret("aucune répétition complète")))
+    with pytest.raises(SystemExit, match="Arrêt : aucune répétition complète."):
+        commande.main(["relire"])
+
+
+def test_le_rejeu_lance_la_commande_de_l_etape_pour_le_pli(protocoles, tmp_path, monkeypatch):
+    protocole, etape11, etape5, _ = protocoles
+    lancees = []
+
+    def faux_processus(arguments, timeout=None):
+        lancees.append((arguments, timeout))
+        sortie = Path(arguments[arguments.index("--sortie") + 1])
+        sortie.write_text(json.dumps({"traitement": arguments[arguments.index("--traitement") + 1]}))
+        return type("Fini", (), {"returncode": 0})()
+    monkeypatch.setattr(etape.subprocess, "run", faux_processus)
+    pli = PLIS[3]
+    fusion, du_pli = etape.protocole_du_flux(protocole, etape11, pli), etape.etape5_du_pli(etape5, pli)
+    modeles = {"etape1": tmp_path / "etape1_int8_320.mlpackage", "etape2": tmp_path / "etape2_type_int8.mlpackage"}
+    seuil = 0.5246833333333333
+    brut = etape.executer_dans_un_processus(fusion, du_pli, LU, "simultanee", modeles, seuil, tmp_path / "t", 2)
+    arguments, delai = lancees[0]
+    assert brut == {"traitement": LU} and delai == flux.DELAI_D_UNE_EXECUTION_S
+    # c'est la commande de cette étape qui se relance, avec le pli dont les passages sont rejoués
+    assert arguments[:3] == [sys.executable, str(etape.COMMANDE), "executer"]
+    assert etape.COMMANDE not in (flux.COMMANDE, copies_du_moteur.COMMANDE, parts_du_calcul.COMMANDE, recadrage_fils.COMMANDE)
+    assert arguments[3:] == ["--pli", pli, "--traitement", LU, "--arrivee", "simultanee", "--etape1", str(modeles["etape1"]),
+                             "--etape2", str(modeles["etape2"]), "--seuil", "0.5246833333333333", "--sortie",
+                             str(tmp_path / "t" / "execution.json"), "--limite", "2"]
+    assert float(arguments[arguments.index("--seuil") + 1]) == seuil     # le seuil passe sans arrondi
+    monkeypatch.setattr(etape.subprocess, "run", lambda arguments, timeout=None: type("Fini", (), {"returncode": 3})())
+    with pytest.raises(RuntimeError, match=r"le rejeu du flux a échoué \(code 3\)"):
+        etape.executer_dans_un_processus(fusion, du_pli, LU, "simultanee", modeles, seuil, tmp_path / "t")
+    # « executer » rejoue le flux avec le protocole du pli, ses passages et les deux tailles de la chaîne
+    recus = []
+    monkeypatch.setattr(commande, "ce_qui_manque", lambda e5: [])
+    monkeypatch.setattr(banc_flux, "rejouer_le_flux", lambda *arguments: recus.append(arguments) or {"traitement": arguments[2]})
+    monkeypatch.delenv("YOLO_AUTOINSTALL", raising=False)
+    sortie = tmp_path / "execution.json"
+    for traitement in (LU, REFERENCE):
+        commande.main(["executer", "--pli", pli, "--traitement", traitement, "--arrivee", "simultanee", "--etape1",
+                       "a.mlpackage", "--etape2", "b.mlpackage", "--seuil", "0.5246833333333333", "--sortie", str(sortie),
+                       "--limite", "2"])
+        assert json.loads(sortie.read_text()) == {"traitement": traitement}
+    assert recus == [(fusion, du_pli, traitement, "simultanee", "a.mlpackage", "b.mlpackage", seuil, tmp_path, 2, tailles)
+                     for traitement, tailles in ((LU, (320, 640)), (REFERENCE, (640, 640)))]
+    assert os.environ["YOLO_AUTOINSTALL"] == "false"            # la bibliothèque n'installe ni ne remplace rien ici
+
+
+# ------------------------------------------------------------------ un rejeu avec de vraies copies, sur un jeu d'imitation
+
+@pytest.mark.parametrize("traitement", [REFERENCE, LU])
+def test_le_rejeu_sert_les_deux_executions_avec_les_passages_du_pli(protocoles, tmp_path, monkeypatch, traitement):
+    from inspection import chemins
+    protocole, etape11, etape5, _ = protocoles
+    decoupage, demandes = fabriquer(tmp_path / "jeu"), []
+    monkeypatch.setattr(chemins, "DONNEES_BRUTES", tmp_path / "jeu")
+    monkeypatch.setattr(chemins, "fichier_decoupage", lambda nom: demandes.append(nom) or decoupage)
+    monkeypatch.setattr(chemins, "nom_appareil", lambda appareil, unites=None: f"Imitation ({unites or appareil})")
+    pli = PLIS[1]
+    fusion = etape.protocole_du_flux(protocole, etape11, pli)
+    # un processus neuf charge l'imitation de l'étape 19 par son nom, là où le protocole nomme la chaîne à charger
+    reglage = {**fusion["traitements"][traitement], "parts": IMITATION}
+    fusion = {**fusion, "traitements": {**fusion["traitements"], traitement: reglage}}
+    brut = banc_flux.rejouer_le_flux(fusion, etape.etape5_du_pli(etape5, pli), traitement, "simultanee", "etape1", "etape2",
+                                     0.5, tmp_path / "travail", None, etape.tailles_du_rejeu(protocole, etape11, traitement))
+    assert demandes == [pli]                                    # les passages rejoués sont ceux du pli
+    compte = brut["images"]
+    assert compte["traitees"] == len(brut["par_image"]) == compte["recues"] - compte["immobiles"] and compte["traitees"] > 30
+    assert sorted(brut["passages"]) == sorted(PASSAGES["test"]) and {ligne[1] for ligne in brut["par_image"]} == {0, 1, 2}
+    # la référence : une seule copie, dans le processus du rejeu; le traitement lu : une copie par caméra
+    assert brut.get("copies") == ({"nombre": 3, "dans": "processus"} if traitement == LU else None)
+    assert brut["decodage_apres_periodes"] == 0.5
+    # une ligne de parts par image traitée, dans les colonnes du protocole, et une ligne par image livrée
+    assert brut["parts"]["colonnes"] == COLONNES and len(brut["parts"]["images"]) == len(brut["par_image"])
+    assert len(brut["livraisons"]) == compte["livrees"] and brut["livraisons"] == sorted(brut["livraisons"])
+    attendus = {cle: "NOK" if "/NOK/" in cle else "OK" for cle in PASSAGES["test"]}
+    execution, detail = flux.execution_du_rapport(brut, attendus, flux.budget_ms(etape5), flux.periode_ms(fusion))
+    assert execution["decodage_apres_periodes"] == 0.5
+    parts = etape.parts_d_une_execution(detail, 3)
+    assert parts["images"] > 20 and parts["calcul"] >= parts["chaine"] > 0
+    assert etape.livraisons_d_une_execution(detail, 3)["livrees"] == compte["livrees"]
+
+
+# ====================================================================== ce que les pages en écriront
+
+from scripts import remplir_readme as pages  # noqa: E402
+from scripts.remplir_readme import ETAPES_JOURNAL, SECTIONS_JOURNAL, Mesures  # noqa: E402
+
+TITRE = "### Étape 21 : le traitement proposé dans les plis\n"
+A_MESURER = ("*À mesurer : la latence de la livraison de l'image au résultat et les verdicts, les trois caméras livrant "
+             "ensemble, quand le traitement proposé est rejoué dans les 4 plis officiels avec les modèles de chaque pli.*")
+FICHE_A_MESURER = ("*À mesurer : la latence de la livraison au résultat et les verdicts du traitement proposé, dans les 4 "
+                   "plis officiels.*")
+TITRES = {REFERENCE: "La chaîne publiée, une seule copie", LU: "Le traitement proposé, une copie par caméra"}
+GRILLE = "Lecture, selon la grille fixée avant la mesure, sur les 4 plis réunis : "
+GRILLE_DE_LA_FICHE = "Lecture, selon la grille fixée avant la mesure : "
+CONFIRME = ("Dans chacun des 4 plis, les 3 95e centiles du total du traitement proposé sont tous sous les 3 de la chaîne "
+            "publiée, mesurés dans les mêmes répétitions; aucune image n'est perdue, chaque passage reçoit le verdict que "
+            "sa chaîne rend hors ligne dans le pli, et ce 95e centile reste ")
+
+
+def mesures_des_pages(racine):
+    """Les mesures publiées (sans les détails ni celles de cette étape), copiées dans `racine` : les pages s'y
+    remplissent comme dans le dépôt, avec en plus ce que le test y dépose. Les détections brutes de l'étape 13, que
+    l'étape relit, y sont celles du dépôt."""
+    cible = racine / "resultats"
+    if not cible.exists():
+        shutil.copytree(RESULTATS, cible, ignore=shutil.ignore_patterns("brut", "*.gz", "traitement_dans_les_plis"))
+        shutil.rmtree(cible / "moins_de_pixels_plis")
+        (cible / "moins_de_pixels_plis").symlink_to(RESULTATS / "moins_de_pixels_plis")
+    return Mesures(resultats=cible)
+
+
+def deposer(protocoles, lus, racine, **imitation):
+    """Une mesure d'imitation et sa synthèse, déposées parmi les mesures publiées : (synthèse, mesures des pages)."""
+    mesures_des_pages(racine)
+    mesurer(protocoles, lus, racine / "resultats", faux_rejeu(lus, **imitation))
+    return relire(protocoles, racine / "resultats")[0], mesures_des_pages(racine)
+
+
+def test_avant_la_mesure_les_pages_disent_a_mesurer(protocoles, lus, tmp_path):
+    protocole = protocoles[0]
+    mesures, commande_ecrite = mesures_des_pages(tmp_path), f"`{protocole['mesure']['commande']} mesurer`"
+    texte, fiche = pages.bloc_journal(mesures, "traitement_plis"), pages.bloc_avancees(mesures, "etape21")
+    assert texte == f"{A_MESURER} Commande qui produit le fichier manquant : {commande_ecrite}"
+    assert fiche == f"{FICHE_A_MESURER} Commande qui produit le fichier manquant : {commande_ecrite}"
+    assert "traitement_plis" in SECTIONS_JOURNAL and pages._av_traitement_plis(mesures) is None
+    assert pages.COMMANDES_AVANCEES[21] == f"{protocole['mesure']['commande']} mesurer"
+    # la provenance : dans chaque pli, un rapport et un détail par répétition; la synthèse des plis avec la dernière
+    provenance = pages.bloc_provenance(mesures)
+    assert "traitement_dans_les_plis/modeles.json" not in provenance          # rien n'est exporté
+    for pli in PLIS:
+        for numero in (1, 2, 3):
+            fichiers = (f"`resultats/{pli}/traitement_dans_les_plis/repetition_{numero}.json, "
+                        f"resultats/{pli}/traitement_dans_les_plis/detail_{numero}.json.gz"
+                        + (", resultats/traitement_dans_les_plis/synthese.json`" if (pli, numero) == (PLIS[-1], 3) else "`"))
+            assert f"| {fichiers} | {commande_ecrite} | à mesurer |" in provenance
+    assert provenance.count("traitement_dans_les_plis/repetition_") == 12
+    # des répétitions sans leur synthèse ne suffisent pas : les pages ne changent pas
+    mesurer(protocoles, lus, tmp_path / "resultats")
+    mesures = mesures_des_pages(tmp_path)
+    assert pages.bloc_journal(mesures, "traitement_plis") == texte and pages.bloc_avancees(mesures, "etape21") == fiche
+    # la provenance, elle, date chaque répétition dès qu'elle est écrite
+    assert pages.bloc_provenance(mesures).count(f"{commande_ecrite} | à mesurer |") == 0
+
+
+def test_une_mesure_s_ecrit_pli_par_pli_puis_sur_les_plis_reunis(protocoles, lus, tmp_path):
+    tableau_du_journal = pages.bloc_journal(mesures_des_pages(tmp_path))
+    synthese, mesures = deposer(protocoles, lus, tmp_path)
+    texte = pages.bloc_journal(mesures, "traitement_plis")
+    assert texte.startswith(f"**Vérifier.** Sur {synthese['materiel']}, dans les 4 plis officiels, 3 répétitions par pli, "
+                            "toutes avec les mêmes fichiers de modèles dans un même pli. Chacune rejoue les passages de "
+                            "test de son pli (24, 24, 24 et 22) comme le flux de trois caméras qui livrent au même "
+                            "instant, une fois avec la chaîne publiée et une fois avec le traitement proposé, avec les "
+                            "modèles du pli. De la livraison de l'image au résultat, budget de 22,2 ms par image, une "
+                            "image par caméra toutes les 66,7 ms;")
+    # chaque pli : la chaîne publiée, rejouée dans les mêmes répétitions, puis le traitement proposé, avec sa lecture
+    assert (f"| pli 0 | {TITRES[REFERENCE]} | 14,0 ms | 28,5 à 28,6 ms | 42,5 à 42,6 ms | aucune | 72 sur 72 | suivi | "
+            f"référence |\n| pli 0 | **{TITRES[LU]}** | 11,0 ms | 11,5 ms | **11,5 ms** | aucune | 72 sur 72 | tenu | "
+            "confirmé, budget tenu |\n") in texte
+    assert (f"| pli 3 | {TITRES[REFERENCE]} | 14,3 ms | 29,1 à 29,2 ms | 43,4 à 43,5 ms | aucune | 66 sur 66 | suivi | "
+            f"référence |\n| pli 3 | **{TITRES[LU]}** | 11,3 ms | 11,8 ms | **11,8 ms** | aucune | 66 sur 66 | tenu | "
+            "confirmé, budget tenu |\n") in texte
+    # puis les plis réunis, toutes répétitions confondues
+    assert (f"| les 4 plis | {TITRES[REFERENCE]} | 14,0 à 14,3 ms | 28,5 à 29,2 ms | 42,5 à 43,5 ms | aucune | 282 sur 282 | "
+            f"— | référence |\n| les 4 plis | **{TITRES[LU]}** | 11,0 à 11,3 ms | 11,5 à 11,8 ms | **11,5 à 11,8 ms** | "
+            "aucune | 282 sur 282 | — | **confirmé, budget tenu** |\n\n") in texte
+    assert texte.count("\n| pli ") == 8 and texte.count("\n| les 4 plis ") == 2
+    # ce que sont les deux traitements, et d'où viennent le seuil et le verdict attendu
+    assert ("La chaîne publiée, la référence : une seule copie des deux modèles, les deux étapes à 640 px, le recadrage "
+            "calculé sur un fil, une image à la fois. Le traitement proposé, celui que l'étape 20 a lu : une copie des "
+            "deux modèles par caméra dans trois processus, l'étape 1 à 320 px, le recadrage calculé sur plusieurs fils. "
+            "Dans les deux cas, le rejeu décode l'image suivante une demi-période après la livraison.") in texte
+    assert ("Le verdict attendu d'un passage est celui que la même chaîne rend hors ligne dans ce pli, avec le seuil "
+            "qu'elle choisit sur la validation du pli : seuils et verdicts sont recalculés à partir des détections que "
+            "l'étape 13 a publiées. Les passages au verdict attendu se comptent sur toutes les répétitions.") in texte
+    # à côté, hors de la grille : les instants complets, le calcul et le recadrage, les livraisons
+    assert ("À côté, hors de la grille, sur les images des instants complets, ceux dont les 3 caméras ont une image "
+            "traitée : le total au 95e centile est de 42,5 à 43,5 ms pour la chaîne publiée et de 11,5 à 11,8 ms pour le "
+            "traitement proposé; le calcul d'une image, à la médiane, de 14,0 à 14,3 ms puis de 11,0 à 11,3 ms; le "
+            "recadrage, de 4,0 ms puis de 0,9 ms. La lecture de l'étape ne se fait pas sur ces chiffres.") in texte
+    assert ("Le rejeu décode une image en 13,1 ms à la médiane avec la chaîne publiée, en 13,1 ms avec le traitement "
+            "proposé. Retard d'une livraison sur l'instant prévu, au 95e centile : 0,1 ms, puis 0,1 ms.") in texte
+    # ce que les étapes 13 et 20 ont publié, relu dans leurs fichiers
+    e13, e20 = synthese["etape_13"], synthese["etape_20"]
+    assert ("À l'étape 13, hors ligne et à côté de sa grille, la chaîne dont l'étape 1 passe à 320 px rendait dans les 4 "
+            f"plis le verdict de la chaîne à 640 px pour {e13['verdicts_identiques']} sur {e13['passages']} passages.") in texte
+    plage = pages._traitement_plis_bornes
+    assert ("À l'étape 20, sur les passages de test du découpage principal, le traitement proposé donnait "
+            f"{plage(e20['total']['p95'])} au 95e centile du total et {plage(e20['total']['mediane'])} à la médiane.") in texte
+    assert "Les fils de caméra ont livré chaque image à l'instant prévu, à moins d'une demi-période près." in texte
+    assert "Avant chaque répétition, la commande a relevé l'état de la machine. Processeur occupé : 11,0 %." in texte
+    assert texte.endswith(f"{GRILLE}**traitement confirmé dans les plis, budget tenu**. {CONFIRME}dans le budget de 22,2 "
+                          "ms par image à chaque répétition.")
+    assert "temps réel" not in texte and "**tenu**" not in texte
+    # la fiche du README : les plis réunis, puis chaque pli avec sa lecture
+    fiche = pages.bloc_avancees(mesures, "etape21")
+    assert ("**Mesuré**, dans les 4 plis officiels, 3 répétitions par pli, avec Core ML INT8 et les modèles de chaque "
+            "pli, les trois caméras livrant au même instant, pour un budget de 22,2 ms par image. Total de la livraison "
+            "au résultat sur les plis réunis, au 95e centile puis à la médiane. La chaîne publiée, une seule copie : 42,5 "
+            "à 43,5 ms, puis 28,5 à 29,2 ms. Le traitement proposé, une copie par caméra : 11,5 à 11,8 ms, puis 11,5 à "
+            "11,8 ms. Pli par pli, au 95e centile, la chaîne publiée puis le traitement proposé : pli 0, 42,5 à 42,6 ms "
+            "puis 11,5 ms (**confirmé, budget tenu**); pli 1, 42,8 à 42,9 ms puis 11,6 ms (**confirmé, budget tenu**); "
+            "pli 2, 43,1 à 43,2 ms puis 11,7 ms (**confirmé, budget tenu**); pli 3, 43,4 à 43,5 ms puis 11,8 ms "
+            "(**confirmé, budget tenu**). Passages qui reçoivent le verdict attendu avec le traitement proposé, toutes "
+            "répétitions comptées : 282 sur 282. Aucune image perdue. "
+            f"{GRILLE_DE_LA_FICHE}**traitement confirmé dans les plis, budget tenu**.") in fiche
+    # la provenance date chaque répétition, et le tableau du journal ne change pas, quelle que soit la lecture
+    provenance = pages.bloc_provenance(mesures)
+    assert provenance.count("python scripts/banc_traitement_plis.py mesurer` | à mesurer |") == 0
+    assert pages.bloc_journal(mesures) == tableau_du_journal
+
+
+DEPASSE = ("sous la période d'une caméra (66,7 ms); il dépasse le budget de 22,2 ms par image dans 4 plis sur 4 : pli 0, à "
+           "chacune des 3 répétitions; pli 1, à chacune des 3 répétitions; pli 2, à chacune des 3 répétitions; pli 3, à "
+           "chacune des 3 répétitions.")
+
+
+@pytest.mark.parametrize("imitation, lecture, phrase, etat", [
+    ({}, "confirme_budget_tenu", CONFIRME + "dans le budget de 22,2 ms par image à chaque répétition.", "bon"),
+    ({"calcul": {LU: 30.0}}, "confirme_budget_depasse", CONFIRME + DEPASSE, "attention"),
+    # pas plus court que la chaîne publiée : non confirmé, et la page donne les deux durées
+    ({"calcul": {LU: 50.0}}, "non_confirme",
+     "Le traitement proposé n'est pas confirmé dans 4 plis sur 4 : pli 0, les 3 95e centiles du total (50,5 ms) ne sont "
+     "pas tous sous les 3 de la chaîne publiée (42,5 à 42,6 ms), lus à 0,1 ms; pli 1, les 3 95e centiles du total (50,6 "
+     "ms) ne sont pas tous sous les 3 de la chaîne publiée (42,8 à 42,9 ms), lus à 0,1 ms; pli 2, les 3 95e centiles du "
+     "total (50,7 ms) ne sont pas tous sous les 3 de la chaîne publiée (43,1 à 43,2 ms), lus à 0,1 ms; pli 3, les 3 95e "
+     "centiles du total (50,8 ms) ne sont pas tous sous les 3 de la chaîne publiée (43,4 à 43,5 ms), lus à 0,1 ms.",
+     "critique"),
+    # une image perdue, à une répétition d'un seul pli
+    ({"ecartees": {(PLIS[3], LU, 2): 1}}, "non_confirme",
+     "Le traitement proposé n'est pas confirmé dans 1 pli sur 4 : pli 3, des images sont perdues à 1 sur 3 répétitions.",
+     "critique"),
+    # un verdict changé, à une répétition d'un seul pli
+    ({"verdicts": {(PLIS[0], LU, 1): {UN_VERDICT: "OK"}}}, "non_confirme",
+     "Le traitement proposé n'est pas confirmé dans 1 pli sur 4 : pli 0, des passages ne reçoivent pas le verdict que la "
+     "chaîne rend hors ligne à 1 sur 3 répétitions.", "critique"),
+    # un résultat après l'image suivante
+    ({"calcul": {LU: 70.0, REFERENCE: 30.0}, "ecartees": {(PLIS[1], LU, 1): 2}}, "non_confirme",
+     "Le traitement proposé n'est pas confirmé dans 4 plis sur 4 : pli 0, le 95e centile du total dépasse la période d'une "
+     "caméra (66,7 ms) à 3 sur 3 répétitions; pli 1, des images sont perdues à 1 sur 3 répétitions et le 95e centile du "
+     "total dépasse la période d'une caméra (66,7 ms) à 3 sur 3 répétitions; pli 2, le 95e centile du total dépasse la "
+     "période d'une caméra (66,7 ms) à 3 sur 3 répétitions; pli 3, le 95e centile du total dépasse la période d'une "
+     "caméra (66,7 ms) à 3 sur 3 répétitions.", "critique"),
+    ({"echecs": {(PLIS[0], REFERENCE, 3)}}, "incomplete",
+     "Des répétitions manquent (pli 0, 3 sur 3 répétitions mesurées pour le traitement proposé et 2 sur 3 pour la chaîne "
+     "publiée) : la grille ne se lit pas.", None),
+])
+def test_chaque_lecture_s_ecrit_sans_etre_adoucie(protocoles, lus, tmp_path, imitation, lecture, phrase, etat):
+    assert lus[PLIS[0]]["verdicts"][MOTEUR_LU][UN_VERDICT] == "NOK"
+    synthese, mesures = deposer(protocoles, lus, tmp_path, **imitation)
+    assert synthese["lecture"]["etape"] == lecture
+    texte, fiche = pages.bloc_journal(mesures, "traitement_plis"), pages.bloc_avancees(mesures, "etape21")
+    libelle = pages.LIBELLES_TRAITEMENT_PLIS[lecture]
+    assert texte.endswith(f"{GRILLE}**{libelle}**. {phrase}"), texte[-1200:]
+    assert set(pages.LIBELLES_TRAITEMENT_PLIS) == set(pages.TRAITEMENT_PLIS_EN_BREF) == set(pages.AV_TRAITEMENT_PLIS) == LECTURES
+    # « budget tenu » ne s'écrit que pour la lecture « confirmé, budget tenu », et « confirmé » jamais sans les verdicts
+    assert ("budget tenu" in libelle) == (lecture == "confirme_budget_tenu")
+    assert ("traitement confirmé" in libelle) == (lecture in ("confirme_budget_tenu", "confirme_budget_depasse"))
+    assert ("| **confirmé, budget tenu** |" in texte) == (lecture == "confirme_budget_tenu")
+    en_bref = pages.TRAITEMENT_PLIS_EN_BREF[lecture]
+    assert f"| — | **{en_bref}** |" in texte                    # la ligne des plis réunis porte la lecture de l'étape
+    faits = pages._av_traitement_plis(mesures)
+    if lecture == "incomplete":
+        # une lecture incomplète ne donne ni fiche ni figure : l'étape reste « à mesurer » dans le README
+        assert faits is None and fiche.startswith(FICHE_A_MESURER)
+        assert "Exécutions qui ont échoué, publiées avec leur échec : pli 0, la chaîne publiée, une seule copie (1 échec)." in texte
+        # la répétition est publiée avec son échec : elle compte comme mesurée, pas son exécution
+        assert f"| pli 0 | {TITRES[REFERENCE]} | 14,0 ms | 28,5 ms | 42,5 à 42,6 ms | aucune | 48 sur 48 | incomplète | référence |" in texte
+        assert "| — | **incomplète** |" in texte
+        return
+    assert (faits["etat"], faits["lecture"]) == (etat, libelle) and fiche.endswith(f"{GRILLE_DE_LA_FICHE}**{libelle}**.")
+    assert [pli["lecture"] for pli in faits["plis"]] == [
+        pages.TRAITEMENT_PLIS_EN_BREF[synthese["lecture"]["plis"][pli]] for pli in PLIS]
+    perdues = sum((imitation.get("ecartees") or {}).values())
+    assert (f" {perdues} image{'s' if perdues > 1 else ''} perdue{'s' if perdues > 1 else ''}." if perdues
+            else " Aucune image perdue.") in fiche
+    if "verdicts" in imitation:
+        # le passage dont le verdict change est compté, dans le tableau comme dans la fiche
+        assert f"| pli 0 | **{TITRES[LU]}** | 11,0 ms | 11,5 ms | **11,5 ms** | aucune | 71 sur 72 | non suivi | non confirmé |" in texte
+        assert "| aucune | 281 sur 282 | — | **non confirmé** |" in texte
+        assert "toutes répétitions comptées : 281 sur 282." in fiche
+        assert "pli 0, 42,5 à 42,6 ms puis 11,5 ms (**non confirmé**); pli 1, 42,8 à 42,9 ms puis 11,6 ms (**confirmé, budget tenu**)" in fiche
+    if "ecartees" in imitation and "calcul" not in imitation:
+        assert f"| pli 3 | **{TITRES[LU]}** | 11,3 ms | 11,8 ms | **11,8 ms** | 0 à 1 | 66 sur 66 | non suivi | non confirmé |" in texte
+
+
+def test_la_figure_de_l_etape_se_trace_avec_les_faits_de_la_mesure(protocoles, lus, tmp_path):
+    from scripts import tracer_journal
+    _, mesures = deposer(protocoles, lus, tmp_path)
+    faits = json.loads(json.dumps(pages._av_traitement_plis(mesures)))
+    assert {cle: faits[cle] for cle in ("etat", "lecture", "nom", "repetitions", "budget", "cameras", "titres")} == {
+        "etat": pages.BON, "lecture": "traitement confirmé dans les plis, budget tenu", "nom": "Core ML INT8",
+        "repetitions": 3, "budget": 22.2, "cameras": 3, "titres": {"reference": TITRES[REFERENCE], "traitement": TITRES[LU]}}
+    assert [(pli["pli"], pli["passages"], pli["lecture"], pli["etat"], pli["memes_verdicts"], pli["attendus"])
+            for pli in faits["plis"]] == [(f"pli {rang}", passages, "confirmé, budget tenu", pages.BON, 3 * passages, 3 * passages)
+                                          for rang, passages in enumerate([24, 24, 24, 22])]
+    for rang, (pli, lu) in enumerate(zip(PLIS, faits["plis"])):
+        for cle, nom in (("reference", REFERENCE), ("traitement", LU)):
+            assert lu[cle]["p95"] == [p95_attendu(nom, pli, numero) for numero in (1, 2, 3)]
+    tous = [p95_attendu(LU, pli, numero) for pli in PLIS for numero in (1, 2, 3)]
+    assert faits["ensemble"]["traitement"]["p95"] == [min(tous), max(tous)]
+    assert {cle: faits["ensemble"][cle] for cle in ("passages", "memes_verdicts", "perdues")} == {
+        "passages": 282, "memes_verdicts": 282, "perdues": 0}
+    for theme in tracer_journal.THEMES:
+        fichier = tmp_path / tracer_journal.FIGURES["etape21"](faits, theme).enregistrer(tmp_path, "etape21", theme)
+        assert fichier.stat().st_size > 10_000
+    assert pages.TITRES_AVANCEES[21] == "Le traitement proposé dans les plis" and 21 in pages.GRILLE_AVANT_LA_MESURE
+    assert pages.FAITS_AVANCEES[21] is pages._av_traitement_plis and pages.TEXTES_AVANCEES[21] is pages._av_texte_21
+    assert set(tracer_journal.FIGURES) == {"bilan", *(f"etape{numero}" for numero in pages.FAITS_AVANCEES)}
+    # la figure d'une lecture « non confirmé » se trace aussi, avec les faits de cette mesure
+    autre = tmp_path / "autre"
+    autre.mkdir()
+    _, mesures = deposer(protocoles, lus, autre, ecartees={(PLIS[3], LU, 2): 1})
+    faits = json.loads(json.dumps(pages._av_traitement_plis(mesures)))
+    assert (faits["etat"], faits["plis"][3]["etat"], faits["ensemble"]["perdues"]) == (pages.CRITIQUE, pages.CRITIQUE, 1)
+    assert tracer_journal.FIGURES["etape21"](faits, "clair").enregistrer(autre, "etape21", "clair") == "etape21.png"
+
+
+def test_le_journal_declare_l_etape_avant_sa_mesure(protocole, etape13):
+    mesure = protocole["mesure"]
+    journal = (RACINE / "docs" / "amelioration_continue.md").read_text()
+    lisezmoi = (RACINE / "README.md").read_text()
+    reproduire = (RACINE / "docs" / "reproduire.md").read_text()
+    mesuree = (etape.dossier_de_la_synthese(protocole) / mesure["synthese"]).exists()
+    suite = journal[journal.index("## La suite"):]
+    fiche = lisezmoi.split(TITRE)[1].split("Les étapes à venir s'ajouteront ici")[0].split("\n### ")[0]
+    assert f"(../configs/{PROTOCOLE.name})" in journal and "<!-- debut:avancees etape21 -->" in fiche
+    assert f"| `{mesure['commande']} relire` | Relit la mesure du traitement proposé dans les 4 plis officiels" in reproduire
+    assert f"protocole de `configs/{PROTOCOLE.name}`" in reproduire
+    # avant la mesure, l'étape est déclarée dans « La suite » et son bloc dit « à mesurer »; ensuite, elle a sa section
+    assert ("<!-- debut:journal traitement_plis -->" in suite) == (not mesuree) == (21 not in ETAPES_JOURNAL)
+    assert journal.count("<!-- debut:journal traitement_plis -->") == 1
+    assert "temps réel" not in suite and "temps réel" not in fiche
+    if mesuree:
+        return
+    assert "L'étape 21 est déclarée : le traitement proposé dans les plis." in suite and A_MESURER in suite
+    assert f"`{mesure['commande']} mesurer`" in suite
+    assert FICHE_A_MESURER in fiche and "(docs/amelioration_continue.md#la-suite)" in fiche
+    assert re.search(r"^\*Déclarée le 2\d décembre 2026\.\* \*\*La question\.\*\*", fiche.strip())
+    # rien n'est mesuré d'avance : aucun fichier de l'étape n'est dans le dépôt
+    assert not etape.dossier_de_la_synthese(protocole).exists()
+    assert not any(etape.dossier_des_mesures(protocole, pli).exists() for pli in PLIS)
+    # de ce qui manquait pour adopter le traitement, l'étape mesure le premier point; le second reste sans étape
+    assert ("Ce qui manque pour adopter ce traitement reste écrit : juger dans les plis officiels la chaîne dont l'étape "
+            "1 passe à 320 px, et décider du rejeu qui décode après le calcul. L'étape 21 mesure la première, dans le flux "
+            "des trois caméras; la seconde n'est pas déclarée, et rien ne dit qu'elles suffisent sur une ligne.") in suite
+    # ce qui change et ce qui ne change pas, comme le protocole le fixe
+    plis, prevues = etape.plis(protocole), protocole["repetitions"]["nombre"]
+    assert (len(plis), prevues) == (4, 3)
+    assert ("L'étape rejoue le flux des trois caméras dans chacun des 4 plis officiels, avec les deux modèles du pli, "
+            "exportés à l'étape 13 et reconnus à leur empreinte, et les passages de test du pli.") in suite
+    assert ("Chaque répétition le rejoue de deux façons : la chaîne publiée, une seule copie des deux modèles à 640 px, le "
+            "recadrage sur un fil, une image à la fois, qui sert de référence; et le traitement que l'étape 20 a lu, pris "
+            "tel quel.") in suite
+    reference, lu = etape.traitements(protocole)
+    assert protocole["traitements"][reference] == {"moteur": MOTEUR_REFERENCE, "chaine": "640_640", "lot_max": 1,
+                                                   "regroupement_ms": 0.0, "decodage_apres_periodes": 0.5}
+    assert lu == protocole["etape_20"]["traitement"]
+    assert ("Les deux se servent du rejeu qui décode après le calcul, sans l'adopter : les mesures des étapes 11 à 20 ne "
+            "sont pas réécrites.") in suite
+    assert ("Rien n'est exporté ni réentraîné, et aucune évaluation hors ligne n'est refaite : dans chaque pli, chaque "
+            "chaîne garde le seuil qu'elle a choisi sur la validation du pli à l'étape 13, et ses verdicts en ligne se "
+            "comparent à ceux qu'elle y a rendus hors ligne, recalculés à partir des détections publiées.") in suite
+    assert ("Trois répétitions par pli rejouent les deux exécutions, en commençant tour à tour par l'une et par l'autre, "
+            "d'un pli au suivant aussi.") in suite
+    ordre = [repetition[0].split("/")[0] for pli in PLIS for repetition in protocole["ordre"]["plis"][pli]]
+    assert len(ordre) == 12 and all(a != b for a, b in zip(ordre, ordre[1:]))
+    # la grille, dans les mots du protocole
+    assert ("La grille se lit sur les 4 plis réunis : confirmé, budget tenu, si dans chaque pli aucune image n'est perdue, "
+            "chaque passage reçoit le verdict attendu, le 95e centile du total reste dans le budget à chaque répétition "
+            "et les 3 valeurs du traitement sont toutes sous les 3 de la référence; confirmé, budget dépassé, si seul le "
+            "budget manque, dans un pli au moins; non confirmé, dès qu'un pli perd une image, change un verdict, rend un "
+            "résultat après l'image suivante ou n'est pas plus court que la chaîne publiée; incomplète, s'il manque une "
+            "répétition.") in suite
+    assert set(protocole["lecture"]) >= LECTURES
+    assert ("À côté, hors de la grille et fixé d'avance : la lecture de chaque pli pris seul, ce que la chaîne publiée "
+            "rend en ligne dans les plis, les durées des instants complets, la médiane du calcul et celle du recadrage, "
+            "et ce que le rejeu relève en livrant. Aucune règle ne se lit sur ces chiffres.") in suite
+    assert protocole["parts"]["a_cote"] == ["calcul", "recadrage"]
+    # ce qui a été vérifié avant, et ce qui est connu d'avance : l'étape 13 l'a publié, hors ligne
+    assert ("Ce qui a été vérifié avant, sans rien chronométrer et sans rejouer aucun flux : les fichiers de modèles des 4 "
+            "plis exportés à l'étape 13 sont encore sur la machine, avec l'empreinte que sa fiche publie, et les images "
+            "des passages de test de chaque pli s'y lisent.") in suite
+    assert ("hors ligne, l'étape 13 a montré à côté de sa grille que la chaîne dont l'étape 1 passe à 320 px rend, pour "
+            "chaque passage de test de chaque pli, le verdict de la chaîne à 640 px du même pli; aucun flux n'a encore "
+            "été rejoué avec les modèles d'un pli, pour aucun traitement, et rien ne dit que la chaîne en ligne y rend "
+            "ces verdicts ni que le budget y tient.") in suite
+    e13 = protocole["etape_13"]
+    bilan = json.loads((RESULTATS / e13["dossier"] / e13["rapport"]).read_text())["bilan"][e13["chaine"]]
+    assert bilan["verdicts_identiques"] == bilan["passages"] == sum(etape13["plis"]["passages_de_test"]) == sum(plis.values())
+    # ce que la mesure ne dira pas
+    assert ("les plis ne jugent pas des pièces défectueuses nouvelles, leurs passages défectueux sont ceux du test, les "
+            "mêmes dans chaque pli; ce qui est nouveau, ce sont d'autres paires de modèles, leurs seuils et une partie "
+            "des passages conformes.") in suite
+    assert ("Chaque pli n'a qu'un entraînement, d'une seule graine, et ses modèles ont l'architecture des modèles "
+            "publiés.") in suite
+    assert ("elle vaudra pour une machine, un jour, avec Core ML INT8, sans caméra branchée. L'étape ne dit pas si chacun "
+            "des écarts des étapes 17 à 20 tient dans les plis, elle dit si leur somme y tient.") in suite
+    assert ("Le tableau ne change pas dans cette étape : confirmé, le traitement restera proposé, sans être adopté, et "
+            "l'adopter resterait une étape à elle, qui fixerait d'abord le rejeu des mesures; non confirmé, il ne sera "
+            "plus proposé tel quel, et l'hypothèse restera écrite avec sa mesure.") in suite
+    # la fiche du README pose la question sans rien annoncer
+    assert ("n'a été mesuré qu'avec une seule paire de modèles. Dans les 4 plis officiels, avec les modèles de "
+            "chaque pli, rend-il les verdicts attendus, plus tôt que la chaîne publiée?") in fiche
+    assert ("À venir : protocole et commande précèdent la mesure. Hors ligne, l'étape 13 y a vu cette chaîne rendre les "
+            "verdicts de la chaîne à 640 px; rien ne dit que le flux les rend, ni que le budget tient.") in fiche

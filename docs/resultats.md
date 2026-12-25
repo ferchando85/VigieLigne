@@ -532,6 +532,18 @@ Matériel : Apple M4 Pro (processeur et moteur neuronal); Core ML Tools 9.0, mac
 | `resultats/supervised_all/recadrage_fils/repetition_3.json, resultats/supervised_all/recadrage_fils/detail_3.json.gz` | `python scripts/banc_recadrage_fils.py mesurer` | 2026-12-22 23:13 |
 | `resultats/supervised_all/recadrage_fils/repetition_4.json, resultats/supervised_all/recadrage_fils/detail_4.json.gz` | `python scripts/banc_recadrage_fils.py mesurer` | 2026-12-22 23:16 |
 | `resultats/supervised_all/recadrage_fils/repetition_5.json, resultats/supervised_all/recadrage_fils/detail_5.json.gz, resultats/supervised_all/recadrage_fils/synthese.json` | `python scripts/banc_recadrage_fils.py mesurer` | 2026-12-22 23:20 |
+| `resultats/supervised_all_fold0/traitement_dans_les_plis/repetition_1.json, resultats/supervised_all_fold0/traitement_dans_les_plis/detail_1.json.gz` | `python scripts/banc_traitement_plis.py mesurer` | à mesurer |
+| `resultats/supervised_all_fold0/traitement_dans_les_plis/repetition_2.json, resultats/supervised_all_fold0/traitement_dans_les_plis/detail_2.json.gz` | `python scripts/banc_traitement_plis.py mesurer` | à mesurer |
+| `resultats/supervised_all_fold0/traitement_dans_les_plis/repetition_3.json, resultats/supervised_all_fold0/traitement_dans_les_plis/detail_3.json.gz` | `python scripts/banc_traitement_plis.py mesurer` | à mesurer |
+| `resultats/supervised_all_fold1/traitement_dans_les_plis/repetition_1.json, resultats/supervised_all_fold1/traitement_dans_les_plis/detail_1.json.gz` | `python scripts/banc_traitement_plis.py mesurer` | à mesurer |
+| `resultats/supervised_all_fold1/traitement_dans_les_plis/repetition_2.json, resultats/supervised_all_fold1/traitement_dans_les_plis/detail_2.json.gz` | `python scripts/banc_traitement_plis.py mesurer` | à mesurer |
+| `resultats/supervised_all_fold1/traitement_dans_les_plis/repetition_3.json, resultats/supervised_all_fold1/traitement_dans_les_plis/detail_3.json.gz` | `python scripts/banc_traitement_plis.py mesurer` | à mesurer |
+| `resultats/supervised_all_fold2/traitement_dans_les_plis/repetition_1.json, resultats/supervised_all_fold2/traitement_dans_les_plis/detail_1.json.gz` | `python scripts/banc_traitement_plis.py mesurer` | à mesurer |
+| `resultats/supervised_all_fold2/traitement_dans_les_plis/repetition_2.json, resultats/supervised_all_fold2/traitement_dans_les_plis/detail_2.json.gz` | `python scripts/banc_traitement_plis.py mesurer` | à mesurer |
+| `resultats/supervised_all_fold2/traitement_dans_les_plis/repetition_3.json, resultats/supervised_all_fold2/traitement_dans_les_plis/detail_3.json.gz` | `python scripts/banc_traitement_plis.py mesurer` | à mesurer |
+| `resultats/supervised_all_fold3/traitement_dans_les_plis/repetition_1.json, resultats/supervised_all_fold3/traitement_dans_les_plis/detail_1.json.gz` | `python scripts/banc_traitement_plis.py mesurer` | à mesurer |
+| `resultats/supervised_all_fold3/traitement_dans_les_plis/repetition_2.json, resultats/supervised_all_fold3/traitement_dans_les_plis/detail_2.json.gz` | `python scripts/banc_traitement_plis.py mesurer` | à mesurer |
+| `resultats/supervised_all_fold3/traitement_dans_les_plis/repetition_3.json, resultats/supervised_all_fold3/traitement_dans_les_plis/detail_3.json.gz, resultats/traitement_dans_les_plis/synthese.json` | `python scripts/banc_traitement_plis.py mesurer` | à mesurer |
 | `resultats/supervised_all/mouvement.json` | `python scripts/mesurer_mouvement.py` | 2026-12-04 04:11 |
 | `resultats/supervised_all/en_ligne_rejoue.json` | `python scripts/inspecter_en_direct.py --rejouer` | 2026-12-04 12:48 |
 | `resultats/supervised_all/en_ligne.json` | `python scripts/inspecter_en_direct.py` | 2026-12-04 04:29 |

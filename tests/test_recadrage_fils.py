@@ -1797,7 +1797,6 @@ def test_ce_que_le_journal_ecrit_a_la_main_de_l_etape_se_retrouve_dans_les_fichi
     assert "La machine était dans son état ordinaire" in realiser and "aucun calcul lourd lancé" in realiser
     # ---- « La suite » ne déclare plus cette étape : ce qu'elle a trouvé, ce qui reste proposé, ce qui manque
     assert "L'étape 20 est déclarée" not in suite and "<!-- debut:journal recadrage_fils -->" not in suite
-    assert suite.split("\n\n")[1].startswith("Aucune étape n'est déclarée pour l'instant.")
     assert "L'étape 20 a mesuré la seconde, d'une seule façon : le même recadrage, calculé sur plusieurs fils." in suite
     assert ("les résultats sortent plus tôt à chaque répétition, dans le budget, avec les mêmes verdicts, et cette "
             "fois c'est le calcul de la chaîne qui raccourcit") in suite
@@ -1805,4 +1804,4 @@ def test_ce_que_le_journal_ecrit_a_la_main_de_l_etape_se_retrouve_dans_les_fichi
             "publiée garde son recadrage sur un fil.") in suite
     assert ("Ce qui manque pour adopter ce traitement reste écrit : juger dans les plis officiels la chaîne dont "
             "l'étape 1 passe à 320 px, et décider du rejeu qui décode après le calcul.") in suite
-    assert "La première n'est pas déclarée, et rien ne dit qu'elles suffisent sur une ligne." in suite
+    assert "rien ne dit qu'elles suffisent sur une ligne." in suite

@@ -575,6 +575,16 @@ Les sections plus haut décrivent le point de départ et où en sont les chiffre
 
 **La décision.** Les résultats sortent plus tôt, dans le budget, avec les mêmes verdicts, le carré recadré restant le même, octet pour octet. Le gain vient surtout de la caméra au recadrage le plus long. Ce traitement est proposé, sans être adopté : la chaîne publiée garde son recadrage sur un fil. [Le détail dans le journal](docs/amelioration_continue.md#etape-20-le-recadrage-sur-plusieurs-fils).
 
+### Étape 21 : le traitement proposé dans les plis
+
+*Déclarée le 25 décembre 2026.* **La question.** Le traitement proposé (une copie par caméra, l'étape 1 à 320 px, le recadrage sur plusieurs fils) n'a été mesuré qu'avec une seule paire de modèles. Dans les 4 plis officiels, avec les modèles de chaque pli, rend-il les verdicts attendus, plus tôt que la chaîne publiée?
+
+<!-- debut:avancees etape21 -->
+*À mesurer : la latence de la livraison au résultat et les verdicts du traitement proposé, dans les 4 plis officiels.* Commande qui produit le fichier manquant : `python scripts/banc_traitement_plis.py mesurer`
+<!-- fin:avancees -->
+
+**La décision.** À venir : protocole et commande précèdent la mesure. Hors ligne, l'étape 13 y a vu cette chaîne rendre les verdicts de la chaîne à 640 px; rien ne dit que le flux les rend, ni que le budget tient. [L'étape déclarée dans le journal](docs/amelioration_continue.md#la-suite).
+
 Les étapes à venir s'ajouteront ici, à la suite. Les pistes ouvertes : [docs/resultats.md](docs/resultats.md#prochaines-etapes).
 
 ## À propos du projet

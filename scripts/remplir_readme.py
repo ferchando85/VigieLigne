@@ -57,6 +57,7 @@ from inspection.quantification import MOTEURS, REFERENCE, lecture_du_budget  # n
 from inspection import copies_a_320  # noqa: E402
 from inspection import parts_du_calcul  # noqa: E402
 from inspection import recadrage_fils  # noqa: E402
+from inspection import traitement_plis  # noqa: E402
 from inspection import copies_du_moteur  # noqa: E402
 from inspection import flux as flux_cameras  # noqa: E402
 from inspection import lot_exporte  # noqa: E402
@@ -1441,6 +1442,7 @@ def bloc_provenance(m, _=None):
         *_plusieurs_provenance(ETAPE_18),
         *_plusieurs_provenance(ETAPE_19),
         *_plusieurs_provenance(ETAPE_20),
+        *_traitement_plis_provenance(),
         ("mouvement.json", "scripts/mesurer_mouvement.py", False),
         ("en_ligne_rejoue.json", "scripts/inspecter_en_direct.py --rejouer", False),
         ("en_ligne.json", "scripts/inspecter_en_direct.py", False),
@@ -5003,6 +5005,221 @@ def _jo_recadrage_fils(m):
     return _jo_plusieurs(m, ETAPE_20)
 
 
+# ------------------------------------------------------------------ étape 21 : le traitement proposé dans les plis
+LIBELLES_TRAITEMENT_PLIS = {traitement_plis.CONFIRME_TENU: "traitement confirmé dans les plis, budget tenu",
+                            traitement_plis.CONFIRME_DEPASSE: "traitement confirmé dans les plis, budget dépassé",
+                            traitement_plis.NON_CONFIRME: "traitement non confirmé dans les plis",
+                            traitement_plis.INCOMPLETE: "lecture incomplète"}
+TRAITEMENT_PLIS_EN_BREF = {traitement_plis.CONFIRME_TENU: "confirmé, budget tenu",
+                           traitement_plis.CONFIRME_DEPASSE: "confirmé, budget dépassé",
+                           traitement_plis.NON_CONFIRME: "non confirmé", traitement_plis.INCOMPLETE: "incomplète"}
+QUOI_TRAITEMENT_PLIS = ("la latence de la livraison de l'image au résultat et les verdicts, les trois caméras livrant "
+                        "ensemble, quand le traitement proposé est rejoué dans les 4 plis officiels avec les modèles de "
+                        "chaque pli")
+QUOI_TRAITEMENT_PLIS_EN_BREF = ("la latence de la livraison au résultat et les verdicts du traitement proposé, dans les 4 "
+                                "plis officiels")
+TITRE_REFERENCE_PLIS, TITRE_TRAITEMENT_PLIS = "La chaîne publiée, une seule copie", "Le traitement proposé, une copie par caméra"
+
+
+def _traitement_plis_lire(m):
+    """(protocole de l'étape 21, protocole de l'étape 5, synthèse des plis). La synthèse vaut None tant qu'aucune
+    répétition n'est mesurée."""
+    protocole, _, etape5, _ = traitement_plis.charger_protocoles()
+    mesure = protocole["mesure"]
+    return protocole, etape5, m.lire(f"{mesure['dossier']}/{mesure['synthese']}", commun=True)
+
+
+def _traitement_plis_provenance():
+    """Les fichiers de l'étape 21 du journal : dans chaque pli, un rapport et un détail par répétition; la synthèse
+    des plis réunis avec la dernière."""
+    protocole = traitement_plis.charger_protocoles()[0]
+    mesure, prevues = protocole["mesure"], protocole["repetitions"]["nombre"]
+    commande, plis = f"{mesure['commande'].removeprefix('python ')} mesurer", list(traitement_plis.plis(protocole))
+    lignes = []
+    for pli in plis:
+        for numero in range(1, prevues + 1):
+            noms = [f"{pli}/{mesure['dossier']}/{mesure[cle].format(numero=numero)}" for cle in ("rapport", "detail")]
+            if (pli, numero) == (plis[-1], prevues):
+                noms.append(f"{mesure['dossier']}/{mesure['synthese']}")
+            lignes.append((", resultats/".join(noms), commande, True))
+    return lignes
+
+
+def _traitement_plis_les_deux(s, pli):
+    """(la chaîne publiée, le traitement proposé), tels que la synthèse les met côte à côte dans un pli."""
+    lecture = s["lecture"]
+    return tuple(s["plis"][pli]["combinaisons"][f"{lecture[cle]}/{lecture['arrivee']}"] for cle in ("reference", "traitement"))
+
+
+def _traitement_plis_bornes(valeurs):
+    """« 14,8 à 15,3 ms », pour un chiffre que la synthèse garde par sa plus petite et sa plus grande valeur."""
+    return _flux_plage([valeurs["min"], valeurs["max"]])
+
+
+def _traitement_plis_lecture(s):
+    """La lecture de l'étape 21 selon la grille fixée dans configs/traitement_dans_les_plis.toml, en une phrase : ce
+    qui est vrai dans chacun des plis quand le traitement est confirmé, et sinon les plis où il ne l'est pas, avec ce
+    qui y manque."""
+    lecture, prevus, prevues = s["lecture"], s["plis_prevus"], s["repetitions_prevues"]
+    budget, periode = nombre(s["budget_ms_par_image"], 1), nombre(s["periode_ms"], 1)
+    etape = lecture["etape"]
+    if etape == traitement_plis.INCOMPLETE:
+        manques = []
+        for pli in prevus:
+            if pli not in s["plis"]:
+                manques.append(f"{_po_pli(pli)}, aucune répétition")
+            elif lecture["plis"][pli] == traitement_plis.INCOMPLETE:
+                reference, lu = _traitement_plis_les_deux(s, pli)
+                manques.append(f"{_po_pli(pli)}, {sur(lu['mesurees'], prevues)} répétitions mesurées pour le traitement "
+                               f"proposé et {sur(reference['mesurees'], prevues)} pour la chaîne publiée")
+        return "des répétitions manquent (" + "; ".join(manques) + ") : la grille ne se lit pas"
+    hors_ligne = "chaque passage reçoit le verdict que sa chaîne rend hors ligne dans le pli"
+    if etape == traitement_plis.NON_CONFIRME:
+        pas = []
+        for pli in prevus:
+            if lecture["plis"][pli] != traitement_plis.NON_CONFIRME:
+                continue
+            reference, lu = _traitement_plis_les_deux(s, pli)
+            conditions = lu["conditions"]
+            raisons = [texte.format(n=sur(prevues - conditions[condition], prevues)) for condition, texte in (
+                ("aucune_image_perdue", "des images sont perdues à {n} répétitions"),
+                ("memes_verdicts", "des passages ne reçoivent pas le verdict que la chaîne rend hors ligne à {n} répétitions"),
+                ("avant_l_image_suivante", f"le 95e centile du total dépasse la période d'une caméra ({periode} ms) à "
+                                           "{n} répétitions")) if conditions[condition] < prevues]
+            if not s["plis"][pli]["lecture"]["plus_court"]:
+                raisons.append(f"les {prevues} 95e centiles du total ({_flux_plage(lu['total']['p95'])}) ne sont pas tous "
+                               f"sous les {prevues} de la chaîne publiée ({_flux_plage(reference['total']['p95'])}), lus à "
+                               f"{nombre(lecture['precision_ms'], 1)} ms")
+            pas.append(f"{_po_pli(pli)}, {_liste(raisons)}")
+        return ("le traitement proposé n'est pas confirmé dans " + pluriel(len(pas), "pli") + f" sur {len(prevus)} : "
+                + "; ".join(pas))
+    debut = (f"dans chacun des {len(prevus)} plis, les {prevues} 95e centiles du total du traitement proposé sont tous sous "
+             f"les {prevues} de la chaîne publiée, mesurés dans les mêmes répétitions; aucune image n'est perdue, {hors_ligne}")
+    if etape == traitement_plis.CONFIRME_TENU:
+        return debut + f", et ce 95e centile reste dans le budget de {budget} ms par image à chaque répétition"
+    depasse = []
+    for pli in prevus:
+        _, lu = _traitement_plis_les_deux(s, pli)
+        manquees = prevues - lu["conditions"]["budget_par_image"]
+        if manquees:
+            depasse.append(f"{_po_pli(pli)}, à {_appel_a_combien(manquees, prevues)}")
+    return (debut + f", et ce 95e centile reste sous la période d'une caméra ({periode} ms); il dépasse le budget de "
+            f"{budget} ms par image dans " + pluriel(len(depasse), "pli") + f" sur {len(prevus)} : " + "; ".join(depasse))
+
+
+def _jo_traitement_plis(m):
+    """Étape 21 : dans les 4 plis officiels, de la livraison de l'image au résultat, les trois caméras livrant
+    ensemble, la chaîne publiée puis le traitement proposé, et la lecture qu'en donne la grille fixée d'avance."""
+    protocole, etape5, s = _traitement_plis_lire(m)
+    if not s:
+        return a_mesurer(f"{protocole['mesure']['commande']} mesurer", QUOI_TRAITEMENT_PLIS)
+    lecture, prevus, prevues = s["lecture"], s["plis_prevus"], s["repetitions_prevues"]
+    mesures = [pli for pli in prevus if pli in s["plis"]]
+    budget, periode = nombre(s["budget_ms_par_image"], 1), nombre(s["periode_ms"], 1)
+    titres = {lecture["reference"]: TITRE_REFERENCE_PLIS, lecture["traitement"]: TITRE_TRAITEMENT_PLIS}
+    passages = _liste(str(s["plis"][pli]["passages"]) for pli in mesures)
+    memes = all(s["plis"][pli]["memes_modeles"] for pli in mesures)
+    completes = all(s["plis"][pli]["repetitions_mesurees"] == prevues for pli in mesures) and len(mesures) == len(prevus)
+    texte = (f"**Vérifier.** Sur {s['materiel']}, dans les {len(prevus)} plis officiels, "
+             + (f"{prevues} répétitions par pli" if completes else
+                f"{prevues} répétitions prévues par pli, "
+                + _liste(str(s["plis"][pli]["repetitions_mesurees"]) if pli in s["plis"] else "aucune" for pli in prevus)
+                + " mesurées")
+             + (", toutes avec les mêmes fichiers de modèles dans un même pli." if memes else
+                ". Dans un pli au moins, les répétitions n'ont pas toutes chargé les mêmes fichiers de modèles : les "
+                "comparer ne dit rien des traitements.")
+             + f" Chacune rejoue les passages de test de son pli ({passages}) comme le flux de trois caméras qui livrent "
+               "au même instant, une fois avec la chaîne publiée et une fois avec le traitement proposé, avec les modèles "
+               f"du pli. De la livraison de l'image au résultat, budget de {budget} ms par image, une image par caméra "
+               f"toutes les {periode} ms; chaque case donne la plus petite et la plus grande valeur des répétitions :\n\n")
+    lignes = []
+    for pli in mesures:
+        reference, lu = _traitement_plis_les_deux(s, pli)
+        for c in (reference, lu):
+            gras = "**" if c is lu else ""
+            attendus = s["plis"][pli]["passages"] * c["mesurees"]
+            lignes.append((_po_pli(pli), f"{gras}{titres[c['traitement']]}{gras}", _flux_plage(c["calcul"]["mediane"]),
+                           _flux_plage(c["total"]["mediane"]), f"{gras}{_flux_plage(c['total']['p95'])}{gras}",
+                           _flux_ecartees(c) if c["mesurees"] else "—",
+                           sur(sum(c["memes_verdicts"]), attendus) if c["mesurees"] else "—",
+                           FLUX_LECTURES[c["lecture"]],
+                           "référence" if c is reference else TRAITEMENT_PLIS_EN_BREF[lecture["plis"][pli]]))
+    for nom, e in s["ensemble"].items():
+        gras = "**" if nom == lecture["traitement"] else ""
+        lignes.append((f"les {len(mesures)} plis", f"{gras}{titres[nom]}{gras}", _traitement_plis_bornes(e["calcul"]["mediane"]),
+                       _traitement_plis_bornes(e["total"]["mediane"]), f"{gras}{_traitement_plis_bornes(e['total']['p95'])}{gras}",
+                       "aucune" if not e["images_ecartees"] else nombre(e["images_ecartees"]),
+                       sur(e["memes_verdicts"], e["passages"]), "—",
+                       "référence" if nom == lecture["reference"] else f"**{TRAITEMENT_PLIS_EN_BREF[lecture['etape']]}**"))
+    texte += tableau(["Pli", "Traitement", "Calcul, médiane", "Total, médiane", "Total, 95e centile",
+                      "Images écartées par le tampon", "Passages au verdict attendu", "Selon la grille de l'étape 11",
+                      "Selon la grille de cette étape"], lignes)
+    texte += ("\n\nDans chaque pli, les deux traitements chargent les modèles du pli, exportés à l'étape 13, et rejouent "
+              "ses passages de test. La chaîne publiée, la référence : une seule copie des deux modèles, les deux étapes à "
+              "640 px, le recadrage calculé sur un fil, une image à la fois. Le traitement proposé, celui que l'étape 20 "
+              "a lu : une copie des deux modèles par caméra dans trois processus, l'étape 1 à 320 px, le recadrage "
+              "calculé sur plusieurs fils. Dans les deux cas, le rejeu décode l'image suivante une demi-période après la "
+              "livraison. Le total va de la livraison de l'image par le fil de la caméra au résultat de la chaîne en "
+              "ligne pour cette image; le calcul va de la remise de l'image à la copie au retour de son résultat. Aucune "
+              "image traitée n'est écartée des centiles. Le verdict attendu d'un passage est celui que la même chaîne "
+              "rend hors ligne dans ce pli, avec le seuil qu'elle choisit sur la validation du pli : seuils et verdicts "
+              "sont recalculés à partir des détections que l'étape 13 a publiées. Les passages au verdict attendu se "
+              "comptent sur toutes les répétitions. La dernière colonne lit le traitement proposé dans chaque pli, puis "
+              "sur les plis réunis.")
+    e_reference, e_lu = (s["ensemble"].get(lecture[cle]) or {} for cle in ("reference", "traitement"))
+    if e_reference.get("instants_complets") and e_lu.get("instants_complets") and e_reference.get("parts") and e_lu.get("parts"):
+        cameras = protocole["instants_complets"]["images"]
+        texte += (f" À côté, hors de la grille, sur les images des instants complets, ceux dont les {cameras} caméras ont une "
+                  "image traitée : le total au 95e centile est de "
+                  f"{_traitement_plis_bornes(e_reference['instants_complets']['total']['p95'])} pour la chaîne publiée et de "
+                  f"{_traitement_plis_bornes(e_lu['instants_complets']['total']['p95'])} pour le traitement proposé; le "
+                  f"calcul d'une image, à la médiane, de {_traitement_plis_bornes(e_reference['parts'][traitement_plis.CALCUL])} "
+                  f"puis de {_traitement_plis_bornes(e_lu['parts'][traitement_plis.CALCUL])}; le recadrage, de "
+                  f"{_traitement_plis_bornes(e_reference['parts'][traitement_plis.RECADRAGE])} puis de "
+                  f"{_traitement_plis_bornes(e_lu['parts'][traitement_plis.RECADRAGE])}. La lecture de l'étape ne se fait "
+                  "pas sur ces chiffres.")
+    deux = [_traitement_plis_les_deux(s, pli) for pli in mesures]
+    if deux and all(c.get("livraisons") and c["livraisons"]["decodage"]["mediane"] for paire in deux for c in paire):
+        def livraison(rang, duree, chiffre):
+            return _flux_plage([valeur for paire in deux for valeur in paire[rang]["livraisons"][duree][chiffre]])
+        texte += (f" Le rejeu décode une image en {livraison(0, 'decodage', 'mediane')} à la médiane avec la chaîne "
+                  f"publiée, en {livraison(1, 'decodage', 'mediane')} avec le traitement proposé. Retard d'une livraison "
+                  f"sur l'instant prévu, au 95e centile : {livraison(0, 'retard', 'p95')}, puis "
+                  f"{livraison(1, 'retard', 'p95')}.")
+    e13, e20 = s.get("etape_13"), s.get("etape_20")
+    if e13:
+        texte += (f" À l'étape 13, hors ligne et à côté de sa grille, la chaîne dont l'étape 1 passe à 320 px rendait dans les "
+                  f"{e13['plis']} plis le verdict de la chaîne à 640 px pour {sur(e13['verdicts_identiques'], e13['passages'])} "
+                  "passages.")
+    if e20:
+        texte += (" À l'étape 20, sur les passages de test du découpage principal, le traitement proposé donnait "
+                  f"{_traitement_plis_bornes(e20['total']['p95'])} au 95e centile du total et "
+                  f"{_traitement_plis_bornes(e20['total']['mediane'])} à la médiane.")
+    retards = sum(e["images_livrees_en_retard"] for e in s["ensemble"].values())
+    if retards:
+        texte += (f" Les fils de caméra ont livré {pluriel(retards, 'image')} plus d'une demi-période après l'instant "
+                  "prévu, sur l'ensemble des exécutions : le rejeu lui-même a pris du retard à ces moments-là.")
+    else:
+        texte += " Les fils de caméra ont livré chaque image à l'instant prévu, à moins d'une demi-période près."
+    echecs = [f"{_po_pli(pli)}, {titres[c['traitement']][0].lower()}{titres[c['traitement']][1:]} ({pluriel(c['echecs'], 'échec')})"
+              for pli, paire in zip(mesures, deux) for c in paire if c["echecs"]]
+    if echecs:
+        texte += f" Exécutions qui ont échoué, publiées avec leur échec : {'; '.join(echecs)}."
+    etats = [s["plis"][pli]["etat_de_la_machine"] for pli in mesures if s["plis"][pli].get("etat_de_la_machine")]
+    if etats:
+        def etat(cle, unite):
+            return _flux_plage([valeur for e in etats for valeur in e[cle].values()], unite)
+        texte += (" Avant chaque répétition, la commande a relevé l'état de la machine. Processeur occupé : "
+                  f"{etat('processeur_occupe_pct', ' %')}. Mémoire disponible : {etat('memoire_disponible_pct', ' %')}. "
+                  f"Processus : {etat('processus', '')}.")
+    dates = [r for pli in mesures for r in s["meta"]["repetitions"][pli].values() if r.get("date") and r.get("fin")]
+    if dates:
+        texte += f" Répétitions mesurées du {dates[0]['date']} au {dates[-1]['fin']}."
+    return (texte + f" Lecture, selon la grille fixée avant la mesure, sur les {len(prevus)} plis réunis : "
+            f"**{LIBELLES_TRAITEMENT_PLIS[lecture['etape']]}**. {_traitement_plis_lecture(s)[0].upper()}"
+            f"{_traitement_plis_lecture(s)[1:]}.")
+
+
 def _jo_surveillance(m):
     """Ce que le premier scénario du cycle a montré, en une phrase, ou None sans ses mesures."""
     s = m.lire(f"{DOSSIER_CYCLE}/{FICHIERS['scenario']}")
@@ -5704,7 +5921,7 @@ SECTIONS_JOURNAL = {"tableau": _jo_tableau, "depart": _jo_depart, "anomalies": _
                     "pixels_reentraine": _jo_pixels_reentraine, "un_seul_appel": _jo_un_seul_appel,
                     "lot_exporte": _jo_lot_exporte, "copies_du_moteur": _jo_copies_du_moteur,
                     "copies_a_320": _jo_copies_a_320, "parts_du_calcul": _jo_parts_du_calcul,
-                    "recadrage_fils": _jo_recadrage_fils}
+                    "recadrage_fils": _jo_recadrage_fils, "traitement_plis": _jo_traitement_plis}
 
 
 def bloc_journal(m, section=None):
@@ -5750,6 +5967,8 @@ AV_PLUSIEURS = AV_UN_SEUL_APPEL        # les étapes 16 à 19 lisent chaque trai
 AV_RECADRAGE_FILS = {recadrage_fils.PLUS_COURT_TENU: BON, recadrage_fils.PLUS_COURT: ATTENTION,
                      recadrage_fils.PAS_PLUS_COURT: CRITIQUE, recadrage_fils.NON_SUIVI: CRITIQUE,
                      recadrage_fils.INCOMPLETE: NEUTRE}
+AV_TRAITEMENT_PLIS = {traitement_plis.CONFIRME_TENU: BON, traitement_plis.CONFIRME_DEPASSE: ATTENTION,
+                      traitement_plis.NON_CONFIRME: CRITIQUE, traitement_plis.INCOMPLETE: NEUTRE}
 
 
 def _av_surveillance(m):
@@ -6090,6 +6309,31 @@ def _av_recadrage_fils(m):
     return faits
 
 
+def _av_traitement_plis(m):
+    """Étape 21 : dans chaque pli, le total d'une image avec la chaîne publiée puis avec le traitement proposé, et la
+    lecture du pli; puis les plis réunis. Rien tant que la lecture est incomplète."""
+    protocole, etape5, s = _traitement_plis_lire(m)
+    if not s or s["lecture"]["etape"] == traitement_plis.INCOMPLETE:
+        return None
+    lecture, plis = s["lecture"], []
+    for pli in s["plis_prevus"]:
+        reference, lu = _traitement_plis_les_deux(s, pli)
+        plis.append({"pli": _po_pli(pli), "passages": s["plis"][pli]["passages"],
+                     "lecture": TRAITEMENT_PLIS_EN_BREF[lecture["plis"][pli]], "etat": AV_TRAITEMENT_PLIS[lecture["plis"][pli]],
+                     **{cle: {chiffre: c["total"][chiffre] for chiffre in ("mediane", "p95")}
+                        for cle, c in (("reference", reference), ("traitement", lu))},
+                     "memes_verdicts": sum(lu["memes_verdicts"]), "attendus": s["plis"][pli]["passages"] * lu["mesurees"]})
+    e_reference, e_lu = (s["ensemble"][lecture[cle]] for cle in ("reference", "traitement"))
+    return {"etat": AV_TRAITEMENT_PLIS[lecture["etape"]], "lecture": LIBELLES_TRAITEMENT_PLIS[lecture["etape"]],
+            "nom": _variante(etape5["moteur"]["nom"], reference["moteur"]), "repetitions": s["repetitions_prevues"],
+            "budget": s["budget_ms_par_image"], "cameras": protocole["instants_complets"]["images"],
+            "titres": {"reference": TITRE_REFERENCE_PLIS, "traitement": TITRE_TRAITEMENT_PLIS}, "plis": plis,
+            "ensemble": {**{cle: {chiffre: [e["total"][chiffre]["min"], e["total"][chiffre]["max"]] for chiffre in ("mediane", "p95")}
+                            for cle, e in (("reference", e_reference), ("traitement", e_lu))},
+                         "passages": e_lu["passages"], "memes_verdicts": e_lu["memes_verdicts"],
+                         "perdues": e_reference["images_ecartees"] + e_lu["images_ecartees"]}}
+
+
 def _av_bilan(m):
     """Le chemin parcouru, d'un coup d'œil : pour chaque étape mesurée, son numéro, son titre court et sa lecture."""
     etapes = [{"numero": numero, "titre": TITRES_AVANCEES[numero], "etat": f["etat"], "lecture": f["lecture"]}
@@ -6106,12 +6350,13 @@ TITRES_AVANCEES = {1: "Surveiller le modèle après le déploiement", 2: "Des ch
                    13: "La chaîne à 320 px dans les plis", 14: "Le détecteur réentraîné à 320 px",
                    15: "Trois images en un seul appel", 16: "Un modèle exporté pour trois images",
                    17: "Une copie du moteur par caméra", 18: "Une copie par caméra, l'étape 1 à 320 px",
-                   19: "Ce qui s'allonge avec trois copies", 20: "Le recadrage sur plusieurs fils"}
+                   19: "Ce qui s'allonge avec trois copies", 20: "Le recadrage sur plusieurs fils",
+                   21: "Le traitement proposé dans les plis"}
 FAITS_AVANCEES = {1: _av_surveillance, 2: _av_poids, 3: _av_reentrainement, 4: _av_anomalies, 5: _av_coreml,
                   6: _av_dinomaly, 7: _av_position, 8: _av_contour, 9: _av_chaine_v2, 10: _av_repetitions,
                   11: _av_flux, 12: _av_pixels, 13: _av_pixels_plis, 14: _av_pixels_reentraine,
                   15: _av_un_seul_appel, 16: _av_lot_exporte, 17: _av_copies_du_moteur, 18: _av_copies_a_320,
-                  19: _av_parts_du_calcul, 20: _av_recadrage_fils}
+                  19: _av_parts_du_calcul, 20: _av_recadrage_fils, 21: _av_traitement_plis}
 
 
 def faits_des_avancees(m):
@@ -6356,12 +6601,30 @@ def _av_texte_20(f):
             f"le calcul d'une image, {_av_plage(parts['reference'][calcul])} puis {_av_plage(parts['fils'][calcul])}.")
 
 
+def _av_texte_21(f):
+    """Étape 21 : les plis réunis, la chaîne publiée puis le traitement proposé, puis chaque pli avec sa lecture."""
+    ensemble, titres = f["ensemble"], f["titres"]
+    texte = (f"**Mesuré**, dans les {len(f['plis'])} plis officiels, {pluriel(f['repetitions'], 'répétition')} par pli, avec "
+             f"{f['nom']} et les modèles de chaque pli, les trois caméras livrant au même instant, pour un budget de "
+             f"{nombre(f['budget'], 1)} ms par image. Total de la livraison au résultat sur les plis réunis, au 95e centile "
+             "puis à la médiane. "
+             + " ".join(f"{titres[cle]} : {_av_plage(ensemble[cle]['p95'])}, puis {_av_plage(ensemble[cle]['mediane'])}."
+                        for cle in ("reference", "traitement"))
+             + " Pli par pli, au 95e centile, la chaîne publiée puis le traitement proposé : "
+             + "; ".join(f"{pli['pli']}, {_av_plage(pli['reference']['p95'])} puis {_av_plage(pli['traitement']['p95'])} "
+                         f"(**{pli['lecture']}**)" for pli in f["plis"])
+             + ". Passages qui reçoivent le verdict attendu avec le traitement proposé, toutes répétitions comptées : "
+             f"{sur(ensemble['memes_verdicts'], ensemble['passages'])}. ")
+    perdues = ensemble["perdues"]
+    return texte + ("Aucune image perdue." if not perdues else f"{pluriel(perdues, 'image perdue', 'images perdues')}.")
+
+
 TEXTES_AVANCEES = {1: _av_texte_1, 2: _av_texte_2, 3: _av_texte_3, 4: _av_texte_4, 5: _av_texte_5, 6: _av_texte_6,
                    7: _av_texte_7, 8: _av_texte_8, 9: _av_texte_9, 10: _av_texte_10, 11: _av_texte_11, 12: _av_texte_12,
                    13: _av_texte_13, 14: _av_texte_14, 15: _av_texte_15,
                    16: _av_texte_plusieurs, 17: _av_texte_plusieurs, 18: _av_texte_plusieurs, 19: _av_texte_19,
-                   20: _av_texte_20}
-GRILLE_AVANT_LA_MESURE = (4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20)     # fixée avant la mesure
+                   20: _av_texte_20, 21: _av_texte_21}
+GRILLE_AVANT_LA_MESURE = (4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21)     # fixée avant la mesure
 DESCRIPTIONS_AVANCEES = {
     "bilan": "Le chemin parcouru : chaque étape du journal et la lecture de sa mesure",
     1: "Le scénario du cycle fenêtre par fenêtre : dérive repérée, alerte, version refusée, retour arrière",
@@ -6390,7 +6653,9 @@ DESCRIPTIONS_AVANCEES = {
     19: "Le total d'une image avec une copie du moteur par caméra, le rejeu décodant pendant le calcul puis après, face "
         "au budget; dessous, le calcul d'une image avec une seule copie puis avec trois, part par part",
     20: "Le total d'une image avec une copie du moteur par caméra, le recadrage calculé sur un fil puis sur plusieurs, "
-        "face au budget; dessous, le calcul d'une image dans les deux cas, avec la part du recadrage"}
+        "face au budget; dessous, le calcul d'une image dans les deux cas, avec la part du recadrage",
+    21: "Dans chacun des 4 plis officiels, le total d'une image avec la chaîne publiée puis avec le traitement proposé, "
+        "face au budget, et la lecture de chaque pli"}
 
 
 def _av_index(m):
@@ -6461,7 +6726,8 @@ COMMANDES_AVANCEES = {1: COMMANDE_CYCLE, 3: "python reproduire.py --depuis cycle
                       17: "python scripts/banc_copies_du_moteur.py mesurer",
                       18: "python scripts/banc_copies_a_320.py mesurer",
                       19: "python scripts/banc_parts_du_calcul.py mesurer",
-                      20: "python scripts/banc_recadrage_fils.py mesurer"}
+                      20: "python scripts/banc_recadrage_fils.py mesurer",
+                      21: "python scripts/banc_traitement_plis.py mesurer"}
 QUOI_AVANCEES = {1: "le scénario du cycle MLOps",
                  3: "le second scénario du cycle, où un défaut jamais vu arrive",
                  4: "la branche d'anomalies sur la pièce à marque d'encre",
@@ -6478,7 +6744,7 @@ QUOI_AVANCEES = {1: "le scénario du cycle MLOps",
                  15: "la latence de la livraison au résultat quand les trois images d'un instant sont données au moteur "
                      "en un seul appel",
                  16: ETAPE_16["quoi_en_bref"], 17: ETAPE_17["quoi_en_bref"], 18: ETAPE_18["quoi_en_bref"],
-                 19: ETAPE_19["quoi_en_bref"], 20: ETAPE_20["quoi_en_bref"]}
+                 19: ETAPE_19["quoi_en_bref"], 20: ETAPE_20["quoi_en_bref"], 21: QUOI_TRAITEMENT_PLIS_EN_BREF}
 SECTIONS_AVANCEES = {"chemin": _av_chemin, **{f"etape{numero}": (lambda m, n=numero: _av_etape(m, n))
                                               for numero in FAITS_AVANCEES}}
 
