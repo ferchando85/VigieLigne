@@ -1,0 +1,260 @@
+# Étape 21 du journal (docs/amelioration_continue.md) : le traitement proposé dans les plis.
+#
+# D'où l'on part. Les étapes 17 à 20 proposent, sans l'adopter, un traitement pour une ligne dont les trois caméras
+# livrent ensemble : une copie des deux modèles par caméra dans trois processus, l'étape 1 à 320 px, et le recadrage
+# entre les deux modèles calculé sur plusieurs fils. À l'étape 20, avec le rejeu qui décode après le calcul, le 95e
+# centile du total y est de 14,8 à 15,3 ms, pour un budget de 22,2 ms par image, avec les mêmes verdicts. Mais tout
+# cela n'a été mesuré que sur les 25 passages de test du découpage principal, avec une seule paire de modèles : celle
+# qui a servi à remarquer chaque traitement.
+#
+# La question. Quand ce sont les modèles des plis officiels qui jugent, sur les passages de test de chaque pli, le
+# traitement proposé rend-il les verdicts de la chaîne publiée, et ses résultats sortent-ils dans le budget, plus tôt
+# qu'avec la chaîne publiée?
+#
+# PROTOCOLE ÉCRIT ET VERSIONNÉ AVANT TOUTE MESURE. Ce fichier est entré dans le dépôt avant la commande qui mesure et
+# avant qu'un seul flux soit rejoué avec les modèles d'un pli : `git log` le montre. À ce moment-là, seul
+# tests/test_traitement_dans_les_plis.py le lit, pour vérifier qu'il se tient. Ce qui suit ne sera pas retouché pour
+# faire dire à la mesure autre chose que ce qu'elle dit; si un point doit changer, ce sera écrit ici, avec la raison
+# et la date.
+#
+#  1. Ce qui était connu en écrivant ce protocole, le 23 décembre 2026. Tout vient de fichiers déjà publiés.
+#     a) L'étape 13 (resultats/moins_de_pixels_plis/) a passé hors ligne, dans les 4 plis, la chaîne dont l'étape 1
+#        passe à 320 px, « 320_640 ». Elle y était montrée à côté, hors de sa grille : pour chacun des 94 passages de
+#        test, elle rend le verdict de la chaîne à 640 px du même pli, « 640_640 », chacune avec le seuil qu'elle
+#        choisit sur la validation du pli. Aucune pièce n'est donc perdue hors ligne, et ce protocole ne le rejuge
+#        pas : il le relit (point 8).
+#     b) L'étape 20 (resultats/supervised_all/recadrage_fils/), sur les 25 passages de test du découpage principal,
+#        pour le traitement que cette étape lit : un total de 12,4 à 12,7 ms à la médiane et de 14,8 à 15,3 ms au 95e
+#        centile, aucune image perdue, les mêmes verdicts.
+#     c) L'étape 11 (resultats/supervised_all/flux_cameras/), sur les mêmes passages, pour la chaîne publiée, une
+#        seule copie des deux modèles à 640 px : un total de 31,4 à 31,5 ms à la médiane et de 52,5 à 52,8 ms au 95e
+#        centile, flux suivi, budget dépassé. Son rejeu décodait l'image suivante pendant le calcul.
+#     d) Ce qui n'a pas été regardé : aucun flux n'a été rejoué avec les modèles d'un pli. Ni les durées de la
+#        livraison au résultat, ni les verdicts que la chaîne en ligne rend, ne sont connus dans un pli, pour aucun
+#        traitement.
+#  2. Ce qui change, et rien d'autre : les modèles qui jugent et les passages qu'ils jugent. Dans chaque pli, les deux
+#     détecteurs sont ceux du pli, entraînés à part le 4 décembre 2026; leurs fichiers Core ML « INT8 » sont ceux que
+#     l'étape 13 a exportés, reconnus à l'empreinte que sa fiche publie; les passages rejoués sont les passages de
+#     test du pli : 24, 24, 24 et 22. Rien n'est exporté ni réentraîné ici. Les plis, leurs passages et leurs fichiers
+#     se lisent dans configs/moins_de_pixels_plis.toml et dans la fiche des modèles de l'étape 13; ce fichier n'en
+#     redéfinit aucun.
+#  3. Deux exécutions par répétition, fixées d'avance, et aucune autre.
+#     « coreml_int8_processus_320_recadrage_fils » : le traitement que l'étape 20 a lu, pris tel quel dans son
+#     protocole (configs/recadrage_fils.toml) : une copie par caméra dans trois processus, l'étape 1 à 320 px, le
+#     recadrage calculé sur plusieurs fils, le rejeu décodant l'image suivante une demi-période après la livraison.
+#     C'est le traitement que la grille lit.
+#     « coreml_int8_decodage_decale » : la chaîne publiée, comme le traitement « coreml_int8 » de l'étape 11 : une
+#     seule copie des deux modèles, les deux étapes à 640 px, le recadrage sur un fil, une image à la fois, dans
+#     l'ordre d'arrivée; avec le même rejeu que le traitement lu, pour que les deux exécutions soient faites de la
+#     même façon. C'est la référence. Avec une seule copie, le calcul des trois images d'un instant dépasse la
+#     demi-période : le décodage de l'image suivante tombe encore pendant le calcul de la dernière, ce qui allonge un
+#     peu la référence. C'est écrit ici, et la grille ne lit la référence que pour la condition (e) du point 9.
+#     Ce qui n'est pas rejoué : la copie par caméra à 640 px, la copie par caméra au recadrage sur un fil, et le rejeu
+#     qui décode pendant le calcul. Ces écarts-là sont ceux des étapes 17 à 20, mesurés une fois; cette étape ne dit
+#     pas si chacun tient dans les plis, elle dit si leur somme y tient.
+#  4. Le rejeu, l'arrivée, le flux et la chaîne en ligne sont ceux de l'étape 20, lus dans son protocole et dans celui
+#     de l'étape 11 : les trois caméras livrent au même instant (« simultanee »), à 15 images par seconde chacune, et
+#     la chaîne en ligne est la version 1, celle des latences publiées et des verdicts hors ligne de l'étape 13.
+#     Se servir du rejeu qui décode après le calcul ne l'adopte pas : les mesures des étapes 11 à 20 ne sont pas
+#     réécrites.
+#  5. Ce qui est mesuré. Comme à l'étape 20, pour chaque image passée dans les modèles : l'attente dans le tampon, le
+#     calcul et le total, de la livraison au résultat de la chaîne en ligne pour cette image; le total selon le rang
+#     de service; pour chaque pièce, le verdict et ses délais; le calcul part par part, relevé par la chaîne
+#     (section « parts »); et, pour chaque image livrée, la durée de son décodage et le retard de sa livraison
+#     (section « livraisons »). La référence charge la chaîne qui relève ses parts à l'étape 19, dans le processus du
+#     rejeu : elle fait les appels de la chaîne publiée, avec les mêmes images.
+#  6. Les répétitions, fixées d'avance : 3 dans chaque pli, soit 12 répétitions et 24 exécutions. Chacune relève
+#     l'état de la machine puis rejoue les 2 exécutions, chacune dans un processus à elle. Les plis passent l'un
+#     après l'autre, dans leur ordre. L'ordre de la première répétition du premier pli a été tiré au sort une seule
+#     fois, avant toute mesure; chaque répétition suivante, d'un pli au suivant aussi, commence par l'autre
+#     traitement, pour qu'une dérive de la machine ne tombe pas toujours sur le même. L'ordre est écrit ici (section
+#     « ordre »). Toutes les répétitions sont publiées; aucune n'est écartée, aucune n'est choisie. Une exécution qui
+#     échoue est publiée avec son échec. Une répétition complète n'est jamais refaite; une répétition interrompue
+#     (panne, machine reprise par quelqu'un) est refaite en entier, ce qui en était mesuré reste publié à côté, et le
+#     journal en donne la raison. Un essai court (`--limite`) est permis avant, pour vérifier que les modèles de
+#     chaque pli se chargent et que la commande tourne : il s'écrit hors des mesures publiées.
+#  7. L'état de la machine : ordinaire, comme aux étapes 5, 11 et 15 à 20, ses applications ouvertes, personne au
+#     clavier, aucun calcul lourd lancé. Avant chaque répétition, la commande relève pendant 10 secondes ce que
+#     l'étape 11 relevait. Aucun nom de processus n'est relevé ni publié.
+#  8. Les seuils et les verdicts de comparaison. Dans chaque pli, chaque exécution garde le seuil que sa chaîne a
+#     choisi sur la validation du pli à l'étape 13, et se compare aux verdicts que cette chaîne y a rendus hors
+#     ligne : « 640_640 » pour la référence, « 320_640 » pour le traitement lu. La commande les recalcule à partir
+#     des détections brutes que l'étape 13 a publiées, sans Core ML, et vérifie qu'ils sont ceux de son rapport.
+#     Avant de mesurer, elle vérifie aussi que, dans chaque pli, les verdicts hors ligne de « 320_640 » sont ceux de
+#     « 640_640 », passage par passage, et que l'étape 2 des deux chaînes est le même fichier : le verdict attendu du
+#     traitement lu est alors, pour chaque passage, celui de la chaîne publiée dans ce pli. Si l'un de ces points
+#     manque, ou si un fichier de modèle n'a plus l'empreinte de la fiche de l'étape 13, elle s'arrête sans rien
+#     mesurer. Aucune évaluation hors ligne n'est refaite.
+#  9. La grille de lecture, fixée d'avance (section « lecture »), sur les 4 plis réunis, pour le traitement
+#     « coreml_int8_processus_320_recadrage_fils ». Pour une exécution, les quatre conditions de l'étape 11, telles
+#     quelles. (a) Aucune image perdue. (b) Les mêmes verdicts : une pièce rendue par passage, et pour chaque passage
+#     de test du pli le verdict attendu (point 8). (c) Le résultat avant l'image suivante : le 95e centile du total
+#     ne dépasse pas la période d'une caméra, 66,7 ms. (d) Le budget par image : le 95e centile du total ne dépasse
+#     pas 22,2 ms. Et une cinquième, dans chaque pli, face à la référence rejouée dans les mêmes répétitions.
+#     (e) Plus court : les 3 95e centiles du total du traitement sont tous sous les 3 de la référence; par le hasard
+#     seul, 3 valeurs se rangent toutes sous 3 autres 1 fois sur 20 dans un pli, et dans les 4 plis à la fois moins
+#     d'une fois sur 100 000. Les durées se lisent à 0,1 ms, la précision des pages : deux valeurs égales à cette
+#     précision se chevauchent. « Incomplète » : moins de 3 répétitions mesurées dans un pli au moins, pour le
+#     traitement ou pour la référence; aucune autre lecture n'est alors donnée. « Non confirmé » : dans un pli au
+#     moins, (a), (b) ou (c) manque au traitement à une répétition au moins, ou (e) ne tient pas. « Confirmé, budget
+#     tenu » : dans chacun des 4 plis, (a), (b) et (d) à chaque répétition, et (e) tient. « Confirmé, budget
+#     dépassé » : dans chacun des 4 plis, (a), (b) et (c) à chaque répétition et (e) tient, mais (d) ne tient pas à
+#     chaque répétition de chaque pli. À côté, hors de la grille et fixé d'avance lui aussi. La lecture de chaque
+#     pli pris seul, avec les mêmes conditions. Les conditions (a), (b) et (c) de la référence : si la chaîne
+#     publiée ne rend pas en ligne ses verdicts hors ligne dans un pli, le journal l'écrit. Le 95e centile du total
+#     sur les seules images des instants complets (section « instants_complets »), comme aux étapes 15 à 20. Le
+#     calcul part par part (section « parts »), pour les deux exécutions, sur les images des instants complets : la
+#     médiane du calcul et celle du recadrage. Et les livraisons (section « livraisons »). Aucune règle ne se lit sur
+#     ces chiffres.
+# 10. Ce qui a été vérifié sur la machine avant que ce fichier entre dans le dépôt, sans rien chronométrer et sans
+#     rejouer aucun flux : que les fichiers de modèles des 4 plis exportés à l'étape 13 y sont encore, avec
+#     l'empreinte que sa fiche publie; et que les images des passages de test de chaque pli s'y lisent.
+# 11. Ce qui sera publié, quoi qu'il arrive : pour chaque pli, ses 3 répétitions, avec pour chaque exécution ce que
+#     l'étape 20 publiait; pour chaque image traitée, ses trois durées et ses parts; pour chaque image livrée, la
+#     durée de son décodage et son retard; et la synthèse des 4 plis, avec la lecture de chaque pli, celle de
+#     l'étape, les durées des instants complets, le calcul part par part et les livraisons. Les mesures des étapes
+#     0, 5 et 10 à 20 ne sont pas réécrites : tout s'écrit dans des dossiers à part.
+# 12. Ce que la mesure ne dira pas, connu d'avance. Les plis ne jugent pas des pièces défectueuses nouvelles : leurs
+#     20 passages défectueux sont ceux du test, les mêmes dans chaque pli; ce qui est nouveau, ce sont 4 autres paires
+#     de modèles, leurs seuils, et 9 des 14 passages conformes, absents du test du découpage principal. Chaque pli
+#     n'a qu'un entraînement, d'une seule graine, avec deux fois moins d'époques que celui du découpage principal.
+#     Les modèles des plis ont l'architecture des modèles publiés : la mesure dit si le traitement tient avec d'autres
+#     poids, d'autres seuils et d'autres images, pas avec un autre modèle. Elle vaut pour cette machine, ce jour-là, dans
+#     son état ordinaire, pour Core ML « INT8 »; ce que plusieurs fils donnent dépend des cœurs libres. Elle ne dit
+#     pas ce que la réception d'une image coûte au poste sur une ligne : aucune caméra n'est branchée, des fils
+#     relisent les enregistrements et les livrent à la cadence des caméras; le total part de cette livraison et ne
+#     couvre ni l'exposition du capteur, ni le transfert, ni le décodage. Avec 3 répétitions par pli, un écart plus
+#     petit que la dispersion d'une répétition à l'autre ne se verrait pas. « Confirmé » voudrait dire qu'aucun
+#     verdict n'a changé et qu'aucun budget n'a été dépassé ici, pas qu'il en ira de même sur d'autres pièces. Quel
+#     que soit le résultat, la chaîne n'est pas présentée comme temps réel.
+# 13. Ce qui suivra la mesure, fixé d'avance. Dans tous les cas, le journal écrit la mesure et sa lecture à l'étape
+#     21; la chaîne publiée, ses commandes et ses mesures ne changent pas, et le tableau du journal non plus.
+#     « Confirmé, budget tenu » : le traitement reste proposé, et ce qui manquait du côté des plis pour l'adopter est
+#     fait; l'adopter reste une étape à elle, décidée à part, qui fixerait d'abord le rejeu des mesures : le seuil,
+#     les commandes, les séquences publiées et toutes les latences en dépendent. « Confirmé, budget dépassé » : le
+#     traitement reste proposé comme celui qui raccourcit le plus, et le journal écrit dans quels plis le budget ne
+#     tient pas. « Non confirmé » ou « incomplète » : le traitement n'est plus proposé tel quel; l'hypothèse reste
+#     écrite, avec sa mesure. Le résumé du README n'est pas modifié dans cette étape.
+
+[mesure]
+nom = "traitement_dans_les_plis"
+etape_du_journal = 21
+commande = "python scripts/banc_traitement_plis.py"
+dossier = "traitement_dans_les_plis"   # resultats/<pli>/traitement_dans_les_plis/ pour chaque pli; resultats/traitement_dans_les_plis/ pour la synthèse
+rapport = "repetition_{numero}.json"   # les 2 exécutions d'une répétition, dans un pli
+detail = "detail_{numero}.json.gz"     # par image traitée, ses trois durées et ses parts; par image livrée, son décodage
+synthese = "synthese.json"             # les 4 plis côte à côte, la lecture de chacun et celle de l'étape
+
+# ---------------------------------------------------------------- ce qui ne change pas : les étapes 11, 13 et 20
+[etape_11]
+protocole = "latence_flux.toml"        # le flux, la chaîne en ligne, les étapes 5 et 10, l'état de la machine
+arrivee = "simultanee"                 # la seule arrivée rejouée : celle de caméras qui regardent la même pièce
+traitement = "coreml_int8"             # la chaîne publiée : une seule copie, une image à la fois; la référence la reprend
+
+[etape_13]
+protocole = "moins_de_pixels_plis.toml"    # les 4 plis, leurs passages de test, leurs modèles exportés
+dossier = "moins_de_pixels_plis"       # resultats/moins_de_pixels_plis/ : sa mesure publiée, relue et non réécrite
+modeles = "modeles.json"               # l'empreinte des fichiers de modèles de chaque pli
+rapport = "rapport.json"               # le seuil et les verdicts hors ligne de chaque chaîne dans chaque pli
+reference = "640_640"                  # la chaîne publiée : celle de la référence
+chaine = "320_640"                     # la chaîne dont l'étape 1 passe à 320 px : celle du traitement lu
+
+[etape_20]
+protocole = "recadrage_fils.toml"      # la copie par caméra, l'étape 1 à 320 px, le recadrage sur plusieurs fils, le rejeu
+dossier = "recadrage_fils"             # sa mesure publiée sur le découpage principal, rappelée à côté
+synthese = "synthese.json"
+traitement = "coreml_int8_processus_320_recadrage_fils"    # le traitement qu'elle a lu : celui que cette étape lit
+
+# ---------------------------------------------------------------- ce qui change : les modèles et les passages
+[plis]
+ou = "ceux de l'étape 13, dans l'ordre de son protocole"
+modeles = "les fichiers Core ML que l'étape 13 a exportés, reconnus à leur empreinte; rien n'est exporté ici"
+passages = "les passages de test de chaque pli"
+
+[traitements]
+reference = "coreml_int8_decodage_decale"
+lus = ["coreml_int8_processus_320_recadrage_fils"]    # lu dans le protocole de l'étape 20, tel quel
+
+[traitements.coreml_int8_decodage_decale]
+moteur = "coreml_int8"                 # les deux fichiers à 640 px du pli
+chaine = "640_640"                     # les deux tailles de la chaîne publiée
+lot_max = 1                            # une seule copie, une image à la fois, comme « coreml_int8 » à l'étape 11
+regroupement_ms = 0.0                  # rien n'attend pour former un lot
+decodage_apres_periodes = 0.5          # le même rejeu que le traitement lu
+
+[repetitions]
+nombre = 3                             # dans chaque pli
+processus = "un par exécution"
+
+[ordre]
+tirage = "random.Random(21).sample(traitements, 2) donne l'ordre de la première répétition du premier pli, traitements dans l'ordre référence, traitement lu; chaque répétition suivante commence par l'autre traitement, d'un pli au suivant aussi"
+graine = 21
+
+[ordre.plis]
+supervised_all_fold0 = [
+    ["coreml_int8_decodage_decale/simultanee", "coreml_int8_processus_320_recadrage_fils/simultanee"],
+    ["coreml_int8_processus_320_recadrage_fils/simultanee", "coreml_int8_decodage_decale/simultanee"],
+    ["coreml_int8_decodage_decale/simultanee", "coreml_int8_processus_320_recadrage_fils/simultanee"],
+]
+supervised_all_fold1 = [
+    ["coreml_int8_processus_320_recadrage_fils/simultanee", "coreml_int8_decodage_decale/simultanee"],
+    ["coreml_int8_decodage_decale/simultanee", "coreml_int8_processus_320_recadrage_fils/simultanee"],
+    ["coreml_int8_processus_320_recadrage_fils/simultanee", "coreml_int8_decodage_decale/simultanee"],
+]
+supervised_all_fold2 = [
+    ["coreml_int8_decodage_decale/simultanee", "coreml_int8_processus_320_recadrage_fils/simultanee"],
+    ["coreml_int8_processus_320_recadrage_fils/simultanee", "coreml_int8_decodage_decale/simultanee"],
+    ["coreml_int8_decodage_decale/simultanee", "coreml_int8_processus_320_recadrage_fils/simultanee"],
+]
+supervised_all_fold3 = [
+    ["coreml_int8_processus_320_recadrage_fils/simultanee", "coreml_int8_decodage_decale/simultanee"],
+    ["coreml_int8_decodage_decale/simultanee", "coreml_int8_processus_320_recadrage_fils/simultanee"],
+    ["coreml_int8_processus_320_recadrage_fils/simultanee", "coreml_int8_decodage_decale/simultanee"],
+]
+
+# ---------------------------------------------------------------- la grille de lecture
+[lecture]
+sur = "les 4 plis réunis"
+traitements = ["coreml_int8_processus_320_recadrage_fils"]    # lu face à la référence
+reference = "coreml_int8_decodage_decale"    # la chaîne publiée, rejouée dans les mêmes répétitions
+arrivee = "simultanee"
+duree = "total"                        # de la livraison de l'image au résultat de la chaîne en ligne pour cette image
+centile = 95                           # là où le budget se lit
+conditions = ["aucune_image_perdue", "memes_verdicts", "avant_l_image_suivante", "budget_par_image", "plus_court"]
+aucune_image_perdue = "aucun tampon n'a écarté d'image"
+memes_verdicts = "une pièce rendue par passage, et pour chaque passage de test du pli le verdict que la chaîne publiée rend hors ligne dans ce pli (étape 13)"
+avant_l_image_suivante = "le 95e centile du total ne dépasse pas la période d'une caméra"
+budget_par_image = "le 95e centile du total ne dépasse pas le budget de cadence"
+plus_court = "dans le pli, les 3 95e centiles du total du traitement sont tous sous les 3 de la référence, lus à la précision des pages"
+confirme_budget_tenu = "dans chacun des 4 plis : aucune image perdue, les mêmes verdicts et le budget par image, à chacune des 3 répétitions; et les 3 95e centiles du total tous sous les 3 de la référence"
+confirme_budget_depasse = "dans chacun des 4 plis : aucune image perdue, les mêmes verdicts et le résultat avant l'image suivante, à chacune des 3 répétitions; les 3 95e centiles du total tous sous les 3 de la référence; mais pas le budget par image à chaque répétition de chaque pli"
+non_confirme = "dans un pli au moins : une image perdue, un verdict changé ou un résultat après l'image suivante, à une répétition au moins du traitement; ou les 3 95e centiles du total ne sont pas tous sous les 3 de la référence"
+incomplete = "moins de 3 répétitions mesurées dans un pli au moins, pour le traitement ou pour la référence"
+etape = "celle du traitement lu, sur les 4 plis réunis"
+
+# ---------------------------------------------------------------- à côté, hors de la grille
+[a_cote]
+par_pli = "la lecture de chaque pli pris seul, avec les mêmes conditions"
+reference = "les conditions (a), (b) et (c) de la référence : si la chaîne publiée ne rend pas en ligne ses verdicts hors ligne dans un pli, le journal l'écrit"
+
+[instants_complets]
+images = 3                             # un instant est complet quand chacune des trois caméras y a une image traitée
+duree = "total"
+centile = 95
+pourquoi = "sur une ligne, des caméras qui filment en continu livrent chacune une image à chaque instant; dans le test, le jeu de données ne garde pas toujours les trois"
+
+[parts]
+releve = "inspection.parts_du_calcul:ChaineChronometree"    # la chaîne que la référence charge : elle relève son calcul part par part
+colonnes = ["chaine", "etape1", "etape1_preparation", "etape1_moteur", "etape1_suite", "recadrage", "etape2", "etape2_preparation", "etape2_moteur", "etape2_suite", "appels_etape2"]
+familles = ["moteur", "autour", "remise"]
+images = "instants_complets"
+chiffre = "mediane"
+a_cote = ["calcul", "recadrage"]       # ce que le journal donne des parts : la médiane du calcul et celle du recadrage
+regle = "aucune : ces chiffres disent où passe le calcul dans chaque pli, la grille ne les lit pas"
+
+[livraisons]
+colonnes = ["instant", "camera", "decodage", "retard"]
+decodage = "la durée du décodage du fichier de l'image, en ms; 0 quand la même image est relivrée"
+retard = "le temps entre l'instant prévu de la livraison et la livraison, en ms"
+ecart = "pour chaque instant complet, le temps entre la première et la dernière livraison, en ms"
+regle = "aucune : si les caméras ne livrent pas ensemble dans un pli, le journal l'écrit à côté de la lecture"
