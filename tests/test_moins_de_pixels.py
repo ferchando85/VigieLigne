@@ -834,11 +834,13 @@ QUOI = "Avec l'étape 1 à 320 px et l'étape 2 inchangée"
 
 
 def mesures_des_pages(racine):
-    """Les mesures publiées (sans les détections brutes ni celles de cette étape), copiées dans `racine` : les pages
-    s'y remplissent comme dans le dépôt, avec en plus ce que le test y dépose."""
+    """Les mesures publiées (sans les détections brutes, ni celles de cette étape, ni celles de l'étape 22, dont
+    l'adoption réécrit la ligne des trois caméras du tableau), copiées dans `racine` : les pages s'y remplissent
+    comme dans le dépôt avant cette adoption, avec en plus ce que le test y dépose."""
     cible = racine / "resultats"
     if not cible.exists():
-        shutil.copytree(RESULTATS, cible, ignore=shutil.ignore_patterns("brut", "*.gz", "moins_de_pixels"))
+        shutil.copytree(RESULTATS, cible, ignore=shutil.ignore_patterns("brut", "*.gz", "moins_de_pixels",
+                                                                        "traitement_adopte"))
     return Mesures(resultats=cible)
 
 
@@ -1172,9 +1174,11 @@ def test_ce_que_le_journal_ecrit_a_la_main_de_l_etape_se_retrouve_dans_les_fichi
     assert ("l'étape 1 rend deux boîtes ou plus dans près d'une image de test sur quatre, contre une poignée à 640 px et "
             "quelques dizaines à 320 px") in agir
     assert "Pourquoi cette taille dédouble les boîtes n'est pas établi." in agir
-    # ce qui suit la mesure, comme le protocole le fixait : deux phrases dans le tableau, et rien d'adopté
+    # ce qui suit la mesure, comme le protocole le fixait : deux phrases dans le tableau, et rien d'adopté. Depuis
+    # que l'étape 22 est adoptée, la ligne des trois caméras cite son traitement : il reste la phrase de la cadence
     tableau = journal.split("<!-- debut:journal tableau -->")[1].split("<!-- fin:journal -->")[0]
-    assert tableau.count("à 320 px à l'étape 12") == 2 and "la chaîne publiée garde 640 px" in tableau
+    phrases = 1 if "avec le traitement adopté à l'étape 22" in tableau else 2
+    assert tableau.count("à 320 px à l'étape 12") == phrases and "la chaîne publiée garde 640 px" in tableau
     assert "la chaîne publiée, ses commandes et ses autres mesures gardent 640 px" in agir
     assert "serait une étape à elle, décidée à part" in agir
     # la chaîne n'est dite temps réel nulle part : la seule mention est la négation

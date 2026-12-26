@@ -3284,7 +3284,8 @@ ETAPES_JOURNAL = {0: "etape-0-le-point-de-depart",
                   18: "etape-18-une-copie-du-moteur-par-camera-avec-letape-1-a-320-px",
                   19: "etape-19-ce-qui-sallonge-quand-trois-copies-calculent-ensemble",
                   20: "etape-20-le-recadrage-sur-plusieurs-fils",
-                  21: "etape-21-le-traitement-propose-dans-les-plis"}
+                  21: "etape-21-le-traitement-propose-dans-les-plis",
+                  22: "etape-22-ladoption-du-traitement"}
 
 
 def _jo_etape(numero):

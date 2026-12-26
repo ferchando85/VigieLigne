@@ -168,6 +168,7 @@ Mesurés sur le jeu de test, réservé à la mesure : les modèles ne l'ont pas 
 | Pièces conformes acceptées | **4 sur 5**; **5 sur 5** avec la [version 2 de la chaîne](docs/amelioration_continue.md#etape-9-la-chaine-version-2) |
 | Suivi | pièce retrouvée dans 75 sur 75 vues, 0 identifiant en trop |
 | Inspection en direct, 3 caméras à 15 images/s, sur Apple M4 Pro (GPU Apple, MPS) | 2 422 images inspectées sur 2 422 livrées, latence médiane de bout en bout 45 ms; 25 sur 25 verdicts identiques au calcul hors ligne |
+| Inspection en direct avec le traitement adopté à l'[étape 22](docs/amelioration_continue.md#etape-22-ladoption-du-traitement) : Core ML INT8, une copie par caméra, sur Apple M4 Pro (processeur et moteur neuronal) | 2 422 images inspectées sur 2 422 livrées, latence médiane de bout en bout 13 ms, 15 ms au 95e centile; 25 sur 25 verdicts identiques au calcul hors ligne |
 | Latence médiane de la chaîne par image | Apple M4 Pro : Core ML INT8 (poids 8 bits, calculs FP16) 14,4 ms (PyTorch 19,3 ms), mêmes verdicts; budget de 22,2 ms (3 caméras, 15 images/s) **tenu, 95e centile compris** (19,2 ms). Tesla T4 : TensorRT INT8 18,8 ms (PyTorch 32,0 ms), mêmes verdicts; budget tenu à la médiane, dépassé au 95e centile. |
 <!-- fin:resume -->
 
@@ -592,13 +593,18 @@ Les sections plus haut décrivent le point de départ et où en sont les chiffre
 
 ### Étape 22 : l'adoption du traitement
 
-*Déclarée le 26 décembre 2026.* **La question.** Avec le rejeu des mesures fixé et les références remesurées avec lui, le traitement tient-il le budget sans changer un verdict ni perdre une image, plus tôt que les deux références? Et l'inspection en direct, lancée avec lui?
+*26 décembre 2026.* **La question.** Avec le rejeu des mesures fixé et les références remesurées avec lui, le traitement tient-il le budget sans changer un verdict ni perdre une image, plus tôt que les deux références? Et l'inspection en direct, lancée avec lui?
 
 <!-- debut:avancees etape22 -->
-*À mesurer : la latence de la livraison au résultat avec le rejeu fixé, pour le traitement et ses deux références, puis l'inspection en direct lancée avec le traitement.* Commande qui produit le fichier manquant : `python scripts/banc_traitement_adopte.py mesurer`
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/medias/journal/etape22_sombre.png">
+  <img alt="Le total d'une image avec le rejeu fixé, pour le point de départ, la chaîne publiée avec Core ML et le traitement, puis la latence de l'inspection en direct lancée avec le traitement, face au budget" src="docs/medias/journal/etape22.png" width="720">
+</picture>
+
+**Mesuré**, 5 répétitions sur les 25 passages de test, les trois caméras livrant au même instant, avec le rejeu fixé, pour un budget de 22,2 ms par image. Total de la livraison au résultat, au 95e centile puis à la médiane. Le point de départ, PyTorch par lots : 49,2 à 51,2 ms, puis 42,4 à 43,6 ms. La chaîne publiée avec Core ML, une seule copie : 50,1 à 50,8 ms, puis 29,1 à 29,4 ms. Le traitement, une copie par caméra : 15,1 à 15,3 ms, puis 12,6 à 12,8 ms. L'inspection en direct lancée avec le traitement : 15,1 ms, puis 12,6 ms, et 25 sur 25 verdicts attendus. Passages qui reçoivent le verdict attendu avec le traitement, toutes répétitions comptées : 125 sur 125. Aucune image perdue dans les répétitions. Lecture, selon la grille fixée avant la mesure : **traitement adopté**.
 <!-- fin:avancees -->
 
-**La décision.** À venir : protocole et commande précèdent la mesure. Les étapes 20 et 21 annoncent la lecture du traitement; le point de départ avec ce rejeu et l'inspection en direct lancée avec le traitement n'ont jamais été mesurés. [L'étape déclarée dans le journal](docs/amelioration_continue.md#la-suite).
+**La décision.** Oui : adopté. Verdicts attendus, aucune image perdue, budget tenu à chaque répétition, là où les deux références, mesurées avec le même rejeu, dépassent le double du budget; l'inspection en direct lancée avec lui aussi. Ce que la chaîne accepte ou rejette ne change pas, et aucune caméra n'est branchée. [Le détail dans le journal](docs/amelioration_continue.md#etape-22-ladoption-du-traitement).
 
 Les étapes à venir s'ajouteront ici, à la suite. Les pistes ouvertes : [docs/resultats.md](docs/resultats.md#prochaines-etapes).
 

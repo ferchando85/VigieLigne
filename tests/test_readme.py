@@ -797,7 +797,8 @@ def test_le_readme_reste_court_et_dit_ce_que_le_projet_est():
     avant, etapes, apres = decouper_les_avancees(readme)
     reste = avant + apres
     assert len(reste.split("\n")) <= 280, "le README renvoie aux pages de docs/ pour le détail"
-    assert len(reste.split()) <= 3105, "le README renvoie aux pages de docs/ pour le détail"      # 3 100, et le menu
+    # 3 100, le menu, et la ligne du traitement adopté à l'étape 22 : 60 mots au plus, fixés avant sa mesure
+    assert len(reste.split()) <= 3165, "le README renvoie aux pages de docs/ pour le détail"
     # et chaque fiche reste courte : la question et la décision en quelques phrases, le détail dans le journal. La
     # phrase qui ferme la section n'est à aucune fiche : elle dit où s'ajoutent les étapes à venir
     fiches, fin, _ = etapes.partition("\nLes étapes à venir s'ajouteront ici, à la suite.")

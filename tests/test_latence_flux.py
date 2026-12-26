@@ -671,11 +671,13 @@ LIGNE = "| De la livraison de l'image au résultat, les trois caméras ensemble 
 
 
 def mesures_des_pages(racine):
-    """Les mesures publiées (sans les détections brutes ni celles de cette étape), copiées dans `racine` : les pages
-    s'y remplissent comme dans le dépôt, avec en plus ce que le test y dépose."""
+    """Les mesures publiées (sans les détections brutes, ni celles de cette étape, ni celles de l'étape 22, dont
+    l'adoption réécrit la ligne des trois caméras du tableau), copiées dans `racine` : les pages s'y remplissent
+    comme dans le dépôt avant cette adoption, avec en plus ce que le test y dépose."""
     cible = racine / "resultats"
     if not cible.exists():
-        shutil.copytree(RESULTATS, cible, ignore=shutil.ignore_patterns("brut", "*.gz", "flux_cameras", "moins_de_pixels"))
+        shutil.copytree(RESULTATS, cible, ignore=shutil.ignore_patterns("brut", "*.gz", "flux_cameras", "moins_de_pixels",
+                                                                        "traitement_adopte"))
     return Mesures(resultats=cible)
 
 

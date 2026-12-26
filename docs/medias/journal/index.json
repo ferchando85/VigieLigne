@@ -88,6 +88,10 @@
   "etape21": [
    "etape21.png",
    "etape21_sombre.png"
+  ],
+  "etape22": [
+   "etape22.png",
+   "etape22_sombre.png"
   ]
  },
  "figures": {
@@ -218,6 +222,12 @@
      "titre": "Le traitement proposé dans les plis",
      "etat": "bon",
      "lecture": "traitement confirmé dans les plis, budget tenu"
+    },
+    {
+     "numero": 22,
+     "titre": "L'adoption du traitement",
+     "etat": "bon",
+     "lecture": "traitement adopté"
     }
    ]
   },
@@ -1505,6 +1515,80 @@
     "memes_verdicts": 282,
     "perdues": 0
    }
+  },
+  "etape22": {
+   "etat": "bon",
+   "lecture": "traitement adopté",
+   "repetitions": 5,
+   "budget": 22.2,
+   "passages": 25,
+   "traitements": [
+    {
+     "titre": "Le point de départ, PyTorch par lots",
+     "lu": false,
+     "mediane": [
+      43.07,
+      43.59,
+      43.02,
+      42.39,
+      42.39
+     ],
+     "p95": [
+      50.96,
+      51.21,
+      51.18,
+      49.21,
+      49.51
+     ]
+    },
+    {
+     "titre": "La chaîne publiée avec Core ML, une seule copie",
+     "lu": false,
+     "mediane": [
+      29.31,
+      29.41,
+      29.09,
+      29.2,
+      29.16
+     ],
+     "p95": [
+      50.56,
+      50.78,
+      50.14,
+      50.61,
+      50.49
+     ]
+    },
+    {
+     "titre": "Le traitement, une copie par caméra",
+     "lu": true,
+     "mediane": [
+      12.77,
+      12.72,
+      12.67,
+      12.58,
+      12.69
+     ],
+     "p95": [
+      15.35,
+      15.11,
+      15.27,
+      15.1,
+      15.11
+     ]
+    }
+   ],
+   "controle": {
+    "mediane": 12.6,
+    "p95": 15.1,
+    "passages": 25,
+    "memes_verdicts": 25,
+    "perdues": 0,
+    "etat": "bon"
+   },
+   "memes_verdicts": 125,
+   "attendus": 125,
+   "perdues": 0
   }
  }
 }
