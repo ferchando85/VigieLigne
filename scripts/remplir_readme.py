@@ -57,6 +57,7 @@ from inspection.quantification import MOTEURS, REFERENCE, lecture_du_budget  # n
 from inspection import copies_a_320  # noqa: E402
 from inspection import parts_du_calcul  # noqa: E402
 from inspection import recadrage_fils  # noqa: E402
+from inspection import traitement_adopte  # noqa: E402
 from inspection import traitement_plis  # noqa: E402
 from inspection import copies_du_moteur  # noqa: E402
 from inspection import flux as flux_cameras  # noqa: E402
@@ -413,6 +414,9 @@ def bloc_resume(m, _=None):
                        f"de bout en bout {nombre(direct['latence_ms']['mediane'], 0)} ms"
                        + (f"; {sur(accord['memes_verdicts'], accord['pieces_comparees'])} verdicts identiques au "
                           "calcul hors ligne" if accord else "")))
+        adopte = _resume_traitement_adopte(m)       # étape 22 : le traitement, si sa grille le dit adopté
+        if adopte:
+            lignes.append(adopte)
     else:
         lignes.append(("Inspection en direct", "à mesurer"))
     cadences = {moteur: _resume_cadence(m, moteur) for moteur in ("tensorrt", "coreml")}
@@ -1443,6 +1447,7 @@ def bloc_provenance(m, _=None):
         *_plusieurs_provenance(ETAPE_19),
         *_plusieurs_provenance(ETAPE_20),
         *_traitement_plis_provenance(),
+        *_traitement_adopte_provenance(),
         ("mouvement.json", "scripts/mesurer_mouvement.py", False),
         ("en_ligne_rejoue.json", "scripts/inspecter_en_direct.py --rejouer", False),
         ("en_ligne.json", "scripts/inspecter_en_direct.py", False),
@@ -5221,6 +5226,298 @@ def _jo_traitement_plis(m):
             f"{_traitement_plis_lecture(s)[1:]}.")
 
 
+# ------------------------------------------------------------------ étape 22 : l'adoption du traitement
+LIBELLES_TRAITEMENT_ADOPTE = {traitement_adopte.ADOPTE: "traitement adopté",
+                              traitement_adopte.NON_ADOPTE: "traitement non adopté",
+                              traitement_adopte.INCOMPLETE: "lecture incomplète"}
+QUOI_TRAITEMENT_ADOPTE = ("la latence de la livraison de l'image au résultat, les trois caméras livrant ensemble, avec le "
+                          "rejeu fixé, pour le point de départ, pour la chaîne publiée avec Core ML et pour le traitement, "
+                          "puis l'inspection en direct lancée avec le traitement")
+QUOI_TRAITEMENT_ADOPTE_EN_BREF = ("la latence de la livraison au résultat avec le rejeu fixé, pour le traitement et ses "
+                                  "deux références, puis l'inspection en direct lancée avec le traitement")
+# dans l'ordre du protocole : le point de départ, la chaîne publiée avec Core ML, le traitement
+TITRES_TRAITEMENT_ADOPTE = ("Le point de départ, PyTorch par lots", "La chaîne publiée avec Core ML, une seule copie",
+                            "Le traitement, une copie par caméra")
+
+
+def _traitement_adopte_manques_du_controle(s):
+    """Ce qui manque à l'inspection en direct lancée avec le traitement, condition par condition, avec son chiffre."""
+    controle = s["controle"]
+    images, passages = controle["images"], controle["passages"]
+    textes = {
+        "une_piece_par_passage": f"ne rend pas une pièce par passage ({pluriel(controle['pieces'], 'pièce')} pour {passages})",
+        "memes_verdicts": ("ne rend pas le verdict attendu pour chaque passage "
+                           f"({sur(controle['memes_verdicts'], passages)})"),
+        "aucune_image_perdue": f"perd {pluriel(images['ecartees_tampon_plein'], 'image')}",
+        "budget_par_image": (f"dépasse le budget de {nombre(s['budget_ms_par_image'], 1)} ms au 95e centile de sa latence "
+                             f"({nombre((controle['latence_ms'] or {}).get('p95'), 1)} ms)")}
+    return [texte for condition, texte in textes.items() if not controle["conditions"][condition]]
+
+
+def _traitement_adopte_lire(m):
+    """(protocole de l'étape 22, protocole de l'étape 5, synthèse des répétitions et du contrôle). La synthèse vaut
+    None tant qu'aucune répétition n'est mesurée, ou pour un autre découpage que celui de la mesure."""
+    protocole, _, etape5, _ = traitement_adopte.charger_protocoles()
+    mesure, decoupage = protocole["mesure"], etape5["mesure"]["decoupage"]
+    synthese = m.lire(f"{decoupage}/{mesure['dossier']}/{mesure['synthese']}", commun=True)
+    return protocole, etape5, synthese if m.decoupage == decoupage else None
+
+
+def _traitement_adopte_provenance():
+    """Les fichiers de l'étape 22 du journal : un rapport et un détail par répétition, la synthèse avec la dernière;
+    puis le rapport et le détail du contrôle, que la commande d'inspection en direct écrit."""
+    protocole = traitement_adopte.charger_protocoles()[0]
+    mesure, prevues, controle = protocole["mesure"], protocole["repetitions"]["nombre"], protocole["commande"]
+    commande = mesure["commande"].removeprefix("python ")
+    return [*((", ".join(f"{mesure['dossier']}/{mesure[cle].format(numero=numero)}" for cle in ("rapport", "detail"))
+               + (f", {mesure['dossier']}/{mesure['synthese']}" if numero == prevues else ""), f"{commande} mesurer", False)
+              for numero in range(1, prevues + 1)),
+            (", ".join(f"{mesure['dossier']}/{controle[cle]}" for cle in ("rapport", "detail")),
+             f"{controle['script']} {controle['option']}", False)]
+
+
+def _traitement_adopte_les_trois(s):
+    """(le point de départ, la chaîne publiée avec Core ML, le traitement), tels que la synthèse les met côte à côte."""
+    lecture = s["lecture"]
+    return tuple(s["combinaisons"][f"{nom}/{lecture['arrivee']}"] for nom in (*lecture["references"], lecture["traitement"]))
+
+
+def _traitement_adopte_manques(s):
+    """Ce qui manque au traitement pour être adopté, condition par condition, dans l'ordre de la grille."""
+    lecture, prevues = s["lecture"], s["repetitions_prevues"]
+    depart, publiee, lu = _traitement_adopte_les_trois(s)
+    budget, periode, p95 = nombre(s["budget_ms_par_image"], 1), nombre(s["periode_ms"], 1), _flux_plage(lu["total"]["p95"])
+
+    def repetitions_sans(condition):
+        return f"à {sur(prevues - lu['conditions'][condition], prevues)} répétitions"
+    textes = {
+        "aucune_image_perdue": lambda: f"des images sont perdues {repetitions_sans('aucune_image_perdue')}",
+        "memes_verdicts": lambda: ("les passages ne reçoivent pas tous le verdict attendu "
+                                   f"{repetitions_sans('memes_verdicts')}"),
+        "avant_l_image_suivante": lambda: (f"le 95e centile du total ({p95}) dépasse la période d'une caméra ({periode} ms) "
+                                           f"{repetitions_sans('avant_l_image_suivante')}"),
+        "budget_par_image": lambda: (f"le 95e centile du total ({p95}) dépasse le budget de {budget} ms "
+                                     f"{repetitions_sans('budget_par_image')}"),
+        traitement_adopte.PLUS_COURT: lambda: (
+            f"les {prevues} 95e centiles du total ({p95}) ne sont pas tous sous les {prevues} "
+            + _liste([f"{quoi} ({_flux_plage(c['total']['p95'])})" for nom, quoi, c in (
+                (lecture["references"][0], "du point de départ", depart),
+                (lecture["references"][1], "de la chaîne publiée avec une seule copie", publiee))
+                if not lecture[traitement_adopte.PLUS_COURT][nom]])
+            + f", lus à {nombre(lecture['precision_ms'], 1)} ms"),
+        traitement_adopte.LA_COMMANDE: lambda: (
+            "l'inspection en direct lancée avec le traitement " + _liste(_traitement_adopte_manques_du_controle(s)))}
+    return [textes[condition]() for condition in lecture["manque"]]
+
+
+def _traitement_adopte_lecture(s):
+    """La lecture de l'étape 22 selon la grille fixée dans configs/traitement_adopte.toml, en une phrase : ce que le
+    traitement tient, ou la condition qui manque."""
+    lecture, prevues, passages = s["lecture"], s["repetitions_prevues"], s["passages"]
+    depart, publiee, lu = _traitement_adopte_les_trois(s)
+    budget, controle = nombre(s["budget_ms_par_image"], 1), s.get("controle")
+    libelle = f"**{LIBELLES_TRAITEMENT_ADOPTE[lecture['etape']]}**"
+    if lecture["etape"] == traitement_adopte.INCOMPLETE:
+        return (f"{libelle}. Le point de départ est mesuré à {sur(depart['mesurees'], prevues)} répétitions, la chaîne "
+                f"publiée avec Core ML à {sur(publiee['mesurees'], prevues)}, le traitement à {sur(lu['mesurees'], prevues)}, "
+                "et le contrôle de la commande " + ("est fait" if controle else "n'est pas allé au bout")
+                + " : la grille ne se lit pas")
+    if lecture["etape"] == traitement_adopte.NON_ADOPTE:
+        return (f"{libelle}. Il manque à la grille : {'; '.join(_traitement_adopte_manques(s))}. Le traitement reste "
+                "proposé, et le tableau ne change pas")
+    return (f"{libelle}. À chacune des {prevues} répétitions, le traitement ne perd aucune image, rend le verdict attendu "
+            f"pour chacun des {passages} passages et garde le 95e centile du total ({_flux_plage(lu['total']['p95'])}) dans "
+            f"le budget de {budget} ms; ses {prevues} valeurs sont toutes sous celles du point de départ "
+            f"({_flux_plage(depart['total']['p95'])}) et sous celles de la chaîne publiée avec une seule copie "
+            f"({_flux_plage(publiee['total']['p95'])}); et l'inspection en direct lancée avec lui rend une pièce par passage "
+            f"avec le verdict attendu, sans perdre d'image, pour une latence de {nombre(controle['latence_ms']['p95'], 1)} ms "
+            "au 95e centile")
+
+
+def _traitement_adopte_controle(s):
+    """Le contrôle de la commande, en une phrase : ce que l'inspection en direct a rendu avec le traitement."""
+    controle = s.get("controle")
+    if not controle:
+        return (" Le contrôle de la commande n'est pas allé au bout : l'inspection en direct lancée avec le traitement n'a "
+                "pas écrit de rapport.")
+    images, latence, calcul = controle["images"], controle["latence_ms"] or {}, controle["calcul_ms"] or {}
+    perdues = images["ecartees_tampon_plein"]
+    return (f" Le contrôle de la commande, `{controle['commande']}`, lancée une fois, le {controle['date']} : "
+            f"{pluriel(controle['pieces'], 'pièce rendue', 'pièces rendues')} pour {pluriel(controle['passages'], 'passage')}, "
+            f"{sur(controle['memes_verdicts'], controle['passages'])} au verdict attendu; {nombre(images['traitees'])} images "
+            f"traitées sur {nombre(images['livrees'])} livrées, "
+            + ("aucune écartée par un tampon" if not perdues else f"{nombre(perdues)} écartées par un tampon")
+            + f"; latence de {nombre(latence['mediane'], 1)} ms à la médiane et de {nombre(latence['p95'], 1)} ms au 95e "
+              f"centile, pour un calcul de {nombre(calcul['mediane'], 1)} ms à la médiane. Selon la grille : "
+            + ("**tenu**." if controle["tenu"] else "**non tenu**."))
+
+
+def _jo_traitement_adopte(m):
+    """Étape 22 : avec le rejeu fixé, de la livraison de l'image au résultat, les trois caméras livrant ensemble, le
+    point de départ, la chaîne publiée avec Core ML et le traitement; le contrôle de la commande d'inspection en
+    direct; et la lecture qu'en donne la grille fixée d'avance."""
+    protocole, etape5, s = _traitement_adopte_lire(m)
+    if not s:
+        return a_mesurer(f"{protocole['mesure']['commande']} mesurer", QUOI_TRAITEMENT_ADOPTE)
+    lecture, prevues, mesurees = s["lecture"], s["repetitions_prevues"], s["repetitions_mesurees"]
+    trois = _traitement_adopte_les_trois(s)
+    depart, publiee, lu = trois
+    budget, periode = nombre(s["budget_ms_par_image"], 1), nombre(s["periode_ms"], 1)
+    texte = (f"**Vérifier.** Sur {s['materiel']} pour Core ML et sur {s['materiel_de_la_reference']} pour les poids "
+             "PyTorch, "
+             + (f"{prevues} répétitions" if mesurees == prevues else f"{prevues} répétitions prévues, {mesurees} mesurées")
+             + (", toutes avec les mêmes fichiers de modèles." if s["memes_modeles"] else
+                ". Les répétitions n'ont pas toutes chargé les mêmes fichiers de modèles : les comparer ne dit rien des "
+                "traitements.")
+             + f" Chacune rejoue les {s['passages']} passages de test comme le flux de trois caméras qui livrent au même "
+               "instant, de trois façons, toutes avec le rejeu fixé : le fil de chaque caméra décode l'image suivante une "
+               f"demi-période après la livraison. De la livraison de l'image au résultat, budget de {budget} ms par image, "
+               f"une image par caméra toutes les {periode} ms; chaque case donne la plus petite et la plus grande valeur "
+               "des répétitions :\n\n")
+    lignes = []
+    for titre, c in zip(TITRES_TRAITEMENT_ADOPTE, trois):
+        gras = "**" if c is lu else ""
+        lignes.append((f"{gras}{titre}{gras}", _flux_plage(c["file"]["mediane"]), _flux_plage(c["calcul"]["mediane"]),
+                       _flux_plage(c["total"]["mediane"]), f"{gras}{_flux_plage(c['total']['p95'])}{gras}",
+                       _flux_ecartees(c) if c["mesurees"] else "—",
+                       sur(sum(c["memes_verdicts"]), s["passages"] * c["mesurees"]) if c["mesurees"] else "—",
+                       FLUX_LECTURES[c["lecture"]]))
+    texte += tableau(["Traitement", "Attente, médiane", "Calcul, médiane", "Total, médiane", "Total, 95e centile",
+                      "Images écartées par le tampon", "Passages au verdict attendu", "Selon la grille de l'étape 11"],
+                     lignes)
+    texte += ("\n\nLe point de départ : l'inspection en direct telle que l'étape 0 l'a publiée, les poids PyTorch sur le GPU "
+              f"Apple, les deux étapes à 640 px, par lots de {depart['lot_max']} images au plus; son calcul est celui d'un "
+              "lot. La chaîne publiée avec Core ML : une seule copie des deux modèles, les deux étapes à 640 px, le "
+              "recadrage calculé sur un fil, une image à la fois. Le traitement, celui que les étapes 20 et 21 ont lu : une "
+              "copie des deux modèles par caméra dans trois processus, l'étape 1 à 320 px, le recadrage calculé sur "
+              "plusieurs fils. Le total va de la livraison de l'image par le fil de la caméra au résultat de la chaîne en "
+              "ligne pour cette image. Aucune image traitée n'est écartée des centiles. Le verdict attendu d'un passage "
+              "est celui que le même moteur rend hors ligne, avec le seuil qu'il a choisi sur la validation : ceux de "
+              "l'étape 10 pour les deux références, ceux de l'étape 12 pour la chaîne du traitement. Les passages au "
+              "verdict attendu se comptent sur toutes les répétitions. La grille de cette étape ne lit que le traitement; "
+              "les deux références y servent à dire s'il est plus court, et la dernière colonne les lit à côté, selon la "
+              "grille de l'étape 11.")
+    texte += _traitement_adopte_controle(s)
+    complets = s.get("instants_complets") or {}
+    if all(nom in complets for nom in (*lecture["references"], lecture["traitement"])) and publiee.get("parts") and lu.get("parts"):
+        cameras = protocole["instants_complets"]["images"]
+
+        def complet(nom):
+            return _flux_plage(complets[nom]["total"]["p95"])
+        texte += (f" À côté, hors de la grille, sur les images des instants complets, ceux dont les {cameras} caméras ont une "
+                  f"image traitée : le total au 95e centile est de {complet(lecture['references'][0])} pour le point de "
+                  f"départ, de {complet(lecture['references'][1])} pour la chaîne publiée avec Core ML et de "
+                  f"{complet(lecture['traitement'])} pour le traitement; le calcul d'une image, à la médiane, de "
+                  f"{_flux_plage(publiee['parts'][traitement_plis.CALCUL])} avec la chaîne publiée puis de "
+                  f"{_flux_plage(lu['parts'][traitement_plis.CALCUL])} avec le traitement; le recadrage, de "
+                  f"{_flux_plage(publiee['parts'][traitement_plis.RECADRAGE])} puis de "
+                  f"{_flux_plage(lu['parts'][traitement_plis.RECADRAGE])}. La lecture de l'étape ne se fait pas sur ces "
+                  "chiffres.")
+    if all(c.get("livraisons") and c["livraisons"]["decodage"]["mediane"] for c in (publiee, lu)):
+        texte += (f" Le rejeu décode une image en {_flux_plage(publiee['livraisons']['decodage']['mediane'])} à la médiane "
+                  f"avec la chaîne publiée, en {_flux_plage(lu['livraisons']['decodage']['mediane'])} avec le traitement. "
+                  "Retard d'une livraison sur l'instant prévu, au 95e centile : "
+                  f"{_flux_plage(publiee['livraisons']['retard']['p95'])}, puis {_flux_plage(lu['livraisons']['retard']['p95'])}.")
+    e0, e11, e20, e21 = (s.get(cle) for cle in ("etape_0", "etape_11", "etape_20", "etape_21"))
+
+    def bornes(valeurs):
+        return _flux_plage([valeurs["min"], valeurs["max"]])
+    if e0:
+        texte += (f" Ce que les mesures publiées donnaient, rappelé sans être réécrit. L'inspection en direct de l'étape 0 "
+                  f"(PyTorch, par lots de {e0['lot_max']} images au plus) : {nombre(e0['mediane'], 1)} ms à la médiane et "
+                  f"{nombre(e0['p95'], 1)} ms au 95e centile.")
+    if e11:
+        r_depart, r_publiee = (e11[nom] for nom in lecture["references"])
+        texte += (" À l'étape 11, avec le rejeu qui décodait l'image suivante pendant le calcul, mesurés un autre jour : "
+                  f"{bornes(r_depart['total']['mediane'])} à la médiane et {bornes(r_depart['total']['p95'])} au 95e centile "
+                  f"pour le point de départ, {bornes(r_publiee['total']['mediane'])} et {bornes(r_publiee['total']['p95'])} "
+                  "pour la chaîne publiée avec Core ML.")
+    if e20:
+        texte += (f" À l'étape 20, le traitement donnait {bornes(e20['total']['mediane'])} à la médiane et "
+                  f"{bornes(e20['total']['p95'])} au 95e centile.")
+    if e21:
+        texte += (f" À l'étape 21, dans les {e21['plis']} plis officiels, son 95e centile allait de "
+                  f"{bornes(e21['total'][lecture['traitement']]['p95'])}.")
+    retards = sum(sum(c["images"]["livrees_en_retard"]) for c in trois)
+    if retards:
+        texte += (f" Les fils de caméra ont livré {pluriel(retards, 'image')} plus d'une demi-période après l'instant "
+                  "prévu, sur l'ensemble des exécutions : le rejeu lui-même a pris du retard à ces moments-là.")
+    else:
+        texte += " Les fils de caméra ont livré chaque image à l'instant prévu, à moins d'une demi-période près."
+    echecs = [f"{titre[0].lower()}{titre[1:]} ({pluriel(c['echecs'], 'échec')})"
+              for titre, c in zip(TITRES_TRAITEMENT_ADOPTE, trois) if c["echecs"]]
+    if echecs:
+        texte += f" Exécutions qui ont échoué, publiées avec leur échec : {'; '.join(echecs)}."
+    etat = s.get("etat_de_la_machine")
+    if etat:
+        texte += (" Avant chaque répétition, la commande a relevé l'état de la machine. Processeur occupé : "
+                  f"{_flux_plage(list(etat['processeur_occupe_pct'].values()), ' %')}. Mémoire disponible : "
+                  f"{_flux_plage(list(etat['memoire_disponible_pct'].values()), ' %')}. Processus : "
+                  f"{_flux_plage(list(etat['processus'].values()), '')}.")
+    dates = [r for r in s["meta"]["repetitions"].values() if r.get("date") and r.get("fin")]
+    if dates:
+        texte += f" Répétitions mesurées du {dates[0]['date']} au {dates[-1]['fin']}."
+    return texte + f" Lecture, selon la grille fixée avant la mesure : {_traitement_adopte_lecture(s)}."
+
+
+def _traitement_adopte_retenu(m):
+    """La synthèse de l'étape 22 quand sa grille lit « adopté » pour le découpage de la page; sinon None : le tableau
+    du journal et le résumé du README ne changent que dans ce cas (configs/traitement_adopte.toml, point 14)."""
+    _, _, s = _traitement_adopte_lire(m)
+    return s if s and s["lecture"]["etape"] == traitement_adopte.ADOPTE else None
+
+
+def _jo_traitement_adopte_ligne(m):
+    """Ce que l'étape 22 fait de la ligne des trois caméras ensemble quand sa grille lit « adopté » : à côté du point
+    de départ, qui reste celui de l'étape 0, ce qu'il donne avec le rejeu fixé; dans « Aujourd'hui », le traitement,
+    la chaîne publiée rejouée dans les mêmes répétitions et l'inspection en direct lancée avec le traitement. None pour
+    toute autre lecture : la ligne ne change pas."""
+    s = _traitement_adopte_retenu(m)
+    if not s:
+        return None
+    protocole = traitement_adopte.charger_protocoles()[0]
+    depart, publiee, lu = _traitement_adopte_les_trois(s)
+    etape, latence = protocole["mesure"]["etape_du_journal"], s["controle"]["latence_ms"]
+    perdues = sum(lu["images"]["ecartees_tampon_plein"])
+    return {"au_depart": (f"avec le rejeu fixé à l'étape {etape}, {_flux_plage(depart['total']['mediane'])} à la médiane "
+                          f"et {_flux_plage(depart['total']['p95'])} au 95e centile"),
+            "aujourd_hui": (
+                f"**{FLUX_EN_BREF[flux_cameras.TENU]}**, avec le traitement adopté à l'étape {etape}, sur {s['materiel']} : "
+                f"{_variante('coreml', lu['moteur'].removesuffix('_320'))}, une copie des deux modèles par caméra, "
+                f"l'étape 1 à {lu['tailles']['etape1']} px, le recadrage sur plusieurs fils, "
+                f"{pluriel(lu['mesurees'], 'répétition')} : {_flux_plage(lu['total']['mediane'])} à la médiane et "
+                f"{_flux_plage(lu['total']['p95'])} au 95e centile; "
+                + ("aucune image perdue" if not perdues else f"{pluriel(perdues, 'image perdue', 'images perdues')}")
+                + f". La chaîne publiée avec une seule copie, dans les mêmes répétitions : "
+                  f"{_flux_plage(publiee['total']['mediane'])} à la médiane et {_flux_plage(publiee['total']['p95'])} au 95e "
+                  f"centile. L'inspection en direct lancée avec le traitement : {nombre(latence['mediane'], 1)} ms à la "
+                  f"médiane et {nombre(latence['p95'], 1)} ms au 95e centile"),
+            "etape": etape}
+
+
+def _traitement_adopte_lien(m):
+    """Le lien vers l'étape 22 du journal, depuis la page en cours, ou None tant qu'elle n'y a pas sa section."""
+    etape = traitement_adopte.charger_protocoles()[0]["mesure"]["etape_du_journal"]
+    return f"{m.lien(PAGE_JOURNAL)}#{ETAPES_JOURNAL[etape]}" if etape in ETAPES_JOURNAL else None
+
+
+def _resume_traitement_adopte(m):
+    """La ligne que l'étape 22 ajoute au résumé du README quand sa grille lit « adopté » : l'inspection en direct
+    lancée avec le traitement, telle que le contrôle de la commande l'a mesurée. None pour toute autre lecture. Elle
+    reste courte : le README renvoie au journal pour le détail."""
+    s = _traitement_adopte_retenu(m)
+    if not s:
+        return None
+    lu, controle, lien = _traitement_adopte_les_trois(s)[2], s["controle"], _traitement_adopte_lien(m)
+    images, latence = controle["images"], controle["latence_ms"]
+    etape = f"étape {traitement_adopte.charger_protocoles()[0]['mesure']['etape_du_journal']}"
+    return (f"Inspection en direct avec le traitement adopté à l'{f'[{etape}]({lien})' if lien else etape} : "
+            f"{_variante('coreml', lu['moteur'].removesuffix('_320'))}, une copie par caméra, sur {s['materiel']}",
+            f"{nombre(images['traitees'])} images inspectées sur {nombre(images['livrees'])} livrées, latence médiane de "
+            f"bout en bout {nombre(latence['mediane'], 0)} ms, {nombre(latence['p95'], 0)} ms au 95e centile; "
+            f"{sur(controle['memes_verdicts'], controle['passages'])} verdicts identiques au calcul hors ligne")
+
+
 def _jo_surveillance(m):
     """Ce que le premier scénario du cycle a montré, en une phrase, ou None sans ses mesures."""
     s = m.lire(f"{DOSSIER_CYCLE}/{FICHIERS['scenario']}")
@@ -5315,7 +5612,12 @@ def _jo_tableau(m):
                        aujourd_hui + (f". {repetee}" if repetee else "") + (f". {legere['cadence']}" if legere else "")
                        + une_a_la_fois,
                        ", ".join(etapes) or "—"))
-        if ensemble and legere:
+        adopte = _jo_traitement_adopte_ligne(m) if ensemble else None    # étape 22 : si sa grille lit « adopté »
+        if adopte:
+            quoi, au_depart, _, etape = ensemble[0]
+            suite = f", {_jo_etape(adopte['etape'])}" if adopte["etape"] in ETAPES_JOURNAL else ""
+            lignes.append((quoi, f"{au_depart}; {adopte['au_depart']}", adopte["aujourd_hui"], etape + suite))
+        elif ensemble and legere:
             quoi, au_depart, aujourd_hui, etape = ensemble[0]
             suite = f", {_jo_etape(legere['etape'])}" if legere["etape"] in ETAPES_JOURNAL else ""
             lignes.append((quoi, au_depart, f"{aujourd_hui}. {legere['flux']}", etape + suite))
@@ -5922,7 +6224,8 @@ SECTIONS_JOURNAL = {"tableau": _jo_tableau, "depart": _jo_depart, "anomalies": _
                     "pixels_reentraine": _jo_pixels_reentraine, "un_seul_appel": _jo_un_seul_appel,
                     "lot_exporte": _jo_lot_exporte, "copies_du_moteur": _jo_copies_du_moteur,
                     "copies_a_320": _jo_copies_a_320, "parts_du_calcul": _jo_parts_du_calcul,
-                    "recadrage_fils": _jo_recadrage_fils, "traitement_plis": _jo_traitement_plis}
+                    "recadrage_fils": _jo_recadrage_fils, "traitement_plis": _jo_traitement_plis,
+                    "traitement_adopte": _jo_traitement_adopte}
 
 
 def bloc_journal(m, section=None):
@@ -5970,6 +6273,8 @@ AV_RECADRAGE_FILS = {recadrage_fils.PLUS_COURT_TENU: BON, recadrage_fils.PLUS_CO
                      recadrage_fils.INCOMPLETE: NEUTRE}
 AV_TRAITEMENT_PLIS = {traitement_plis.CONFIRME_TENU: BON, traitement_plis.CONFIRME_DEPASSE: ATTENTION,
                       traitement_plis.NON_CONFIRME: CRITIQUE, traitement_plis.INCOMPLETE: NEUTRE}
+AV_TRAITEMENT_ADOPTE = {traitement_adopte.ADOPTE: BON, traitement_adopte.NON_ADOPTE: CRITIQUE,
+                        traitement_adopte.INCOMPLETE: NEUTRE}
 
 
 def _av_surveillance(m):
@@ -6335,6 +6640,27 @@ def _av_traitement_plis(m):
                          "perdues": e_reference["images_ecartees"] + e_lu["images_ecartees"]}}
 
 
+def _av_traitement_adopte(m):
+    """Étape 22 : le total d'une image avec le rejeu fixé, pour le point de départ, la chaîne publiée avec Core ML et
+    le traitement; la latence de l'inspection en direct lancée avec le traitement; et la lecture. Rien tant que la
+    lecture est incomplète."""
+    _, _, s = _traitement_adopte_lire(m)
+    if not s or s["lecture"]["etape"] == traitement_adopte.INCOMPLETE:
+        return None
+    lecture, trois, controle = s["lecture"], _traitement_adopte_les_trois(s), s["controle"]
+    lu = trois[2]
+    return {"etat": AV_TRAITEMENT_ADOPTE[lecture["etape"]], "lecture": LIBELLES_TRAITEMENT_ADOPTE[lecture["etape"]],
+            "repetitions": s["repetitions_prevues"], "budget": s["budget_ms_par_image"], "passages": s["passages"],
+            "traitements": [{"titre": titre, "lu": c is lu, **{chiffre: c["total"][chiffre] for chiffre in ("mediane", "p95")}}
+                            for titre, c in zip(TITRES_TRAITEMENT_ADOPTE, trois)],
+            "controle": {**{chiffre: controle["latence_ms"][chiffre] for chiffre in ("mediane", "p95")},
+                         "passages": controle["passages"], "memes_verdicts": controle["memes_verdicts"],
+                         "perdues": controle["images"]["ecartees_tampon_plein"],
+                         "etat": BON if controle["tenu"] else CRITIQUE},
+            "memes_verdicts": sum(lu["memes_verdicts"]), "attendus": s["passages"] * lu["mesurees"],
+            "perdues": sum(lu["images"]["ecartees_tampon_plein"])}
+
+
 def _av_bilan(m):
     """Le chemin parcouru, d'un coup d'œil : pour chaque étape mesurée, son numéro, son titre court et sa lecture."""
     etapes = [{"numero": numero, "titre": TITRES_AVANCEES[numero], "etat": f["etat"], "lecture": f["lecture"]}
@@ -6352,12 +6678,13 @@ TITRES_AVANCEES = {1: "Surveiller le modèle après le déploiement", 2: "Des ch
                    15: "Trois images en un seul appel", 16: "Un modèle exporté pour trois images",
                    17: "Une copie du moteur par caméra", 18: "Une copie par caméra, l'étape 1 à 320 px",
                    19: "Ce qui s'allonge avec trois copies", 20: "Le recadrage sur plusieurs fils",
-                   21: "Le traitement proposé dans les plis"}
+                   21: "Le traitement proposé dans les plis", 22: "L'adoption du traitement"}
 FAITS_AVANCEES = {1: _av_surveillance, 2: _av_poids, 3: _av_reentrainement, 4: _av_anomalies, 5: _av_coreml,
                   6: _av_dinomaly, 7: _av_position, 8: _av_contour, 9: _av_chaine_v2, 10: _av_repetitions,
                   11: _av_flux, 12: _av_pixels, 13: _av_pixels_plis, 14: _av_pixels_reentraine,
                   15: _av_un_seul_appel, 16: _av_lot_exporte, 17: _av_copies_du_moteur, 18: _av_copies_a_320,
-                  19: _av_parts_du_calcul, 20: _av_recadrage_fils, 21: _av_traitement_plis}
+                  19: _av_parts_du_calcul, 20: _av_recadrage_fils, 21: _av_traitement_plis,
+                  22: _av_traitement_adopte}
 
 
 def faits_des_avancees(m):
@@ -6620,12 +6947,31 @@ def _av_texte_21(f):
     return texte + ("Aucune image perdue." if not perdues else f"{pluriel(perdues, 'image perdue', 'images perdues')}.")
 
 
+def _av_texte_22(f):
+    """Étape 22 : le point de départ, la chaîne publiée avec Core ML puis le traitement, avec le rejeu fixé; puis
+    l'inspection en direct lancée avec le traitement."""
+    controle = f["controle"]
+    texte = (f"**Mesuré**, {pluriel(f['repetitions'], 'répétition')} sur les {f['passages']} passages de test, les trois "
+             "caméras livrant au même instant, avec le rejeu fixé, pour un budget de "
+             f"{nombre(f['budget'], 1)} ms par image. Total de la livraison au résultat, au 95e centile puis à la médiane. "
+             + " ".join(f"{t['titre']} : {_av_plage(t['p95'])}, puis {_av_plage(t['mediane'])}." for t in f["traitements"])
+             + f" L'inspection en direct lancée avec le traitement : {nombre(controle['p95'], 1)} ms, puis "
+               f"{nombre(controle['mediane'], 1)} ms, et {sur(controle['memes_verdicts'], controle['passages'])} verdicts "
+               "attendus"
+             + ("" if not controle["perdues"] else f", {pluriel(controle['perdues'], 'image perdue', 'images perdues')}")
+             + ". Passages qui reçoivent le verdict attendu avec le traitement, toutes répétitions comptées : "
+             f"{sur(f['memes_verdicts'], f['attendus'])}. ")
+    perdues = f["perdues"]
+    return texte + ("Aucune image perdue dans les répétitions." if not perdues else
+                    f"{pluriel(perdues, 'image perdue', 'images perdues')} dans les répétitions.")
+
+
 TEXTES_AVANCEES = {1: _av_texte_1, 2: _av_texte_2, 3: _av_texte_3, 4: _av_texte_4, 5: _av_texte_5, 6: _av_texte_6,
                    7: _av_texte_7, 8: _av_texte_8, 9: _av_texte_9, 10: _av_texte_10, 11: _av_texte_11, 12: _av_texte_12,
                    13: _av_texte_13, 14: _av_texte_14, 15: _av_texte_15,
                    16: _av_texte_plusieurs, 17: _av_texte_plusieurs, 18: _av_texte_plusieurs, 19: _av_texte_19,
-                   20: _av_texte_20, 21: _av_texte_21}
-GRILLE_AVANT_LA_MESURE = (4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21)     # fixée avant la mesure
+                   20: _av_texte_20, 21: _av_texte_21, 22: _av_texte_22}
+GRILLE_AVANT_LA_MESURE = (4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22)     # fixée avant la mesure
 DESCRIPTIONS_AVANCEES = {
     "bilan": "Le chemin parcouru : chaque étape du journal et la lecture de sa mesure",
     1: "Le scénario du cycle fenêtre par fenêtre : dérive repérée, alerte, version refusée, retour arrière",
@@ -6656,7 +7002,9 @@ DESCRIPTIONS_AVANCEES = {
     20: "Le total d'une image avec une copie du moteur par caméra, le recadrage calculé sur un fil puis sur plusieurs, "
         "face au budget; dessous, le calcul d'une image dans les deux cas, avec la part du recadrage",
     21: "Dans chacun des 4 plis officiels, le total d'une image avec la chaîne publiée puis avec le traitement proposé, "
-        "face au budget, et la lecture de chaque pli"}
+        "face au budget, et la lecture de chaque pli",
+    22: "Le total d'une image avec le rejeu fixé, pour le point de départ, la chaîne publiée avec Core ML et le "
+        "traitement, puis la latence de l'inspection en direct lancée avec le traitement, face au budget"}
 
 
 def _av_index(m):
@@ -6728,7 +7076,8 @@ COMMANDES_AVANCEES = {1: COMMANDE_CYCLE, 3: "python reproduire.py --depuis cycle
                       18: "python scripts/banc_copies_a_320.py mesurer",
                       19: "python scripts/banc_parts_du_calcul.py mesurer",
                       20: "python scripts/banc_recadrage_fils.py mesurer",
-                      21: "python scripts/banc_traitement_plis.py mesurer"}
+                      21: "python scripts/banc_traitement_plis.py mesurer",
+                      22: "python scripts/banc_traitement_adopte.py mesurer"}
 QUOI_AVANCEES = {1: "le scénario du cycle MLOps",
                  3: "le second scénario du cycle, où un défaut jamais vu arrive",
                  4: "la branche d'anomalies sur la pièce à marque d'encre",
@@ -6745,7 +7094,8 @@ QUOI_AVANCEES = {1: "le scénario du cycle MLOps",
                  15: "la latence de la livraison au résultat quand les trois images d'un instant sont données au moteur "
                      "en un seul appel",
                  16: ETAPE_16["quoi_en_bref"], 17: ETAPE_17["quoi_en_bref"], 18: ETAPE_18["quoi_en_bref"],
-                 19: ETAPE_19["quoi_en_bref"], 20: ETAPE_20["quoi_en_bref"], 21: QUOI_TRAITEMENT_PLIS_EN_BREF}
+                 19: ETAPE_19["quoi_en_bref"], 20: ETAPE_20["quoi_en_bref"], 21: QUOI_TRAITEMENT_PLIS_EN_BREF,
+                 22: QUOI_TRAITEMENT_ADOPTE_EN_BREF}
 SECTIONS_AVANCEES = {"chemin": _av_chemin, **{f"etape{numero}": (lambda m, n=numero: _av_etape(m, n))
                                               for numero in FAITS_AVANCEES}}
 

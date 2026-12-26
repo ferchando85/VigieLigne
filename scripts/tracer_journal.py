@@ -873,11 +873,53 @@ def figure_21(f, theme):
     return p
 
 
+def figure_22(f, theme):
+    """Avec le rejeu fixé, le total d'une image pour le point de départ, la chaîne publiée avec Core ML et le traitement,
+    puis la latence de l'inspection en direct lancée avec le traitement, face au budget (étape 22)."""
+    traitements, controle = f["traitements"], f["controle"]
+    p = Toile(theme, 33 + 12.5 * (len(traitements) + 1) + 19)
+    haut = p.entete(etape(22), TITRES_AVANCEES[22], f["lecture"], f["etat"])
+    x0, largeur = 5, 62
+    maximum = max(*(max(t["p95"]) for t in traitements), controle["p95"], f["budget"]) * 1.06
+
+    def x(valeur):
+        return x0 + largeur * valeur / maximum
+    y = haut + 8
+    xb = x(f["budget"])
+    p.trait(xb, y - 6.5, xb, y - 4.8, couleur=p.t["encre"], epaisseur=1.6, linestyle=(0, (4, 3)))
+    p.texte(xb, y - 8.6, f"budget : {ms(f['budget'])}", taille=9.8, gras=True, ha="center")
+    # la couleur du traitement est celle de la lecture; les deux références restent en retrait; la commande a la sienne
+    lignes = [(t["titre"], mean(t["mediane"]), mean(t["p95"]), _flux_plage(t["p95"]),
+               p.couleur(f["etat"]) if t["lu"] else p.t["retrait"], t["lu"]) for t in traitements]
+    lignes.append(("L'inspection en direct lancée avec le traitement", controle["mediane"], controle["p95"],
+                   ms(controle["p95"]), p.couleur(controle["etat"]), True))
+    for titre, mediane, p95, ecrit, couleur, gras in lignes:
+        p.texte(x0, y - 2.8, titre, taille=10.6, gras=gras)
+        p.trait(xb, y - 0.9, xb, y + 5.1, couleur=p.t["encre"], epaisseur=1.6, linestyle=(0, (4, 3)))
+        p.boite(x0, y, x(mediane) - x0, 4.2, fond=couleur, rayon=0.7)
+        p.trait(x(mediane), y + 2.1, x(p95), y + 2.1, couleur=couleur, epaisseur=2.2)
+        p.trait(x(p95), y + 0.4, x(p95), y + 3.8, couleur=couleur, epaisseur=2.6)
+        p.texte(96, y + 2.1, ecrit, taille=10, gras=gras, ha="right")
+        y += 12.5
+    y -= 1.5
+    p.texte(x0, y, "Barre : médiane; trait : 95e centile, là où le budget se lit, écrit à droite", taille=9.6,
+            couleur=p.t["encre2"])
+    p.texte(x0, y + 4.8, f"{f['repetitions']} répétitions, {f['passages']} passages de test, les trois caméras ensemble, "
+            "rejeu fixé", taille=9.6, couleur=p.t["encre2"])
+    p.texte(x0, y + 9.6, "L'inspection en direct : une seule exécution, "
+            f"{sur(controle['memes_verdicts'], controle['passages'])} verdicts attendus", taille=9.6, couleur=p.t["encre2"])
+    perdues = f["perdues"]
+    p.texte(x0, y + 14.4, f"Verdicts attendus dans les répétitions : {sur(f['memes_verdicts'], f['attendus'])} passages; "
+            + ("aucune image perdue" if not perdues else f"{perdues} images perdues"), taille=9.6, couleur=p.t["encre2"])
+    return p
+
+
 FIGURES = {"bilan": figure_bilan, "etape1": figure_1, "etape2": figure_2, "etape3": figure_3, "etape4": figure_4,
            "etape5": figure_5, "etape6": figure_6, "etape7": figure_7, "etape8": figure_8, "etape9": figure_9,
            "etape10": figure_10, "etape11": figure_11, "etape12": figure_12, "etape13": figure_13,
            "etape14": figure_14, "etape15": figure_15, "etape16": figure_16, "etape17": figure_17,
-           "etape18": figure_18, "etape19": figure_19, "etape20": figure_20, "etape21": figure_21}
+           "etape18": figure_18, "etape19": figure_19, "etape20": figure_20, "etape21": figure_21,
+           "etape22": figure_22}
 
 
 def tracer(mesures, sortie):

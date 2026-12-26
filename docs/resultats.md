@@ -544,6 +544,12 @@ Matériel : Apple M4 Pro (processeur et moteur neuronal); Core ML Tools 9.0, mac
 | `resultats/supervised_all_fold3/traitement_dans_les_plis/repetition_1.json, resultats/supervised_all_fold3/traitement_dans_les_plis/detail_1.json.gz` | `python scripts/banc_traitement_plis.py mesurer` | 2026-12-25 02:56 |
 | `resultats/supervised_all_fold3/traitement_dans_les_plis/repetition_2.json, resultats/supervised_all_fold3/traitement_dans_les_plis/detail_2.json.gz` | `python scripts/banc_traitement_plis.py mesurer` | 2026-12-25 03:00 |
 | `resultats/supervised_all_fold3/traitement_dans_les_plis/repetition_3.json, resultats/supervised_all_fold3/traitement_dans_les_plis/detail_3.json.gz, resultats/traitement_dans_les_plis/synthese.json` | `python scripts/banc_traitement_plis.py mesurer` | 2026-12-25 03:03 |
+| `resultats/supervised_all/traitement_adopte/repetition_1.json, resultats/supervised_all/traitement_adopte/detail_1.json.gz` | `python scripts/banc_traitement_adopte.py mesurer` | à mesurer |
+| `resultats/supervised_all/traitement_adopte/repetition_2.json, resultats/supervised_all/traitement_adopte/detail_2.json.gz` | `python scripts/banc_traitement_adopte.py mesurer` | à mesurer |
+| `resultats/supervised_all/traitement_adopte/repetition_3.json, resultats/supervised_all/traitement_adopte/detail_3.json.gz` | `python scripts/banc_traitement_adopte.py mesurer` | à mesurer |
+| `resultats/supervised_all/traitement_adopte/repetition_4.json, resultats/supervised_all/traitement_adopte/detail_4.json.gz` | `python scripts/banc_traitement_adopte.py mesurer` | à mesurer |
+| `resultats/supervised_all/traitement_adopte/repetition_5.json, resultats/supervised_all/traitement_adopte/detail_5.json.gz, resultats/supervised_all/traitement_adopte/synthese.json` | `python scripts/banc_traitement_adopte.py mesurer` | à mesurer |
+| `resultats/supervised_all/traitement_adopte/en_ligne.json, resultats/supervised_all/traitement_adopte/en_ligne_detail.json.gz` | `python scripts/inspecter_en_direct.py --copie-par-camera` | à mesurer |
 | `resultats/supervised_all/mouvement.json` | `python scripts/mesurer_mouvement.py` | 2026-12-04 04:11 |
 | `resultats/supervised_all/en_ligne_rejoue.json` | `python scripts/inspecter_en_direct.py --rejouer` | 2026-12-04 12:48 |
 | `resultats/supervised_all/en_ligne.json` | `python scripts/inspecter_en_direct.py` | 2026-12-04 04:29 |

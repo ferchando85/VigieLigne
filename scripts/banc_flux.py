@@ -204,8 +204,8 @@ def rejouer_le_flux(protocole, etape5, traitement, arrivee, etape1, etape2, seui
         brut["parts"] = {"colonnes": colonnes, "images": [[note["parts"][colonne] for colonne in colonnes] for note in notes]}
         brut["livraisons"] = sorted([instant, rang, decodage, retard] for rang, livrees in enumerate(livraisons)
                                     for instant, decodage, retard in livrees)
-        if reglage.get("decodage_apres_periodes"):
-            brut["decodage_apres_periodes"] = reglage["decodage_apres_periodes"]
+    if reglage.get("decodage_apres_periodes"):          # écrit aussi pour un traitement qui ne relève pas ses parts
+        brut["decodage_apres_periodes"] = reglage["decodage_apres_periodes"]
     return brut
 
 

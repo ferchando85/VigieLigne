@@ -6,6 +6,8 @@ laisse la chaîne en ligne rendre un verdict par pièce.
   python scripts/inspecter_en_direct.py --arret 2       # la ligne s'arrête 2 s au milieu de chaque passage
   python scripts/inspecter_en_direct.py --rejouer       # sans modèle ni GPU : détections déjà enregistrées
   python scripts/inspecter_en_direct.py --chaine 2      # la version 2 de la chaîne, avec son seuil (étape 9 du journal)
+  python scripts/inspecter_en_direct.py --copie-par-camera
+                                                        # Core ML, une copie des deux modèles par caméra (étape 22 du journal)
   python scripts/inspecter_en_direct.py --limite 4 --ordre alterne --pause 1.5 --suffixe _ecran \
       --hors-index docs/medias/index.json --enregistrer docs/medias/en_direct.mp4 --ralenti 2
                                                         # enregistre l'écran du poste pour le README
@@ -30,9 +32,19 @@ Sans --chaine, c'est la version 1 de la chaîne, celle des mesures publiées. Av
 version 2 est appliquée image après image, le seuil et les verdicts hors ligne sont ceux de son évaluation
 (resultats/<découpage>/chaine_v2/evaluation.json, écrite par scripts/chaine_v2.py), et les mesures vont dans le
 même dossier : aucun fichier de la version 1 n'est réécrit.
+Avec --copie-par-camera, c'est le traitement de l'étape 22 du journal (configs/traitement_adopte.toml) : Core ML
+INT8, une copie des deux modèles par caméra dans trois processus, l'étape 1 à 320 px, le recadrage calculé sur
+plusieurs fils. Chaque caméra a son tampon, et sa copie traite ses images une à une; le fil de chaque caméra décode
+l'image suivante une demi-période après la livraison. Les deux fichiers de modèles, le seuil et les verdicts hors
+ligne sont ceux de la chaîne dont l'étape 1 passe à 320 px (étape 12 du journal). Il faut un Mac à puce Apple et
+l'environnement à part de l'étape 5. Les mesures vont dans resultats/<découpage>/traitement_adopte/en_ligne.json, et
+les trois durées de chaque image dans en_ligne_detail.json.gz : aucun fichier de l'étape 0 n'est réécrit. L'option
+refuse ce qui n'a été ni jugé ni mesuré avec ce traitement : la version 2 de la chaîne, un autre découpage, d'autres
+fichiers de modèles, le rejeu sans modèle, le poste d'inspection et l'enregistrement de son écran.
 """
 import argparse
 import json
+import os
 import sys
 import threading
 import time
@@ -239,6 +251,89 @@ def mesures_direct(chaine, livrees, ecartees, retards, lots, duree_s):
         "delai_verdict_ms": resumer_latences_ms([p["delai_verdict_ms"] for p in chaine.pieces])}
 
 
+# ------------------------------------------------------------------ une copie des deux modèles par caméra (étape 22)
+
+# ce que --copie-par-camera refuse (configs/traitement_adopte.toml, point 5) : l'option, puis l'argument qui la porte
+REFUS_AVEC_UNE_COPIE_PAR_CAMERA = {
+    "--chaine 2": "chaine", "--decoupage": "decoupage", "--partition": "partition", "--etape1": "etape1",
+    "--etape2": "etape2", "--appareil": "appareil", "--lot": "lot", "--regroupement": "regroupement",
+    "--rejouer": "rejouer", "--afficher": "afficher", "--enregistrer": "enregistrer", "--hors-index": "hors_index"}
+
+
+def options_refusees(a, ap):
+    """Les options données avec --copie-par-camera qu'il refuse : celles dont la valeur n'est plus celle par défaut."""
+    return [option for option, nom in REFUS_AVEC_UNE_COPIE_PAR_CAMERA.items() if getattr(a, nom) != ap.get_default(nom)]
+
+
+def lire_le_traitement():
+    """Ce que --copie-par-camera lance (inspection.traitement_adopte.pour_la_commande) : le réglage du traitement,
+    ses deux fichiers, reconnus à leur empreinte, son seuil et ses verdicts hors ligne. Arrête sans rien écrire si
+    Core ML manque, ou si un fichier n'est pas celui des fiches publiées."""
+    from inspection import traitement_adopte
+    from scripts import banc_coreml_repete
+    etape5 = traitement_adopte.charger_protocoles()[2]
+    manques = banc_coreml_repete.ce_qui_manque(etape5)
+    if manques:
+        sys.exit("Le traitement ne peut pas être lancé ici : " + "; ".join(manques) + ". Installer l'environnement à "
+                 f"part décrit dans {etape5['environnement']['fichier']}, sur un Mac à puce Apple. Rien n'a été écrit.")
+    os.environ.setdefault("YOLO_AUTOINSTALL", "false")      # Ultralytics n'installe ni ne remplace aucun paquet ici
+    try:
+        return traitement_adopte.pour_la_commande()
+    except traitement_adopte.Arret as arret:
+        sys.exit(f"Arrêt : {arret}. Rien n'a été écrit.")
+
+
+def inspecter_avec_une_copie_par_camera(evenements, seuil, traitement, cadence, tampon, fin_piece_s, detecteur_arret,
+                                        a_la_cloture, reglages, fabriquer=None):
+    """Le flux rejoué avec une copie des deux modèles par caméra : chaque caméra a son tampon, son fil et sa copie,
+    et la boucle est celle de inspection.copies_du_moteur.servir, comme dans les mesures des étapes 17 à 22. Le
+    tampon garde le même nombre d'images, partagé entre les caméras. Rend (la chaîne en ligne, les tampons, les fils
+    des caméras, les relevés par image traitée, la durée du flux en secondes). `fabriquer` : pour les tests, ce qui
+    tient lieu de inspection.copies_du_moteur.Copies."""
+    from inspection import copies_du_moteur
+    reglage, chemins = traitement["reglage"], traitement["chemins"]
+    # Core ML choisit lui-même ses unités de calcul : comme aux étapes 5 et 10, l'appareil demandé est le processeur
+    copies = (fabriquer or copies_du_moteur.Copies)(
+        reglage["copies"], len(CAMERAS), (str(chemins["etape1"]), str(chemins["etape2"]), "cpu", *traitement["tailles"]),
+        reglage["parts"])
+    releves = []
+    try:
+        chaine = InspectionEnLigne(None, seuil, CAMERAS, fin_piece_s=fin_piece_s, noms_defaut=copies.noms_defaut,
+                                   detecteur_arret=detecteur_arret, a_la_cloture=a_la_cloture, **reglages)
+        copies.echauffer(cv2.imread(str(evenements[0][2])))             # avant le départ du flux, hors mesure
+        tampons = [TamponBorne(tampon // len(CAMERAS)) for _ in CAMERAS]
+        depart = time.perf_counter() + 0.5
+        apres = reglage["decodage_apres_periodes"] / cadence            # le rejeu fixé à l'étape 22
+        cameras = [FilCamera(camera, [e for e in evenements if e[1] == camera], le_sien, depart, cadence, apres)
+                   for camera, le_sien in zip(CAMERAS, tampons)]
+        for fil in cameras:
+            fil.start()
+        copies_du_moteur.servir(chaine, copies, tampons, cameras, releves)
+        time.sleep(fin_piece_s)
+        chaine.verifier_fin(forcer=True)
+        duree = time.perf_counter() - depart
+    finally:
+        copies.fermer()
+    return chaine, tampons, cameras, releves, duree
+
+
+def mesures_avec_une_copie_par_camera(chaine, tampons, cameras, detail, duree_s, budget_ms):
+    """Les mesures d'une exécution avec une copie par caméra. Les durées sont calculées à partir du détail écrit à
+    côté du rapport, pour qu'elles s'y recalculent : la latence, de la livraison de l'image au résultat de la
+    chaîne, puis l'attente dans le tampon et le calcul."""
+    from inspection import traitement_adopte
+    return {
+        "duree_s": round(duree_s, 1),
+        "images": {"livrees": sum(t.deposees for t in tampons), "ecartees_tampon_plein": sum(t.ecartees for t in tampons),
+                   "livrees_en_retard": sum(fil.retards for fil in cameras), **chaine.compteurs},
+        **traitement_adopte.durees_de_la_commande(detail),
+        "budget_ms_par_image": round(budget_ms, 1),
+        "alerte_apres_ms": resumer_latences_ms([p["alerte_apres_ms"] for p in chaine.pieces
+                                                if p["alerte_apres_ms"] is not None]),
+        "duree_piece_ms": resumer_latences_ms([p["duree_ms"] for p in chaine.pieces]),
+        "delai_verdict_ms": resumer_latences_ms([p["delai_verdict_ms"] for p in chaine.pieces])}
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--decoupage", default=DECOUPAGE_PAR_DEFAUT)
@@ -262,6 +357,8 @@ def main():
     ap.add_argument("--rejouer", action="store_true", help="sans modèle : détections de resultats/<découpage>/brut")
     ap.add_argument("--chaine", type=int, choices=sorted(VERSIONS), default=VERSION_DE_DEPART,
                     help="version de la chaîne (1 : celle des mesures publiées; 2 : étape 9 du journal)")
+    ap.add_argument("--copie-par-camera", action="store_true",
+                    help="avec Core ML, une copie des deux modèles par caméra : le traitement de l'étape 22 du journal")
     ap.add_argument("--afficher", action="store_true", help="poste d'inspection dans le navigateur")
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--enregistrer", help="écrit l'écran du poste dans ce fichier .mp4, avec son affiche .jpg")
@@ -270,7 +367,18 @@ def main():
     ap.add_argument("--suffixe", default="", help="ajouté au nom du fichier de mesures (ex. _arret)")
     ap.add_argument("--etape1")
     ap.add_argument("--etape2")
+    ap.add_argument("--sortie", help=argparse.SUPPRESS)     # un essai de scripts/banc_traitement_adopte.py
     a = ap.parse_args()
+
+    traitement = None
+    if a.copie_par_camera:
+        refusees = options_refusees(a, ap)
+        if refusees:
+            sys.exit(f"--copie-par-camera ne se combine pas avec {', '.join(refusees)} : rien n'en a été jugé ni mesuré "
+                     "avec ce traitement (configs/traitement_adopte.toml, point 5).")
+        traitement = lire_le_traitement()
+    elif a.sortie:
+        sys.exit("--sortie ne se donne qu'avec --copie-par-camera.")
 
     if a.rejouer and a.arret:
         sys.exit("--arret demande les images (le détecteur d'arrêt compare des pixels) : à utiliser sans --rejouer")
@@ -282,15 +390,21 @@ def main():
         cles = [c for c in cles if c not in deja]
     cles = ordonner(cles, a.ordre)[:a.limite]
     reglages, mesures = reglages_de_la_version(a.chaine), RESULTATS / a.decoupage / dossier_de_la_version(a.chaine)
-    evaluation = mesures / "evaluation.json"
-    if not evaluation.exists():
-        sys.exit(f"{evaluation} manque : lancer d'abord scripts/"
-                 f"{'evaluer_passages' if a.chaine == VERSION_DE_DEPART else 'chaine_v2'}.py (le seuil vient de la validation)")
-    rapport_hors_ligne = json.loads(evaluation.read_text())
-    seuil = rapport_hors_ligne["seuil"]["seuil"]
-    hors_ligne = {l["cle"]: l["verdict"] for l in rapport_hors_ligne.get(f"passages_{a.partition}", [])}
+    if traitement:                      # le seuil et les verdicts hors ligne de sa chaîne (étape 12 du journal)
+        mesures, seuil, hors_ligne = traitement["dossier"], traitement["seuil"], traitement["verdicts"]
+        reglages = reglages_de_la_version(traitement["chaine_en_ligne"])
+    else:
+        evaluation = mesures / "evaluation.json"
+        if not evaluation.exists():
+            sys.exit(f"{evaluation} manque : lancer d'abord scripts/"
+                     f"{'evaluer_passages' if a.chaine == VERSION_DE_DEPART else 'chaine_v2'}.py (le seuil vient de la "
+                     "validation)")
+        rapport_hors_ligne = json.loads(evaluation.read_text())
+        seuil = rapport_hors_ligne["seuil"]["seuil"]
+        hors_ligne = {l["cle"]: l["verdict"] for l in rapport_hors_ligne.get(f"passages_{a.partition}", [])}
 
-    dossier = EXECUTIONS / a.decoupage / dossier_de_la_version(a.chaine) / ("en_ligne_rejoue" if a.rejouer else "en_ligne")
+    dossier = EXECUTIONS / a.decoupage / (mesures.name if traitement else dossier_de_la_version(a.chaine)) \
+        / ("en_ligne_rejoue" if a.rejouer else "en_ligne")
     journal_fichier = dossier / "journal.sqlite"
     journal_fichier.unlink(missing_ok=True)             # une exécution = un journal
     journal = Journal(journal_fichier)
@@ -315,6 +429,40 @@ def main():
                    **comparer(chaine.pieces, cles, hors_ligne), "pieces": chaine.pieces,
                    "date": time.strftime("%Y-%m-%d %H:%M")}
         sortie = mesures / f"en_ligne_rejoue{a.suffixe}.json"
+    elif traitement:
+        from inspection import traitement_adopte
+        from inspection.quantification import MOTEURS, versions_moteur
+        evenements = programme(images_du_disque(a.racine, cles), cles, a.cadence, a.pause, a.arret)
+        chaine, tampons, cameras, releves, duree = inspecter_avec_une_copie_par_camera(
+            evenements, seuil, traitement, a.cadence, a.tampon, a.fin_piece,
+            None if a.sans_detecteur_arret else DetecteurArret(), a_la_cloture, reglages)
+        detail = traitement_adopte.detail_de_la_commande(releves, chaine.latences_ms)
+        etape5, commande = traitement["etape5"], traitement["protocole"]["commande"]
+        rapport = {
+            "decoupage": a.decoupage, "partition": a.partition, "mode": "direct",
+            "traitement": {"nom": traitement["nom"], "reglage": traitement["reglage"],
+                           "etape_du_journal": traitement["protocole"]["mesure"]["etape_du_journal"]},
+            "materiel": nom_appareil("cpu", MOTEURS[etape5["moteur"]["nom"]].get("unites")), "moteur": "Core ML",
+            "modeles": {etape: dict(modele) for etape, modele in traitement["fiche"].items()},
+            "seuil": round(seuil, 4),
+            "reglages": {"cameras": len(CAMERAS), "cadence": a.cadence, "copies": len(cameras),
+                         "tailles": dict(zip(("etape1", "etape2"), traitement["tailles"])),
+                         "tampon_par_camera": a.tampon // len(CAMERAS), "fin_piece_s": a.fin_piece, "pause_s": a.pause,
+                         "arret_s": a.arret, "detecteur_arret": not a.sans_detecteur_arret,
+                         "decodage_apres_periodes": traitement["reglage"]["decodage_apres_periodes"],
+                         "ordre": a.ordre, **reglages},
+            **mesures_avec_une_copie_par_camera(chaine, tampons, cameras, detail, duree, traitement["budget_ms"]),
+            **comparer(chaine.pieces, cles, hors_ligne), "pieces": chaine.pieces,
+            "versions": dict(versions(), **versions_moteur(etape5["moteur"]["nom"])),
+            "date": time.strftime("%Y-%m-%d %H:%M")}
+        if a.limite:
+            rapport["limite_passages"] = a.limite        # essai : pas une mesure à publier
+        en_ligne = Path(commande["rapport"]).stem
+        sortie = Path(a.sortie) if a.sortie else mesures / f"{en_ligne}{a.suffixe}.json"
+        # le détail s'écrit d'abord : un rapport présent dit que l'exécution est allée au bout
+        sortie.parent.mkdir(parents=True, exist_ok=True)
+        traitement_adopte.ecrire_le_detail_de_la_commande(
+            sortie.with_name(commande["detail"].replace(en_ligne, sortie.name.removesuffix(".json"), 1)), detail)
     else:
         from inspection.chaine import ChaineInspection
         evenements = programme(images_du_disque(a.racine, cles), cles, a.cadence, a.pause, a.arret)

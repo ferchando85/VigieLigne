@@ -1490,10 +1490,10 @@ def test_ce_que_le_journal_ecrit_a_la_main_de_l_etape_se_retrouve_dans_les_fichi
             "dépôt.") in realiser
     # ---- « La suite » ne déclare plus cette étape : ce qu'elle a trouvé, ce qui reste proposé, ce qui manque encore
     assert "L'étape 21 est déclarée" not in suite and "<!-- debut:journal traitement_plis -->" not in suite
-    assert suite.split("\n\n")[1].startswith("Aucune étape n'est déclarée pour l'instant.")
     assert ("Ce qui manquait pour adopter ce traitement restait écrit : juger dans les plis officiels la chaîne dont "
             "l'étape 1 passe à 320 px, et décider du rejeu qui décode après le calcul. L'étape 21 a mesuré la première, "
             "dans le flux des trois caméras : dans chacun des 4 plis officiels, avec les modèles du pli, le traitement "
             "proposé rend ses résultats plus tôt que la chaîne publiée, dans le budget, sans perdre d'image, et chaque "
             "passage reçoit le verdict attendu. Il reste proposé, sans être adopté : ce qui manquait du côté des plis "
-            "est fait. La seconde n'est pas déclarée, et rien ne dit qu'elles suffisent sur une ligne.") in suite
+            "est fait.") in suite
+    assert "rien ne dit qu'elles suffisent sur une ligne." in suite

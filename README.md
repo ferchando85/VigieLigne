@@ -590,6 +590,16 @@ Les sections plus haut décrivent le point de départ et où en sont les chiffre
 
 **La décision.** Oui, dans chaque pli : verdicts attendus, aucune image perdue, budget tenu, là où la chaîne publiée, avec une seule copie, le dépasse. L'écart tient surtout à l'attente : une image n'attend plus le calcul des deux autres. Le traitement reste proposé, sans être adopté : l'adopter fixerait d'abord le rejeu des mesures. [Le détail dans le journal](docs/amelioration_continue.md#etape-21-le-traitement-propose-dans-les-plis).
 
+### Étape 22 : l'adoption du traitement
+
+*Déclarée le 26 décembre 2026.* **La question.** Avec le rejeu des mesures fixé et les références remesurées avec lui, le traitement tient-il le budget sans changer un verdict ni perdre une image, plus tôt que les deux références? Et l'inspection en direct, lancée avec lui?
+
+<!-- debut:avancees etape22 -->
+*À mesurer : la latence de la livraison au résultat avec le rejeu fixé, pour le traitement et ses deux références, puis l'inspection en direct lancée avec le traitement.* Commande qui produit le fichier manquant : `python scripts/banc_traitement_adopte.py mesurer`
+<!-- fin:avancees -->
+
+**La décision.** À venir : protocole et commande précèdent la mesure. Les étapes 20 et 21 annoncent la lecture du traitement; le point de départ avec ce rejeu et l'inspection en direct lancée avec le traitement n'ont jamais été mesurés. [L'étape déclarée dans le journal](docs/amelioration_continue.md#la-suite).
+
 Les étapes à venir s'ajouteront ici, à la suite. Les pistes ouvertes : [docs/resultats.md](docs/resultats.md#prochaines-etapes).
 
 ## À propos du projet
