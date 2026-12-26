@@ -1,0 +1,294 @@
+# Étape 22 du journal (docs/amelioration_continue.md) : l'adoption du traitement.
+#
+# D'où l'on part. Les étapes 17 à 20 ont construit, pour une ligne dont les trois caméras livrent ensemble, un
+# traitement resté proposé : une copie des deux modèles par caméra dans trois processus, l'étape 1 à 320 px, et le
+# recadrage entre les deux modèles calculé sur plusieurs fils. L'étape 21 l'a confirmé dans les 4 plis officiels, avec
+# les modèles de chaque pli : les verdicts attendus, aucune image perdue, le budget tenu. Le journal écrivait ce
+# qu'il restait à faire pour l'adopter : une étape à elle, décidée à part, qui fixerait d'abord le rejeu des mesures.
+# La décision de l'adopter a été prise le 25 décembre 2026, après la lecture de l'étape 21.
+#
+# La question. Avec le rejeu des mesures fixé et les références remesurées avec lui, le traitement tient-il le budget
+# sans changer un verdict ni perdre une image, plus tôt que les deux références; et la commande d'inspection en
+# direct, lancée avec lui, rend-elle les mêmes verdicts dans le budget?
+#
+# PROTOCOLE ÉCRIT ET VERSIONNÉ AVANT TOUTE MESURE. Ce fichier est entré dans le dépôt avant la commande qui mesure,
+# avant l'option qui lance le traitement dans l'inspection en direct, et avant qu'une seule durée soit relevée pour
+# cette étape : `git log` le montre. À ce moment-là, seul tests/test_traitement_adopte.py le lit, pour vérifier
+# qu'il se tient. Ce qui suit ne sera pas retouché pour faire dire à la mesure autre chose que ce qu'elle dit; si un
+# point doit changer, ce sera écrit ici, avec la raison et la date.
+#
+#  1. Ce qui était connu en écrivant ce protocole, le 25 décembre 2026. Tout vient de fichiers déjà publiés.
+#     a) Le point de départ (resultats/supervised_all/en_ligne.json, étape 0) : l'inspection en direct avec PyTorch
+#        sur le GPU Apple, par lots de 3 images au plus, a une latence de 45,3 ms à la médiane et de 53,3 ms au 95e
+#        centile, sans image perdue. L'étape 11 l'a remesurée dans son flux (resultats/supervised_all/flux_cameras/,
+#        traitement « pytorch_lots ») : un total de 43,8 à 44,3 ms à la médiane et de 51,6 à 52,9 ms au 95e centile.
+#     b) La chaîne publiée avec Core ML « INT8 », une seule copie des deux modèles, une image à la fois (étape 11,
+#        traitement « coreml_int8 ») : 31,4 à 31,5 ms à la médiane et 52,5 à 52,8 ms au 95e centile; le flux est
+#        suivi, le budget par image de 22,2 ms est dépassé. C'est le chiffre que le tableau du journal donne
+#        aujourd'hui pour les trois caméras ensemble.
+#     c) Ces deux mesures ont été faites avec un rejeu qui décodait l'image suivante pendant le calcul. L'étape 19
+#        a mesuré ce que ce décodage ajoutait à un traitement, la copie par caméra avec l'étape 1 à 320 px, et a
+#        proposé un rejeu qui décode une demi-période après la livraison, sans l'adopter : l'adopter remesurerait
+#        d'abord les références.
+#     d) Le traitement, avec ce rejeu : à l'étape 20 (resultats/supervised_all/recadrage_fils/), sur les 25 passages
+#        de test du découpage principal, un total de 12,4 à 12,7 ms à la médiane et de 14,8 à 15,3 ms au 95e
+#        centile, aucune image perdue, les mêmes verdicts; à l'étape 21 (resultats/traitement_dans_les_plis/), dans
+#        les 4 plis, un 95e centile de 14,9 à 15,3 ms, quand la chaîne publiée avec une seule copie y a un 95e
+#        centile de 50,2 à 52,8 ms avec le même rejeu.
+#     e) Ce qui n'a pas été regardé. Sur le découpage principal, ni le point de départ ni la chaîne publiée avec une
+#        seule copie n'ont été rejoués avec le rejeu qui décode après la livraison. Et la commande d'inspection en
+#        direct n'a jamais été lancée avec le traitement : l'option n'existait pas.
+#     Ces chiffres annoncent la lecture pour le traitement et pour la chaîne publiée : cette étape n'est pas une
+#     découverte, elle fait tenir une décision. Rien de tout cela n'est une mesure de cette étape.
+#  2. Ce qu'adopter veut dire ici, et rien de plus. Trois choses, que la grille juge ensemble (point 10). D'abord,
+#     le rejeu des mesures est fixé (point 3), et les deux références sont remesurées avec lui, dans les mêmes
+#     répétitions que le traitement. Ensuite, la commande d'inspection en direct lance le traitement quand on le lui
+#     demande (point 5). Enfin, si la grille le dit, le tableau du journal et le résumé du README citent le
+#     traitement pour les trois caméras ensemble (point 14). Le traitement lui-même ne change pas : c'est celui que
+#     les étapes 20 et 21 ont lu, pris tel quel dans le protocole de l'étape 20. Rien n'est exporté ni réentraîné.
+#  3. Le rejeu fixé. Le fil qui livre les images d'une caméra décode l'image suivante une demi-période après la
+#     livraison, et non aussitôt l'image livrée : c'est le rejeu que l'étape 19 a proposé et que les étapes 20 et 21
+#     ont utilisé. Il vaut pour les trois exécutions de cette étape et pour l'inspection en direct lancée avec le
+#     traitement. Ce qu'il est et ce qu'il n'est pas : il retire du calcul un travail que le banc ajoutait, le
+#     décodage d'un fichier, qu'une ligne n'a pas; il n'y met pas ce qu'une ligne a, la réception d'une image. Il ne
+#     décode après le calcul que si le calcul des images d'un instant tient dans la demi-période : avec les deux
+#     références, le décodage de l'image suivante tombe encore pendant la fin du calcul, ce qui les allonge un peu.
+#     C'est écrit ici, et la grille ne lit les références que pour la condition (e) du point 10. La commande
+#     d'inspection en direct lancée sans option garde le rejeu de l'étape 0, pour que son fichier publié se refasse
+#     tel qu'il a été mesuré.
+#  4. Trois exécutions par répétition, fixées d'avance, et aucune autre, toutes avec le rejeu fixé.
+#     « pytorch_lots_decodage_decale » : le point de départ, comme le traitement « pytorch_lots » de l'étape 11,
+#     soit l'inspection en direct telle que l'étape 0 l'a publiée : les poids PyTorch sur le GPU Apple, les deux
+#     étapes à 640 px, par lots de 3 images au plus, la boucle attendant au plus 10 ms que le lot se complète.
+#     « coreml_int8_decodage_decale » : la chaîne publiée avec Core ML « INT8 », comme le traitement « coreml_int8 »
+#     de l'étape 11 : une seule copie des deux modèles, les deux étapes à 640 px, le recadrage sur un fil, une image
+#     à la fois, dans l'ordre d'arrivée. C'est la référence de l'étape 21, rejouée ici sur le découpage principal.
+#     « coreml_int8_processus_320_recadrage_fils » : le traitement, lu tel quel dans configs/recadrage_fils.toml.
+#     C'est celui que la grille lit. Ce qui n'est pas rejoué : le rejeu qui décode pendant le calcul, Core ML FP16,
+#     PyTorch une image à la fois, les traitements des étapes 15 à 19. Leurs mesures restent publiées.
+#  5. La commande. L'inspection en direct (scripts/inspecter_en_direct.py) reçoit une option, « --copie-par-camera »,
+#     qui lance le traitement : Core ML « INT8 », une copie des deux modèles par caméra dans trois processus,
+#     l'étape 1 à 320 px, le recadrage sur plusieurs fils, le rejeu fixé. Les deux fichiers de modèles sont ceux de
+#     la chaîne « 320_640 », reconnus à l'empreinte que la fiche de l'étape 12 publie; le seuil et les verdicts hors
+#     ligne sont ceux de cette chaîne (point 9). Ses mesures s'écrivent dans un dossier à elle : aucun fichier de
+#     l'étape 0 n'est réécrit. Sans l'option, la commande ne change pas : PyTorch, les deux étapes à 640 px, la
+#     version 1 de la chaîne, les mêmes fichiers. L'option porte le nom de ce qu'elle fait, pas celui d'une lecture :
+#     elle reste dans la commande quelle que soit la lecture. Ce qu'elle refuse, parce que rien n'en a été jugé ni
+#     mesuré avec le traitement : la version 2 de la chaîne, un autre découpage que le principal, d'autres fichiers
+#     de modèles, d'autres réglages du moteur, le rejeu sans modèle, le poste d'inspection dans le navigateur,
+#     l'enregistrement de son écran et le tri des passages qui va avec.
+#  6. Ce qui est mesuré. Pour les trois exécutions, comme à l'étape 11, pour chaque image passée dans les modèles :
+#     l'attente, le calcul et le total, de la livraison au résultat de la chaîne en ligne pour cette image; le total
+#     selon le rang de service; pour chaque pièce, le verdict et ses délais. Pour les deux exécutions Core ML,
+#     comme à l'étape 21 : le calcul part par part (section « parts ») et, pour chaque image livrée, la durée de son
+#     décodage et le retard de sa livraison (section « livraisons »). Le point de départ traite par lots : ses parts
+#     ne sont pas relevées, et de ses livraisons le rejeu ne garde que le nombre de celles qui sont en retard. Puis
+#     le contrôle de la commande (point 7) : pour chaque image, les mêmes trois durées; pour chaque pièce, le
+#     verdict.
+#  7. Les répétitions, fixées d'avance : 5, soit 15 exécutions. Chacune relève l'état de la machine puis rejoue les 3
+#     exécutions, chacune dans un processus à elle. L'ordre de la première répétition a été tiré au sort une seule
+#     fois, avant toute mesure; à chaque répétition suivante, le traitement qui passait en premier passe en dernier,
+#     pour qu'une dérive de la machine ne tombe pas toujours sur le même. L'ordre est écrit ici (section « ordre »).
+#     Après les 5 répétitions, le contrôle de la commande : une seule exécution de l'inspection en direct avec
+#     l'option et rien d'autre, sur les 25 passages de test, lancée comme un lecteur la lancerait : la relecture
+#     refuse un rapport qui porte un autre réglage. Toutes les répétitions et le contrôle sont publiés; rien n'est
+#     écarté, rien n'est choisi. Une exécution qui échoue est publiée avec son échec. Une répétition complète n'est
+#     jamais refaite; une répétition interrompue (panne, machine reprise par quelqu'un) est refaite en entier, ce qui
+#     en était mesuré reste publié à côté, et le journal en donne la raison. Le contrôle n'est pas refait s'il est
+#     allé au bout, quel que soit son résultat; interrompu, il est refait, et ce qu'il avait écrit reste à côté. Un
+#     essai court (`--limite`) est permis avant, pour vérifier que la commande tourne : il s'écrit hors des mesures
+#     publiées.
+#  8. L'état de la machine : ordinaire, comme aux étapes 5, 11 et 15 à 21, ses applications ouvertes, personne au
+#     clavier, aucun calcul lourd lancé. Avant chaque répétition, la commande relève pendant 10 secondes ce que
+#     l'étape 11 relevait. Aucun nom de processus n'est relevé ni publié.
+#  9. Les seuils et les verdicts de comparaison. Chaque exécution garde le seuil que son moteur a choisi sur la
+#     validation et se compare aux verdicts qu'il a rendus hors ligne pour les 25 passages de test : ceux de
+#     l'étape 10 pour le point de départ et pour la chaîne publiée avec Core ML, ceux de l'étape 12 pour la chaîne
+#     « 320_640 » du traitement, que les étapes 18 à 20 ont déjà relus. Le contrôle de la commande se compare aux
+#     mêmes verdicts que le traitement. Aucune évaluation hors ligne n'est refaite. Avant de mesurer, la commande
+#     refait les vérifications des étapes 11 et 20 sur ces fichiers et sur l'empreinte des modèles; si l'une manque,
+#     elle s'arrête sans rien mesurer.
+# 10. La grille de lecture, fixée d'avance (section « lecture »), pour le traitement
+#     « coreml_int8_processus_320_recadrage_fils ». Pour une exécution, les quatre conditions de l'étape 11, telles
+#     quelles. (a) Aucune image perdue. (b) Les mêmes verdicts : une pièce rendue par passage, et pour chacun des 25
+#     passages le verdict attendu (point 9). (c) Le résultat avant l'image suivante : le 95e centile du total ne
+#     dépasse pas la période d'une caméra, 66,7 ms. (d) Le budget par image : le 95e centile du total ne dépasse pas
+#     22,2 ms. Une cinquième, face à chaque référence rejouée dans les mêmes répétitions. (e) Plus court : les 5 95e
+#     centiles du total du traitement sont tous sous les 5 du point de départ, et tous sous les 5 de la chaîne
+#     publiée avec Core ML; par le hasard seul, 5 valeurs se rangent toutes sous 5 autres 1 fois sur 252. Et une
+#     sixième, pour la commande. (f) Le contrôle : l'inspection en direct lancée avec l'option rend une pièce par
+#     passage, chacune avec le verdict attendu, ne perd aucune image, et le 95e centile de sa latence ne dépasse pas
+#     22,2 ms. Les durées se lisent à 0,1 ms, la précision des pages : deux valeurs égales à cette précision se
+#     chevauchent. « Incomplète » : moins de 5 répétitions mesurées pour l'un des trois traitements, ou le contrôle
+#     n'est pas allé au bout; aucune autre lecture n'est alors donnée. « Adopté » : (a), (b) et (d) à chacune des 5
+#     répétitions du traitement, (e) et (f). « Non adopté » : tout le reste; le journal écrit la condition qui
+#     manque. Il n'y a pas de lecture intermédiaire : la décision a été prise sur un budget tenu, et un budget
+#     dépassé une seule fois la défait. À côté, hors de la grille et fixé d'avance lui aussi. La lecture de chaque
+#     référence selon la grille de l'étape 11, « tenu », « suivi » ou « non suivi ». Ce que le rejeu fixé change aux
+#     références : leurs chiffres de cette étape à côté de ceux de l'étape 11, mesurés un autre jour, sans règle. Le
+#     95e centile du total sur les seules images des instants complets (section « instants_complets »). Pour les
+#     deux exécutions Core ML, la médiane du calcul et celle du recadrage (section « parts »), et les livraisons
+#     (section « livraisons »). Aucune règle ne se lit sur ces chiffres.
+# 11. Ce qui a été vérifié sur la machine avant que ce fichier entre dans le dépôt, sans rien chronométrer et sans
+#     rejouer aucun flux : que les fichiers de modèles des étapes 10 et 12 y sont encore, avec l'empreinte que leurs
+#     fiches publient; et que les images des 25 passages de test s'y lisent.
+# 12. Ce qui sera publié, quoi qu'il arrive : les 5 répétitions, avec pour chaque exécution ce que l'étape 21
+#     publiait; pour chaque image traitée, ses trois durées, et ses parts quand elles sont relevées; pour chaque
+#     image livrée par une exécution Core ML, la durée de son décodage et son retard; le rapport du contrôle et, à
+#     côté, les trois durées de chacune de ses images; et la synthèse, avec les conditions, la lecture et ce qui est
+#     donné à côté. Les mesures des étapes 0, 5 et 10 à 21 ne sont pas réécrites : tout s'écrit dans un dossier à
+#     part.
+# 13. Ce que la mesure ne dira pas, connu d'avance. Elle vaut pour cette machine, ce jour-là, dans son état
+#     ordinaire. Le traitement demande un Mac à puce Apple et l'environnement à part de l'étape 5 : il ne tourne ni
+#     sur le GPU NVIDIA ni dans l'intégration continue. Ce que plusieurs fils et trois processus donnent dépend des
+#     cœurs libres : sur un poste dont les cœurs sont pris par autre chose, la mesure serait à refaire. Elle ne dit
+#     pas ce que la réception d'une image coûte au poste sur une ligne : aucune caméra n'est branchée, des fils
+#     relisent les enregistrements du test et les livrent à la cadence des caméras; le total part de cette livraison
+#     et ne couvre ni l'exposition du capteur, ni le transfert, ni le décodage. Les trois traitements sont comparés
+#     dans les mêmes répétitions, pas dans la même exécution. Avec 5 répétitions, un écart plus petit que la
+#     dispersion d'une répétition à l'autre ne se verrait pas. Les 25 passages de test sont ceux qui ont servi à
+#     remarquer chaque pièce du traitement; ce que d'autres modèles en font est à l'étape 21. Le contrôle est une
+#     seule exécution. Le poste d'inspection dans le navigateur et la version 2 de la chaîne ne sont pas branchés
+#     sur le traitement. Quel que soit le résultat, la chaîne n'est pas présentée comme temps réel.
+# 14. Ce qui suivra la mesure, fixé d'avance. Dans tous les cas, le journal écrit la mesure et sa lecture à l'étape
+#     22; le point de départ ne bouge pas; les mesures des étapes 5 et 10 à 21 ne sont pas réécrites; la commande
+#     lancée sans option, ses fichiers, les séquences publiées, l'évaluation hors ligne, les plis, les ablations et
+#     le cycle MLOps ne changent pas : ils restent ceux de la chaîne à 640 px avec les poids publiés. « Adopté » : le
+#     traitement est celui de l'inspection en direct avec Core ML. Dans le tableau du journal, la ligne des trois
+#     caméras ensemble donne ses chiffres de cette étape dans la colonne « Aujourd'hui », et à côté du point de
+#     départ, qui reste celui de l'étape 0, ce que le point de départ donne avec le rejeu fixé. Le résumé du README
+#     cite le traitement à la ligne de l'inspection en direct. Le rejeu fixé est celui des mesures du flux à partir
+#     de cette étape. « Non adopté » : le traitement reste proposé, le tableau et le résumé du README ne changent
+#     pas, le rejeu n'est pas fixé, et le journal écrit la condition qui manque; l'option reste dans la commande,
+#     pour un traitement proposé. « Incomplète » : rien ne change, et le journal écrit ce qui manque.
+
+[mesure]
+nom = "traitement_adopte"
+etape_du_journal = 22
+commande = "python scripts/banc_traitement_adopte.py"
+dossier = "traitement_adopte"          # resultats/<découpage>/traitement_adopte/ : rien n'est écrit ailleurs
+rapport = "repetition_{numero}.json"   # les 3 exécutions d'une répétition
+detail = "detail_{numero}.json.gz"     # par image traitée, ses trois durées et ses parts; par image livrée, son décodage
+synthese = "synthese.json"             # les 5 répétitions côte à côte, le contrôle de la commande et la lecture
+
+[adoption]
+decision = "2026-12-25"                # prise après la lecture de l'étape 21
+quoi = "le rejeu des mesures fixé et les références remesurées; la commande d'inspection en direct qui lance le traitement; le tableau du journal et le résumé du README qui le citent, si la grille le dit"
+
+# ---------------------------------------------------------------- ce qui ne change pas : les étapes 11, 20 et 21
+[etape_11]
+protocole = "latence_flux.toml"        # le flux, la chaîne en ligne, les étapes 5 et 10, l'état de la machine
+arrivee = "simultanee"                 # la seule arrivée rejouée : celle de caméras qui regardent la même pièce
+depart = "pytorch_lots"                # l'inspection en direct de l'étape 0, que le point de départ reprend
+publiee = "coreml_int8"                # la chaîne publiée avec Core ML, une seule copie : la référence la reprend
+dossier = "flux_cameras"               # sa mesure publiée, rappelée à côté : elle n'est pas réécrite
+synthese = "synthese.json"
+
+[etape_20]
+protocole = "recadrage_fils.toml"      # la copie par caméra, l'étape 1 à 320 px, le recadrage sur plusieurs fils, le rejeu
+dossier = "recadrage_fils"             # sa mesure publiée sur le découpage principal, rappelée à côté
+synthese = "synthese.json"
+traitement = "coreml_int8_processus_320_recadrage_fils"    # le traitement qu'elle a lu : celui que cette étape adopte
+
+[etape_21]
+dossier = "traitement_dans_les_plis"   # resultats/traitement_dans_les_plis/ : la confirmation dans les plis, rappelée à côté
+synthese = "synthese.json"
+
+# ---------------------------------------------------------------- ce qui est fixé : le rejeu des mesures
+[rejeu]
+decodage_apres_periodes = 0.5          # le fil d'une caméra décode l'image suivante une demi-période après la livraison
+pour = "les trois exécutions de cette étape, et l'inspection en direct lancée avec le traitement"
+sans_option = "la commande d'inspection en direct lancée sans option garde le rejeu de l'étape 0"
+
+# ---------------------------------------------------------------- les trois exécutions d'une répétition
+[traitements]
+depart = "pytorch_lots_decodage_decale"
+publiee = "coreml_int8_decodage_decale"
+adopte = "coreml_int8_processus_320_recadrage_fils"    # lu dans le protocole de l'étape 20, tel quel
+
+[traitements.pytorch_lots_decodage_decale]
+moteur = "pytorch_fp32"                # les poids publiés, sur le GPU Apple
+chaine = "640_640"                     # les deux tailles de la chaîne publiée
+lot_max = 3                            # par lots de 3 images au plus, comme « pytorch_lots » à l'étape 11
+regroupement_ms = 10.0                 # la boucle attend au plus ce délai que le lot se complète
+decodage_apres_periodes = 0.5          # le rejeu fixé
+
+[traitements.coreml_int8_decodage_decale]
+moteur = "coreml_int8"                 # les deux fichiers à 640 px que l'étape 5 cite
+chaine = "640_640"                     # les deux tailles de la chaîne publiée
+lot_max = 1                            # une seule copie, une image à la fois, comme « coreml_int8 » à l'étape 11
+regroupement_ms = 0.0                  # rien n'attend pour former un lot
+decodage_apres_periodes = 0.5          # le rejeu fixé
+
+# ---------------------------------------------------------------- la commande d'inspection en direct
+[commande]
+script = "scripts/inspecter_en_direct.py"
+option = "--copie-par-camera"
+rapport = "en_ligne.json"              # ce que la commande écrit dans le dossier des mesures de cette étape
+detail = "en_ligne_detail.json.gz"     # par image traitée, ses trois durées
+executions = 1                         # le contrôle : une seule, après les 5 répétitions, sur les 25 passages de test
+chaine = "320_640"                     # celle du traitement : ses deux fichiers, son seuil, ses verdicts hors ligne
+refuse = ["--chaine 2", "--decoupage", "--partition", "--etape1", "--etape2", "--appareil", "--lot", "--regroupement", "--rejouer", "--afficher", "--enregistrer", "--hors-index"]
+pourquoi = "rien de cela n'a été jugé ni mesuré avec le traitement"
+
+[repetitions]
+nombre = 5
+processus = "un par exécution"
+
+[ordre]
+tirage = "random.Random(22).sample(traitements, 3) donne l'ordre de la première répétition, traitements dans l'ordre point de départ, chaîne publiée, traitement; à chaque répétition suivante, le premier passe en dernier"
+graine = 22
+repetitions = [
+    ["pytorch_lots_decodage_decale/simultanee", "coreml_int8_processus_320_recadrage_fils/simultanee", "coreml_int8_decodage_decale/simultanee"],
+    ["coreml_int8_processus_320_recadrage_fils/simultanee", "coreml_int8_decodage_decale/simultanee", "pytorch_lots_decodage_decale/simultanee"],
+    ["coreml_int8_decodage_decale/simultanee", "pytorch_lots_decodage_decale/simultanee", "coreml_int8_processus_320_recadrage_fils/simultanee"],
+    ["pytorch_lots_decodage_decale/simultanee", "coreml_int8_processus_320_recadrage_fils/simultanee", "coreml_int8_decodage_decale/simultanee"],
+    ["coreml_int8_processus_320_recadrage_fils/simultanee", "coreml_int8_decodage_decale/simultanee", "pytorch_lots_decodage_decale/simultanee"],
+]
+
+# ---------------------------------------------------------------- la grille de lecture
+[lecture]
+traitement = "coreml_int8_processus_320_recadrage_fils"    # lu face aux deux références
+references = ["pytorch_lots_decodage_decale", "coreml_int8_decodage_decale"]    # rejouées dans les mêmes répétitions
+arrivee = "simultanee"
+duree = "total"                        # de la livraison de l'image au résultat de la chaîne en ligne pour cette image
+centile = 95                           # là où le budget se lit
+conditions = ["aucune_image_perdue", "memes_verdicts", "avant_l_image_suivante", "budget_par_image", "plus_court", "commande"]
+aucune_image_perdue = "aucun tampon n'a écarté d'image"
+memes_verdicts = "une pièce rendue par passage, et pour chacun des 25 passages le verdict que la chaîne du traitement rend hors ligne (étape 12)"
+avant_l_image_suivante = "le 95e centile du total ne dépasse pas la période d'une caméra"
+budget_par_image = "le 95e centile du total ne dépasse pas le budget de cadence"
+plus_court = "les 5 95e centiles du total du traitement sont tous sous les 5 de chaque référence, lus à la précision des pages"
+commande = "l'inspection en direct lancée avec l'option rend une pièce par passage, chacune avec le verdict attendu, ne perd aucune image, et le 95e centile de sa latence ne dépasse pas le budget de cadence"
+adopte = "aucune image perdue, les mêmes verdicts et le budget par image, à chacune des 5 répétitions du traitement; les 5 95e centiles du total tous sous les 5 de chaque référence; et le contrôle de la commande"
+non_adopte = "une de ces conditions manque : le journal écrit laquelle"
+incomplete = "moins de 5 répétitions mesurées pour l'un des trois traitements, ou le contrôle de la commande n'est pas allé au bout"
+etape = "celle du traitement lu"
+
+# ---------------------------------------------------------------- à côté, hors de la grille
+[a_cote]
+references = "la lecture de chaque référence selon la grille de l'étape 11"
+rejeu = "les chiffres des deux références dans cette étape à côté de ceux de l'étape 11, mesurés un autre jour avec le rejeu qui décodait pendant le calcul : aucune règle"
+
+[instants_complets]
+images = 3                             # un instant est complet quand chacune des trois caméras y a une image traitée
+duree = "total"
+centile = 95
+pourquoi = "sur une ligne, des caméras qui filment en continu livrent chacune une image à chaque instant; dans le test, le jeu de données ne garde pas toujours les trois"
+
+[parts]
+releve = "inspection.parts_du_calcul:ChaineChronometree"    # la chaîne que la référence Core ML charge : elle relève son calcul part par part
+pour = ["coreml_int8_decodage_decale", "coreml_int8_processus_320_recadrage_fils"]    # le point de départ traite par lots : ses parts ne sont pas relevées
+colonnes = ["chaine", "etape1", "etape1_preparation", "etape1_moteur", "etape1_suite", "recadrage", "etape2", "etape2_preparation", "etape2_moteur", "etape2_suite", "appels_etape2"]
+familles = ["moteur", "autour", "remise"]
+images = "instants_complets"
+chiffre = "mediane"
+a_cote = ["calcul", "recadrage"]       # ce que le journal donne des parts : la médiane du calcul et celle du recadrage
+regle = "aucune : ces chiffres disent où passe le calcul, la grille ne les lit pas"
+
+[livraisons]
+colonnes = ["instant", "camera", "decodage", "retard"]
+decodage = "la durée du décodage du fichier de l'image, en ms; 0 quand la même image est relivrée"
+retard = "le temps entre l'instant prévu de la livraison et la livraison, en ms"
+ecart = "pour chaque instant complet, le temps entre la première et la dernière livraison, en ms"
+regle = "aucune : si les caméras ne livrent pas ensemble avec un traitement, le journal l'écrit à côté de la lecture"
